@@ -53,6 +53,7 @@ function defaultSettings(): Settings {
     names: { p1: '', p2: '' },
     theme: 'night',
     soundStyle: 'arcade',
+    ai: null,
     muted: false,
     bgm: true,
   };
@@ -167,6 +168,9 @@ export function loadSettings(): Settings {
     if (p.theme === 'academy') d.theme = 'academy';
     if (p.soundStyle === 'arcade' || p.soundStyle === 'playful' || p.soundStyle === 'quiet') {
       d.soundStyle = p.soundStyle;
+    }
+    if (p.ai === 'easy' || p.ai === 'normal' || p.ai === 'hard' || p.ai === null) {
+      d.ai = p.ai;
     }
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;

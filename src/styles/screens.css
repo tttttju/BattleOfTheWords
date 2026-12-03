@@ -843,6 +843,10 @@
 .sc-hist-rwin { width: 170px; flex-shrink: 0; font-weight: 900; color: var(--gold); text-align: right; margin-right: 18px; }
 .sc-hist-rmeta { width: 220px; flex-shrink: 0; text-align: right; }
 
+.sc-ai-switch { display: flex; align-items: center; }
+.sc-ai-btn { margin-left: 8px; min-height: 40px; padding: 0 14px; font-size: 22px; }
+.sc-name-input:disabled { opacity: 0.6; cursor: default; }
+
 .sc-roster-mask { position: absolute; z-index: 90; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,12,32,.86); }
 .sc-roster-panel { width: 1180px; padding: 36px; background: var(--bg-1); }
 .sc-roster-head { display: flex; align-items: center; margin: 12px 0; }

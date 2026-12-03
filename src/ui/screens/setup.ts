@@ -4,8 +4,10 @@ import { loadCustomCharacter } from '../../core/custom-character';
 import { CHARACTERS, CHARACTER_IDS } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
+import { AI_PROFILES } from '../../core/ai';
 import { loadRoster, loadLists } from '../../core/storage';
 import type {
+  AiDifficulty,
   BattleParams,
   CharacterId,
   BuiltinCharacterId,
@@ -80,6 +82,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let p2Time = savedSplit && typeof savedSplit.p2 === 'number' ? savedSplit.p2 : 5;
   let p1Char: CharacterId = ctx.settings.chars.p1;
   let p2Char: CharacterId = ctx.settings.chars.p2;
+  let aiMode: AiDifficulty | null = ctx.settings.ai || null;
   let nameP1 = ctx.settings.names.p1 || '';
   let nameP2 = ctx.settings.names.p2 || '';
 
@@ -104,6 +107,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     ctx.updateSettings({
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
+      ai: aiMode,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: nameP2 },
       config: buildBattleConfig(),
@@ -377,6 +381,36 @@ export const mountSetup: MountFn = (root, ctx) => {
   });
   renderTime();
 
+  const AI_ITEMS: { value: AiDifficulty | null; label: string }[] = [
+    { value: null, label: '双人' },
+    { value: 'easy', label: 'AI 萌新' },
+    { value: 'normal', label: 'AI 标准' },
+    { value: 'hard', label: 'AI 学霸' },
+  ];
+  const aiSwitch = h('div', { class: 'sc-ai-switch' });
+  const syncAiUi = () => {
+    aiSwitch.innerHTML = '';
+    for (let i = 0; i < AI_ITEMS.length; i++) {
+      (function (item) {
+        const btn = h(
+          'button',
+          { class: 'sc-time-toggle sc-ai-btn' + (aiMode === item.value ? ' on' : ''), type: 'button' },
+          item.label,
+        );
+        onTap(btn, () => {
+          tap();
+          aiMode = item.value;
+          persist();
+          syncAiUi();
+        });
+        aiSwitch.appendChild(btn);
+      })(AI_ITEMS[i]);
+    }
+    name2.disabled = Boolean(aiMode);
+    name2.placeholder = aiMode ? AI_PROFILES[aiMode].label + '（自动对战）' : 'P2（可不填）';
+  };
+  syncAiUi();
+
   const right = h('div', { class: 'panel sc-setup-right' },
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-title cn-strong' }, '题型'),
@@ -394,7 +428,10 @@ export const mountSetup: MountFn = (root, ctx) => {
       timeBody,
     ),
     h('div', { class: 'sc-sec' },
-      h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
+      h('div', { class: 'sc-sec-head' },
+        h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
+        aiSwitch,
+      ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
         charRow('p1', () => p1Char, (id) => { p1Char = id; }),
@@ -451,7 +488,8 @@ export const mountSetup: MountFn = (root, ctx) => {
       words,
       config: config,
       chars: { p1: p1Char, p2: p2Char },
-      names: { p1: nameP1, p2: nameP2 },
+      names: { p1: nameP1, p2: aiMode ? AI_PROFILES[aiMode].label : nameP2 },
+      ai: aiMode,
     };
     ctx.go('battle', params);
   });

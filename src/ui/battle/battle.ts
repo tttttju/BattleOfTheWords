@@ -1,5 +1,6 @@
 import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
+import { createAiPlayer } from '../../core/ai';
 import { createBattle, getTimeLimit } from '../../core/engine';
 import { recordBattleHistory } from '../../core/history';
 import { mulberry32 } from '../../core/rng';
@@ -80,19 +81,20 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
   const timerFill = h('i', { class: 'bt-timer-fill' });
   const timer = h('div', { class: `bt-timer${limit === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
-  const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
-  const speakButton = canSpeak()
+  const isAiP2 = player === 'p2' && Boolean(params.ai);
+  const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, isAiP2 ? 'AI' : player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
+  const speakButton = canSpeak() && !isAiP2
     ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词' }, '🔊') as HTMLButtonElement)
     : null;
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
   const options: HTMLButtonElement[] = [];
   const grid = h('div', { class: 'bt-options' });
   for (let i = 0; i < 4; i += 1) {
-    const button = h('button', { class: 'bt-option', type: 'button', disabled: true }, h('span', { class: 'bt-key' }, KEYS[player][i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
+    const button = h('button', { class: 'bt-option', type: 'button', disabled: true }, h('span', { class: 'bt-key' }, isAiP2 ? '' : KEYS[player][i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, timer), prompt, grid, feedback);
+  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, timer), prompt, grid, feedback);
   const superButton = h('button', { class: `bt-super-button bt-super-${player}`, type: 'button', disabled: true }, h('span', { class: 'bt-super-main' }, '大招'), h('small', null, char.superZh));
   return { panel, prompt, speakButton, options, timer, secs, timerFill, feedback, superButton };
 }
@@ -290,9 +292,14 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
     ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => ctx.go('battle', params))); unbinds.push(onTap(home, () => ctx.go('home')));
   };
+  const aiEnabled = Boolean(params.ai);
+  const aiPlayer = params.ai ? createAiPlayer(params.ai) : null;
+
   PLAYERS.forEach((p) => {
-    ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
-    unbinds.push(onTap(ui.players[p].superButton, () => release(p)));
+    if (!(aiEnabled && p === 'p2')) {
+      ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
+      unbinds.push(onTap(ui.players[p].superButton, () => release(p)));
+    }
     const spk = ui.players[p].speakButton;
     if (spk) {
       unbinds.push(onTap(spk, () => {
@@ -306,7 +313,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (e.repeat) return; const key = e.key.toLowerCase();
     if (key === ' ' || key === 'escape') { e.preventDefault(); if (paused) resume(); else pause(); return; }
     const i1 = ['a', 's', 'd', 'f'].indexOf(key); const i2 = ['j', 'k', 'l', ';'].indexOf(key);
-    if (i1 >= 0) answer('p1', i1); else if (i2 >= 0) answer('p2', i2); else if (key === 'w') release('p1'); else if (key === 'p') release('p2');
+    if (i1 >= 0) answer('p1', i1);
+    else if (!aiEnabled && i2 >= 0) answer('p2', i2);
+    else if (key === 'w') release('p1');
+    else if (!aiEnabled && key === 'p') release('p2');
   };
   window.addEventListener('keydown', keydown);
   const updateTimer = (now: number): void => {
@@ -321,7 +331,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (remain <= 3000 && secs > 0 && secs !== view.lastTick) { view.lastTick = secs; replay(view.timerSeconds, 'bt-tick'); ctx.audio.play('tick'); }
     });
   };
-  const frame = (now: number): void => { if (disposed) return; events(engine.update(now)); updateTimer(now); raf = requestAnimationFrame(frame); };
+  const frame = (now: number): void => {
+    if (disposed) return;
+    events(engine.update(now));
+    if (aiPlayer && !paused && !koStarted) {
+      const act = aiPlayer.step(engine.state, now);
+      if (act) {
+        if (act.type === 'super') release('p2');
+        else answer('p2', act.index);
+      }
+    }
+    updateTimer(now);
+    raf = requestAnimationFrame(frame);
+  };
   raf = requestAnimationFrame(frame);
 
   const countdown = h('div', { class: 'bt-countdown display' }); ui.overlay.appendChild(countdown); ui.root.classList.add('bt-opening');

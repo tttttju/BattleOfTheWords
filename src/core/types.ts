@@ -165,6 +165,8 @@ export type BuiltinCharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout'
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;
 
+export type AiDifficulty = 'easy' | 'normal' | 'hard';
+
 export interface BattleParams {
   defender?: { side: PlayerId; wins: number };
   listId: string;
@@ -173,6 +175,7 @@ export interface BattleParams {
   config: BattleConfig;
   chars: Record<PlayerId, CharacterId>;
   names: Record<PlayerId, string>; // 玩家名字，空串时界面显示「P1」「P2」
+  ai?: AiDifficulty | null; // 非空时 P2 由 AI 陪练控制
 }
 
 export interface ResultParams {
@@ -183,6 +186,7 @@ export interface ResultParams {
 export interface Settings {
   theme?: 'night' | 'academy';
   soundStyle?: 'arcade' | 'playful' | 'quiet';
+  ai?: AiDifficulty | null;
   config: BattleConfig;
   lastListId: string | null;
   selectedListIds?: string[]; // 多选模式按勾选顺序保存
