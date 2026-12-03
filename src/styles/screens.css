@@ -825,6 +825,24 @@
 .sc-miss-spk { margin-right: 8px; font-size: 24px; }
 .sc-review-speak { margin-bottom: 18px; }
 
+.sc-hist-mask { z-index: 30; }
+.sc-hist-body { min-height: 480px; max-height: 540px; overflow-y: auto; margin-bottom: 10px; }
+.sc-hist-empty { padding: 140px 20px; text-align: center; font-size: 32px; }
+.sc-hist-grid { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 14px; gap: 14px; }
+.sc-hist-word { display: flex; align-items: center; padding: 14px 18px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 2px solid var(--line); }
+.sc-hist-word.is-speak { cursor: pointer; }
+.sc-hist-word.is-speak:active { background: rgba(255, 210, 63, 0.16); }
+.sc-hist-rank { width: 58px; flex-shrink: 0; font-size: 30px; font-style: italic; color: var(--gold); }
+.sc-hist-wcopy { flex: 1; min-width: 0; margin-right: 12px; }
+.sc-hist-wen { font-size: 28px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-hist-wzh { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-hist-count { flex-shrink: 0; font-size: 22px; font-weight: 700; color: #ff9f87; }
+.sc-hist-row { display: flex; align-items: center; padding: 14px 18px; margin-bottom: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 2px solid var(--line); font-size: 24px; }
+.sc-hist-rlist { width: 260px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 16px; }
+.sc-hist-rvs { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 16px; }
+.sc-hist-rwin { width: 170px; flex-shrink: 0; font-weight: 900; color: var(--gold); text-align: right; margin-right: 18px; }
+.sc-hist-rmeta { width: 220px; flex-shrink: 0; text-align: right; }
+
 .sc-roster-mask { position: absolute; z-index: 90; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; background: rgba(5,12,32,.86); }
 .sc-roster-panel { width: 1180px; padding: 36px; background: var(--bg-1); }
 .sc-roster-head { display: flex; align-items: center; margin: 12px 0; }

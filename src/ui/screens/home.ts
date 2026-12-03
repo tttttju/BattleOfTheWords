@@ -1,6 +1,7 @@
 import type { MountFn } from '../../app';
 import { characterFor } from '../../characters';
 import { h, onTap } from '../common/dom';
+import { openHistoryModal } from '../common/history-modal';
 import { openSoundModal } from '../common/sound-modal';
 
 export const mountHome: MountFn = (root, ctx) => {
@@ -32,6 +33,12 @@ export const mountHome: MountFn = (root, ctx) => {
   });
 
   let closeSound: (() => void) | null = null;
+  let closeHistory: (() => void) | null = null;
+  const historyBtn = h('button', { class: 'btn sc-theme', type: 'button', title: '高频错词与战绩' }, '战绩');
+  onTap(historyBtn, () => {
+    ctx.audio.play('tap');
+    closeHistory = openHistoryModal(root, ctx);
+  });
   const soundBtn = h('button', { class: 'btn sc-theme', type: 'button', title: '音效设置' }, '音效');
   onTap(soundBtn, () => {
     ctx.audio.play('tap');
@@ -66,7 +73,7 @@ export const mountHome: MountFn = (root, ctx) => {
   p2Img.style.filter = 'drop-shadow(0 10px 12px rgba(6,10,24,.4))';
 
   root.appendChild(
-    h('div', { class: 'sc-home-tools' }, themeBtn, soundBtn, muteBtn, fsBtn),
+    h('div', { class: 'sc-home-tools' }, themeBtn, historyBtn, soundBtn, muteBtn, fsBtn),
   );
   root.appendChild(
     h('div', { class: 'sc-home-char sc-home-char-p1' }, p1Img),
@@ -99,6 +106,10 @@ export const mountHome: MountFn = (root, ctx) => {
     if (closeSound) {
       closeSound();
       closeSound = null;
+    }
+    if (closeHistory) {
+      closeHistory();
+      closeHistory = null;
     }
   };
 };

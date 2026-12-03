@@ -1,6 +1,7 @@
 import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createBattle, getTimeLimit } from '../../core/engine';
+import { recordBattleHistory } from '../../core/history';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type BattleParams, type HitTier, type IBattleEngine, type PlayerId, type Question, type WordEntry } from '../../core/types';
@@ -247,7 +248,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       loserInner.style.animation = 'none'; loserInner.style.transform = 'translateY(92px) rotate(-70deg)'; loserInner.style.filter = 'brightness(.45)'; loserInner.style.opacity = '.48';
     }, 20);
     ui.overlay.appendChild(h('div', { class: 'bt-ko display' }, 'K.O.'));
-    later(() => ctx.go('result', { battle: params, summary: engine.summary() }), 2400);
+    later(() => {
+      const summary = engine.summary();
+      recordBattleHistory({ battle: params, summary });
+      ctx.go('result', { battle: params, summary });
+    }, 2400);
   };
   const event = (e: BattleEvent): void => {
     switch (e.type) {
