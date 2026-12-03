@@ -256,4 +256,21 @@ describe('createBattle engine', () => {
     e.start(0);
     expect(typesOf(correct(e, 'p1', 0))).toEqual(['correct', 'attack', 'charge', 'ko']);
   });
+
+  it('supports per-player time limits including unlimited for one side', () => {
+    const e = battle({
+      timePerQuestion: 10,
+      timePerQuestionByPlayer: { p1: 0, p2: 5 },
+      feedbackMs: 100,
+    });
+    e.start(0);
+    expect(e.update(4999)).toEqual([]);
+    const ev = e.update(5000);
+    expect(ev.some((x) => x.type === 'timeout' && x.player === 'p2')).toBe(true);
+    expect(ev.some((x) => x.type === 'timeout' && x.player === 'p1')).toBe(false);
+    expect(e.state.players.p1.timeouts).toBe(0);
+    expect(e.state.players.p2.timeouts).toBe(1);
+    e.update(30000);
+    expect(e.state.players.p1.timeouts).toBe(0);
+  });
 });

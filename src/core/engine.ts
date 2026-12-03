@@ -16,9 +16,19 @@ import { other, PLAYERS } from './types';
 import { validateForBattle } from './wordlist';
 
 function copyConfig(config: BattleConfig): BattleConfig {
+  const byPlayer = config.timePerQuestionByPlayer;
+  const copiedByPlayer: Partial<Record<PlayerId, number>> | undefined = byPlayer
+    ? {
+        ...(typeof byPlayer.p1 === 'number' ? { p1: byPlayer.p1 } : {}),
+        ...(typeof byPlayer.p2 === 'number' ? { p2: byPlayer.p2 } : {}),
+      }
+    : undefined;
   return {
     maxHp: config.maxHp,
     timePerQuestion: config.timePerQuestion,
+    ...(copiedByPlayer && (copiedByPlayer.p1 !== undefined || copiedByPlayer.p2 !== undefined)
+      ? { timePerQuestionByPlayer: copiedByPlayer }
+      : {}),
     damageLadder: config.damageLadder.slice(),
     wrongHeal: config.wrongHeal,
     superCharge: config.superCharge,
@@ -27,6 +37,14 @@ function copyConfig(config: BattleConfig): BattleConfig {
     feedbackMs: config.feedbackMs,
     mode: config.mode,
   };
+}
+
+export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
+  const byPlayer = config.timePerQuestionByPlayer;
+  if (byPlayer && typeof byPlayer[player] === 'number' && byPlayer[player]! >= 0) {
+    return byPlayer[player]!;
+  }
+  return config.timePerQuestion;
 }
 
 function makePlayer(id: PlayerId, config: BattleConfig): PlayerState {
@@ -143,11 +161,11 @@ class BattleEngine implements IBattleEngine {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
     const events: BattleEvent[] = [];
-    const limit = this.state.config.timePerQuestion;
     for (let i = 0; i < PLAYERS.length; i++) {
       if (this.state.status !== 'fighting') break;
       const pid = PLAYERS[i];
       const p = this.state.players[pid];
+      const limit = getTimeLimit(this.state.config, pid);
       if (
         p.phase === 'answering' &&
         limit > 0 &&

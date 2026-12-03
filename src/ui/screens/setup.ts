@@ -62,6 +62,12 @@ export const mountSetup: MountFn = (root, ctx) => {
   let maxHp = ctx.settings.config.maxHp;
   if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = 2000; // 旧版存的血量档位，落到「标准」
   let timePerQuestion = ctx.settings.config.timePerQuestion;
+  const savedSplit = ctx.settings.config.timePerQuestionByPlayer;
+  let splitTime = Boolean(
+    savedSplit && (typeof savedSplit.p1 === 'number' || typeof savedSplit.p2 === 'number'),
+  );
+  let p1Time = savedSplit && typeof savedSplit.p1 === 'number' ? savedSplit.p1 : 15;
+  let p2Time = savedSplit && typeof savedSplit.p2 === 'number' ? savedSplit.p2 : 5;
   let p1Char: CharacterId = ctx.settings.chars.p1;
   let p2Char: CharacterId = ctx.settings.chars.p2;
   let nameP1 = ctx.settings.names.p1 || '';
@@ -69,17 +75,27 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   let toastTimer = 0;
 
+  const buildBattleConfig = () => {
+    const next = {
+      ...ctx.settings.config,
+      mode: mode,
+      maxHp: maxHp,
+      timePerQuestion: timePerQuestion,
+    };
+    if (splitTime) {
+      next.timePerQuestionByPlayer = { p1: p1Time, p2: p2Time };
+    } else {
+      delete next.timePerQuestionByPlayer;
+    }
+    return next;
+  };
+
   const persist = () => {
     ctx.updateSettings({
       lastListId: selectedId,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: nameP2 },
-      config: {
-        ...ctx.settings.config,
-        mode: mode,
-        maxHp: maxHp,
-        timePerQuestion: timePerQuestion,
-      },
+      config: buildBattleConfig(),
     });
   };
   persist();
@@ -282,6 +298,39 @@ export const mountSetup: MountFn = (root, ctx) => {
     },
   }) as HTMLInputElement;
 
+  const timeBody = h('div', { class: 'sc-time-body' });
+  const splitToggle = h(
+    'button',
+    { class: 'sc-time-toggle' + (splitTime ? ' on' : ''), type: 'button' },
+    splitTime ? '亲子时间差：开' : '亲子时间差',
+  );
+  const renderTime = () => {
+    timeBody.innerHTML = '';
+    splitToggle.className = 'sc-time-toggle' + (splitTime ? ' on' : '');
+    splitToggle.textContent = splitTime ? '亲子时间差：开' : '亲子时间差';
+    if (!splitTime) {
+      timeBody.appendChild(chipRow(TIME_ITEMS, () => timePerQuestion, (v) => { timePerQuestion = v; }));
+      return;
+    }
+    const row1 = chipRow(TIME_ITEMS, () => p1Time, (v) => { p1Time = v; });
+    row1.classList.add('sc-chip-row-compact');
+    const row2 = chipRow(TIME_ITEMS, () => p2Time, (v) => { p2Time = v; });
+    row2.classList.add('sc-chip-row-compact');
+    timeBody.appendChild(
+      h('div', { class: 'sc-time-split' },
+        h('div', { class: 'sc-time-subrow' }, h('span', { class: 'sc-time-tag sc-p1 display' }, 'P1'), row1),
+        h('div', { class: 'sc-time-subrow' }, h('span', { class: 'sc-time-tag sc-p2 display' }, 'P2'), row2),
+      ),
+    );
+  };
+  onTap(splitToggle, () => {
+    tap();
+    splitTime = !splitTime;
+    persist();
+    renderTime();
+  });
+  renderTime();
+
   const right = h('div', { class: 'panel sc-setup-right' },
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-title cn-strong' }, '题型'),
@@ -292,8 +341,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       chipRow(HP_ITEMS, () => maxHp, (v) => { maxHp = v; }),
     ),
     h('div', { class: 'sc-sec' },
-      h('div', { class: 'sc-sec-title cn-strong' }, '每题时间'),
-      chipRow(TIME_ITEMS, () => timePerQuestion, (v) => { timePerQuestion = v; }),
+      h('div', { class: 'sc-sec-head' },
+        h('div', { class: 'sc-sec-title cn-strong' }, '每题时间'),
+        splitToggle,
+      ),
+      timeBody,
     ),
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
@@ -332,12 +384,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       showToast(reason);
       return;
     }
-    const config = {
-      ...ctx.settings.config,
-      mode: mode,
-      maxHp: maxHp,
-      timePerQuestion: timePerQuestion,
-    };
+    const config = buildBattleConfig();
     persist();
     const params: BattleParams = {
       listId: picked.id,

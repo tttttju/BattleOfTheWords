@@ -178,6 +178,15 @@ export function loadSettings(): Settings {
       const c = p.config;
       if (typeof c.maxHp === 'number') d.config.maxHp = c.maxHp;
       if (typeof c.timePerQuestion === 'number') d.config.timePerQuestion = c.timePerQuestion;
+      if (c.timePerQuestionByPlayer && typeof c.timePerQuestionByPlayer === 'object') {
+        const bp = c.timePerQuestionByPlayer;
+        const nextByPlayer: Partial<Record<'p1' | 'p2', number>> = {};
+        if (typeof bp.p1 === 'number' && bp.p1 >= 0) nextByPlayer.p1 = bp.p1;
+        if (typeof bp.p2 === 'number' && bp.p2 >= 0) nextByPlayer.p2 = bp.p2;
+        if (nextByPlayer.p1 !== undefined || nextByPlayer.p2 !== undefined) {
+          d.config.timePerQuestionByPlayer = nextByPlayer;
+        }
+      }
       if (Array.isArray(c.damageLadder) && c.damageLadder.length > 0) {
         const ladder: number[] = [];
         for (let i = 0; i < c.damageLadder.length; i++) {

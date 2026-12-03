@@ -782,3 +782,16 @@
 .sc-char-en { white-space: nowrap; }
 .sc-review-options .sc-review-correct:disabled { background: #166743; border-color: #a8f6ca; color: white; opacity: 1; }
 .sc-review-options .sc-review-wrong:disabled { background: #933448; border-color: #ffbbc4; color: white; opacity: 1; }
+
+.sc-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.sc-sec-head .sc-sec-title { margin-bottom: 0; }
+.sc-time-toggle { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text-dim); font-size: 24px; font-weight: 700; cursor: pointer; }
+.sc-time-toggle.on { border-color: var(--gold); background: rgba(255, 210, 63, 0.18); color: var(--gold); }
+.sc-time-split { margin-bottom: 4px; }
+.sc-time-subrow { display: flex; align-items: center; margin-bottom: 4px; }
+.sc-time-subrow:last-child { margin-bottom: 0; }
+.sc-time-tag { width: 52px; flex-shrink: 0; font-size: 26px; font-style: italic; letter-spacing: 0.06em; }
+.sc-time-tag.sc-p1 { color: var(--p1); }
+.sc-time-tag.sc-p2 { color: var(--p2); }
+.sc-chip-row-compact { margin-bottom: 0; }
+.sc-setup .sc-chip-row-compact .chip { min-height: 48px; font-size: 24px; padding: 0 18px; margin-bottom: 0; }

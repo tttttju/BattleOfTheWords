@@ -1,5 +1,5 @@
 import type { MountFn } from '../../app';
-import { createBattle } from '../../core/engine';
+import { createBattle, getTimeLimit } from '../../core/engine';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type BattleParams, type HitTier, type IBattleEngine, type PlayerId, type Question, type WordEntry } from '../../core/types';
@@ -22,7 +22,13 @@ interface PlayerUi {
   superButton: HTMLButtonElement; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
 
-function copyConfig(config: BattleConfig): BattleConfig { return { ...config, damageLadder: config.damageLadder.slice() }; }
+function copyConfig(config: BattleConfig): BattleConfig {
+  return {
+    ...config,
+    damageLadder: config.damageLadder.slice(),
+    ...(config.timePerQuestionByPlayer ? { timePerQuestionByPlayer: { ...config.timePerQuestionByPlayer } } : {}),
+  };
+}
 function getDemoParams(): BattleParams {
   const list = loadLists()[0];
   return {
@@ -68,9 +74,10 @@ function makeActor(player: PlayerId, char: CharacterDef) {
 }
 
 function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
-  const secs = h('strong', { class: 'bt-timer-seconds' }, String(params.config.timePerQuestion));
+  const limit = getTimeLimit(params.config, player);
+  const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
   const timerFill = h('i', { class: 'bt-timer-fill' });
-  const timer = h('div', { class: `bt-timer${params.config.timePerQuestion === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
+  const timer = h('div', { class: `bt-timer${limit === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
   const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
   const options: HTMLButtonElement[] = [];
@@ -283,10 +290,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   window.addEventListener('keydown', keydown);
   const updateTimer = (now: number): void => {
-    if (paused || params.config.timePerQuestion === 0) return;
+    if (paused) return;
     PLAYERS.forEach((p) => {
+      const limit = getTimeLimit(params.config, p);
+      if (limit === 0) return;
       const state = engine.state.players[p]; const view = ui.players[p]; if (!state.question || state.phase !== 'answering') return;
-      const total = params.config.timePerQuestion * 1000; const remain = Math.max(0, total - (now - state.questionStartedAt)); const secs = Math.max(0, Math.ceil(remain / 1000));
+      const total = limit * 1000; const remain = Math.max(0, total - (now - state.questionStartedAt)); const secs = Math.max(0, Math.ceil(remain / 1000));
       view.timerSeconds.textContent = String(secs); view.timerFill.style.width = `${Math.max(0, Math.min(100, remain / total * 100))}%`;
       view.timer.classList.toggle('bt-danger', remain <= 3000);
       if (remain <= 3000 && secs > 0 && secs !== view.lastTick) { view.lastTick = secs; replay(view.timerSeconds, 'bt-tick'); ctx.audio.play('tick'); }

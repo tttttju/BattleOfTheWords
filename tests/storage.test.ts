@@ -70,6 +70,7 @@ describe('storage', () => {
     const settings = loadSettings();
     settings.theme = 'academy';
     settings.chars = { p1: 'sprout', p2: 'nova' };
+    settings.config.timePerQuestionByPlayer = { p1: 15, p2: 5 };
     saveSettings(settings);
     expect(loadSettings()).toEqual(settings);
   });

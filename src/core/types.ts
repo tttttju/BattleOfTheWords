@@ -31,6 +31,7 @@ export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed';
 export interface BattleConfig {
   maxHp: number; // 默认 2000（短 1200 / 标准 2000 / 长 3000）；满分选手标准局约 8～9 题打完
   timePerQuestion: number; // 秒，默认 10；0 = 不限时
+  timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）
   damageLadder: number[]; // 连对第 1 / 2 / 3+ 题的伤害，默认 [100, 150, 220]
   wrongHeal: number; // 答错或超时：给对手回血，默认 100，不超过满血
   superCharge: number; // 攒满大招需要答对几题，默认 3（答错不清空充能）
