@@ -92,7 +92,7 @@ export const mountHome: MountFn = (root, ctx) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-home-note' }, '两人同屏对战 · 离线可用 · 词表和宠物保存在本机'),
+    h('div', { class: 'sc-home-note' }, '两人同屏对战 · 离线可用 · 词表和角色保存在本机'),
   );
 
   return () => {

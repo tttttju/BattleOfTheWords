@@ -79,3 +79,15 @@ it('reviews one specified missed word using four options from the battle pool', 
     expect(q.options[q.answerIndex]).toBe(q.mode === 'en2zh' ? WORDS[2].zh : WORDS[2].en);
   }
 });
+
+it('re-surfaces a marked missed word after 2 intervening questions without back-to-back repeat', () => {
+  const deck = new QuestionDeck(WORDS, 'en2zh', mulberry32(42));
+  const first = deck.next(undefined, 1);
+  deck.markMissed(first.word);
+  const q2 = deck.next(undefined, 2);
+  const q3 = deck.next(undefined, 3);
+  const q4 = deck.next(undefined, 4);
+  expect(q2.word.en).not.toBe(first.word.en);
+  expect(q3.word.en).not.toBe(first.word.en);
+  expect(q4.word.en).toBe(first.word.en);
+});

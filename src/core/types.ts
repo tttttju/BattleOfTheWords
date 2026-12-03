@@ -162,8 +162,8 @@ export interface IBattleEngine {
 
 export type BuiltinCharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout' | 'nova';
 
-export type PetId = 'pet-p1' | 'pet-p2';
-export type CharacterId = BuiltinCharacterId | PetId;
+export type CustomCharacterId = 'pet-p1' | 'pet-p2';
+export type CharacterId = BuiltinCharacterId | CustomCharacterId;
 
 export interface BattleParams {
   defender?: { side: PlayerId; wins: number };

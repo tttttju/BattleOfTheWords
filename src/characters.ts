@@ -1,4 +1,4 @@
-import { loadPet } from './core/pets';
+import { loadCustomCharacter } from './core/custom-character';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
 const artwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
@@ -98,9 +98,10 @@ export const CHARACTER_IDS: BuiltinCharacterId[] = ['blaze', 'frost', 'volt', 't
 
 export function characterFor(id: CharacterId): CharacterDef {
   if (id !== 'pet-p1' && id !== 'pet-p2') return CHARACTERS[id];
-  const pet = loadPet(id);
-  if (!pet) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];
-  return { ...CHARACTERS[pet.base], id, nameZh: pet.name, nameEn: 'PET',
-    portrait: pet.image, idle: pet.image, hit: pet.image, win: pet.image,
-    attack: pet.attack || pet.image };
+  const custom = loadCustomCharacter(id);
+  if (!custom) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];
+  return { ...CHARACTERS[custom.base], id, nameZh: custom.name, nameEn: 'CUSTOM',
+    superZh: custom.moveName || CHARACTERS[custom.base].superZh,
+    portrait: custom.portrait || custom.image, idle: custom.image, hit: custom.hit || custom.image, win: custom.win || custom.image,
+    attack: custom.attack || custom.image };
 }

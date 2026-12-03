@@ -1,6 +1,6 @@
 import type { MountFn } from '../../app';
-import { editPet } from './pet-editor';
-import { loadPet } from '../../core/pets';
+import { editCharacter } from './character-editor';
+import { loadCustomCharacter } from '../../core/custom-character';
 import { CHARACTERS, CHARACTER_IDS } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
@@ -9,7 +9,7 @@ import type {
   BattleParams,
   CharacterId,
   BuiltinCharacterId,
-  PetId,
+  CustomCharacterId,
   PlayerId,
   QuestionMode,
   WordList,
@@ -255,32 +255,32 @@ export const mountSetup: MountFn = (root, ctx) => {
   function charRow(player: PlayerId, get: () => CharacterId, set: (id: CharacterId) => void): HTMLElement {
     const row = h('div', { class: 'sc-char-row' });
     const cards: HTMLElement[] = [];
-    const petId: PetId = player === 'p1' ? 'pet-p1' : 'pet-p2';
-    const petCard = h('button', { class: 'sc-char-card sc-pet-card', type: 'button' });
+    const slotId: CustomCharacterId = player === 'p1' ? 'pet-p1' : 'pet-p2';
+    const customCard = h('button', { class: 'sc-char-card sc-custom-card', type: 'button' });
     const paint = () => {
       cards.forEach((card, i) => {
         const active = get() === CHARACTER_IDS[i];
         card.classList.toggle('on', active);
         card.setAttribute('aria-pressed', String(active));
       });
-      const pet = loadPet(petId);
-      const active = !!pet && get() === petId;
-      petCard.classList.toggle('on', active);
-      petCard.setAttribute('aria-pressed', String(active));
-      petCard.textContent = '';
+      const custom = loadCustomCharacter(slotId);
+      const active = !!custom && get() === slotId;
+      customCard.classList.toggle('on', active);
+      customCard.setAttribute('aria-pressed', String(active));
+      customCard.textContent = '';
       const bust = h('div', { class: 'sc-char-bust' });
-      if (pet) bust.appendChild(h('img', { src: pet.image, alt: '' }));
-      else bust.appendChild(h('span', { class: 'sc-pet-add' }, '+'));
-      petCard.style.setProperty('--card-accent', pet ? CHARACTERS[pet.base].color : '#f3d7a2');
-      petCard.appendChild(bust);
-      petCard.appendChild(h('div', { class: 'sc-char-label' },
-        h('span', { class: 'sc-char-zh' }, pet ? pet.name : '宠物'),
-        h('span', { class: 'sc-char-en' }, active ? '编辑' : pet ? '选择' : '添加')));
+      if (custom) bust.appendChild(h('img', { src: custom.portrait || custom.image, alt: '' }));
+      else bust.appendChild(h('span', { class: 'sc-custom-add' }, '+'));
+      customCard.style.setProperty('--card-accent', custom ? CHARACTERS[custom.base].color : '#f3d7a2');
+      customCard.appendChild(bust);
+      customCard.appendChild(h('div', { class: 'sc-char-label' },
+        h('span', { class: 'sc-char-zh' }, custom ? custom.name : '自定义'),
+        h('span', { class: 'sc-char-en' }, active ? '编辑' : custom ? '选择' : '添加')));
     };
-    onTap(petCard, () => {
+    onTap(customCard, () => {
       tap();
-      const choose = () => { set(petId); persist(); paint(); };
-      if (!loadPet(petId) || get() === petId) editPet(root, petId, choose);
+      const choose = () => { set(slotId); persist(); paint(); };
+      if (!loadCustomCharacter(slotId) || get() === slotId) editCharacter(root, slotId, choose);
       else choose();
     });
     for (let i = 0; i < CHARACTER_IDS.length; i++) {
@@ -305,7 +305,7 @@ export const mountSetup: MountFn = (root, ctx) => {
         row.appendChild(card);
       })(CHARACTER_IDS[i]);
     }
-    row.appendChild(petCard);
+    row.appendChild(customCard);
     paint();
     return row;
   }

@@ -12,6 +12,7 @@ export class QuestionDeck {
   private mode: QuestionMode;
   private rng: () => number;
   private queue: WordEntry[] = [];
+  private reviewQueue: { word: WordEntry; wait: number }[] = [];
   private lastEn: string | null = null;
 
   constructor(words: WordEntry[], mode: QuestionMode, rng: () => number) {
@@ -75,7 +76,38 @@ export class QuestionDeck {
     return null;
   }
 
+  /** 登记本局答错/超时的词：间隔 2 题后优先回炉重现，强化当场记忆。 */
+  markMissed(word: WordEntry): void {
+    const key = word.en.toLowerCase();
+    for (let i = 0; i < this.reviewQueue.length; i++) {
+      if (this.reviewQueue[i].word.en.toLowerCase() === key) {
+        this.reviewQueue[i].wait = 2;
+        return;
+      }
+    }
+    this.reviewQueue.push({ word: { en: word.en, zh: word.zh }, wait: 2 });
+  }
+
+  private takeDueReview(avoidEn?: string): WordEntry | null {
+    for (let i = 0; i < this.reviewQueue.length; i++) {
+      const item = this.reviewQueue[i];
+      if (item.wait > 0) {
+        item.wait -= 1;
+        continue;
+      }
+      if (item.word.en === avoidEn || item.word.en === this.lastEn) continue;
+      this.reviewQueue.splice(i, 1);
+      return item.word;
+    }
+    return null;
+  }
+
   private takeNext(avoidEn?: string): WordEntry {
+    const due = this.takeDueReview(avoidEn);
+    if (due) {
+      this.lastEn = due.en;
+      return due;
+    }
     if (this.queue.length === 0) this.refill();
     let word = this.takeFromQueue(avoidEn);
     if (!word) {

@@ -1,6 +1,7 @@
 import { nextChallenge, winningStreak } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import type { MountFn } from '../../app';
+import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { characterFor } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type PlayerId, type ResultParams } from '../../core/types';
 import { pickPlayerBadge } from '../../core/badges';
@@ -71,7 +72,7 @@ function pct(n: number): string {
   return Math.round(n * 100) + '%';
 }
 
-function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: boolean): HTMLElement {
+function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: boolean, muted: boolean): HTMLElement {
   const battle = data.battle;
   const sum = data.summary.players[id];
   const ch = characterFor(battle.chars[id]);
@@ -99,14 +100,22 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
     missBody.push(h('div', { class: 'sc-miss-empty' }, '全对，太强了！'));
   } else {
     const list = h('div', { class: 'sc-miss-grid' });
+    const speakable = canSpeak();
     for (let i = 0; i < shown.length; i++) {
-      list.appendChild(
-        h('div', { class: 'sc-miss-item' },
-          h('span', { class: 'sc-miss-en' }, shown[i].en),
+      (function (w) {
+        const item = h('div', { class: 'sc-miss-item' + (speakable ? ' sc-miss-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
+          speakable ? h('span', { class: 'sc-miss-spk', 'aria-hidden': 'true' }, '🔊') : null,
+          h('span', { class: 'sc-miss-en' }, w.en),
           h('span', { class: 'sc-miss-dash' }, ' — '),
-          h('span', { class: 'sc-miss-zh' }, shown[i].zh),
-        ),
-      );
+          h('span', { class: 'sc-miss-zh' }, w.zh),
+        );
+        if (speakable) {
+          onTap(item, () => {
+            speakEnglish(w.en, muted);
+          });
+        }
+        list.appendChild(item);
+      })(shown[i]);
     }
     missBody.push(list);
     if (extra > 0) missBody.push(h('div', { class: 'sc-miss-more dim' }, '还有 ' + extra + ' 个'));
@@ -196,7 +205,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     const deck = new QuestionDeck(data.battle.words, data.battle.config.mode, Math.random);
     const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': '错词再练' });
     const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
-    onTap(close, () => { ctx.audio.play('tap'); dialog.remove(); review.focus(); });
+    onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); dialog.remove(); review.focus(); });
     let index = 0;
     let correct = 0;
     const render = () => {
@@ -208,7 +217,15 @@ export const mountResult: MountFn = (root, ctx, params) => {
         const feedback = h('p', { 'aria-live': 'polite' });
         const choices = h('div', { class: 'sc-review-options' });
         const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === missed.length ? '看结果' : '下一题');
-        onTap(next, () => { if (!next.disabled) { ctx.audio.play('tap'); index++; render(); } });
+        onTap(next, () => { if (!next.disabled) { stopSpeaking(); ctx.audio.play('tap'); index++; render(); } });
+        const speakBtn = canSpeak()
+          ? h('button', { class: 'btn btn-ghost btn-sm sc-review-speak', type: 'button' }, '🔊 朗读英文')
+          : null;
+        if (speakBtn) {
+          onTap(speakBtn, () => {
+            speakEnglish(q.word.en, ctx.settings.muted);
+          });
+        }
         q.options.forEach((option, choice) => {
           const button = h('button', { class: 'btn btn-ghost' }, option);
           onTap(button, () => {
@@ -225,7 +242,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
           choices.appendChild(button);
         });
         dialog.appendChild(h('div', null, h('p', null, '错词再练 ' + (index + 1) + ' / ' + missed.length),
-          h('h2', null, q.prompt), choices, feedback, next));
+          h('h2', null, q.prompt), speakBtn, choices, feedback, next));
       }
       dialog.appendChild(close);
     };
@@ -256,11 +273,14 @@ export const mountResult: MountFn = (root, ctx, params) => {
   );
   root.appendChild(
     h('div', { class: 'sc-result-cols' },
-      scoreCard('p1', data, winner === 'p1', isDraw),
-      scoreCard('p2', data, winner === 'p2', isDraw),
+      scoreCard('p1', data, winner === 'p1', isDraw, ctx.settings.muted),
+      scoreCard('p2', data, winner === 'p2', isDraw, ctx.settings.muted),
     ),
   );
   root.appendChild(
     h('div', { class: 'sc-result-foot' }, missed.length ? review : null, defend, again, setup, home),
   );
+  return () => {
+    stopSpeaking();
+  };
 };

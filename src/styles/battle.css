@@ -281,3 +281,7 @@
 @media (hover: none) and (pointer: coarse) {
   .bt-key { display: none; }
 }
+
+.bt-speak-btn { width: 58px; height: 48px; border-radius: 12px; border: 2px solid rgba(220, 230, 255, 0.28); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 26px; cursor: pointer; flex-shrink: 0; }
+.bt-speak-btn:active { transform: scale(0.94); background: rgba(255, 210, 63, 0.24); }
+.bt-speak-btn.bt-hidden { visibility: hidden; pointer-events: none; }

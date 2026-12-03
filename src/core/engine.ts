@@ -300,6 +300,7 @@ class BattleEngine implements IBattleEngine {
     p.combo = 0;
     p.wrong += 1;
     noteMissed(p, q.word);
+    this.decks[player].markMissed(q.word);
     events.push({ type: 'wrong', player, chosen, answerIndex: q.answerIndex });
     this.healOpponent(player, events);
   }
@@ -309,7 +310,10 @@ class BattleEngine implements IBattleEngine {
     const q = p.question;
     p.combo = 0;
     p.timeouts += 1;
-    if (q) noteMissed(p, q.word);
+    if (q) {
+      noteMissed(p, q.word);
+      this.decks[player].markMissed(q.word);
+    }
     events.push({ type: 'timeout', player, answerIndex: q ? q.answerIndex : 0 });
     this.healOpponent(player, events);
     p.phase = 'feedback';

@@ -1,4 +1,5 @@
 import type { MountFn } from '../../app';
+import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createBattle, getTimeLimit } from '../../core/engine';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
@@ -15,7 +16,7 @@ const DEMO_WORDS: WordEntry[] = [
 ];
 
 interface PlayerUi {
-  id: PlayerId; panel: HTMLElement; prompt: HTMLElement; options: HTMLButtonElement[];
+  id: PlayerId; panel: HTMLElement; prompt: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
   timer: HTMLElement; timerSeconds: HTMLElement; timerFill: HTMLElement;
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
@@ -79,6 +80,9 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const timerFill = h('i', { class: 'bt-timer-fill' });
   const timer = h('div', { class: `bt-timer${limit === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
   const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
+  const speakButton = canSpeak()
+    ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词' }, '🔊') as HTMLButtonElement)
+    : null;
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
   const options: HTMLButtonElement[] = [];
   const grid = h('div', { class: 'bt-options' });
@@ -87,9 +91,9 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, timer), prompt, grid, feedback);
+  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, timer), prompt, grid, feedback);
   const superButton = h('button', { class: `bt-super-button bt-super-${player}`, type: 'button', disabled: true }, h('span', { class: 'bt-super-main' }, '大招'), h('small', null, char.superZh));
-  return { panel, prompt, options, timer, secs, timerFill, feedback, superButton };
+  return { panel, prompt, speakButton, options, timer, secs, timerFill, feedback, superButton };
 }
 
 function buildUi(root: HTMLElement, params: BattleParams) {
@@ -113,7 +117,7 @@ function buildUi(root: HTMLElement, params: BattleParams) {
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
   root.appendChild(p1.panel); root.appendChild(p2.panel); root.appendChild(p1.superButton); root.appendChild(p2.superButton); root.appendChild(footer); root.appendChild(overlay);
   const makePlayer = (id: PlayerId, panel: ReturnType<typeof makePanel>, hud: ReturnType<typeof healthHud>, actor: ReturnType<typeof makeActor>): PlayerUi => ({
-    id, panel: panel.panel, prompt: panel.prompt, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
+    id, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
     superButton: panel.superButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
@@ -165,6 +169,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const question = (player: PlayerId, q: Question): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
     view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q)}`; replay(view.prompt, 'bt-question-in');
+    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', q.mode !== 'en2zh');
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
       b.className = `bt-option ${textSize(q.options[i])}`; (b.querySelector('.bt-option-copy') as HTMLElement).textContent = q.options[i];
@@ -280,7 +285,17 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
     ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => ctx.go('battle', params))); unbinds.push(onTap(home, () => ctx.go('home')));
   };
-  PLAYERS.forEach((p) => { ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i)))); unbinds.push(onTap(ui.players[p].superButton, () => release(p))); });
+  PLAYERS.forEach((p) => {
+    ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
+    unbinds.push(onTap(ui.players[p].superButton, () => release(p)));
+    const spk = ui.players[p].speakButton;
+    if (spk) {
+      unbinds.push(onTap(spk, () => {
+        const q = engine.state.players[p].question;
+        if (q && q.mode === 'en2zh' && !paused) speakEnglish(q.word.en, ctx.settings.muted);
+      }));
+    }
+  });
   unbinds.push(onTap(ui.pauseButton, pause));
   const keydown = (e: KeyboardEvent): void => {
     if (e.repeat) return; const key = e.key.toLowerCase();
@@ -361,7 +376,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   hp('p1', engine.state.players.p1.hp, false); hp('p2', engine.state.players.p2.hp, false);
   charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   return () => {
-    disposed = true; cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
+    disposed = true; stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();
   };
 };
