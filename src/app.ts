@@ -69,6 +69,7 @@ export function startApp(host: HTMLElement): AppContext {
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
+  if (settings.soundStyle) audio.setStyle(settings.soundStyle);
   // 第一次点击时解锁音频
   const unlock = () => audio.unlock();
   document.addEventListener('pointerdown', unlock, { capture: true });
@@ -100,6 +101,7 @@ export function startApp(host: HTMLElement): AppContext {
       saveSettings(settings);
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
+      if (patch.soundStyle !== undefined) audio.setStyle(patch.soundStyle);
     },
     toggleFullscreen() {
       const d = document as any;

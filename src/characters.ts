@@ -1,8 +1,9 @@
-import type { CharacterId } from './core/types';
+import { loadPet } from './core/pets';
+import type { CharacterId, BuiltinCharacterId } from './core/types';
 
 const artwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
 
-function poses(id: CharacterId) {
+function poses(id: BuiltinCharacterId) {
   const image = (state: string) => artwork[`./assets/chars/${id}-${state}.webp`];
   return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
 }
@@ -25,7 +26,7 @@ export interface CharacterDef {
   attack: string; // 出招立绘 URL
 }
 
-export const CHARACTERS: Record<CharacterId, CharacterDef> = {
+export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
   blaze: {
     id: 'blaze',
     nameZh: '焰',
@@ -92,4 +93,14 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   },
 };
 
-export const CHARACTER_IDS: CharacterId[] = ['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova'];
+export const CHARACTER_IDS: BuiltinCharacterId[] = ['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova'];
+
+
+export function characterFor(id: CharacterId): CharacterDef {
+  if (id !== 'pet-p1' && id !== 'pet-p2') return CHARACTERS[id];
+  const pet = loadPet(id);
+  if (!pet) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];
+  return { ...CHARACTERS[pet.base], id, nameZh: pet.name, nameEn: 'PET',
+    portrait: pet.image, idle: pet.image, hit: pet.image, win: pet.image,
+    attack: pet.attack || pet.image };
+}

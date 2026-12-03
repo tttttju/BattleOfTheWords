@@ -1,3 +1,4 @@
+import { rosterNames } from './roster';
 import { SAMPLE_LISTS } from '../data/samples';
 import { DEFAULT_CONFIG, type CharacterId, type Settings, type WordList } from './types';
 
@@ -7,7 +8,7 @@ const KEY_SETTINGS = 'wordarena.settings.v1';
 const memStore: Record<string, string> = {};
 
 function isCharId(v: unknown): v is CharacterId {
-  return v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' || v === 'sprout' || v === 'nova';
+  return v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' || v === 'sprout' || v === 'nova' || v === 'pet-p1' || v === 'pet-p2';
 }
 
 function readKey(key: string): string | null {
@@ -51,6 +52,7 @@ function defaultSettings(): Settings {
     chars: { p1: 'blaze', p2: 'frost' },
     names: { p1: '', p2: '' },
     theme: 'night',
+    soundStyle: 'arcade',
     muted: false,
     bgm: true,
   };
@@ -163,9 +165,15 @@ export function loadSettings(): Settings {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return d;
     if (p.theme === 'academy') d.theme = 'academy';
+    if (p.soundStyle === 'arcade' || p.soundStyle === 'playful' || p.soundStyle === 'quiet') {
+      d.soundStyle = p.soundStyle;
+    }
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
+    if (Array.isArray(p.selectedListIds)) {
+      d.selectedListIds = p.selectedListIds.filter((id: unknown) => typeof id === 'string');
+    }
     if (p.names && typeof p.names === 'object') {
       if (typeof p.names.p1 === 'string') d.names.p1 = p.names.p1;
       if (typeof p.names.p2 === 'string') d.names.p2 = p.names.p2;
@@ -316,4 +324,14 @@ export function importListsJson(
   }
   persistUserLists(users);
   return { added, skipped, error: null };
+}
+
+export function loadRoster(): string[] {
+  return rosterNames(readKey('wordarena.roster.v1') || '');
+}
+
+export function saveRoster(text: string): string[] {
+  const names = rosterNames(text);
+  writeKey('wordarena.roster.v1', names.join('\n'));
+  return names;
 }

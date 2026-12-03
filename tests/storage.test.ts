@@ -9,6 +9,7 @@ import {
   saveList,
   saveSettings,
 } from '../src/core/storage';
+import { loadPet, savePet } from '../src/core/pets';
 import { DEFAULT_CONFIG, type WordList } from '../src/core/types';
 
 function memoryStorage(): Storage {
@@ -48,6 +49,21 @@ describe('storage', () => {
     delete (globalThis as any).localStorage;
   });
 
+  it('restores independent pet slots and ignores a damaged portrait', () => {
+    const pet = { name: '栗子', base: 'sprout' as const, image: 'data:image/webp;base64,YQ==' };
+    savePet('pet-p1', pet);
+    savePet('pet-p2', { ...pet, name: '米粒', attack: 'data:image/png;base64,Yg==' });
+    const settings = loadSettings();
+    settings.chars = { p1: 'pet-p1', p2: 'pet-p2' };
+    saveSettings(settings);
+    expect(loadSettings().chars).toEqual(settings.chars);
+    expect(loadPet('pet-p1')).toEqual(pet);
+    expect(loadPet('pet-p2')?.attack).toBe('data:image/png;base64,Yg==');
+    ls().setItem('wordarena.pet-p1', '{"image":"broken"}');
+    expect(loadPet('pet-p1')).toBeNull();
+    expect(loadPet('pet-p2')?.name).toBe('米粒');
+  });
+
   it('merges missing settings fields with defaults', () => {
     ls().setItem(
       'wordarena.settings.v1',
@@ -69,6 +85,7 @@ describe('storage', () => {
   it('restores academy and both new partners after saving settings', () => {
     const settings = loadSettings();
     settings.theme = 'academy';
+    settings.soundStyle = 'playful';
     settings.chars = { p1: 'sprout', p2: 'nova' };
     settings.config.timePerQuestionByPlayer = { p1: 15, p2: 5 };
     saveSettings(settings);

@@ -160,9 +160,13 @@ export interface IBattleEngine {
 // 界面之间传的参数
 // ---------------------------------------------------------------------
 
-export type CharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout' | 'nova';
+export type BuiltinCharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout' | 'nova';
+
+export type PetId = 'pet-p1' | 'pet-p2';
+export type CharacterId = BuiltinCharacterId | PetId;
 
 export interface BattleParams {
+  defender?: { side: PlayerId; wins: number };
   listId: string;
   listName: string;
   words: WordEntry[];
@@ -178,8 +182,10 @@ export interface ResultParams {
 
 export interface Settings {
   theme?: 'night' | 'academy';
+  soundStyle?: 'arcade' | 'playful' | 'quiet';
   config: BattleConfig;
   lastListId: string | null;
+  selectedListIds?: string[]; // 多选模式按勾选顺序保存
   chars: Record<PlayerId, CharacterId>;
   names: Record<PlayerId, string>;
   muted: boolean;

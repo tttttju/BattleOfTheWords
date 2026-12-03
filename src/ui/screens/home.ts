@@ -1,12 +1,13 @@
 import type { MountFn } from '../../app';
-import { CHARACTERS } from '../../characters';
+import { characterFor } from '../../characters';
 import { h, onTap } from '../common/dom';
+import { openSoundModal } from '../common/sound-modal';
 
 export const mountHome: MountFn = (root, ctx) => {
   root.classList.add('bg-stripes', 'sc-home');
 
-  const p1 = CHARACTERS[ctx.settings.chars.p1];
-  const p2 = CHARACTERS[ctx.settings.chars.p2];
+  const p1 = characterFor(ctx.settings.chars.p1);
+  const p2 = characterFor(ctx.settings.chars.p2);
 
   const muteBtn = h('button', { class: 'icon-btn', type: 'button', title: '静音' }, ctx.settings.muted ? '🔇' : '🔊');
   const fsBtn = h('button', { class: 'icon-btn', type: 'button', title: '全屏' }, '⛶');
@@ -30,6 +31,13 @@ export const mountHome: MountFn = (root, ctx) => {
     themeBtn.textContent = themeName();
   });
 
+  let closeSound: (() => void) | null = null;
+  const soundBtn = h('button', { class: 'btn sc-theme', type: 'button', title: '音效设置' }, '音效');
+  onTap(soundBtn, () => {
+    ctx.audio.play('tap');
+    closeSound = openSoundModal(root, ctx);
+  });
+
   const startBtn = h('button', { class: 'btn btn-primary sc-home-start', type: 'button' }, '开始对战');
   const listsBtn = h('button', { class: 'btn btn-ghost sc-home-lists', type: 'button' }, '词表管理');
   onTap(startBtn, () => {
@@ -47,7 +55,7 @@ export const mountHome: MountFn = (root, ctx) => {
     alt: p1.nameZh,
     draggable: 'false',
   });
-  p1Img.style.filter = 'drop-shadow(0 0 28px ' + p1.glow + ')';
+  p1Img.style.filter = 'drop-shadow(0 10px 12px rgba(6,10,24,.4))';
 
   const p2Img = h('img', {
     class: 'sc-home-char-img',
@@ -55,10 +63,10 @@ export const mountHome: MountFn = (root, ctx) => {
     alt: p2.nameZh,
     draggable: 'false',
   });
-  p2Img.style.filter = 'drop-shadow(0 0 28px ' + p2.glow + ')';
+  p2Img.style.filter = 'drop-shadow(0 10px 12px rgba(6,10,24,.4))';
 
   root.appendChild(
-    h('div', { class: 'sc-home-tools' }, themeBtn, muteBtn, fsBtn),
+    h('div', { class: 'sc-home-tools' }, themeBtn, soundBtn, muteBtn, fsBtn),
   );
   root.appendChild(
     h('div', { class: 'sc-home-char sc-home-char-p1' }, p1Img),
@@ -84,6 +92,13 @@ export const mountHome: MountFn = (root, ctx) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-home-note' }, '两人同屏对战 · 离线可用 · 词表只存在这台电脑上'),
+    h('div', { class: 'sc-home-note' }, '两人同屏对战 · 离线可用 · 词表和宠物保存在本机'),
   );
+
+  return () => {
+    if (closeSound) {
+      closeSound();
+      closeSound = null;
+    }
+  };
 };

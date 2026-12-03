@@ -3,7 +3,7 @@ import { createBattle, getTimeLimit } from '../../core/engine';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type BattleParams, type HitTier, type IBattleEngine, type PlayerId, type Question, type WordEntry } from '../../core/types';
-import { CHARACTERS, type CharacterDef } from '../../characters';
+import { characterFor, type CharacterDef } from '../../characters';
 import { h, onTap } from '../common/dom';
 import arenaUrl from '../../assets/arena.svg';
 
@@ -93,7 +93,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
 }
 
 function buildUi(root: HTMLElement, params: BattleParams) {
-  const chars: Record<PlayerId, CharacterDef> = { p1: CHARACTERS[params.chars.p1], p2: CHARACTERS[params.chars.p2] };
+  const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   root.className = 'screen screen-battle bt-root';
   root.style.setProperty('--p1', chars.p1.color); root.style.setProperty('--p1-glow', chars.p1.glow);
   root.style.setProperty('--p2', chars.p2.color); root.style.setProperty('--p2-glow', chars.p2.glow);
@@ -123,7 +123,7 @@ function buildUi(root: HTMLElement, params: BattleParams) {
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
   const params = incoming && incoming.words && incoming.words.length >= 4 ? incoming : getDemoParams();
   const ui = buildUi(root, params);
-  const chars: Record<PlayerId, CharacterDef> = { p1: CHARACTERS[params.chars.p1], p2: CHARACTERS[params.chars.p2] };
+  const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0;
   let engine: IBattleEngine;

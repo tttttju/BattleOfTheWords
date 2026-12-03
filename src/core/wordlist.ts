@@ -174,3 +174,41 @@ export function buildReviewList(missed: WordEntry[], source: WordEntry[]): WordE
   }
   return words;
 }
+
+/** 文件词单进入编辑器前转为每行一词，保留原行号供预览定位。 */
+export function importWordText(text: string, extension: string): string {
+  const lines = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
+  const csvRow = /^\s*("(?:[^"]|"")*"|[^",]*?)\s*,\s*("(?:[^"]|"")*"|[^",]*?)\s*$/;
+  const unquote = (cell: string) => cell.startsWith('"') ? cell.slice(1, -1).replace(/""/g, '"') : cell.trim();
+  let first = true;
+  return lines.map((line, index) => {
+    if (!line.trim() || line.trim().startsWith('#')) return line;
+    let row = line;
+    if (extension === 'csv') {
+      const match = csvRow.exec(line);
+      if (!match) throw new Error('第 ' + (index + 1) + ' 行格式有误，CSV 每行需有英文、中文两列');
+      row = unquote(match[1]) + '\t' + unquote(match[2]);
+    }
+    if (first) {
+      first = false;
+      if (/^\s*(en|english|word|英文|单词)\s*\t\s*(zh|chinese|meaning|中文|释义)\s*$/i.test(row)) return '';
+    }
+    return row;
+  }).join('\n');
+}
+
+/** 同一英文只保留先选词表中的第一条释义。 */
+export function mergeWordLists(lists: ReadonlyArray<{ words: WordEntry[] }>): WordEntry[] {
+  const seen = new Set<string>();
+  const merged: WordEntry[] = [];
+  for (const list of lists) {
+    for (const word of list.words) {
+      const en = word.en.trim().replace(/\s+/g, ' ');
+      const key = en.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push({ en, zh: word.zh.trim() });
+    }
+  }
+  return merged;
+}

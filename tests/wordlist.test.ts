@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReviewList, parseWordText, serializeWords, validateForBattle } from '../src/core/wordlist';
+import { buildReviewList, mergeWordLists, importWordText, parseWordText, serializeWords, validateForBattle } from '../src/core/wordlist';
 import { SAMPLE_LISTS } from '../src/data/samples';
 
 describe('parseWordText', () => {
@@ -97,8 +97,8 @@ describe('validateForBattle', () => {
 });
 
 describe('SAMPLE_LISTS', () => {
-  it('has 11 builtin lists with 14-20 unique words each', () => {
-    expect(SAMPLE_LISTS).toHaveLength(11);
+  it('has 13 builtin lists with 14-20 unique words each', () => {
+    expect(SAMPLE_LISTS).toHaveLength(13);
     for (const list of SAMPLE_LISTS) {
       expect(list.id.slice(0, 8)).toBe('builtin-');
       expect(list.builtin).toBe(true);
@@ -120,6 +120,8 @@ describe('SAMPLE_LISTS', () => {
       '频率副词和日常',
       '常用动词短语',
       '常用形容词',
+      '环境与可持续发展',
+      '研究与论证',
     ]);
     const adv = SAMPLE_LISTS.find((l) => l.name === '频率副词和日常')!;
     const ens = adv.words.map((w) => w.en);
@@ -148,4 +150,30 @@ it('keeps missed words and supplements even four English words sharing a meaning
     expect(validateForBattle(saved)).toBeNull();
   }
   expect(buildReviewList(source, source)).toEqual(source);
+});
+
+describe('文本词单导入', () => {
+  it('读取带 BOM、表头、引号、逗号和转义引号的 CSV', () => {
+    const text = '\uFEFFEnglish,Chinese\r\n"take off","起飞,脱下"\r\nsay,"说""你好"""';
+    expect(parseWordText(importWordText(text, 'csv')).words).toEqual([
+      { en: 'take off', zh: '起飞,脱下' }, { en: 'say', zh: '说"你好"' },
+    ]);
+  });
+  it('报告格式错误的 CSV 行号', () => {
+    expect(() => importWordText('en,zh\na,b,c', 'csv')).toThrow('第 2 行');
+  });
+  it('读取制表符与普通文本并保留解析错误行号', () => {
+    expect(parseWordText(importWordText('英文\t释义\r\ncat\t猫', 'tsv')).words).toEqual([{ en: 'cat', zh: '猫' }]);
+    expect(parseWordText(importWordText('cat 猫\ndog', 'txt')).errors[0].line).toBe(2);
+  });
+});
+
+describe('合并词表', () => {
+  it('忽略英文大小写和多余空格，保留首次出现的释义与顺序', () => {
+    const first = { words: [{ en: ' Take off ', zh: '起飞' }] };
+    const second = { words: [{ en: 'take  OFF', zh: '脱下' }, { en: 'fly', zh: '飞' }] };
+    expect(mergeWordLists([first, second])).toEqual([{ en: 'Take off', zh: '起飞' }, { en: 'fly', zh: '飞' }]);
+    expect(first.words[0].en).toBe(' Take off ');
+    expect(mergeWordLists([])).toEqual([]);
+  });
 });

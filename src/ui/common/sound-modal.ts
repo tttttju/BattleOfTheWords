@@ -1,0 +1,340 @@
+import type { AppContext } from '../../app';
+import type { AudioSlot, SfxName, SoundStyle } from '../../audio/types';
+import { h, onTap } from './dom';
+
+const STYLES: { value: SoundStyle; label: string }[] = [
+  { value: 'arcade', label: '街机热血' },
+  { value: 'playful', label: '童趣柔和' },
+  { value: 'quiet', label: '安静专注' },
+];
+
+const SLOTS: { slot: AudioSlot; label: string }[] = [
+  { slot: 'correct', label: '答对提示' },
+  { slot: 'wrong', label: '答错提示' },
+  { slot: 'hit1', label: '普通攻击' },
+  { slot: 'hit3', label: '连击重击' },
+  { slot: 'superStart', label: '大招开场' },
+  { slot: 'ko', label: 'K.O. 终结' },
+  { slot: 'victory', label: '结算胜利' },
+  { slot: 'bgm', label: '战斗 BGM' },
+];
+
+function readBlobBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise(function (resolve, reject) {
+    const reader = new FileReader();
+    reader.onload = function () {
+      if (reader.result instanceof ArrayBuffer) resolve(reader.result);
+      else reject(new Error('读取失败'));
+    };
+    reader.onerror = function () {
+      reject(new Error('读取失败'));
+    };
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+function canRecordMic(): boolean {
+  const nav = typeof navigator !== 'undefined' ? navigator : null;
+  const g = typeof globalThis !== 'undefined' ? (globalThis as any) : null;
+  return Boolean(
+    nav &&
+      nav.mediaDevices &&
+      typeof nav.mediaDevices.getUserMedia === 'function' &&
+      g &&
+      typeof g.MediaRecorder === 'function',
+  );
+}
+
+export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
+  const old = root.querySelector('.sc-sound-mask');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+
+  let previewingBgm = false;
+  let activeSlot: AudioSlot | null = null;
+  let activeRecorder: MediaRecorder | null = null;
+  let activeStream: MediaStream | null = null;
+  let recStopTimer = 0;
+
+  const statusLine = h('div', { class: 'sc-sound-status' }, '');
+  const setStatus = (msg: string) => {
+    statusLine.textContent = msg;
+  };
+
+  const stopRecording = () => {
+    if (recStopTimer) {
+      window.clearTimeout(recStopTimer);
+      recStopTimer = 0;
+    }
+    if (activeRecorder && activeRecorder.state !== 'inactive') {
+      try {
+        activeRecorder.stop();
+      } catch (_e) {}
+    }
+    activeRecorder = null;
+    if (activeStream) {
+      activeStream.getTracks().forEach((tr) => tr.stop());
+      activeStream = null;
+    }
+    activeSlot = null;
+  };
+
+  const stopBgmPreview = () => {
+    if (previewingBgm) {
+      previewingBgm = false;
+      ctx.audio.stopBgm();
+    }
+  };
+
+  const mask = h('div', { class: 'modal-mask sc-sound-mask', role: 'dialog', 'aria-label': '音效设置' });
+  const close = () => {
+    stopRecording();
+    stopBgmPreview();
+    if (mask.parentNode) mask.parentNode.removeChild(mask);
+  };
+
+  const styleRow = h('div', { class: 'sc-sound-styles' });
+  const bgmBtn = h('button', { class: 'btn btn-ghost btn-sm sc-sound-bgm-btn', type: 'button' });
+  const resetAllBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '全部恢复默认');
+  const closeBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '完成');
+  const slotGrid = h('div', { class: 'sc-sound-grid' });
+
+  const renderTop = () => {
+    const curStyle: SoundStyle = ctx.settings.soundStyle || 'arcade';
+    styleRow.innerHTML = '';
+    for (let i = 0; i < STYLES.length; i++) {
+      (function (item) {
+        const chip = h(
+          'button',
+          { class: 'chip' + (curStyle === item.value ? ' on' : ''), type: 'button' },
+          item.label,
+        );
+        onTap(chip, () => {
+          ctx.updateSettings({ soundStyle: item.value });
+          ctx.audio.play('correct');
+          setStatus('已切换为「' + item.label + '」风格');
+          renderTop();
+        });
+        styleRow.appendChild(chip);
+      })(STYLES[i]);
+    }
+    bgmBtn.textContent = ctx.settings.bgm ? '背景音乐：开' : '背景音乐：关';
+    bgmBtn.classList.toggle('on', ctx.settings.bgm);
+  };
+
+  const sourceText = (slot: AudioSlot): string => {
+    const kind = ctx.audio.getSourceKind(slot);
+    if (kind === 'custom') {
+      const label = ctx.audio.getCustomLabel(slot) || '自定义音频';
+      return '自定义 · ' + (label.length > 10 ? label.slice(0, 10) + '…' : label);
+    }
+    if (kind === 'bundled') return '项目采样';
+    return '内置合成';
+  };
+
+  const startRecFor = async (slot: AudioSlot) => {
+    if (activeSlot === slot) {
+      stopRecording();
+      renderSlots();
+      return;
+    }
+    stopRecording();
+    stopBgmPreview();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks: Blob[] = [];
+      const rec = new MediaRecorder(stream);
+      activeStream = stream;
+      activeRecorder = rec;
+      activeSlot = slot;
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      rec.onstop = async () => {
+        const tracks = stream.getTracks();
+        for (let i = 0; i < tracks.length; i++) tracks[i].stop();
+        if (activeStream === stream) activeStream = null;
+        if (activeRecorder === rec) activeRecorder = null;
+        if (activeSlot === slot) activeSlot = null;
+        if (recStopTimer) {
+          window.clearTimeout(recStopTimer);
+          recStopTimer = 0;
+        }
+        if (chunks.length) {
+          try {
+            const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+            const buf = await readBlobBuffer(blob);
+            await ctx.audio.setCustomAudio(slot, buf, '我的录音');
+            setStatus('录音已保存，点「试听」听听看');
+          } catch {
+            setStatus('录音解码失败，请重试或改用上传音频');
+          }
+        }
+        renderSlots();
+      };
+      rec.start();
+      setStatus('正在录音（最多 6 秒），再点一次结束…');
+      recStopTimer = window.setTimeout(() => {
+        stopRecording();
+      }, 6000);
+      renderSlots();
+    } catch {
+      stopRecording();
+      setStatus('无法访问麦克风，请检查浏览器权限或直接上传音频文件');
+      renderSlots();
+    }
+  };
+
+  const renderSlots = () => {
+    slotGrid.innerHTML = '';
+    const micOk = canRecordMic();
+    for (let i = 0; i < SLOTS.length; i++) {
+      (function (item) {
+        const kind = ctx.audio.getSourceKind(item.slot);
+        const isRec = activeSlot === item.slot;
+        const playBtn = h(
+          'button',
+          { class: 'sc-sound-mini', type: 'button' },
+          item.slot === 'bgm' && previewingBgm ? '停止' : '试听',
+        );
+        onTap(playBtn, () => {
+          if (item.slot === 'bgm') {
+            if (previewingBgm) {
+              stopBgmPreview();
+            } else {
+              if (!ctx.settings.bgm) ctx.updateSettings({ bgm: true });
+              previewingBgm = true;
+              ctx.audio.startBgm();
+              renderTop();
+            }
+            renderSlots();
+            return;
+          }
+          ctx.audio.play(item.slot as SfxName);
+        });
+
+        const fileInput = h('input', {
+          type: 'file',
+          accept: 'audio/*',
+          style: { display: 'none' },
+        }) as HTMLInputElement;
+        fileInput.addEventListener('change', async () => {
+          const f = fileInput.files && fileInput.files[0];
+          fileInput.value = '';
+          if (!f) return;
+          if (f.size > 5 * 1024 * 1024) {
+            setStatus('音频文件太大（请控制在 5 MB 以内）');
+            return;
+          }
+          try {
+            const buf = await readBlobBuffer(f);
+            await ctx.audio.setCustomAudio(item.slot, buf, f.name);
+            setStatus('已自定义「' + item.label + '」：' + f.name);
+            renderSlots();
+          } catch {
+            setStatus('音频读取失败，请换一个 mp3 / wav / ogg 文件');
+          }
+        });
+
+        const uploadBtn = h('button', { class: 'sc-sound-mini', type: 'button' }, '上传');
+        onTap(uploadBtn, () => {
+          ctx.audio.play('tap');
+          fileInput.click();
+        });
+
+        const recBtn = micOk
+          ? h(
+              'button',
+              { class: 'sc-sound-mini' + (isRec ? ' rec' : ''), type: 'button' },
+              isRec ? '停止' : '录音',
+            )
+          : null;
+        if (recBtn) {
+          onTap(recBtn, () => {
+            startRecFor(item.slot);
+          });
+        }
+
+        const resetBtn =
+          kind === 'custom'
+            ? h('button', { class: 'sc-sound-mini ghost', type: 'button' }, '恢复')
+            : null;
+        if (resetBtn) {
+          onTap(resetBtn, async () => {
+            ctx.audio.play('tap');
+            await ctx.audio.setCustomAudio(item.slot, null);
+            setStatus('「' + item.label + '」已恢复默认');
+            renderSlots();
+          });
+        }
+
+        slotGrid.appendChild(
+          h(
+            'div',
+            { class: 'sc-sound-item' + (kind === 'custom' ? ' is-custom' : '') },
+            h(
+              'div',
+              { class: 'sc-sound-meta' },
+              h('div', { class: 'sc-sound-name cn-strong' }, item.label),
+              h('div', { class: 'sc-sound-tag' }, sourceText(item.slot)),
+            ),
+            h('div', { class: 'sc-sound-btns' }, playBtn, uploadBtn, recBtn, resetBtn, fileInput),
+          ),
+        );
+      })(SLOTS[i]);
+    }
+  };
+
+  onTap(bgmBtn, () => {
+    ctx.audio.play('tap');
+    const next = !ctx.settings.bgm;
+    ctx.updateSettings({ bgm: next });
+    if (!next) stopBgmPreview();
+    renderTop();
+    renderSlots();
+  });
+
+  onTap(resetAllBtn, async () => {
+    ctx.audio.play('tap');
+    await ctx.audio.clearAllCustomAudio();
+    setStatus('已恢复全部默认音效');
+    renderSlots();
+  });
+
+  onTap(closeBtn, () => {
+    ctx.audio.play('tap');
+    close();
+  });
+
+  const modal = h(
+    'div',
+    { class: 'panel sc-sound-modal' },
+    h(
+      'div',
+      { class: 'sc-sound-head' },
+      h('div', { class: 'sc-sound-title cn-strong' }, '音效与背景音乐'),
+      closeBtn,
+    ),
+    h(
+      'div',
+      { class: 'sc-sound-bar' },
+      h('span', { class: 'sc-sound-lab cn-strong' }, '内置风格'),
+      styleRow,
+      bgmBtn,
+      resetAllBtn,
+    ),
+    slotGrid,
+    statusLine,
+    h(
+      'div',
+      { class: 'sc-sound-tip dim' },
+      '支持上传 mp3 / wav / ogg / m4a 或现场录音（离线保存在本机）；开发打包也可将同名音频放入 src/assets/sfx/。',
+    ),
+  );
+
+  mask.appendChild(modal);
+  root.appendChild(mask);
+  renderTop();
+  renderSlots();
+
+  return close;
+}

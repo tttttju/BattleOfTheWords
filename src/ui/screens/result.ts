@@ -1,5 +1,7 @@
+import { nextChallenge, winningStreak } from '../../core/roster';
+import { rosterButton, selectPlayer } from './roster';
 import type { MountFn } from '../../app';
-import { CHARACTERS } from '../../characters';
+import { characterFor } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type PlayerId, type ResultParams } from '../../core/types';
 import { pickPlayerBadge } from '../../core/badges';
 import { QuestionDeck } from '../../core/questions';
@@ -62,7 +64,7 @@ const DEMO: ResultParams = {
 function playerLabel(id: PlayerId, battle: BattleParams): string {
   const n = (battle.names[id] || '').replace(/^\s+|\s+$/g, '');
   if (n) return n;
-  return CHARACTERS[battle.chars[id]].nameZh;
+  return characterFor(battle.chars[id]).nameZh;
 }
 
 function pct(n: number): string {
@@ -72,7 +74,7 @@ function pct(n: number): string {
 function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: boolean): HTMLElement {
   const battle = data.battle;
   const sum = data.summary.players[id];
-  const ch = CHARACTERS[battle.chars[id]];
+  const ch = characterFor(battle.chars[id]);
   const pose = isDraw ? ch.idle : isWinner ? ch.win : ch.portrait;
   const badge = pickPlayerBadge(sum, isWinner, isDraw);
   const name = playerLabel(id, battle);
@@ -156,8 +158,15 @@ export const mountResult: MountFn = (root, ctx, params) => {
     : h('div', { class: 'sc-result-big display sc-result-victory' }, 'VICTORY');
   const sub = isDraw
     ? '势均力敌，再来一局！'
-    : playerLabel(winner, data.battle) + ' 获胜！';
+    : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 守擂 ' + winningStreak(data.battle, winner) + ' 连胜' : ' 获胜！');
 
+  const defend = winner && rosterButton('守擂继续', () => {
+    selectPlayer(root, '选择下一位挑战者', data.battle.names[winner].trim(), name => {
+      const next = nextChallenge(data.battle, winner, name);
+      ctx.updateSettings({ names: next.names });
+      ctx.go('battle', next);
+    });
+  });
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, '换词表 / 换人');
   const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
@@ -225,7 +234,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
   onTap(again, () => {
     ctx.audio.play('tap');
-    ctx.go('battle', data.battle);
+    ctx.go('battle', { ...data.battle, defender: undefined });
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
@@ -252,6 +261,6 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, missed.length ? review : null, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, missed.length ? review : null, defend, again, setup, home),
   );
 };

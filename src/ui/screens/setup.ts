@@ -1,17 +1,23 @@
 import type { MountFn } from '../../app';
+import { editPet } from './pet-editor';
+import { loadPet } from '../../core/pets';
 import { CHARACTERS, CHARACTER_IDS } from '../../characters';
-import { loadLists } from '../../core/storage';
+import { drawPair } from '../../core/roster';
+import { rosterButton, selectPlayer } from './roster';
+import { loadRoster, loadLists } from '../../core/storage';
 import type {
   BattleParams,
   CharacterId,
+  BuiltinCharacterId,
+  PetId,
   PlayerId,
   QuestionMode,
   WordList,
 } from '../../core/types';
-import { validateForBattle } from '../../core/wordlist';
+import { mergeWordLists, validateForBattle } from '../../core/wordlist';
 import { h, onTap } from '../common/dom';
 
-type GradeFilter = 'all' | '小学' | '初中' | 'mine';
+type GradeFilter = 'all' | '小学' | '初中' | '高中' | 'mine';
 
 const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
   { value: 'en2zh', label: '看英文选中文' },
@@ -37,6 +43,7 @@ const FILTER_ITEMS: { value: GradeFilter; label: string }[] = [
   { value: 'all', label: '全部' },
   { value: '小学', label: '小学' },
   { value: '初中', label: '初中' },
+  { value: '高中', label: '高中' },
   { value: 'mine', label: '我的' },
 ];
 
@@ -51,12 +58,15 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const lists = loadLists();
   let filter: GradeFilter = 'all';
-  let selectedId: string | null = ctx.settings.lastListId;
-  let found = false;
-  for (let i = 0; i < lists.length; i++) {
-    if (lists[i].id === selectedId) found = true;
+  const byId = new Map(lists.map(list => [list.id, list] as const));
+  const savedIds = ctx.settings.selectedListIds;
+  let multi = savedIds !== undefined;
+  let selected: WordList[] = [];
+  for (const id of new Set(savedIds || [ctx.settings.lastListId])) {
+    const list = id && byId.get(id);
+    if (list) selected.push(list);
   }
-  if (!found) selectedId = lists.length ? lists[0].id : null;
+  if (!selected.length && !multi && lists.length) selected = [lists[0]];
 
   let mode: QuestionMode = ctx.settings.config.mode;
   let maxHp = ctx.settings.config.maxHp;
@@ -92,7 +102,8 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const persist = () => {
     ctx.updateSettings({
-      lastListId: selectedId,
+      lastListId: selected.length ? selected[0].id : null,
+      selectedListIds: multi ? selected.map(list => list.id) : undefined,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: nameP2 },
       config: buildBattleConfig(),
@@ -116,7 +127,15 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const grid = h('div', { class: 'sc-list-grid' });
 
+  const multiBtn = h('button', { class: 'btn btn-ghost sc-multi-btn', type: 'button' });
+  const summary = h('div', { class: 'sc-selection-summary', 'aria-live': 'polite' });
+  let words = selected.length ? selected[0].words : [];
   const renderGrid = () => {
+    words = multi ? mergeWordLists(selected) : selected.length ? selected[0].words : [];
+    multiBtn.textContent = multi ? '退出多选' : '多选词表';
+    multiBtn.setAttribute('aria-pressed', String(multi));
+    summary.hidden = !multi;
+    summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词';
     grid.innerHTML = '';
     if (!lists.length) {
       const addBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '去添加词表');
@@ -143,7 +162,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     }
     for (let i = 0; i < shown.length; i++) {
       (function (list: WordList) {
-        const on = list.id === selectedId;
+        const on = selected.indexOf(list) >= 0;
         const card = h('div', { class: 'sc-list-card' + (on ? ' on' : '') },
           h('div', { class: 'sc-list-name cn-strong' }, list.name),
           h('div', { class: 'sc-list-meta' },
@@ -154,7 +173,9 @@ export const mountSetup: MountFn = (root, ctx) => {
         );
         onTap(card, () => {
           tap();
-          selectedId = list.id;
+          if (!multi) selected = [list];
+          else if (on) selected = selected.filter(item => item !== list);
+          else selected.push(list);
           persist();
           renderGrid();
         });
@@ -181,6 +202,14 @@ export const mountSetup: MountFn = (root, ctx) => {
     })(FILTER_ITEMS[i]);
   }
 
+  onTap(multiBtn, () => {
+    tap();
+    multi = !multi;
+    if (!multi) selected = (selected.length ? selected : lists).slice(0, 1);
+    persist();
+    renderGrid();
+  });
+
   const manageBtn = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理词表');
   onTap(manageBtn, () => {
     tap();
@@ -191,9 +220,10 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-setup-head' },
       h('div', { class: 'panel-title' }, 'WORD LIST'),
       h('div', { class: 'sc-setup-h1 cn-strong' }, '选词表'),
-      manageBtn,
+      multiBtn, manageBtn,
     ),
     filterRow,
+    summary,
     grid,
   );
 
@@ -225,31 +255,46 @@ export const mountSetup: MountFn = (root, ctx) => {
   function charRow(player: PlayerId, get: () => CharacterId, set: (id: CharacterId) => void): HTMLElement {
     const row = h('div', { class: 'sc-char-row' });
     const cards: HTMLElement[] = [];
+    const petId: PetId = player === 'p1' ? 'pet-p1' : 'pet-p2';
+    const petCard = h('button', { class: 'sc-char-card sc-pet-card', type: 'button' });
     const paint = () => {
-      for (let i = 0; i < CHARACTER_IDS.length; i++) {
-        const id = CHARACTER_IDS[i];
-        const on = get() === id;
-        cards[i].className = 'sc-char-card' + (on ? ' on' : '');
-        const ch = CHARACTERS[id];
-        // 卡片有 clip-path，外发光会被裁掉，所以选中态用内描边 + 主色底
-        cards[i].style.boxShadow = on ? 'inset 0 0 0 5px ' + ch.color : 'inset 0 0 0 2px var(--line)';
-        cards[i].style.background = on
-          ? 'linear-gradient(180deg, ' + ch.color + '55 0%, ' + ch.color + '18 100%)'
-          : '';
-        cards[i].style.opacity = on ? '1' : '0.72';
-      }
+      cards.forEach((card, i) => {
+        const active = get() === CHARACTER_IDS[i];
+        card.classList.toggle('on', active);
+        card.setAttribute('aria-pressed', String(active));
+      });
+      const pet = loadPet(petId);
+      const active = !!pet && get() === petId;
+      petCard.classList.toggle('on', active);
+      petCard.setAttribute('aria-pressed', String(active));
+      petCard.textContent = '';
+      const bust = h('div', { class: 'sc-char-bust' });
+      if (pet) bust.appendChild(h('img', { src: pet.image, alt: '' }));
+      else bust.appendChild(h('span', { class: 'sc-pet-add' }, '+'));
+      petCard.style.setProperty('--card-accent', pet ? CHARACTERS[pet.base].color : '#f3d7a2');
+      petCard.appendChild(bust);
+      petCard.appendChild(h('div', { class: 'sc-char-label' },
+        h('span', { class: 'sc-char-zh' }, pet ? pet.name : '宠物'),
+        h('span', { class: 'sc-char-en' }, active ? '编辑' : pet ? '选择' : '添加')));
     };
+    onTap(petCard, () => {
+      tap();
+      const choose = () => { set(petId); persist(); paint(); };
+      if (!loadPet(petId) || get() === petId) editPet(root, petId, choose);
+      else choose();
+    });
     for (let i = 0; i < CHARACTER_IDS.length; i++) {
-      (function (id: CharacterId) {
+      (function (id: BuiltinCharacterId) {
         const ch = CHARACTERS[id];
         const img = h('img', { src: ch.portrait, alt: ch.nameZh, draggable: 'false' });
-        const card = h('div', { class: 'sc-char-card' },
+        const card = h('button', { class: 'sc-char-card', type: 'button' },
           h('div', { class: 'sc-char-bust' }, img),
           h('div', { class: 'sc-char-label' },
             h('span', { class: 'sc-char-zh cn-strong' }, ch.nameZh),
             h('span', { class: 'sc-char-en display' }, ch.nameEn),
           ),
         );
+        card.style.setProperty('--card-accent', ch.color);
         onTap(card, () => {
           tap();
           set(id);
@@ -260,6 +305,7 @@ export const mountSetup: MountFn = (root, ctx) => {
         row.appendChild(card);
       })(CHARACTER_IDS[i]);
     }
+    row.appendChild(petCard);
     paint();
     return row;
   }
@@ -349,10 +395,14 @@ export const mountSetup: MountFn = (root, ctx) => {
     ),
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
-      h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
-      charRow('p1', () => p1Char, (id) => { p1Char = id; }),
-      h('div', { class: 'sc-player-lab sc-p2' }, 'P2'),
-      charRow('p2', () => p2Char, (id) => { p2Char = id; }),
+      h('div', { class: 'sc-player-choice' },
+        h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
+        charRow('p1', () => p1Char, (id) => { p1Char = id; }),
+      ),
+      h('div', { class: 'sc-player-choice' },
+        h('div', { class: 'sc-player-lab sc-p2' }, 'P2'),
+        charRow('p2', () => p2Char, (id) => { p2Char = id; }),
+      ),
     ),
     h('div', { class: 'sc-sec sc-sec-names' },
       h('div', { class: 'sc-sec-title cn-strong' }, '玩家名字'),
@@ -363,6 +413,19 @@ export const mountSetup: MountFn = (root, ctx) => {
     ),
   );
 
+  const setName = (side: PlayerId, name: string) => {
+    if (side === 'p1') name1.value = nameP1 = name;
+    else name2.value = nameP2 = name;
+    persist();
+  };
+  const pick1 = rosterButton('P1 选人', () => selectPlayer(root, '选择 P1 玩家', nameP2.trim(), name => setName('p1', name)));
+  const pick2 = rosterButton('P2 选人', () => selectPlayer(root, '选择 P2 玩家', nameP1.trim(), name => setName('p2', name)));
+  const draw = rosterButton('随机抽 2 人', () => {
+    const pair = drawPair(loadRoster());
+    if (!pair.length) { showToast('请在选人页编辑名单，至少添加两人'); return; }
+    setName('p1', pair[0]);
+    setName('p2', pair[1]);
+  });
   const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
   const fightBtn = h('button', { class: 'btn btn-primary sc-fight-btn', type: 'button' }, '开战！');
   onTap(backBtn, () => {
@@ -371,15 +434,11 @@ export const mountSetup: MountFn = (root, ctx) => {
   });
   onTap(fightBtn, () => {
     tap();
-    let picked: WordList | null = null;
-    for (let i = 0; i < lists.length; i++) {
-      if (lists[i].id === selectedId) picked = lists[i];
-    }
-    if (!picked) {
+    if (!selected.length) {
       showToast('请先选一份词表');
       return;
     }
-    const reason = validateForBattle(picked.words);
+    const reason = validateForBattle(words);
     if (reason) {
       showToast(reason);
       return;
@@ -387,9 +446,9 @@ export const mountSetup: MountFn = (root, ctx) => {
     const config = buildBattleConfig();
     persist();
     const params: BattleParams = {
-      listId: picked.id,
-      listName: picked.name,
-      words: picked.words,
+      listId: selected.length === 1 ? selected[0].id : 'merged:' + JSON.stringify(selected.map(list => list.id)),
+      listName: selected.length === 1 ? selected[0].name : selected[0].name + '等 ' + selected.length + ' 份词表',
+      words,
       config: config,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: nameP2 },
@@ -402,7 +461,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   root.appendChild(left);
   root.appendChild(right);
   root.appendChild(
-    h('div', { class: 'sc-setup-foot' }, backBtn, fightBtn),
+    h('div', { class: 'sc-setup-foot' }, backBtn, pick1, pick2, draw, fightBtn),
   );
 
   return () => {

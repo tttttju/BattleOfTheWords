@@ -1,5 +1,53 @@
-// Web Audio 现场合成：街机格斗风音效 + 程序化战斗 BGM。不加载任何音频文件。
-import type { IAudio, SfxName } from './types';
+// Web Audio 现场合成 + 三层兼容音源（用户自定义 IndexedDB > 项目打包采样 src/assets/sfx > 内置三套合成风格）。
+import {
+  clearCustomClips,
+  dataUrlToArrayBuffer,
+  deleteCustomClip,
+  loadAllCustomClips,
+  resolveAudioSource,
+  saveCustomClip,
+} from './store';
+import type { AudioSlot, AudioSourceKind, IAudio, SfxName, SoundStyle } from './types';
+
+const bundledFiles = import.meta.glob<string>('../assets/sfx/*.{mp3,ogg,wav,m4a}', {
+  eager: true,
+  import: 'default',
+});
+
+const BUNDLED_BY_SLOT: Partial<Record<AudioSlot, string>> = {};
+for (const path in bundledFiles) {
+  if (!Object.prototype.hasOwnProperty.call(bundledFiles, path)) continue;
+  const slash = path.lastIndexOf('/');
+  const file = slash >= 0 ? path.slice(slash + 1) : path;
+  const dot = file.lastIndexOf('.');
+  const slot = (dot > 0 ? file.slice(0, dot) : file) as AudioSlot;
+  BUNDLED_BY_SLOT[slot] = bundledFiles[path];
+}
+
+function decodeAudioCompat(c: AudioContext, buf: ArrayBuffer): Promise<AudioBuffer | null> {
+  return new Promise(function (resolve) {
+    try {
+      const copy = buf.slice(0);
+      const maybe = c.decodeAudioData(
+        copy,
+        function (decoded) {
+          resolve(decoded);
+        },
+        function () {
+          resolve(null);
+        },
+      );
+      if (maybe && typeof (maybe as Promise<AudioBuffer>).then === 'function') {
+        (maybe as Promise<AudioBuffer>).then(
+          function () {},
+          function () { resolve(null); },
+        );
+      }
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 const SFX_GAIN = 0.8;
 const BGM_GAIN = 0.32;
@@ -258,6 +306,68 @@ export function createAudio(): IAudio {
   let stepIndex = 0;
   const lastPlay: { [k: string]: number } = {};
   const bgmVoices: Voice[] = [];
+  let soundStyle: SoundStyle = 'arcade';
+  const customRaw: Partial<Record<AudioSlot, ArrayBuffer>> = {};
+  const customBuffers: Partial<Record<AudioSlot, AudioBuffer>> = {};
+  const customLabels: Partial<Record<AudioSlot, string>> = {};
+  const bundledBuffers: Partial<Record<AudioSlot, AudioBuffer>> = {};
+  let customBgmSource: AudioBufferSourceNode | null = null;
+  let hydrated = false;
+
+  function playDecodedBuffer(buf: AudioBuffer, dest: AudioNode, gainScale: number): void {
+    if (!ctx) return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(gainScale, ctx.currentTime);
+      src.connect(g);
+      g.connect(dest);
+      src.onended = function () {
+        try {
+          src.disconnect();
+          g.disconnect();
+        } catch (_e) {}
+      };
+      src.start(ctx.currentTime + 0.004);
+    } catch (_e) {}
+  }
+
+  function hydrateAudioAssets(): void {
+    if (hydrated || !ctx) return;
+    hydrated = true;
+    const c = ctx;
+    for (const k in BUNDLED_BY_SLOT) {
+      if (!Object.prototype.hasOwnProperty.call(BUNDLED_BY_SLOT, k)) continue;
+      const slot = k as AudioSlot;
+      const url = BUNDLED_BY_SLOT[slot];
+      if (!url) continue;
+      const raw = dataUrlToArrayBuffer(url);
+      if (raw) {
+        decodeAudioCompat(c, raw).then(function (decoded) {
+          if (decoded) bundledBuffers[slot] = decoded;
+        });
+      }
+    }
+    loadAllCustomClips().then(function (clips) {
+      for (let i = 0; i < clips.length; i++) {
+        const clip = clips[i];
+        customRaw[clip.slot] = clip.data;
+        customLabels[clip.slot] = clip.label;
+        (function (slot: AudioSlot, data: ArrayBuffer) {
+          decodeAudioCompat(c, data).then(function (decoded) {
+            if (decoded && customRaw[slot] === data) {
+              customBuffers[slot] = decoded;
+              if (slot === 'bgm' && bgmRunning) {
+                haltBgm(0.05);
+                window.setTimeout(function () { runBgm(); }, 80);
+              }
+            }
+          });
+        })(clip.slot, clip.data);
+      }
+    });
+  }
 
   function silent(): void {}
 
@@ -341,6 +451,13 @@ export function createAudio(): IAudio {
   }
 
   function killBgmVoices(): void {
+    if (customBgmSource) {
+      try {
+        customBgmSource.stop();
+        customBgmSource.disconnect();
+      } catch (_e) {}
+      customBgmSource = null;
+    }
     for (let i = 0; i < bgmVoices.length; i++) {
       const v = bgmVoices[i];
       for (let s = 0; s < v.sources.length; s++) {
@@ -526,6 +643,32 @@ export function createAudio(): IAudio {
   function scheduleStep(step: number, t: number): void {
     const inBar = step % STEPS_PER_BAR;
     const bar = Math.floor(step / STEPS_PER_BAR) % BARS;
+    if (soundStyle === 'playful') {
+      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 880, 783.99];
+      if (inBar === 0 || inBar === 8) kick(t);
+      if (inBar % 4 === 0 && ctx) {
+        const idx = (bar * 2 + (inBar >> 2)) % melody.length;
+        const v = voice(ctx);
+        playOsc(
+          ctx,
+          bgmDest(),
+          { type: 'triangle', freq: melody[idx], t: t, dur: 0.16, peak: 0.22, attack: 0.008 },
+          v,
+        );
+        trackBgm(v, t + 0.2);
+      }
+      if (inBar % 4 === 2 && ctx) {
+        const v = voice(ctx);
+        playOsc(
+          ctx,
+          bgmDest(),
+          { type: 'sine', freq: 261.63, t: t, dur: 0.12, peak: 0.16, attack: 0.005 },
+          v,
+        );
+        trackBgm(v, t + 0.16);
+      }
+      return;
+    }
     if (inBar % 4 === 0) kick(t);
     if (inBar === 4 || inBar === 12) snare(t);
     if (inBar % 2 === 0) hat(t, inBar % 4 === 0);
@@ -552,6 +695,8 @@ export function createAudio(): IAudio {
   function runBgm(): void {
     if (!ctx || !bgmGain || !unlocked || !bgmEnabled || !bgmWanted) return;
     if (bgmRunning) return;
+    const bufferBgm = customBuffers.bgm || bundledBuffers.bgm;
+    if (!bufferBgm && soundStyle === 'quiet') return;
     bgmGen += 1;
     killBgmVoices();
     bgmRunning = true;
@@ -560,6 +705,19 @@ export function createAudio(): IAudio {
       bgmGain.gain.cancelScheduledValues(now);
       bgmGain.gain.setValueAtTime(BGM_GAIN, now);
     } catch (_e) {}
+    if (bufferBgm) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = bufferBgm;
+        src.loop = true;
+        src.connect(bgmDest());
+        src.start(ctx.currentTime + 0.02);
+        customBgmSource = src;
+      } catch (_e) {
+        bgmRunning = false;
+      }
+      return;
+    }
     nextNoteTime = ctx.currentTime + 0.05;
     stepIndex = 0;
     schedulerTick();
@@ -1274,6 +1432,116 @@ export function createAudio(): IAudio {
     victory: sfxVictory,
   };
 
+  function playPlayfulSfx(name: SfxName, t: number): void {
+    if (!ctx) return;
+    const c = ctx;
+    const dest = sfxDest();
+    const tone = function (
+      freq: number,
+      when: number,
+      dur: number,
+      peak: number,
+      type: OscillatorType = 'sine',
+      freqEnd?: number,
+    ) {
+      playOsc(c, dest, { type: type, freq: freq, freqEnd: freqEnd, t: when, dur: dur, peak: peak, attack: 0.008 });
+    };
+    switch (name) {
+      case 'tap':
+      case 'select':
+        tone(name === 'tap' ? 660 : 784, t, 0.06, 0.16, 'sine', name === 'tap' ? 880 : 1046.5);
+        return;
+      case 'correct':
+        tone(523.25, t, 0.1, 0.22, 'triangle');
+        tone(659.25, t + 0.07, 0.11, 0.22, 'triangle');
+        tone(783.99, t + 0.14, 0.16, 0.24, 'sine');
+        return;
+      case 'wrong':
+      case 'timeout':
+        tone(330, t, 0.16, 0.18, 'triangle', 246.94);
+        tone(246.94, t + 0.14, 0.2, 0.16, 'sine', 196);
+        return;
+      case 'hit1':
+      case 'hit2':
+      case 'hit3': {
+        const base = name === 'hit3' ? 587.33 : name === 'hit2' ? 523.25 : 440;
+        tone(base, t, 0.1, 0.24, 'triangle', base * 1.45);
+        tone(base * 1.5, t + 0.05, 0.12, 0.18, 'sine');
+        return;
+      }
+      case 'heal':
+        tone(523.25, t, 0.12, 0.18, 'sine');
+        tone(659.25, t + 0.09, 0.12, 0.18, 'sine');
+        tone(1046.5, t + 0.18, 0.22, 0.2, 'sine');
+        return;
+      case 'guard':
+        tone(880, t, 0.16, 0.2, 'triangle', 1318.5);
+        return;
+      case 'chargeReady':
+        tone(523.25, t, 0.08, 0.18, 'sine');
+        tone(659.25, t + 0.07, 0.08, 0.18, 'sine');
+        tone(783.99, t + 0.14, 0.08, 0.18, 'sine');
+        tone(1046.5, t + 0.21, 0.22, 0.24, 'triangle');
+        return;
+      case 'superStart':
+        tone(392, t, 0.24, 0.22, 'triangle', 1046.5);
+        tone(783.99, t + 0.16, 0.28, 0.22, 'sine', 1318.5);
+        return;
+      case 'superHit':
+        tone(220, t, 0.24, 0.3, 'sine', 98);
+        tone(659.25, t + 0.04, 0.22, 0.22, 'triangle', 1046.5);
+        return;
+      case 'countdown':
+        tone(587.33, t, 0.12, 0.2, 'triangle');
+        return;
+      case 'fight':
+        tone(523.25, t, 0.1, 0.22, 'triangle');
+        tone(783.99, t + 0.08, 0.22, 0.26, 'triangle');
+        return;
+      case 'tick':
+        tone(987.77, t, 0.05, 0.12, 'sine');
+        return;
+      case 'ko':
+        tone(659.25, t, 0.18, 0.24, 'triangle', 329.63);
+        tone(523.25, t + 0.16, 0.32, 0.22, 'sine', 261.63);
+        return;
+      case 'victory':
+        tone(523.25, t, 0.14, 0.2, 'triangle');
+        tone(659.25, t + 0.13, 0.14, 0.2, 'triangle');
+        tone(783.99, t + 0.26, 0.14, 0.22, 'triangle');
+        tone(1046.5, t + 0.4, 0.42, 0.26, 'sine');
+        return;
+    }
+  }
+
+  function playQuietSfx(name: SfxName, t: number): void {
+    if (!ctx) return;
+    const c = ctx;
+    const dest = sfxDest();
+    const soft = function (freq: number, when: number, dur: number, peak: number) {
+      playOsc(c, dest, { type: 'sine', freq: freq, t: when, dur: dur, peak: peak, attack: 0.01 });
+    };
+    if (name === 'tap' || name === 'select' || name === 'tick') {
+      soft(640, t, 0.04, 0.08);
+      return;
+    }
+    if (name === 'correct' || name === 'heal' || name === 'chargeReady') {
+      soft(659.25, t, 0.09, 0.11);
+      soft(880, t + 0.07, 0.12, 0.11);
+      return;
+    }
+    if (name === 'wrong' || name === 'timeout') {
+      soft(280, t, 0.16, 0.09);
+      return;
+    }
+    if (name === 'victory' || name === 'ko' || name === 'fight') {
+      soft(523.25, t, 0.12, 0.12);
+      soft(783.99, t + 0.11, 0.2, 0.12);
+      return;
+    }
+    soft(523.25, t, 0.08, 0.09);
+  }
+
   return {
     unlock: function () {
       if (!supported) return;
@@ -1281,6 +1549,7 @@ export function createAudio(): IAudio {
         if (!buildGraph()) return;
         resumeCtx();
         unlocked = true;
+        hydrateAudioAssets();
         applyMuteNow(0.001);
         if (bgmWanted && bgmEnabled) runBgm();
       } catch (_e) {
@@ -1295,9 +1564,28 @@ export function createAudio(): IAudio {
         const prev = lastPlay[name] || 0;
         if (nowMs - prev < DEBOUNCE_MS) return;
         lastPlay[name] = nowMs;
+        const custom = customBuffers[name];
+        if (custom) {
+          playDecodedBuffer(custom, sfxDest(), 1);
+          return;
+        }
+        const bundled = bundledBuffers[name];
+        if (bundled) {
+          playDecodedBuffer(bundled, sfxDest(), 1);
+          return;
+        }
+        const t = ctx.currentTime + 0.006;
+        if (soundStyle === 'playful') {
+          playPlayfulSfx(name, t);
+          return;
+        }
+        if (soundStyle === 'quiet') {
+          playQuietSfx(name, t);
+          return;
+        }
         const fn = table[name];
         if (!fn) return;
-        fn(ctx.currentTime + 0.006);
+        fn(t);
       } catch (_e) {}
     },
     startBgm: function () {
@@ -1325,6 +1613,65 @@ export function createAudio(): IAudio {
         if (!bgmEnabled) haltBgm(BGM_FADE);
         else if (bgmWanted && unlocked) runBgm();
       } catch (_e) {}
+    },
+    setStyle: function (next: SoundStyle) {
+      if (soundStyle === next) return;
+      soundStyle = next;
+      if (bgmRunning) {
+        haltBgm(0.08);
+        window.setTimeout(function () {
+          if (bgmWanted && bgmEnabled && unlocked) runBgm();
+        }, 110);
+      } else if (bgmWanted && bgmEnabled && unlocked) {
+        runBgm();
+      }
+    },
+    setCustomAudio: async function (slot: AudioSlot, data: ArrayBuffer | null, label?: string) {
+      if (data === null) {
+        delete customRaw[slot];
+        delete customBuffers[slot];
+        delete customLabels[slot];
+        await deleteCustomClip(slot);
+        if (slot === 'bgm' && bgmRunning) {
+          haltBgm(0.08);
+          window.setTimeout(function () { runBgm(); }, 110);
+        }
+        return;
+      }
+      const copy = data.slice(0);
+      const name = label || '自定义音效';
+      customRaw[slot] = copy;
+      customLabels[slot] = name;
+      await saveCustomClip(slot, copy, name);
+      if (buildGraph() && ctx) {
+        const decoded = await decodeAudioCompat(ctx, copy);
+        if (decoded && customRaw[slot] === copy) {
+          customBuffers[slot] = decoded;
+          if (slot === 'bgm' && bgmRunning) {
+            haltBgm(0.08);
+            window.setTimeout(function () { runBgm(); }, 110);
+          }
+        }
+      }
+    },
+    clearAllCustomAudio: async function () {
+      for (const k in customRaw) delete customRaw[k as AudioSlot];
+      for (const k in customBuffers) delete customBuffers[k as AudioSlot];
+      for (const k in customLabels) delete customLabels[k as AudioSlot];
+      await clearCustomClips();
+      if (bgmRunning) {
+        haltBgm(0.08);
+        window.setTimeout(function () { runBgm(); }, 110);
+      }
+    },
+    getSourceKind: function (slot: AudioSlot): AudioSourceKind {
+      return resolveAudioSource(
+        Boolean(customRaw[slot] || customBuffers[slot]),
+        Boolean(BUNDLED_BY_SLOT[slot]),
+      );
+    },
+    getCustomLabel: function (slot: AudioSlot): string | null {
+      return customLabels[slot] || null;
     },
   };
 }

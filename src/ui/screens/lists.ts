@@ -8,10 +8,10 @@ import {
   loadLists,
   saveList,
 } from '../../core/storage';
-import { parseWordText, serializeWords, validateForBattle, type ParseError } from '../../core/wordlist';
+import { importWordText, parseWordText, serializeWords, validateForBattle, type ParseError } from '../../core/wordlist';
 import { h, onTap, uid } from '../common/dom';
 
-type FilterKey = '全部' | '小学' | '初中' | '我的';
+type FilterKey = '全部' | '小学' | '初中' | '高中' | '我的';
 
 interface ParseResult {
   words: WordEntry[];
@@ -34,7 +34,7 @@ interface Editor {
   snapText: string;
 }
 
-const FILTERS: FilterKey[] = ['全部', '小学', '初中', '我的'];
+const FILTERS: FilterKey[] = ['全部', '小学', '初中', '高中', '我的'];
 const GRADES: Grade[] = ['小学', '初中', '高中', '其他'];
 const PLACEHOLDER =
   'hurt 伤害\n' + 'often,常常；时常\n' + 'hardly ever\t几乎从不';
@@ -98,7 +98,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
   const fileInput = h('input', {
     class: 'ls-file',
     type: 'file',
-    accept: '.json,application/json',
+    accept: '.json,.txt,.csv,.tsv',
   }) as HTMLInputElement;
 
   shell.appendChild(page);
@@ -250,7 +250,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     goBrowse();
   }
 
-  function openNew() {
+  function openNew(name = '', text = '') {
     const ed: Editor = {
       mode: 'new',
       id: uid('list-'),
@@ -266,14 +266,11 @@ export const mountLists: MountFn = (root, ctx, params) => {
       snapText: '',
     };
     snapshot(ed);
+    ed.name = name;
+    ed.text = text;
     editor = ed;
     view = 'editor';
-    parsed = emptyParse();
-    try {
-      battleWarn = validateForBattle([]);
-    } catch {
-      battleWarn = '这份词表还不能用来对战';
-    }
+    parseNow();
     setHash('new=1');
     paintEditor();
   }
@@ -395,10 +392,23 @@ export const mountLists: MountFn = (root, ctx, params) => {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';
     if (!file) return;
+    const extension = file.name.split('.').pop()!.toLowerCase();
+    if (['txt', 'csv', 'tsv', 'json'].indexOf(extension) < 0) {
+      showToast('请选择 TXT、CSV、TSV 或 JSON 文件');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      if (!alive) return;
+      if (!alive || view !== 'browse') return;
       const text = String(reader.result || '');
+      if (extension !== 'json') {
+        try {
+          openNew(file.name.replace(/\.[^.]+$/, ''), importWordText(text, extension));
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : '读取词单失败');
+        }
+        return;
+      }
       let result: { added: number; skipped: number; error: string | null };
       try {
         result = importListsJson(text);
@@ -461,7 +471,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     const btnNew = h('button', { type: 'button', class: 'btn btn-primary' }, '＋ 新建词表');
     const btnExport = h('button', { type: 'button', class: 'btn btn-ghost' }, '导出全部');
     const btnImport = h('button', { type: 'button', class: 'btn btn-ghost' }, '导入');
-    tap(btnNew, openNew);
+    tap(btnNew, () => openNew());
     tap(btnExport, doExport);
     tap(btnImport, () => fileInput.click());
 

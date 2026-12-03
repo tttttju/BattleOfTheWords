@@ -20,14 +20,30 @@ export type SfxName =
   | 'ko' // K.O.
   | 'victory'; // 结算页胜利号角
 
+export type SoundStyle = 'arcade' | 'playful' | 'quiet';
+
+export type AudioSlot = SfxName | 'bgm';
+
+export type AudioSourceKind = 'custom' | 'bundled' | 'synth';
+
 export interface IAudio {
   /** 必须在一次用户点击里调用一次，解锁浏览器音频（自动播放限制）。可重复调用。 */
   unlock(): void;
   play(name: SfxName): void;
-  /** 战斗背景音乐：程序生成的鼓点循环（约 150 BPM），可重复调用，不会叠两份。 */
+  /** 战斗背景音乐：程序生成的鼓点循环（约 150 BPM）或自定义循环音频，可重复调用，不会叠两份。 */
   startBgm(): void;
   stopBgm(): void;
   /** 静音：同时影响音效和音乐。 */
   setMuted(muted: boolean): void;
   setBgmEnabled(enabled: boolean): void;
+  /** 切换内置合成音效风格（街机热血 / 童趣柔和 / 安静专注）。 */
+  setStyle(style: SoundStyle): void;
+  /** 写入或清除用户自定义音频（slot 传入 null 表示恢复默认）。 */
+  setCustomAudio(slot: AudioSlot, data: ArrayBuffer | null, label?: string): Promise<void>;
+  /** 清除全部用户自定义音频。 */
+  clearAllCustomAudio(): Promise<void>;
+  /** 查询当前槽位实际生效的音源层级。 */
+  getSourceKind(slot: AudioSlot): AudioSourceKind;
+  /** 读取自定义音频标签（文件名或「我的录音」）。 */
+  getCustomLabel(slot: AudioSlot): string | null;
 }
