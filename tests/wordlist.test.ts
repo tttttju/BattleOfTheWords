@@ -97,8 +97,8 @@ describe('validateForBattle', () => {
 });
 
 describe('SAMPLE_LISTS', () => {
-  it('has 8 builtin lists with 14-20 unique words each', () => {
-    expect(SAMPLE_LISTS).toHaveLength(8);
+  it('has 11 builtin lists with 14-20 unique words each', () => {
+    expect(SAMPLE_LISTS).toHaveLength(11);
     for (const list of SAMPLE_LISTS) {
       expect(list.id.slice(0, 8)).toBe('builtin-');
       expect(list.builtin).toBe(true);
@@ -114,6 +114,9 @@ describe('SAMPLE_LISTS', () => {
       '水果和食物',
       '学校和文具',
       '身体和家人',
+      '自然和天气',
+      '日常动作',
+      '家里和房间',
       '频率副词和日常',
       '常用动词短语',
       '常用形容词',

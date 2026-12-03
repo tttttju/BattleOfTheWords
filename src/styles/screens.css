@@ -764,7 +764,8 @@
 .sc-char-bust img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
 .sc-theme { padding: 0 24px; margin-right: 16px; font-size: 36px; }
 .sc-score-pose { position: relative; }
-.sc-cheer { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 30px; color: var(--gold); }
+.sc-cheer { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 26px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75); }
+.sc-badge-cheer { margin-top: 2px; font-size: 24px; font-weight: 700; color: var(--gold); }
 .academy { --panel: rgba(22,65,69,.94); --panel-2: #22535a; --gold: #ffe39b; --text-dim: #d0e6df; }
 .academy .bg-stripes { background: linear-gradient(0deg,rgba(12,52,55,.62),rgba(25,79,87,.22)),url('../assets/academy.webp') center / cover; }
 .academy .sc-halo { opacity: .34; }

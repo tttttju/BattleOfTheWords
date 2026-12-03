@@ -1,6 +1,7 @@
 import type { MountFn } from '../../app';
 import { CHARACTERS } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type PlayerId, type ResultParams } from '../../core/types';
+import { pickPlayerBadge } from '../../core/badges';
 import { QuestionDeck } from '../../core/questions';
 import { buildReviewList } from '../../core/wordlist';
 import { saveList } from '../../core/storage';
@@ -73,6 +74,7 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
   const sum = data.summary.players[id];
   const ch = CHARACTERS[battle.chars[id]];
   const pose = isDraw ? ch.idle : isWinner ? ch.win : ch.portrait;
+  const badge = pickPlayerBadge(sum, isWinner, isDraw);
   const name = playerLabel(id, battle);
   const missed = sum.missedWords || [];
   const shown = missed.slice(0, 12);
@@ -111,13 +113,14 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
   const card = h('div', { class: 'panel sc-score-card' + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
     isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, 'WIN') : null,
     h('div', { class: 'sc-score-top' },
-      h('div', { class: 'sc-score-pose' }, img, !isWinner && !isDraw ? h('span', { class: 'sc-cheer' }, '再接再厉！') : null),
+      h('div', { class: 'sc-score-pose' }, img, h('span', { class: 'sc-cheer' }, badge.title)),
       h('div', { class: 'sc-score-meta' },
         h('div', { class: 'sc-score-who' },
           h('span', { class: 'sc-score-zh cn-strong' }, ch.nameZh),
           h('span', { class: 'sc-score-en display' }, ch.nameEn),
         ),
         h('div', { class: 'sc-score-name' }, (battle.names[id] || '').trim() ? name : id.toUpperCase()),
+        h('div', { class: 'sc-badge-cheer' }, badge.cheer),
         h('div', { class: 'sc-acc-num display' }, pct(sum.accuracy)),
         h('div', { class: 'sc-acc-bar' }, accFill),
         h('div', { class: 'sc-score-stats' },
