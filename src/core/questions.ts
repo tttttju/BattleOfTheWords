@@ -24,7 +24,10 @@ export class QuestionDeck {
   }
 
   next(avoidEn: string | undefined, id: number): Question {
-    const word = this.takeNext(avoidEn);
+    return this.forWord(this.takeNext(avoidEn), id);
+  }
+
+  forWord(word: WordEntry, id: number): Question {
     const qMode: 'en2zh' | 'zh2en' =
       this.mode === 'mixed' ? (this.rng() < 0.5 ? 'en2zh' : 'zh2en') : this.mode;
     const picked = this.pickOptions(word, qMode);

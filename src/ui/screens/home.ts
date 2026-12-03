@@ -22,6 +22,14 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.toggleFullscreen();
   });
 
+  const themeName = () => ctx.settings.theme === 'academy' ? '阳光学院' : '星夜擂台';
+  const themeBtn = h('button', { class: 'btn sc-theme', type: 'button', title: '切换场景' }, themeName());
+  onTap(themeBtn, () => {
+    ctx.audio.play('tap');
+    ctx.updateSettings({ theme: ctx.settings.theme === 'academy' ? 'night' : 'academy' });
+    themeBtn.textContent = themeName();
+  });
+
   const startBtn = h('button', { class: 'btn btn-primary sc-home-start', type: 'button' }, '开始对战');
   const listsBtn = h('button', { class: 'btn btn-ghost sc-home-lists', type: 'button' }, '词表管理');
   onTap(startBtn, () => {
@@ -50,7 +58,7 @@ export const mountHome: MountFn = (root, ctx) => {
   p2Img.style.filter = 'drop-shadow(0 0 28px ' + p2.glow + ')';
 
   root.appendChild(
-    h('div', { class: 'sc-home-tools' }, muteBtn, fsBtn),
+    h('div', { class: 'sc-home-tools' }, themeBtn, muteBtn, fsBtn),
   );
   root.appendChild(
     h('div', { class: 'sc-home-char sc-home-char-p1' }, p1Img),

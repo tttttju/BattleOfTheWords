@@ -7,6 +7,7 @@ import {
   loadLists,
   loadSettings,
   saveList,
+  saveSettings,
 } from '../src/core/storage';
 import { DEFAULT_CONFIG, type WordList } from '../src/core/types';
 
@@ -53,6 +54,7 @@ describe('storage', () => {
       JSON.stringify({ muted: true, config: { maxHp: 1000 }, chars: { p1: 'nope', p2: 'volt' } }),
     );
     const s = loadSettings();
+    expect(s.theme).toBe('night');
     expect(s.muted).toBe(true);
     expect(s.bgm).toBe(true);
     expect(s.names).toEqual({ p1: '', p2: '' });
@@ -62,6 +64,14 @@ describe('storage', () => {
     expect(s.config.damageLadder).toEqual(DEFAULT_CONFIG.damageLadder);
     expect(s.config.mode).toBe('en2zh');
     expect(s.chars).toEqual({ p1: 'blaze', p2: 'volt' });
+  });
+
+  it('restores academy and both new partners after saving settings', () => {
+    const settings = loadSettings();
+    settings.theme = 'academy';
+    settings.chars = { p1: 'sprout', p2: 'nova' };
+    saveSettings(settings);
+    expect(loadSettings()).toEqual(settings);
   });
 
   it('round-trips export then import, and remaps conflicting ids', () => {

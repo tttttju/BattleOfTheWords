@@ -1,15 +1,11 @@
-// 角色定义（主控维护）。全部是本项目原创角色，不得改成任何现有游戏、动漫的角色。
-// 立绘由 src/assets/chars/<id>-idle.svg（站姿）和 <id>-attack.svg（出招）提供。
 import type { CharacterId } from './core/types';
 
-import blazeIdle from './assets/chars/blaze-idle.svg';
-import blazeAttack from './assets/chars/blaze-attack.svg';
-import frostIdle from './assets/chars/frost-idle.svg';
-import frostAttack from './assets/chars/frost-attack.svg';
-import voltIdle from './assets/chars/volt-idle.svg';
-import voltAttack from './assets/chars/volt-attack.svg';
-import titanIdle from './assets/chars/titan-idle.svg';
-import titanAttack from './assets/chars/titan-attack.svg';
+const artwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
+
+function poses(id: CharacterId) {
+  const image = (state: string) => artwork[`./assets/chars/${id}-${state}.webp`];
+  return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
+}
 
 export interface CharacterDef {
   id: CharacterId;
@@ -18,10 +14,13 @@ export interface CharacterDef {
   title: string; // 英文小字称号
   color: string; // 主色（血条、面板描边、特效）
   glow: string; // 发光色
-  element: 'fire' | 'ice' | 'thunder' | 'steel'; // 普通攻击特效的属性
+  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'; // 普通攻击特效的属性
   superZh: string; // 大招中文名
   superEn: string; // 大招英文名
   superLine: string; // 过场副标题
+  hit: string;
+  win: string;
+  portrait: string;
   idle: string; // 站姿立绘 URL
   attack: string; // 出招立绘 URL
 }
@@ -38,8 +37,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     superZh: '爆炎连拳',
     superEn: 'INFERNO RUSH',
     superLine: '拳出如火 · 一口气打穿',
-    idle: blazeIdle,
-    attack: blazeAttack,
+    ...poses('blaze'),
   },
   frost: {
     id: 'frost',
@@ -52,8 +50,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     superZh: '冰河千枪',
     superEn: 'GLACIER STORM',
     superLine: '千枪落雪 · 冻住全场',
-    idle: frostIdle,
-    attack: frostAttack,
+    ...poses('frost'),
   },
   volt: {
     id: 'volt',
@@ -66,8 +63,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     superZh: '万雷天降',
     superEn: 'THUNDER FALL',
     superLine: '雷光一闪 · 快到看不见',
-    idle: voltIdle,
-    attack: voltAttack,
+    ...poses('volt'),
   },
   titan: {
     id: 'titan',
@@ -80,9 +76,20 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     superZh: '钢铁重炮',
     superEn: 'TITAN CANNON',
     superLine: '全弹发射 · 一炮定胜负',
-    idle: titanIdle,
-    attack: titanAttack,
+    ...poses('titan'),
+  },
+  sprout: {
+    id: 'sprout', nameZh: '芽', nameEn: 'SPROUT', title: 'GARDEN SPRINTER',
+    color: '#83d65b', glow: '#dbffad', element: 'leaf',
+    superZh: '春叶回旋', superEn: 'LEAF PARADE', superLine: '春风到啦 · 一起长高',
+    ...poses('sprout'),
+  },
+  nova: {
+    id: 'nova', nameZh: '星', nameEn: 'NOVA', title: 'STAR COURIER',
+    color: '#e598fa', glow: '#ffe0ff', element: 'star',
+    superZh: '星光接力', superEn: 'STARRY RELAY', superLine: '披风一扬 · 点亮夜空',
+    ...poses('nova'),
   },
 };
 
-export const CHARACTER_IDS: CharacterId[] = ['blaze', 'frost', 'volt', 'titan'];
+export const CHARACTER_IDS: CharacterId[] = ['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova'];

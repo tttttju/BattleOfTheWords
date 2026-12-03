@@ -61,7 +61,9 @@ function healthHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
 function makeActor(player: PlayerId, char: CharacterDef) {
   const idle = h('img', { class: 'bt-character-image bt-idle-image', src: char.idle, alt: '' });
   const attack = h('img', { class: 'bt-character-image bt-attack-image', src: char.attack, alt: '' });
-  const actor = h('div', { class: `bt-actor bt-${player}` }, h('div', { class: 'bt-actor-inner' }, h('div', { class: 'bt-actor-aura' }), idle, attack));
+  const hit = h('img', { class: 'bt-character-image bt-hit-image', src: char.hit, alt: '' });
+  const win = h('img', { class: 'bt-character-image bt-win-image', src: char.win, alt: '' });
+  const actor = h('div', { class: `bt-actor bt-${player}` }, h('div', { class: 'bt-actor-inner' }, h('div', { class: 'bt-actor-aura' }), idle, attack, hit, win));
   return { actor, idle, attack };
 }
 
@@ -211,7 +213,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number): void => {
     const c = chars[from]; const cutin = h('div', { class: `bt-super-cutin bt-super-cutin-${from}` },
-      h('div', { class: 'bt-super-speedlines' }), h('div', { class: 'bt-super-portrait' }, h('img', { src: c.attack, alt: '' })),
+      h('div', { class: 'bt-super-speedlines' }),
+      h('div', { class: 'bt-super-particles', 'aria-hidden': 'true' }, ...Array.from({ length: 7 }, (_, i) => h('i', { class: 'bt-' + c.element, style: { left: (8 + 13 * i) + '%', top: (15 + (i * 31) % 70) + '%' } }))), h('div', { class: 'bt-super-portrait' }, h('img', { src: c.portrait, alt: '' })),
       h('div', { class: 'bt-super-copy' }, h('strong', null, c.superZh), h('b', { class: 'display' }, c.superEn), h('span', null, c.superLine)));
     ui.root.classList.add('bt-super-active'); ui.overlay.appendChild(cutin); ctx.audio.play('superStart'); koDelay = Math.max(koDelay, 1360); replay(ui.root, 'bt-super-flash');
     later(() => { impact(to, amount, 3, hpAfter, true); const flash = h('div', { class: 'bt-white-flash' }); ui.overlay.appendChild(flash); later(() => flash.remove(), 100); }, 1300);

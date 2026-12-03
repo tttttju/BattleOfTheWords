@@ -7,7 +7,7 @@ const KEY_SETTINGS = 'wordarena.settings.v1';
 const memStore: Record<string, string> = {};
 
 function isCharId(v: unknown): v is CharacterId {
-  return v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan';
+  return v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' || v === 'sprout' || v === 'nova';
 }
 
 function readKey(key: string): string | null {
@@ -50,6 +50,7 @@ function defaultSettings(): Settings {
     lastListId: null,
     chars: { p1: 'blaze', p2: 'frost' },
     names: { p1: '', p2: '' },
+    theme: 'night',
     muted: false,
     bgm: true,
   };
@@ -161,6 +162,7 @@ export function loadSettings(): Settings {
   try {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return d;
+    if (p.theme === 'academy') d.theme = 'academy';
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;

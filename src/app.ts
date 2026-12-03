@@ -65,6 +65,7 @@ export function startApp(host: HTMLElement): AppContext {
   );
 
   let settings = loadSettings();
+  document.documentElement.classList.toggle('academy', settings.theme === 'academy');
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
@@ -95,6 +96,7 @@ export function startApp(host: HTMLElement): AppContext {
     },
     updateSettings(patch) {
       settings = { ...settings, ...patch };
+      document.documentElement.classList.toggle('academy', settings.theme === 'academy');
       saveSettings(settings);
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);

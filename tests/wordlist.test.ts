@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWordText, serializeWords, validateForBattle } from '../src/core/wordlist';
+import { buildReviewList, parseWordText, serializeWords, validateForBattle } from '../src/core/wordlist';
 import { SAMPLE_LISTS } from '../src/data/samples';
 
 describe('parseWordText', () => {
@@ -134,4 +134,15 @@ describe('SAMPLE_LISTS', () => {
       expect(ens).toContain(need);
     }
   });
+});
+
+it('keeps missed words and supplements even four English words sharing a meaning', () => {
+  const missed = ['fast', 'quick', 'rapid', 'swift'].map(en => ({ en, zh: '快' }));
+  const source = missed.concat([{ en: 'slow', zh: '慢' }, { en: 'big', zh: '大' }, { en: 'small', zh: '小' }]);
+  for (const targets of [missed.slice(0, 1), missed]) {
+    const saved = buildReviewList(targets, source);
+    expect(saved.slice(0, targets.length)).toEqual(targets);
+    expect(validateForBattle(saved)).toBeNull();
+  }
+  expect(buildReviewList(source, source)).toEqual(source);
 });

@@ -159,7 +159,7 @@ export interface IBattleEngine {
 // 界面之间传的参数
 // ---------------------------------------------------------------------
 
-export type CharacterId = 'blaze' | 'frost' | 'volt' | 'titan';
+export type CharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout' | 'nova';
 
 export interface BattleParams {
   listId: string;
@@ -176,6 +176,7 @@ export interface ResultParams {
 }
 
 export interface Settings {
+  theme?: 'night' | 'academy';
   config: BattleConfig;
   lastListId: string | null;
   chars: Record<PlayerId, CharacterId>;

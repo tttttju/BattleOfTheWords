@@ -158,3 +158,19 @@ export function validateForBattle(words: WordEntry[]): string | null {
   }
   return null;
 }
+
+/** 保留全部错词，仅补入能增加英文或释义种类的原局词条。 */
+export function buildReviewList(missed: WordEntry[], source: WordEntry[]): WordEntry[] {
+  const words = missed.slice();
+  const english = new Set(words.map(word => word.en.toLowerCase()));
+  const meanings = new Set(words.map(word => word.zh));
+  for (const word of source) {
+    if (english.size >= 4 && meanings.size >= 4) break;
+    const key = word.en.toLowerCase();
+    if (english.has(key) || (english.size >= 4 && meanings.has(word.zh))) continue;
+    words.push(word);
+    english.add(key);
+    meanings.add(word.zh);
+  }
+  return words;
+}

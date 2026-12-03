@@ -1,7 +1,10 @@
 import type { MountFn } from '../../app';
 import { CHARACTERS } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type PlayerId, type ResultParams } from '../../core/types';
-import { h, onTap } from '../common/dom';
+import { QuestionDeck } from '../../core/questions';
+import { buildReviewList } from '../../core/wordlist';
+import { saveList } from '../../core/storage';
+import { h, onTap, uid } from '../common/dom';
 
 const DEMO: ResultParams = {
   battle: {
@@ -69,7 +72,7 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
   const battle = data.battle;
   const sum = data.summary.players[id];
   const ch = CHARACTERS[battle.chars[id]];
-  const pose = isWinner && !isDraw ? ch.attack : ch.idle;
+  const pose = isDraw ? ch.idle : isWinner ? ch.win : ch.portrait;
   const name = playerLabel(id, battle);
   const missed = sum.missedWords || [];
   const shown = missed.slice(0, 12);
@@ -108,7 +111,7 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
   const card = h('div', { class: 'panel sc-score-card' + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
     isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, 'WIN') : null,
     h('div', { class: 'sc-score-top' },
-      h('div', { class: 'sc-score-pose' }, img),
+      h('div', { class: 'sc-score-pose' }, img, !isWinner && !isDraw ? h('span', { class: 'sc-cheer' }, '再接再厉！') : null),
       h('div', { class: 'sc-score-meta' },
         h('div', { class: 'sc-score-who' },
           h('span', { class: 'sc-score-zh cn-strong' }, ch.nameZh),
@@ -155,6 +158,68 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, '换词表 / 换人');
   const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
+  const seen = new Set<string>();
+  const missed = data.summary.players.p1.missedWords.concat(data.summary.players.p2.missedWords)
+    .filter(word => {
+      const key = word.en.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  const review = h('button', { class: 'btn btn-primary', type: 'button' }, '错词再练');
+  const savedWords = buildReviewList(missed, data.battle.words);
+  const added = savedWords.length - missed.length;
+  const save = h('button', { class: 'btn btn-ghost', type: 'button' }, '保存双方错词');
+  onTap(save, () => {
+    if (save.disabled) return;
+    ctx.audio.play('tap');
+    const now = Date.now();
+    saveList({ id: uid('wl-'), name: data.battle.listName + ' · 错词', words: savedWords,
+      grade: '其他', unit: '', builtin: false, createdAt: now, updatedAt: now });
+    save.textContent = '已存入词表';
+    save.disabled = true;
+  });
+  onTap(review, () => {
+    ctx.audio.play('tap');
+    const deck = new QuestionDeck(data.battle.words, data.battle.config.mode, Math.random);
+    const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': '错词再练' });
+    const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
+    onTap(close, () => { ctx.audio.play('tap'); dialog.remove(); review.focus(); });
+    let index = 0;
+    let correct = 0;
+    const render = () => {
+      dialog.textContent = '';
+      if (index === missed.length) {
+        dialog.appendChild(h('h2', null, '练习完成 · 答对 ' + correct + ' / ' + index));
+      } else {
+        const q = deck.forWord(missed[index], index);
+        const feedback = h('p', { 'aria-live': 'polite' });
+        const choices = h('div', { class: 'sc-review-options' });
+        const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === missed.length ? '看结果' : '下一题');
+        onTap(next, () => { if (!next.disabled) { ctx.audio.play('tap'); index++; render(); } });
+        q.options.forEach((option, choice) => {
+          const button = h('button', { class: 'btn btn-ghost' }, option);
+          onTap(button, () => {
+            if (!next.disabled) return;
+            const matched = choice === q.answerIndex;
+            ctx.audio.play(matched ? 'correct' : 'wrong');
+            choices.children[q.answerIndex].classList.add('sc-review-correct');
+            if (matched) correct++;
+            else button.classList.add('sc-review-wrong');
+            feedback.textContent = choice === q.answerIndex ? '答对了！' : '正确答案：' + q.options[q.answerIndex];
+            choices.querySelectorAll('button').forEach(item => { item.disabled = true; });
+            next.disabled = false;
+          });
+          choices.appendChild(button);
+        });
+        dialog.appendChild(h('div', null, h('p', null, '错词再练 ' + (index + 1) + ' / ' + missed.length),
+          h('h2', null, q.prompt), choices, feedback, next));
+      }
+      dialog.appendChild(close);
+    };
+    render();
+    root.appendChild(dialog);
+  });
   onTap(again, () => {
     ctx.audio.play('tap');
     ctx.go('battle', data.battle);
@@ -171,6 +236,8 @@ export const mountResult: MountFn = (root, ctx, params) => {
   root.appendChild(h('div', { class: 'sc-win-burst' }));
   root.appendChild(
     h('div', { class: 'sc-result-head' },
+      missed.length ? h('div', { class: 'sc-save-review' }, save,
+        added ? h('small', null, '保存时补入 ' + added + ' 个原词，可用于对战') : null) : null,
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, sub),
     ),
@@ -182,6 +249,6 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, missed.length ? review : null, again, setup, home),
   );
 };

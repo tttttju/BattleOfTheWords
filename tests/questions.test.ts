@@ -69,3 +69,13 @@ describe('QuestionDeck', () => {
     expect(firstNext).not.toBe(last);
   });
 });
+
+it('reviews one specified missed word using four options from the battle pool', () => {
+  const deck = new QuestionDeck(WORDS, 'mixed', mulberry32(8));
+  for (let id = 0; id < 12; id++) {
+    const q = deck.forWord(WORDS[2], id);
+    expect(q.word).toEqual(WORDS[2]);
+    expect(new Set(q.options).size).toBe(4);
+    expect(q.options[q.answerIndex]).toBe(q.mode === 'en2zh' ? WORDS[2].zh : WORDS[2].en);
+  }
+});
