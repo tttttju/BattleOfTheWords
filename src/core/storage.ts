@@ -1,9 +1,10 @@
 import { rosterNames } from './roster';
 import { SAMPLE_LISTS } from '../data/samples';
-import { DEFAULT_CONFIG, type CharacterId, type Settings, type WordList } from './types';
+import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ChoicePack, type Settings, type WordList } from './types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
 const KEY_SETTINGS = 'wordarena.settings.v1';
+const KEY_CHOICE_PACKS = 'wordarena.choicepacks.v1';
 
 const memStore: Record<string, string> = {};
 
@@ -158,6 +159,11 @@ function normalizeImported(item: any, existing: Set<string>, now: number): WordL
   };
 }
 
+function parseDifficulty(value: unknown): ChoiceDifficulty | undefined {
+  if (value === 'basic' || value === 'intermediate' || value === 'challenge') return value;
+  return undefined;
+}
+
 export function loadSettings(): Settings {
   const d = defaultSettings();
   const raw = readKey(KEY_SETTINGS);
@@ -165,7 +171,25 @@ export function loadSettings(): Settings {
   try {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return d;
-    if (p.theme === 'academy') d.theme = 'academy';
+    const subject = p.subject === 'english' ? 'english' : CHOICE_SUBJECTS.find(item => item === p.subject);
+    if (subject) d.subject = subject;
+    for (const item of CHOICE_SUBJECTS) {
+      const saved = parseDifficulty(p.choiceDifficulties?.[item]);
+      const difficulty = saved || (item === 'math' ? parseDifficulty(p.mathDifficulty) : undefined);
+      if (difficulty) {
+        if (!d.choiceDifficulties) d.choiceDifficulties = {};
+        d.choiceDifficulties[item] = difficulty;
+      }
+    }
+    if (p.choicePackIds && typeof p.choicePackIds === 'object') {
+      const nextIds: Partial<Record<(typeof CHOICE_SUBJECTS)[number], string>> = {};
+      for (const item of CHOICE_SUBJECTS) {
+        const id = p.choicePackIds[item];
+        if (typeof id === 'string' && id) nextIds[item] = id;
+      }
+      if (Object.keys(nextIds).length) d.choicePackIds = nextIds;
+    }
+    if (p.theme === 'academy' || p.theme === 'sunset') d.theme = p.theme;
     if (p.soundStyle === 'arcade' || p.soundStyle === 'playful' || p.soundStyle === 'quiet') {
       d.soundStyle = p.soundStyle;
     }
@@ -338,4 +362,142 @@ export function saveRoster(text: string): string[] {
   const names = rosterNames(text);
   writeKey('wordarena.roster.v1', names.join('\n'));
   return names;
+}
+
+// ---------------------------------------------------------------------
+// 自建题包
+// ---------------------------------------------------------------------
+
+function isChoiceSubject(value: unknown): value is ChoicePack['subject'] {
+  return CHOICE_SUBJECTS.indexOf(value as ChoicePack['subject']) >= 0;
+}
+
+function cloneChoiceEntry(entry: ChoiceEntry): ChoiceEntry {
+  return {
+    id: entry.id,
+    difficulty: entry.difficulty,
+    prompt: entry.prompt,
+    answer: entry.answer,
+    distractors: [entry.distractors[0], entry.distractors[1], entry.distractors[2]],
+    ...(entry.explanation ? { explanation: entry.explanation } : {}),
+  };
+}
+
+function cloneChoicePack(pack: ChoicePack): ChoicePack {
+  return {
+    id: pack.id,
+    subject: pack.subject,
+    name: pack.name,
+    grade: pack.grade,
+    unit: pack.unit || '',
+    questions: pack.questions.map(cloneChoiceEntry),
+    builtin: false,
+    createdAt: pack.createdAt || Date.now(),
+    updatedAt: pack.updatedAt || Date.now(),
+  };
+}
+
+function normalizeChoiceEntry(item: any): ChoiceEntry | null {
+  if (!item || typeof item !== 'object') return null;
+  if (typeof item.id !== 'string' || !item.id) return null;
+  if (item.difficulty !== 'basic' && item.difficulty !== 'intermediate' && item.difficulty !== 'challenge') return null;
+  if (typeof item.prompt !== 'string' || !item.prompt.trim()) return null;
+  if (typeof item.answer !== 'string' || !item.answer.trim()) return null;
+  if (!Array.isArray(item.distractors) || item.distractors.length !== 3) return null;
+  const distractors: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    if (typeof item.distractors[i] !== 'string' || !item.distractors[i].trim()) return null;
+    distractors.push(item.distractors[i]);
+  }
+  if (new Set([item.answer, ...distractors]).size !== 4) return null;
+  return {
+    id: item.id,
+    difficulty: item.difficulty,
+    prompt: item.prompt,
+    answer: item.answer,
+    distractors: [distractors[0], distractors[1], distractors[2]],
+    ...(typeof item.explanation === 'string' && item.explanation ? { explanation: item.explanation } : {}),
+  };
+}
+
+function normalizeChoicePack(item: any, now: number): ChoicePack | null {
+  if (!item || typeof item !== 'object') return null;
+  if (typeof item.id !== 'string' || !item.id || item.id.indexOf('builtin-') === 0) return null;
+  if (typeof item.name !== 'string' || !item.name.trim()) return null;
+  if (!isChoiceSubject(item.subject)) return null;
+  if (!Array.isArray(item.questions)) return null;
+  const questions: ChoiceEntry[] = [];
+  for (let i = 0; i < item.questions.length; i++) {
+    const entry = normalizeChoiceEntry(item.questions[i]);
+    if (entry) questions.push(entry);
+  }
+  if (!questions.length) return null;
+  return {
+    id: item.id,
+    subject: item.subject,
+    name: item.name,
+    grade: validGrade(item.grade),
+    unit: typeof item.unit === 'string' ? item.unit : '',
+    questions,
+    builtin: false,
+    createdAt: typeof item.createdAt === 'number' ? item.createdAt : now,
+    updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : now,
+  };
+}
+
+export function loadCustomChoicePacks(): ChoicePack[] {
+  const raw = readKey(KEY_CHOICE_PACKS);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    const out: ChoicePack[] = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const pack = normalizeChoicePack(parsed[i], now);
+      if (pack) out.push(pack);
+    }
+    out.sort(function (a, b) {
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function persistChoicePacks(packs: ChoicePack[]): void {
+  writeKey(KEY_CHOICE_PACKS, JSON.stringify(packs));
+}
+
+export function getCustomChoicePack(id: string): ChoicePack | null {
+  const packs = loadCustomChoicePacks();
+  for (let i = 0; i < packs.length; i++) {
+    if (packs[i].id === id) return packs[i];
+  }
+  return null;
+}
+
+export function saveChoicePack(pack: ChoicePack): void {
+  if (pack.builtin || pack.id.indexOf('builtin-') === 0) return;
+  const packs = loadCustomChoicePacks();
+  const now = Date.now();
+  const saved: ChoicePack = { ...cloneChoicePack(pack), updatedAt: now };
+  let found = false;
+  for (let i = 0; i < packs.length; i++) {
+    if (packs[i].id === saved.id) {
+      packs[i] = saved;
+      found = true;
+      break;
+    }
+  }
+  if (!found) packs.push(saved);
+  persistChoicePacks(packs);
+}
+
+export function deleteChoicePack(id: string): void {
+  if (id.indexOf('builtin-') === 0) return;
+  persistChoicePacks(loadCustomChoicePacks().filter(function (pack) {
+    return pack.id !== id;
+  }));
 }

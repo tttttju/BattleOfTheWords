@@ -1,3 +1,4 @@
+import { icon } from '../common/icons';
 import type { MountFn } from '../../app';
 import type { Grade, WordEntry, WordList } from '../../core/types';
 import {
@@ -431,7 +432,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     clearPage();
     const lists = loadLists().filter((l) => matchesFilter(l, filter));
 
-    const back = h('button', { type: 'button', class: 'btn btn-ghost ls-back' }, '← 返回');
+    const back = h('button', { type: 'button', class: 'btn btn-ghost ls-back' }, icon('arrowLeft'), '返回');
     tap(back, () => ctx.go('home'));
 
     const chips = FILTERS.map((key) => {
@@ -468,7 +469,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
       loadLists().length === 0 ? '还没有词表，点下面「＋ 新建词表」开始。' : '这个分类还没有词表',
     );
 
-    const btnNew = h('button', { type: 'button', class: 'btn btn-primary' }, '＋ 新建词表');
+    const btnNew = h('button', { type: 'button', class: 'btn btn-primary' }, icon('plus'), '新建词表');
     const btnExport = h('button', { type: 'button', class: 'btn btn-ghost' }, '导出全部');
     const btnImport = h('button', { type: 'button', class: 'btn btn-ghost' }, '导入');
     tap(btnNew, () => openNew());
@@ -479,7 +480,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
       h(
         'div',
         { class: 'ls-col' },
-        h('div', { class: 'ls-head' }, back, h('div', { class: 'ls-title' }, '词表管理')),
+        h('div', { class: 'ls-head' }, back, h('div', { class: 'ls-title' }, '词表管理'), h('div', { class: 'ls-total-pill' }, '共 ' + lists.length + ' 份')),
         h('div', { class: 'ls-filters' }, chips),
         h('div', { class: 'ls-grid-wrap ls-scroll' }, h('div', { class: 'ls-grid' }, cards.length ? cards : empty)),
         h('div', { class: 'ls-foot' }, btnNew, btnExport, btnImport),
@@ -582,8 +583,9 @@ export const mountLists: MountFn = (root, ctx, params) => {
       } else {
         for (let i = 0; i < parsed.words.length; i++) {
           const w = parsed.words[i];
+          const num = (i + 1 < 10 ? '0' : '') + (i + 1);
           wordBox.appendChild(
-            h('div', { class: 'ls-word-row' }, h('span', { class: 'ls-en' }, w.en), h('span', { class: 'ls-zh' }, w.zh)),
+            h('div', { class: 'ls-word-row' }, h('span', { class: 'ls-idx' }, num), h('span', { class: 'ls-en' }, w.en), h('span', { class: 'ls-zh' }, w.zh)),
           );
         }
       }

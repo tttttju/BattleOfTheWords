@@ -1,9 +1,13 @@
 import { QuestionDeck } from './questions';
+import { ChoiceDeck } from './choice-questions';
 import type {
   BattleConfig,
   BattleEvent,
+  BattleQuestion,
   BattleState,
   BattleSummary,
+  ChoiceEntry,
+  ChoiceQuestion,
   HitTier,
   IBattleEngine,
   PlayerId,
@@ -13,7 +17,6 @@ import type {
   WordEntry,
 } from './types';
 import { other, PLAYERS } from './types';
-import { validateForBattle } from './wordlist';
 
 function copyConfig(config: BattleConfig): BattleConfig {
   const byPlayer = config.timePerQuestionByPlayer;
@@ -47,7 +50,7 @@ export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
   return config.timePerQuestion;
 }
 
-function makePlayer(id: PlayerId, config: BattleConfig): PlayerState {
+function makePlayer<Q extends BattleQuestion>(id: PlayerId, config: BattleConfig): PlayerState<Q> {
   return {
     id,
     hp: config.maxHp,
@@ -77,17 +80,24 @@ function noteMissed(p: PlayerState, word: WordEntry): void {
   p.missedWords.push({ en: word.en, zh: word.zh });
 }
 
-class BattleEngine implements IBattleEngine {
-  readonly state: BattleState;
-  private decks: Record<PlayerId, QuestionDeck>;
+interface BattleDeck<Q extends BattleQuestion> {
+  next(avoid: string | undefined, id: number): Q;
+  markMissed(question: Q): void;
+}
+
+function questionKey(question: BattleQuestion | null): string | undefined {
+  if (!question) return undefined;
+  return question.mode === 'choice' ? question.entry.id : question.word.en;
+}
+
+class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
+  readonly state: BattleState<Q>;
   private qid = 1;
   private lastNow = 0;
   private pausedAt = 0;
   private pausedTotal = 0;
 
-  constructor(words: WordEntry[], config: BattleConfig, rng: () => number) {
-    const reason = validateForBattle(words);
-    if (reason) throw new Error(reason);
+  constructor(private readonly decks: Record<PlayerId, BattleDeck<Q>>, config: BattleConfig) {
     const cfg = copyConfig(config);
     this.state = {
       status: 'ready',
@@ -100,10 +110,6 @@ class BattleEngine implements IBattleEngine {
       },
       config: cfg,
     };
-    this.decks = {
-      p1: new QuestionDeck(words, cfg.mode, rng),
-      p2: new QuestionDeck(words, cfg.mode, rng),
-    };
   }
 
   start(now: number): BattleEvent[] {
@@ -113,8 +119,7 @@ class BattleEngine implements IBattleEngine {
     this.state.startedAt = now;
     const events: BattleEvent[] = [{ type: 'start' }];
     events.push(this.dealQuestion('p1', now, undefined));
-    const p1En = this.state.players.p1.question ? this.state.players.p1.question.word.en : undefined;
-    events.push(this.dealQuestion('p2', now, p1En));
+    events.push(this.dealQuestion('p2', now, questionKey(this.state.players.p1.question)));
     return events;
   }
 
@@ -183,8 +188,7 @@ class BattleEngine implements IBattleEngine {
       }
       if (p.phase === 'feedback' && now >= p.feedbackUntil) {
         const foe = this.state.players[other(pid)];
-        const avoid = foe.question ? foe.question.word.en : undefined;
-        events.push(this.dealQuestion(pid, now, avoid));
+        events.push(this.dealQuestion(pid, now, questionKey(foe.question)));
       }
     }
     return events;
@@ -241,12 +245,13 @@ class BattleEngine implements IBattleEngine {
       damageDealt: p.damageDealt,
       hpLeft: p.hp,
       missedWords: missed,
+      ...(p.missedChoices ? { missedChoices: p.missedChoices.slice() } : {}),
     };
   }
 
-  private dealQuestion(player: PlayerId, now: number, avoidEn: string | undefined): BattleEvent {
+  private dealQuestion(player: PlayerId, now: number, avoid: string | undefined): BattleEvent {
     const p = this.state.players[player];
-    const q: Question = this.decks[player].next(avoidEn, this.qid);
+    const q = this.decks[player].next(avoid, this.qid);
     this.qid += 1;
     p.question = q;
     p.phase = this.state.config.mode === 'listen' ? 'listening' : 'answering';
@@ -307,8 +312,7 @@ class BattleEngine implements IBattleEngine {
     const q = p.question!;
     p.combo = 0;
     p.wrong += 1;
-    noteMissed(p, q.word);
-    this.decks[player].markMissed(q.word);
+    this.recordMiss(p, q);
     events.push({ type: 'wrong', player, chosen, answerIndex: q.answerIndex });
     this.healOpponent(player, events);
   }
@@ -318,14 +322,21 @@ class BattleEngine implements IBattleEngine {
     const q = p.question;
     p.combo = 0;
     p.timeouts += 1;
-    if (q) {
-      noteMissed(p, q.word);
-      this.decks[player].markMissed(q.word);
-    }
+    if (q) this.recordMiss(p, q);
     events.push({ type: 'timeout', player, answerIndex: q ? q.answerIndex : 0 });
     this.healOpponent(player, events);
     p.phase = 'feedback';
     p.feedbackUntil = now + this.state.config.feedbackMs;
+  }
+
+  private recordMiss(player: PlayerState<Q>, question: Q): void {
+    if (question.mode === 'choice') {
+      const missed = player.missedChoices || (player.missedChoices = []);
+      if (!missed.some(entry => entry.id === question.entry.id)) missed.push(question.entry);
+    } else {
+      noteMissed(player, question.word);
+    }
+    this.decks[player.id].markMissed(question);
   }
 
   private healOpponent(player: PlayerId, events: BattleEvent[]): void {
@@ -350,6 +361,19 @@ export function createBattle(
   words: WordEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
-): IBattleEngine {
-  return new BattleEngine(words, config, rng);
+): IBattleEngine<Question> {
+  const makeDeck = (): BattleDeck<Question> => {
+    const deck = new QuestionDeck(words, config.mode, rng);
+    return { next: (avoid, id) => deck.next(avoid, id), markMissed: question => deck.markMissed(question.word) };
+  };
+  return new BattleEngine({ p1: makeDeck(), p2: makeDeck() }, config);
+}
+
+export function createChoiceBattle(
+  entries: readonly ChoiceEntry[],
+  config: BattleConfig,
+  rng: () => number = Math.random,
+): IBattleEngine<ChoiceQuestion> {
+  const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
+  return new BattleEngine({ p1: new ChoiceDeck(snapshot, rng), p2: new ChoiceDeck(snapshot, rng) }, { ...config, mode: 'en2zh' });
 }

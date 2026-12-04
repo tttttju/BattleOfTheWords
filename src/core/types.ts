@@ -62,9 +62,45 @@ export interface Question {
   word: WordEntry;
 }
 
+export const CHOICE_DIFFICULTY_LABELS = { basic: '基础', intermediate: '进阶', challenge: '挑战' } as const;
+export type ChoiceDifficulty = keyof typeof CHOICE_DIFFICULTY_LABELS;
+
+export const CHOICE_SUBJECTS = ['math', 'chinese', 'science'] as const;
+export type ChoiceSubject = typeof CHOICE_SUBJECTS[number];
+export type Subject = 'english' | ChoiceSubject;
+export const SUBJECT_LABELS: Record<Subject, string> = { english: '英语', math: '数学', chinese: '语文', science: '科学' };
+
+export interface ChoiceEntry {
+  readonly id: string;
+  readonly difficulty: ChoiceDifficulty;
+  readonly prompt: string;
+  readonly answer: string;
+  readonly distractors: readonly [string, string, string];
+  readonly explanation?: string;
+}
+
+export interface ChoicePack {
+  readonly id: string;
+  readonly subject: ChoiceSubject;
+  readonly name: string;
+  readonly grade: Grade;
+  readonly questions: readonly ChoiceEntry[];
+  readonly builtin?: boolean; // 内置题包只读；自建题包为 false
+  readonly unit?: string;
+  readonly createdAt?: number;
+  readonly updatedAt?: number;
+}
+
+export interface ChoiceQuestion extends Pick<Question, 'id' | 'prompt' | 'options' | 'answerIndex'> {
+  mode: 'choice';
+  entry: ChoiceEntry;
+}
+
+export type BattleQuestion = Question | ChoiceQuestion;
+
 export type PlayerPhase = 'listening' | 'answering' | 'feedback';
 
-export interface PlayerState {
+export interface PlayerState<Q extends BattleQuestion = BattleQuestion> {
   id: PlayerId;
   hp: number;
   maxHp: number;
@@ -78,20 +114,21 @@ export interface PlayerState {
   timeouts: number;
   damageDealt: number;
   phase: PlayerPhase;
-  question: Question | null;
+  question: Q | null;
   questionStartedAt: number; // ms（调用方传入的 now 时间轴）
   feedbackUntil: number; // ms
   missedWords: WordEntry[]; // 答错或超时的词，按 en 去重，保持首次出现顺序
+  missedChoices?: ChoiceEntry[]; // 本局同一题包内按题目 ID 去重
 }
 
 export type BattleStatus = 'ready' | 'fighting' | 'paused' | 'ko';
 
-export interface BattleState {
+export interface BattleState<Q extends BattleQuestion = BattleQuestion> {
   status: BattleStatus;
   startedAt: number;
   endedAt: number | null;
   winner: PlayerId | null;
-  players: Record<PlayerId, PlayerState>;
+  players: Record<PlayerId, PlayerState<Q>>;
   config: BattleConfig;
 }
 
@@ -109,7 +146,7 @@ export type HitTier = 1 | 2 | 3;
  */
 export type BattleEvent =
   | { type: 'start' }
-  | { type: 'question'; player: PlayerId; question: Question }
+  | { type: 'question'; player: PlayerId; question: BattleQuestion }
   | { type: 'correct'; player: PlayerId; chosen: number; combo: number; tier: HitTier }
   | { type: 'wrong'; player: PlayerId; chosen: number; answerIndex: number }
   | { type: 'timeout'; player: PlayerId; answerIndex: number }
@@ -132,6 +169,7 @@ export interface PlayerSummary {
   damageDealt: number;
   hpLeft: number;
   missedWords: WordEntry[];
+  missedChoices?: ChoiceEntry[];
 }
 
 export interface BattleSummary {
@@ -140,8 +178,8 @@ export interface BattleSummary {
   players: Record<PlayerId, PlayerSummary>;
 }
 
-export interface IBattleEngine {
-  readonly state: BattleState;
+export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
+  readonly state: BattleState<Q>;
   /** 开局：两人各发一题。返回 [start, question(p1), question(p2)] */
   start(now: number): BattleEvent[];
   /** 玩家作答。不在 answering 阶段、已暂停或已结束时返回 []。 */
@@ -174,6 +212,8 @@ export interface BattleParams {
   listId: string;
   listName: string;
   words: WordEntry[];
+  choicePack?: ChoicePack;
+  choiceDifficulty?: ChoiceDifficulty;
   config: BattleConfig;
   chars: Record<PlayerId, CharacterId>;
   names: Record<PlayerId, string>; // 玩家名字，空串时界面显示「P1」「P2」
@@ -185,8 +225,13 @@ export interface ResultParams {
   summary: BattleSummary;
 }
 
+export type ThemeId = 'night' | 'academy' | 'sunset';
+
 export interface Settings {
-  theme?: 'night' | 'academy';
+  subject?: Subject;
+  choiceDifficulties?: Partial<Record<ChoiceSubject, ChoiceDifficulty>>;
+  choicePackIds?: Partial<Record<ChoiceSubject, string>>;
+  theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;
   config: BattleConfig;

@@ -1,3 +1,4 @@
+import { icon } from './icons';
 import type { AppContext } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { clearBattleHistory, loadMatchHistory, loadMissedStats } from '../../core/history';
@@ -56,14 +57,15 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
       for (let i = 0; i < top.length; i++) {
         (function (item, idx) {
           const speakable = canSpeak(item.en);
+          const rankClass = idx < 3 ? ' is-rank-' + (idx + 1) : '';
           const card = h(
             'div',
             { class: 'sc-hist-word' + (speakable ? ' is-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
-            h('span', { class: 'sc-hist-rank display' }, '#' + (idx + 1)),
+            h('span', { class: 'sc-hist-rank display' + rankClass }, '#' + (idx + 1)),
             h(
               'div',
               { class: 'sc-hist-wcopy' },
-              h('div', { class: 'sc-hist-wen' }, (speakable ? '🔊 ' : '') + item.en),
+              h('div', { class: 'sc-hist-wen' }, speakable ? icon('speaker', 24) : null, item.en),
               h('div', { class: 'sc-hist-wzh dim' }, item.zh),
             ),
             h('div', { class: 'sc-hist-count' }, '错 ' + item.times + ' 次 · ' + item.matches + ' 局'),
@@ -87,13 +89,20 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
     for (let i = 0; i < shown.length; i++) {
       const m = shown[i];
       const winText = m.winner === 'p1' ? m.p1Name + ' 胜' : m.winner === 'p2' ? m.p2Name + ' 胜' : '平局';
+      const winClass = m.winner ? 'sc-hist-win-pill is-win' : 'sc-hist-win-pill is-draw';
       list.appendChild(
         h(
           'div',
           { class: 'sc-hist-row' },
           h('div', { class: 'sc-hist-rlist cn-strong' }, m.listName),
-          h('div', { class: 'sc-hist-rvs' }, m.p1Name + ' (' + fmtPct(m.p1Accuracy) + ')  VS  ' + m.p2Name + ' (' + fmtPct(m.p2Accuracy) + ')'),
-          h('div', { class: 'sc-hist-rwin' }, winText),
+          h(
+            'div',
+            { class: 'sc-hist-rvs' },
+            h('span', { class: 'sc-hist-player' }, m.p1Name + ' ' + fmtPct(m.p1Accuracy)),
+            h('span', { class: 'sc-hist-vs display' }, 'VS'),
+            h('span', { class: 'sc-hist-player' }, m.p2Name + ' ' + fmtPct(m.p2Accuracy)),
+          ),
+          h('div', { class: 'sc-hist-rwin' }, h('span', { class: winClass }, winText)),
           h('div', { class: 'sc-hist-rmeta dim' }, fmtDur(m.durationMs) + ' · 错 ' + m.missedCount + ' 词'),
         ),
       );

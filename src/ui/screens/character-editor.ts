@@ -51,6 +51,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
     const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': label });
     const title = h('span', null, label);
     const state = h('small', null, images[key] ? '已添加 · 更换' : key === 'image' ? '选择图片' : '可选');
+    const wrap = h('label', { class: 'custom-upload' + (images[key] ? ' is-filled' : '') }, title, state, file);
     file.addEventListener('change', async () => {
       const chosen = file.files && file.files[0];
       if (!chosen) return;
@@ -62,6 +63,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
         images[key] = src;
         show(src);
         state.textContent = '已添加 · 更换';
+        wrap.classList.add('is-filled');
         message.textContent = '';
       } catch {
         message.textContent = '图片无法读取，请选择 JPG、PNG 或 WebP。';
@@ -72,7 +74,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
         refresh();
       }
     });
-    return h('label', { class: 'custom-upload' }, title, state, file);
+    return wrap;
   }
   const elements = h('div', { class: 'custom-elements', role: 'group', 'aria-label': '角色属性' });
   const labels = ['火', '冰', '雷', '钢', '叶', '星'];

@@ -1,3 +1,4 @@
+import { icon } from '../common/icons';
 import { nextChallenge, winningStreak } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import type { MountFn } from '../../app';
@@ -6,8 +7,10 @@ import { characterFor } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type PlayerId, type ResultParams } from '../../core/types';
 import { pickPlayerBadge } from '../../core/badges';
 import { QuestionDeck } from '../../core/questions';
+import { makeChoiceQuestion } from '../../core/choice-questions';
+import { choicePackFromMissed } from '../../core/choice-pack';
 import { buildReviewList } from '../../core/wordlist';
-import { saveList } from '../../core/storage';
+import { saveChoicePack, saveList } from '../../core/storage';
 import { h, onTap, uid } from '../common/dom';
 
 const DEMO: ResultParams = {
@@ -80,31 +83,38 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
   const badge = pickPlayerBadge(sum, isWinner, isDraw);
   const name = playerLabel(id, battle);
   const missed = sum.missedWords || [];
+  const missedChoices = sum.missedChoices || [];
   const shown = missed.slice(0, 12);
-  const extra = missed.length - shown.length;
+  const shownChoices = missedChoices.slice(0, 12);
+  const extra = missed.length + missedChoices.length - shown.length - shownChoices.length;
 
   const img = h('img', { src: pose, alt: ch.nameZh, draggable: 'false', class: 'sc-score-img' });
   img.style.filter = 'drop-shadow(0 0 18px ' + ch.glow + ')';
 
+  const accPct = Math.round(sum.accuracy * 100);
   const accFill = h('div', { class: 'sc-acc-fill' });
-  accFill.style.width = Math.round(sum.accuracy * 100) + '%';
+  accFill.dataset.targetWidth = accPct + '%';
   accFill.style.background = ch.color;
 
-  const hpFill = h('div', { class: 'sc-hp-fill' });
   const hpMax = battle.config.maxHp || 1;
-  hpFill.style.width = Math.round((sum.hpLeft / hpMax) * 100) + '%';
+  const hpPct = Math.round((sum.hpLeft / hpMax) * 100);
+  const hpFill = h('div', { class: 'sc-hp-fill' });
+  hpFill.dataset.targetWidth = hpPct + '%';
   hpFill.style.background = ch.color;
 
   const missBody: HTMLElement[] = [];
-  if (!missed.length) {
+  if (!missed.length && !missedChoices.length) {
     missBody.push(h('div', { class: 'sc-miss-empty' }, '全对，太强了！'));
   } else {
     const list = h('div', { class: 'sc-miss-grid' });
+    shownChoices.forEach(entry => {
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, entry.prompt));
+    });
     for (let i = 0; i < shown.length; i++) {
       (function (w) {
         const speakable = canSpeak(w.en);
         const item = h('div', { class: 'sc-miss-item' + (speakable ? ' sc-miss-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
-          speakable ? h('span', { class: 'sc-miss-spk', 'aria-hidden': 'true' }, '🔊') : null,
+          speakable ? h('span', { class: 'sc-miss-spk', 'aria-hidden': 'true' }, icon('speaker',24)) : null,
           h('span', { class: 'sc-miss-en' }, w.en),
           h('span', { class: 'sc-miss-dash' }, ' — '),
           h('span', { class: 'sc-miss-zh' }, w.zh),
@@ -121,8 +131,8 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
     if (extra > 0) missBody.push(h('div', { class: 'sc-miss-more dim' }, '还有 ' + extra + ' 个'));
   }
 
-  const card = h('div', { class: 'panel sc-score-card' + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
-    isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, 'WIN') : null,
+  const card = h('div', { class: 'panel sc-score-card sc-score-' + id + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
+    isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, icon('crown', 30), 'WIN') : null,
     h('div', { class: 'sc-score-top' },
       h('div', { class: 'sc-score-pose' }, img, h('span', { class: 'sc-cheer' }, badge.title)),
       h('div', { class: 'sc-score-meta' },
@@ -144,13 +154,12 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
       ),
     ),
     h('div', { class: 'sc-miss' },
-      h('div', { class: 'sc-miss-title' }, '要再练的词'),
+      h('div', { class: 'sc-miss-title' }, battle.choicePack ? '要再练的题' : '要再练的词'),
       missBody,
     ),
   );
-  card.style.boxShadow = isWinner && !isDraw
-    ? 'inset 0 0 0 3px ' + ch.color + ', 0 0 28px ' + ch.glow
-    : 'inset 0 0 0 2px var(--line)';
+  card.style.setProperty('--card-accent', ch.color);
+  card.style.setProperty('--card-glow', ch.glow);
   return card;
 }
 
@@ -177,7 +186,8 @@ export const mountResult: MountFn = (root, ctx, params) => {
     });
   });
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, '换词表 / 换人');
+  const isChoice = Boolean(data.battle.choicePack);
+  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '换题包 / 换人' : '换词表 / 换人');
   const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
   const seen = new Set<string>();
   const missed = data.summary.players.p1.missedWords.concat(data.summary.players.p2.missedWords)
@@ -187,43 +197,70 @@ export const mountResult: MountFn = (root, ctx, params) => {
       seen.add(key);
       return true;
     });
-  const review = h('button', { class: 'btn btn-primary', type: 'button' }, '错词再练');
+  const choicesById = new Map(
+    (data.summary.players.p1.missedChoices || []).concat(data.summary.players.p2.missedChoices || [])
+      .map(entry => [entry.id, entry] as const),
+  );
+  const missedChoices = Array.from(choicesById.values());
+  const reviewCount = isChoice ? missedChoices.length : missed.length;
+  const reviewLabel = isChoice ? '错题再练' : '错词再练';
+  const review = h('button', { class: 'btn btn-primary', type: 'button' }, reviewLabel);
   const savedWords = buildReviewList(missed, data.battle.words);
   const added = savedWords.length - missed.length;
-  const save = h('button', { class: 'btn btn-ghost', type: 'button' }, '保存双方错词');
-  onTap(save, () => {
-    if (save.disabled) return;
-    ctx.audio.play('tap');
-    const now = Date.now();
-    saveList({ id: uid('wl-'), name: data.battle.listName + ' · 错词', words: savedWords,
-      grade: '其他', unit: '', builtin: false, createdAt: now, updatedAt: now });
-    save.textContent = '已存入词表';
-    save.disabled = true;
-  });
+  const canSave = isChoice ? missedChoices.length > 0 : missed.length > 0;
+  const save = canSave
+    ? h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '保存错题包' : '保存双方错词')
+    : null;
+  if (save) {
+    onTap(save, () => {
+      if (save.disabled) return;
+      ctx.audio.play('tap');
+      if (isChoice && data.battle.choicePack) {
+        const pack = choicePackFromMissed(data.battle.choicePack, missedChoices, uid('cp-'), Date.now());
+        saveChoicePack(pack);
+        const ids = { ...(ctx.settings.choicePackIds || {}), [pack.subject]: pack.id };
+        ctx.updateSettings({ subject: pack.subject, choicePackIds: ids });
+        save.textContent = '已存入题包';
+      } else {
+        const now = Date.now();
+        saveList({ id: uid('wl-'), name: data.battle.listName + ' · 错词', words: savedWords,
+          grade: '其他', unit: '', builtin: false, createdAt: now, updatedAt: now });
+        save.textContent = '已存入词表';
+      }
+      save.disabled = true;
+    });
+  }
   onTap(review, () => {
     ctx.audio.play('tap');
-    const deck = new QuestionDeck(data.battle.words, data.battle.config.mode, Math.random);
-    const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': '错词再练' });
+    const deck = isChoice ? null : new QuestionDeck(data.battle.words, data.battle.config.mode, Math.random);
+    const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': reviewLabel });
+    const mask = h('div', { class: 'sc-review-mask' }, dialog);
     const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
-    onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); dialog.remove(); review.focus(); });
+    onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); mask.remove(); review.focus(); });
     let index = 0;
     let correct = 0;
     const render = () => {
       dialog.textContent = '';
-      if (index === missed.length) {
+      if (index === reviewCount) {
         dialog.appendChild(h('h2', null, '练习完成 · 答对 ' + correct + ' / ' + index));
       } else {
-        const q = deck.forWord(missed[index], index);
+        const q = deck
+          ? deck.forWord(missed[index], index)
+          : makeChoiceQuestion(missedChoices[index], index, Math.random);
         const feedback = h('p', { 'aria-live': 'polite' });
+        const explanation = q.mode === 'choice' && q.entry.explanation
+          ? h('p', { class: 'sc-review-explanation', hidden: true }, q.entry.explanation)
+          : null;
         const choices = h('div', { class: 'sc-review-options' });
-        const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === missed.length ? '看结果' : '下一题');
+        const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === reviewCount ? '看结果' : '下一题');
         onTap(next, () => { if (!next.disabled) { stopSpeaking(); ctx.audio.play('tap'); index++; render(); } });
-        const speakBtn = canSpeak(q.word.en)
-          ? h('button', { class: 'btn btn-ghost btn-sm sc-review-speak', type: 'button' }, '🔊 朗读英文')
+        const word = q.mode === 'choice' ? '' : q.word.en;
+        const speakBtn = word && canSpeak(word)
+          ? h('button', { class: 'btn btn-ghost btn-sm sc-review-speak', type: 'button' }, icon('speaker'), '朗读英文')
           : null;
         if (speakBtn) {
           onTap(speakBtn, () => {
-            speakEnglish(q.word.en, ctx.settings.muted);
+            speakEnglish(word, ctx.settings.muted);
           });
         }
         q.options.forEach((option, choice) => {
@@ -236,18 +273,19 @@ export const mountResult: MountFn = (root, ctx, params) => {
             if (matched) correct++;
             else button.classList.add('sc-review-wrong');
             feedback.textContent = choice === q.answerIndex ? '答对了！' : '正确答案：' + q.options[q.answerIndex];
+            if (explanation) explanation.hidden = false;
             choices.querySelectorAll('button').forEach(item => { item.disabled = true; });
             next.disabled = false;
           });
           choices.appendChild(button);
         });
-        dialog.appendChild(h('div', null, h('p', null, '错词再练 ' + (index + 1) + ' / ' + missed.length),
-          h('h2', null, q.prompt), speakBtn, choices, feedback, next));
+        dialog.appendChild(h('div', { class: isChoice ? 'sc-review-choice' : undefined }, h('p', { class: 'sc-review-counter' }, reviewLabel + ' ' + (index + 1) + ' / ' + reviewCount),
+          h('h2', null, q.prompt), speakBtn, choices, feedback, explanation, next));
       }
       dialog.appendChild(close);
     };
     render();
-    root.appendChild(dialog);
+    root.appendChild(mask);
   });
   onTap(again, () => {
     ctx.audio.play('tap');
@@ -263,10 +301,24 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
 
   root.appendChild(h('div', { class: 'sc-win-burst' }));
+  if (!isDraw) {
+    const winColor = characterFor(data.battle.chars[winner]).color;
+    const confetti = h('div', { class: 'sc-confetti', 'aria-hidden': 'true' });
+    const palette = ['#ffe38f', '#f4b952', winColor, '#ffffff', '#ff8c6b'];
+    for (let i = 0; i < 18; i++) {
+      const piece = h('i', { class: 'sc-confetti-p' });
+      piece.style.left = (4 + ((i * 19) % 92)) + '%';
+      piece.style.background = palette[i % palette.length];
+      piece.style.animationDelay = ((i * 0.23) % 2.4).toFixed(2) + 's';
+      piece.style.animationDuration = (3.4 + (i % 4) * 0.65).toFixed(2) + 's';
+      confetti.appendChild(piece);
+    }
+    root.appendChild(confetti);
+  }
   root.appendChild(
     h('div', { class: 'sc-result-head' },
-      missed.length ? h('div', { class: 'sc-save-review' }, save,
-        added ? h('small', null, '保存时补入 ' + added + ' 个原词，可用于对战') : null) : null,
+      canSave ? h('div', { class: 'sc-save-review' }, save,
+        !isChoice && added ? h('small', null, '保存时补入 ' + added + ' 个原词，可用于对战') : null) : null,
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, sub),
     ),
@@ -278,9 +330,24 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, missed.length ? review : null, defend, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, reviewCount ? review : null, defend, again, setup, home),
   );
+
+  let raf1 = 0;
+  let raf2 = 0;
+  raf1 = window.requestAnimationFrame(() => {
+    raf2 = window.requestAnimationFrame(() => {
+      const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
+      for (let i = 0; i < fills.length; i++) {
+        const el = fills[i] as HTMLElement;
+        if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
+      }
+    });
+  });
+
   return () => {
+    if (raf1) window.cancelAnimationFrame(raf1);
+    if (raf2) window.cancelAnimationFrame(raf2);
     stopSpeaking();
   };
 };

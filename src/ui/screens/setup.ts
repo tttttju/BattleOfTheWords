@@ -1,21 +1,28 @@
+import { icon } from '../common/icons';
 import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { editCharacter } from './character-editor';
 import { loadCustomCharacter } from '../../core/custom-character';
-import { CHARACTERS, CHARACTER_IDS } from '../../characters';
+import { CHARACTERS, CHARACTER_IDS, characterFor } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import { AI_PROFILES } from '../../core/ai';
+import { CHOICE_PACKS, choicePackFor, choicePacksForSubject, isBuiltinChoicePack } from '../../data/choice-packs';
 import { loadRoster, loadLists } from '../../core/storage';
+import { CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
 import type {
   AiDifficulty,
   BattleParams,
   CharacterId,
   BuiltinCharacterId,
+  ChoiceDifficulty,
+  ChoicePack,
+  ChoiceSubject,
   CustomCharacterId,
   PlayerId,
   QuestionMode,
+  Subject,
   WordList,
 } from '../../core/types';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
@@ -29,6 +36,9 @@ const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
   { value: 'listen', label: '听英文选中文' },
   { value: 'mixed', label: '混合' },
 ];
+
+const SUBJECTS: Subject[] = ['english', ...CHOICE_SUBJECTS];
+const DIFFICULTIES: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
 
 const HP_ITEMS: { value: number; label: string }[] = [
   { value: 1200, label: '短局' },
@@ -74,6 +84,9 @@ export const mountSetup: MountFn = (root, ctx) => {
   if (!selected.length && !multi && lists.length) selected = [lists[0]];
 
   let mode: QuestionMode = ctx.settings.config.mode;
+  let subject: Subject = ctx.settings.subject || 'english';
+  let choiceDifficulties = { ...ctx.settings.choiceDifficulties };
+  let choicePackIds = { ...ctx.settings.choicePackIds };
   let maxHp = ctx.settings.config.maxHp;
   if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = 2000; // 旧版存的血量档位，落到「标准」
   let timePerQuestion = ctx.settings.config.timePerQuestion;
@@ -106,8 +119,57 @@ export const mountSetup: MountFn = (root, ctx) => {
     return next;
   };
 
+  const matchupP1Img = h('img', { class: 'sc-vs-avatar', alt: '', draggable: 'false' }) as HTMLImageElement;
+  const matchupP2Img = h('img', { class: 'sc-vs-avatar', alt: '', draggable: 'false' }) as HTMLImageElement;
+  const matchupP1Name = h('strong', { class: 'sc-vs-name cn-strong' });
+  const matchupP2Name = h('strong', { class: 'sc-vs-name cn-strong' });
+  const matchupP1Sub = h('span', { class: 'sc-vs-sub' });
+  const matchupP2Sub = h('span', { class: 'sc-vs-sub' });
+  const matchupP1Card = h(
+    'div',
+    { class: 'sc-vs-side sc-vs-p1' },
+    h('div', { class: 'sc-vs-frame' }, matchupP1Img),
+    h('div', { class: 'sc-vs-meta' }, h('span', { class: 'sc-vs-tag display' }, 'P1'), matchupP1Name, matchupP1Sub),
+  );
+  const matchupP2Card = h(
+    'div',
+    { class: 'sc-vs-side sc-vs-p2' },
+    h('div', { class: 'sc-vs-meta' }, h('span', { class: 'sc-vs-tag display' }, 'P2'), matchupP2Name, matchupP2Sub),
+    h('div', { class: 'sc-vs-frame' }, matchupP2Img),
+  );
+  const matchupStrip = h(
+    'div',
+    { class: 'sc-matchup' },
+    matchupP1Card,
+    h('div', { class: 'sc-vs-mid display' }, 'VS'),
+    matchupP2Card,
+  );
+  const syncMatchup = (pulseSide?: PlayerId) => {
+    const c1 = characterFor(p1Char);
+    const c2 = characterFor(p2Char);
+    matchupP1Img.src = c1.portrait;
+    matchupP2Img.src = c2.portrait;
+    matchupP1Card.style.setProperty('--vs-accent', c1.color);
+    matchupP2Card.style.setProperty('--vs-accent', c2.color);
+    matchupP1Name.textContent = nameP1.trim() || c1.nameZh;
+    matchupP1Sub.textContent = nameP1.trim() ? c1.nameZh + ' · ' + c1.nameEn : c1.nameEn;
+    const p2Label = aiMode ? AI_PROFILES[aiMode].label : nameP2.trim() || c2.nameZh;
+    matchupP2Name.textContent = p2Label;
+    matchupP2Sub.textContent = aiMode ? c2.nameZh + ' · 人机陪练' : nameP2.trim() ? c2.nameZh + ' · ' + c2.nameEn : c2.nameEn;
+    matchupP2Card.querySelector('.sc-vs-tag')!.textContent = aiMode ? 'AI' : 'P2';
+    if (pulseSide) {
+      const target = pulseSide === 'p1' ? matchupP1Card : matchupP2Card;
+      target.classList.remove('is-pop');
+      void target.offsetWidth;
+      target.classList.add('is-pop');
+    }
+  };
+
   const persist = () => {
     ctx.updateSettings({
+      subject,
+      choiceDifficulties: Object.keys(choiceDifficulties).length ? choiceDifficulties : undefined,
+      choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
       ai: aiMode,
@@ -115,6 +177,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       names: { p1: nameP1, p2: nameP2 },
       config: buildBattleConfig(),
     });
+    syncMatchup();
   };
   persist();
 
@@ -134,17 +197,124 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const grid = h('div', { class: 'sc-list-grid' });
 
+  const subjects = h('div', { class: 'sc-subjects', role: 'group', 'aria-label': '选择学科' });
+  const subjectButtons = SUBJECTS.map(value => {
+    const button = h('button', { class: 'chip', type: 'button' }, SUBJECT_LABELS[value]);
+    onTap(button, () => {
+      tap();
+      subject = value;
+      stopPreview?.();
+      persist();
+      renderGrid();
+    });
+    subjects.appendChild(button);
+    return { value, button };
+  });
+
+  const packChooser = h('div', { class: 'sc-chip-row sc-pack-chooser', role: 'group', 'aria-label': '选择题包' });
+  const customHint = h('div', { class: 'sc-pack-custom-hint' });
+  const packTitle = h('div', { class: 'sc-pack-heading cn-strong' });
+  const packLevels = h('div', { role: 'group', 'aria-label': '选择题目难度' }, packTitle, customHint);
+  const levelButtons = DIFFICULTIES.map(value => {
+    const skill = h('span', { class: 'sc-pack-level-skill' });
+    const count = h('span', { class: 'sc-pack-level-count' });
+    const button = h('button', { class: 'sc-list-card sc-pack-level', type: 'button' },
+      h('span', { class: 'sc-pack-level-name cn-strong' }, CHOICE_DIFFICULTY_LABELS[value]),
+      skill, count,
+    );
+    onTap(button, () => {
+      if (subject === 'english') return;
+      tap();
+      choiceDifficulties = { ...choiceDifficulties, [subject]: value };
+      renderPackLevels();
+      persist();
+    });
+    packLevels.appendChild(button);
+    return { value, button, skill, count };
+  });
+  function currentPack(packSubject: ChoiceSubject) {
+    const packs = choicePacksForSubject(packSubject);
+    const saved = choicePackIds[packSubject];
+    for (let i = 0; i < packs.length; i++) {
+      if (packs[i].id === saved) return packs[i];
+    }
+    return packs[0];
+  }
+  function renderPackChooser(): void {
+    if (subject === 'english') return;
+    const packSubject: ChoiceSubject = subject;
+    const packs = choicePacksForSubject(packSubject);
+    const current = currentPack(packSubject);
+    packChooser.innerHTML = '';
+    for (let i = 0; i < packs.length; i++) {
+      (function (pack) {
+        const chip = h('button', { class: 'chip' + (pack.id === current.id ? ' on' : ''), type: 'button' }, pack.name);
+        onTap(chip, () => {
+          tap();
+          choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
+          persist();
+          renderPackChooser();
+          renderPackLevels();
+        });
+        packChooser.appendChild(chip);
+      })(packs[i]);
+    }
+    const manage = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理题包');
+    onTap(manage, () => {
+      tap();
+      ctx.go('packs', { subject: packSubject });
+    });
+    packChooser.appendChild(manage);
+  }
+  function renderPackLevels(): void {
+    if (subject === 'english') return;
+    const packSubject: ChoiceSubject = subject;
+    const pack = currentPack(packSubject);
+    const builtin = isBuiltinChoicePack(pack);
+    const difficulty = choiceDifficulties[packSubject] || 'intermediate';
+    packTitle.textContent = pack.name + (builtin ? '' : ' · 自建');
+    customHint.hidden = builtin;
+    customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · 直接开战';
+    levelButtons.forEach(({ value, button, skill, count }) => {
+      button.hidden = !builtin;
+      const active = value === difficulty;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
+      skill.textContent = CHOICE_PACKS[packSubject].skills[value];
+      count.textContent = pack.questions.filter(entry => entry.difficulty === value).length + ' 题';
+    });
+  }
+
   const multiBtn = h('button', { class: 'btn btn-ghost sc-multi-btn', type: 'button' });
   const summary = h('div', { class: 'sc-selection-summary', 'aria-live': 'polite' });
+  const title = h('div', { class: 'sc-setup-h1 cn-strong' });
+  const heading = h('div', { class: 'panel-title' });
   let words = selected.length ? selected[0].words : [];
   const renderGrid = () => {
+    const usesPack = subject !== 'english';
+    subjectButtons.forEach(({ value, button }) => {
+      const active = subject === value;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    heading.hidden = usesPack;
+    heading.textContent = 'WORD LIST';
+    title.textContent = usesPack ? SUBJECT_LABELS[subject] + '题包' : '选词表';
+    filterRow.hidden = multiBtn.hidden = manageBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
+    packChooser.hidden = !usesPack;
+    packLevels.hidden = !usesPack;
     words = multi ? mergeWordLists(selected) : selected.length ? selected[0].words : [];
     syncPreview();
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
-    summary.hidden = !multi;
+    summary.hidden = usesPack || !multi;
     summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词';
     grid.innerHTML = '';
+    if (usesPack) {
+      renderPackChooser();
+      renderPackLevels();
+      return;
+    }
     if (!lists.length) {
       const addBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '去添加词表');
       onTap(addBtn, () => {
@@ -226,12 +396,14 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const left = h('div', { class: 'panel sc-setup-left' },
     h('div', { class: 'sc-setup-head' },
-      h('div', { class: 'panel-title' }, 'WORD LIST'),
-      h('div', { class: 'sc-setup-h1 cn-strong' }, '选词表'),
+      heading, title,
       multiBtn, manageBtn,
     ),
+    subjects,
     filterRow,
     summary,
+    packChooser,
+    packLevels,
     grid,
   );
 
@@ -358,10 +530,12 @@ export const mountSetup: MountFn = (root, ctx) => {
     { class: 'sc-time-toggle' + (splitTime ? ' on' : ''), type: 'button' },
     splitTime ? '亲子时间差：开' : '亲子时间差',
   );
+  const rulesRow = h('div', { class: 'sc-sec sc-rules-row' });
   const renderTime = () => {
     timeBody.innerHTML = '';
     splitToggle.className = 'sc-time-toggle' + (splitTime ? ' on' : '');
     splitToggle.textContent = splitTime ? '亲子时间差：开' : '亲子时间差';
+    rulesRow.classList.toggle('is-split', splitTime);
     if (!splitTime) {
       timeBody.appendChild(chipRow(TIME_ITEMS, () => timePerQuestion, (v) => { timePerQuestion = v; }));
       return;
@@ -439,8 +613,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   onTap(preview, () => previewWord(false));
   onTap(compare, () => previewWord(true));
 
-  const right = h('div', { class: 'panel sc-setup-right' },
-    h('div', { class: 'sc-sec' },
+  const modeSection = h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-head' }, h('div', { class: 'sc-sec-title cn-strong' }, '题型'), h('div', null, preview, compare)),
       chipRow(MODE_ITEMS, () => mode, (v) => {
         mode = v;
@@ -448,18 +621,26 @@ export const mountSetup: MountFn = (root, ctx) => {
         syncPreview();
         if (v === 'listen' && !ready()) showToast(voiceHint());
       }),
-    ),
-    h('div', { class: 'sc-sec' },
+  );
+  rulesRow.appendChild(
+    h('div', { class: 'sc-rule-col sc-rule-hp' },
       h('div', { class: 'sc-sec-title cn-strong' }, '对局长度'),
       chipRow(HP_ITEMS, () => maxHp, (v) => { maxHp = v; }),
     ),
-    h('div', { class: 'sc-sec' },
+  );
+  rulesRow.appendChild(
+    h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-sec-title cn-strong' }, '每题时间'),
         splitToggle,
       ),
       timeBody,
     ),
+  );
+  const right = h('div', { class: 'panel sc-setup-right' },
+    matchupStrip,
+    modeSection,
+    rulesRow,
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
@@ -467,11 +648,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
-        charRow('p1', () => p1Char, (id) => { p1Char = id; }),
+        charRow('p1', () => p1Char, (id) => { p1Char = id; syncMatchup('p1'); }),
       ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p2' }, 'P2'),
-        charRow('p2', () => p2Char, (id) => { p2Char = id; }),
+        charRow('p2', () => p2Char, (id) => { p2Char = id; syncMatchup('p2'); }),
       ),
     ),
     h('div', { class: 'sc-sec sc-sec-names' },
@@ -504,23 +685,35 @@ export const mountSetup: MountFn = (root, ctx) => {
   });
   onTap(fightBtn, () => {
     tap();
-    if (!selected.length) {
-      showToast('请先选一份词表');
-      return;
+    let choiceDifficulty: ChoiceDifficulty | undefined;
+    let choicePack: ChoicePack | undefined;
+    if (subject !== 'english') {
+      const packSubject: ChoiceSubject = subject;
+      const pack = currentPack(packSubject);
+      if (!pack || !pack.questions.length) { showToast('这个题包还没有题目'); return; }
+      if (isBuiltinChoicePack(pack)) {
+        choiceDifficulty = choiceDifficulties[packSubject] || 'intermediate';
+        choicePack = choicePackFor(packSubject, choiceDifficulty, pack.id);
+      } else {
+        choicePack = pack;
+      }
+      if (choicePack && !choicePack.questions.length) { showToast('这个难度还没有题目'); return; }
     }
-    if (mode === 'listen' && !ready()) { showToast(voiceHint()); return; }
-    const reason = validateForBattle(words);
-    if (reason) {
-      showToast(reason);
-      return;
+    if (!choicePack) {
+      if (!selected.length) { showToast('请先选一份词表'); return; }
+      if (mode === 'listen' && !ready()) { showToast(voiceHint()); return; }
+      const reason = validateForBattle(words);
+      if (reason) { showToast(reason); return; }
     }
     const config = buildBattleConfig();
     persist();
     const params: BattleParams = {
-      listId: selected.length === 1 ? selected[0].id : 'merged:' + JSON.stringify(selected.map(list => list.id)),
-      listName: selected.length === 1 ? selected[0].name : selected[0].name + '等 ' + selected.length + ' 份词表',
-      words,
-      config: config,
+      listId: choicePack?.id ?? (selected.length === 1 ? selected[0].id : 'merged:' + JSON.stringify(selected.map(list => list.id))),
+      listName: choicePack?.name ?? (selected.length === 1 ? selected[0].name : selected[0].name + '等 ' + selected.length + ' 份词表'),
+      words: choicePack ? [] : words,
+      choicePack,
+      choiceDifficulty,
+      config,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: aiMode ? AI_PROFILES[aiMode].label : nameP2 },
       ai: aiMode,
@@ -528,12 +721,17 @@ export const mountSetup: MountFn = (root, ctx) => {
     ctx.go('battle', params);
   });
 
+  pick1.insertBefore(icon('userPick'), pick1.firstChild);
+  pick2.insertBefore(icon('userPick'), pick2.firstChild);
+  draw.insertBefore(icon('dice'), draw.firstChild);
+  backBtn.insertBefore(icon('arrowLeft'), backBtn.firstChild);
+  fightBtn.insertBefore(icon('swords'), fightBtn.firstChild);
   renderGrid();
 
   root.appendChild(left);
   root.appendChild(right);
   root.appendChild(
-    h('div', { class: 'sc-setup-foot' }, backBtn, pick1, pick2, draw, fightBtn),
+    h('div', { class: 'sc-setup-foot' }, backBtn, h('div', { class: 'sc-player-tools' }, pick1, pick2, draw), fightBtn),
   );
 
   return () => {

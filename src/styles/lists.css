@@ -1,4 +1,7 @@
-/* 词表管理（D2）：舞台 1920×1080 绝对像素。class 一律 ls- 前缀。flex 不用 gap。 */
+/* =====================================================================
+   单词擂台 · 词表管理（v2 典藏版）
+   舞台 1920×1080 绝对像素。flex 不用 gap（兼容 Chrome 61+），改用 margin。
+   ===================================================================== */
 
 .ls-root {
   position: absolute;
@@ -16,9 +19,11 @@
 }
 
 .ls-col {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: 32px 48px 24px;
+  padding: 28px 44px 24px;
 }
 
 .ls-head {
@@ -26,25 +31,40 @@
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  min-height: 100px;
-  margin-bottom: 8px;
+  min-height: 92px;
+  margin-bottom: 12px;
 }
 
 .ls-back {
-  margin-right: 28px;
-  min-height: 90px;
-  min-width: 180px;
-  font-size: 36px;
-  padding: 0 44px;
+  margin-right: 24px;
+  min-height: 82px;
+  min-width: 170px;
+  font-size: 34px;
+  padding: 0 36px;
 }
 
 .ls-title {
   font-family: var(--font-cn);
   font-weight: 900;
-  font-size: 56px;
+  font-size: 52px;
   color: var(--gold);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   line-height: 1;
+  text-shadow: 0 2px 12px var(--shadow-elev);
+}
+.academy .ls-title {
+  text-shadow: none;
+}
+
+.ls-total-pill {
+  margin-left: 22px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-dim);
 }
 
 .ls-filters {
@@ -52,18 +72,17 @@
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  min-height: 96px;
-  margin-bottom: 12px;
+  min-height: 84px;
+  margin-bottom: 14px;
 }
 
 .ls-filters .chip,
 .ls-grades .chip {
-  min-height: 90px;
-  min-width: 120px;
-  font-size: 32px;
-  margin-right: 16px;
+  min-height: 76px;
+  min-width: 116px;
+  font-size: 30px;
+  margin-right: 14px;
 }
-
 .ls-filters .chip:last-child,
 .ls-grades .chip:last-child {
   margin-right: 0;
@@ -84,56 +103,58 @@
 .ls-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  padding: 6px 8px 16px 4px;
+  grid-gap: 20px;
+  gap: 20px;
+  padding: 4px 10px 18px 4px;
 }
 
 .ls-card {
   position: relative;
-  min-height: 200px;
-  padding: 28px 28px 22px;
+  min-height: 196px;
+  padding: 24px 26px 20px;
+  border-left: 7px solid var(--gold);
   cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
-
 .ls-card:active {
-  filter: brightness(1.22);
+  transform: scale(0.98);
 }
 
 .ls-card-name {
   font-family: var(--font-cn);
   font-weight: 900;
-  font-size: 36px;
+  font-size: 34px;
   line-height: 1.25;
-  max-height: 90px;
+  max-height: 88px;
   overflow: hidden;
   margin-bottom: 14px;
-  padding-right: 92px;
+  padding-right: 88px;
 }
 
 .ls-card-meta {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .ls-tag {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 14px;
   margin-right: 12px;
-  font-size: 28px;
-  font-weight: 700;
+  border-radius: 10px;
+  font-size: 25px;
+  font-weight: 800;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
-  clip-path: var(--clip-cut-sm);
-  box-shadow: inset 0 0 0 2px var(--line);
+  background: var(--surface-card);
+  border: 1px solid var(--line-strong);
 }
 
 .ls-unit {
-  font-size: 28px;
+  font-size: 26px;
   color: var(--text-dim);
   overflow: hidden;
   white-space: nowrap;
@@ -142,22 +163,26 @@
 }
 
 .ls-count {
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 29px;
+  font-weight: 900;
   color: var(--gold);
 }
 
 .ls-badge {
   position: absolute;
   top: 18px;
-  right: 20px;
-  min-height: 40px;
-  padding: 4px 16px;
-  font-size: 28px;
+  right: 18px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: 10px;
+  font-size: 24px;
   font-weight: 900;
-  color: #1a1200;
-  background: var(--gold);
-  clip-path: var(--clip-cut-sm);
+  color: #241604;
+  background: linear-gradient(180deg, #ffe599, #f1bc5a);
+}
+.academy .ls-badge {
+  color: #fffaf0;
+  background: linear-gradient(180deg, #2d7d6c, #1e5e51);
 }
 
 .ls-empty {
@@ -177,14 +202,12 @@
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  min-height: 120px;
-  padding-top: 8px;
+  min-height: 112px;
+  padding-top: 10px;
 }
-
 .ls-foot .btn {
-  margin-right: 24px;
+  margin-right: 20px;
 }
-
 .ls-foot .btn:last-child {
   margin-right: 0;
 }
@@ -199,20 +222,19 @@
 }
 
 /* ---------- 编辑视图 ---------- */
-
 .ls-banner {
   flex-shrink: 0;
-  min-height: 64px;
+  min-height: 60px;
   margin-bottom: 12px;
-  padding: 0 28px;
+  padding: 0 24px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
   color: var(--gold);
-  background: rgba(255, 210, 63, 0.12);
-  box-shadow: inset 0 0 0 2px rgba(255, 210, 63, 0.35);
-  clip-path: var(--clip-cut-sm);
+  background: var(--gold-soft);
+  border: 1.5px solid var(--filigree);
 }
 
 .ls-fields {
@@ -228,48 +250,45 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin-right: 28px;
+  margin-right: 24px;
   margin-bottom: 8px;
 }
-
 .ls-field-grades {
   margin-right: 20px;
 }
 
 .ls-label {
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 800;
   color: var(--text-dim);
-  margin-right: 14px;
+  margin-right: 12px;
   white-space: nowrap;
 }
 
 .ls-input {
-  height: 90px;
-  font-size: 32px;
-  padding: 0 22px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 2px solid var(--line-strong);
+  height: 78px;
+  border-radius: 15px;
+  font-size: 30px;
+  font-weight: 700;
+  padding: 0 20px;
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
   color: var(--text);
   outline: none;
   caret-color: var(--gold);
 }
-
 .ls-input:focus {
   border-color: var(--gold);
 }
-
 .ls-name {
-  width: 420px;
+  width: 400px;
 }
-
 .ls-unit-input {
-  width: 360px;
+  width: 340px;
 }
-
 .ls-input[readonly] {
   color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.78;
 }
 
 .ls-grades {
@@ -280,10 +299,10 @@
 
 .ls-hint {
   flex-shrink: 0;
-  font-size: 28px;
+  font-size: 26px;
   color: var(--text-dim);
   margin-bottom: 12px;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .ls-body {
@@ -295,12 +314,13 @@
 
 .ls-editor-col {
   position: relative;
-  flex: 1.25;
+  flex: 1.2;
   min-width: 0;
   min-height: 0;
   margin-right: 24px;
   padding: 0;
   overflow: hidden;
+  background: repeating-linear-gradient(0deg, transparent 0 53px, var(--line) 53px 54px), var(--grain), var(--panel);
 }
 
 .ls-textarea {
@@ -314,19 +334,17 @@
   border: none;
   outline: none;
   resize: none;
-  padding: 24px 28px;
-  font-size: 32px;
-  line-height: 1.7;
+  padding: 20px 28px;
+  font-size: 31px;
+  line-height: 54px;
   color: var(--text);
   background: transparent;
   caret-color: var(--gold);
 }
-
 .ls-textarea::placeholder,
 .ls-input::placeholder {
   color: var(--text-mute);
 }
-
 .ls-textarea-ro {
   color: var(--text-dim);
 }
@@ -352,30 +370,27 @@
 
 .ls-stat {
   font-weight: 900;
-  margin-right: 28px;
-  margin-bottom: 6px;
+  margin-right: 24px;
+  margin-bottom: 4px;
   line-height: 1.2;
 }
-
 .ls-stat-ok {
-  font-size: 40px;
+  font-size: 38px;
   color: var(--good);
 }
-
 .ls-stat-bad {
-  font-size: 30px;
+  font-size: 28px;
   color: var(--bad);
 }
-
 .ls-stat-dup {
-  font-size: 30px;
+  font-size: 28px;
   color: var(--gold);
 }
 
 .ls-preview-label {
   flex-shrink: 0;
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 800;
   color: var(--text-mute);
   margin-bottom: 8px;
 }
@@ -395,19 +410,35 @@
 
 .ls-word-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 56px 1fr 1fr;
+  grid-gap: 12px;
   gap: 12px;
-  padding: 8px 8px;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 10px;
   font-size: 28px;
   line-height: 1.35;
-  border-bottom: 1px solid var(--line);
 }
-
+.ls-word-row:nth-child(even) {
+  background: var(--surface-card);
+}
+.ls-idx {
+  display: inline-block;
+  width: 44px;
+  height: 32px;
+  line-height: 32px;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-mute);
+  background: var(--panel-2);
+}
 .ls-en {
   font-family: var(--font-ui);
+  font-weight: 800;
   word-break: break-word;
 }
-
 .ls-zh {
   font-family: var(--font-cn);
   color: var(--text-dim);
@@ -420,11 +451,13 @@
   overflow: auto;
   margin-top: 4px;
 }
-
 .ls-err-item {
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1.4;
   color: var(--bad);
+  border-radius: 12px;
+  padding: 4px 14px;
+  background: rgba(207, 68, 86, 0.14);
   margin-bottom: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -434,22 +467,23 @@
 .ls-battle-warn {
   flex-shrink: 0;
   margin-top: 8px;
-  padding: 10px 0 0;
-  font-size: 28px;
-  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  font-size: 26px;
+  font-weight: 800;
   color: var(--gold);
   line-height: 1.35;
 }
 
 .ls-scroll::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
 }
-
 .ls-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
   background: var(--line-strong);
 }
-
 .ls-scroll::-webkit-scrollbar-track {
   background: transparent;
 }

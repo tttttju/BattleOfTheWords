@@ -64,6 +64,13 @@ describe('storage', () => {
     expect(loadCustomCharacter('pet-p2')?.name).toBe('米粒');
   });
 
+  it('restores sunset and falls back to night for unknown worlds', () => {
+    saveSettings({ ...loadSettings(), theme: 'sunset' });
+    expect(loadSettings().theme).toBe('sunset');
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ theme: 'old-world' }));
+    expect(loadSettings().theme).toBe('night');
+  });
+
   it('merges missing settings fields with defaults', () => {
     ls().setItem(
       'wordarena.settings.v1',
@@ -82,7 +89,7 @@ describe('storage', () => {
     expect(s.chars).toEqual({ p1: 'blaze', p2: 'volt' });
   });
 
-  it('restores academy and both new partners after saving settings', () => {
+  it('restores academy, sunset and both new partners after saving settings', () => {
     const settings = loadSettings();
     settings.theme = 'academy';
     settings.soundStyle = 'playful';
@@ -91,6 +98,36 @@ describe('storage', () => {
     settings.config.timePerQuestionByPlayer = { p1: 15, p2: 5 };
     saveSettings(settings);
     expect(loadSettings()).toEqual(settings);
+
+    settings.theme = 'sunset';
+    saveSettings(settings);
+    expect(loadSettings().theme).toBe('sunset');
+
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ ...settings, theme: 'unknown-world' }));
+    expect(loadSettings().theme).toBe('night');
+  });
+
+  it('migrates math difficulty and restores independent settings for each subject', () => {
+    expect(loadSettings().choiceDifficulties).toBeUndefined();
+    ls().setItem('wordarena.settings.v1', JSON.stringify({
+      mathDifficulty: 'challenge',
+      subject: 'math',
+      config: { mode: 'listen' },
+    }));
+    const settings = loadSettings();
+    expect(settings.choiceDifficulties).toEqual({ math: 'challenge' });
+    expect(settings.subject).toBe('math');
+    settings.subject = 'chinese';
+    settings.choiceDifficulties = { math: 'challenge', chinese: 'basic', science: 'intermediate' };
+    saveSettings(settings);
+    expect(loadSettings()).toEqual(settings);
+    ls().setItem('wordarena.settings.v1', JSON.stringify({
+      ...settings,
+      mathDifficulty: 'basic',
+      choiceDifficulties: { math: 'challenge', science: 'unknown' },
+    }));
+    expect(loadSettings().choiceDifficulties).toEqual({ math: 'challenge' });
+    expect(loadSettings().config.mode).toBe('listen');
   });
 
   it('round-trips export then import, and remaps conflicting ids', () => {

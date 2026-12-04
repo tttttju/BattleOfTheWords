@@ -1,6 +1,7 @@
 import './styles/base.css';
 import './styles/screens.css';
 import './styles/lists.css';
+import './styles/packs.css';
 import './styles/battle.css';
 import { startApp } from './app';
 

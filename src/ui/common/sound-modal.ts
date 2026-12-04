@@ -1,3 +1,4 @@
+import { icon } from './icons';
 import type { AppContext } from '../../app';
 import type { AudioSlot, SfxName, SoundStyle } from '../../audio/types';
 import { h, onTap } from './dom';
@@ -194,6 +195,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
         const playBtn = h(
           'button',
           { class: 'sc-sound-mini', type: 'button' },
+          icon(item.slot === 'bgm' && previewingBgm ? 'pause' : 'speaker', 22),
           item.slot === 'bgm' && previewingBgm ? '停止' : '试听',
         );
         onTap(playBtn, () => {
@@ -245,6 +247,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
           ? h(
               'button',
               { class: 'sc-sound-mini' + (isRec ? ' rec' : ''), type: 'button' },
+              isRec ? h('span', { class: 'sc-rec-dot', 'aria-hidden': 'true' }) : null,
               isRec ? '停止' : '录音',
             )
           : null;

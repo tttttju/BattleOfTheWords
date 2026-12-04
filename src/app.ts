@@ -6,10 +6,11 @@ import { createAudio } from './audio/audio';
 import { mountHome } from './ui/screens/home';
 import { mountSetup } from './ui/screens/setup';
 import { mountLists } from './ui/screens/lists';
+import { mountPacks } from './ui/screens/packs';
 import { mountResult } from './ui/screens/result';
 import { mountBattle } from './ui/battle/battle';
 
-export type ScreenName = 'home' | 'setup' | 'battle' | 'result' | 'lists';
+export type ScreenName = 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -31,6 +32,7 @@ const SCREENS: Record<ScreenName, MountFn> = {
   lists: mountLists,
   result: mountResult,
   battle: mountBattle,
+  packs: mountPacks,
 };
 
 export const STAGE_W = 1920;
@@ -65,7 +67,14 @@ export function startApp(host: HTMLElement): AppContext {
   );
 
   let settings = loadSettings();
-  document.documentElement.classList.toggle('academy', settings.theme === 'academy');
+  syncTheme();
+  function syncTheme() {
+    const theme = settings.theme || 'night';
+    const html = document.documentElement;
+    html.setAttribute('data-theme', theme);
+    html.classList.toggle('academy', theme === 'academy');
+    html.classList.toggle('sunset', theme === 'sunset');
+  }
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
@@ -97,7 +106,7 @@ export function startApp(host: HTMLElement): AppContext {
     },
     updateSettings(patch) {
       settings = { ...settings, ...patch };
-      document.documentElement.classList.toggle('academy', settings.theme === 'academy');
+      syncTheme();
       saveSettings(settings);
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
