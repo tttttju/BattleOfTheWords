@@ -259,7 +259,16 @@
 @keyframes bt-winner-pose { to { transform: translateY(-8px) scale(1.035); filter: brightness(1.35); } }
 @keyframes bt-ko-slam { 0% { opacity: 0; transform: translate(-50%,-50%) scale(3.4) rotate(12deg); } 65% { opacity: 1; transform: translate(-50%,-50%) scale(.88) rotate(-5deg); } 100% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(-5deg); } }
 
-.academy .bt-background { background-image: url('../assets/academy.webp') !important; opacity: 1; }
+:root:not(.academy) .sc-home,
+:root:not(.academy) .bt-background {
+  background-image: url('../assets/star-terrace.webp');
+  background-size: cover;
+  background-position: center;
+}
+:root:not(.academy) .sc-home::before {
+  background: linear-gradient(180deg, rgba(9,17,43,.24), rgba(9,17,43,.16) 55%, rgba(7,14,35,.72));
+}
+.academy .bt-background { background-image: url('../assets/academy.webp'); opacity: 1; }
 .academy .bt-vignette { background: linear-gradient(0deg,rgba(12,48,45,.85),transparent 65%,rgba(15,47,50,.45)); }
 .bt-hit-image,.bt-win-image { opacity: 0; }
 .bt-hit .bt-hit-image,.bt-super-hit .bt-hit-image { z-index: 4; animation: bt-show-hit .36s step-end; }
@@ -286,3 +295,7 @@
 .bt-speak-btn:active { transform: scale(0.94); background: rgba(255, 210, 63, 0.24); }
 .bt-speak-btn.bt-hidden { visibility: hidden; pointer-events: none; }
 .bt-panel-ai .bt-option { pointer-events: none; }
+
+.bt-question-panel.bt-reading { box-shadow: inset 0 0 0 6px var(--bt-accent), 0 0 26px var(--bt-accent); }
+.bt-reading .bt-prompt { color: var(--bt-glow); }
+.bt-speak-btn[title="重听英文"] { width: 104px; height: 90px; font-size: 32px; }

@@ -1,3 +1,4 @@
+import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer } from '../../core/ai';
@@ -8,7 +9,6 @@ import { loadLists } from '../../core/storage';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type BattleParams, type HitTier, type IBattleEngine, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
 import { h, onTap } from '../common/dom';
-import arenaUrl from '../../assets/arena.svg';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
 const KEYS: Record<PlayerId, string[]> = { p1: ['A', 'S', 'D', 'F'], p2: ['J', 'K', 'L', ';'] };
@@ -40,7 +40,7 @@ function getDemoParams(): BattleParams {
     config: copyConfig(DEFAULT_CONFIG), chars: { p1: 'blaze', p2: 'frost' }, names: { p1: '', p2: '' },
   };
 }
-function modeText(config: BattleConfig): string { return config.mode === 'zh2en' ? '中 → 英' : config.mode === 'mixed' ? '混合题型' : '英 → 中'; }
+function modeText(config: BattleConfig): string { return config.mode === 'listen' ? '听英选中' : config.mode === 'zh2en' ? '中 → 英' : config.mode === 'mixed' ? '混合题型' : '英 → 中'; }
 function replay(el: HTMLElement, className: string): void { el.classList.remove(className); void el.offsetWidth; el.classList.add(className); }
 function questionSize(q: Question): string {
   if (q.mode === 'en2zh') return q.prompt.length > 22 ? 'bt-prompt-xs' : q.prompt.length > 14 ? 'bt-prompt-sm' : 'bt-prompt-en';
@@ -83,7 +83,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const timer = h('div', { class: `bt-timer${limit === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
   const isAiP2 = player === 'p2' && Boolean(params.ai);
   const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, isAiP2 ? 'AI' : player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
-  const speakButton = canSpeak() && !isAiP2
+  const speakButton = !isAiP2
     ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词' }, '🔊') as HTMLButtonElement)
     : null;
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
@@ -104,7 +104,7 @@ function buildUi(root: HTMLElement, params: BattleParams) {
   root.className = 'screen screen-battle bt-root';
   root.style.setProperty('--p1', chars.p1.color); root.style.setProperty('--p1-glow', chars.p1.glow);
   root.style.setProperty('--p2', chars.p2.color); root.style.setProperty('--p2-glow', chars.p2.glow);
-  const background = h('div', { class: 'bt-background', style: { backgroundImage: `url(${arenaUrl})` } });
+  const background = h('div', { class: 'bt-background' });
   const arena = h('div', { class: 'bt-arena' });
   const effects = h('div', { class: 'bt-effects' });
   const overlay = h('div', { class: 'bt-overlay' });
@@ -169,15 +169,94 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const feedback = (player: PlayerId, text: string, type: string): void => {
     const el = ui.players[player].feedback; el.textContent = text; el.className = `bt-feedback bt-feedback-${type}`; replay(el, 'bt-feedback-show');
   };
+  const speech = new ListeningQueue();
+  const listening = () => engine.state.config.mode === 'listen';
+  let speechError = false;
+  const stopListening = () => {
+    speech.remove();
+    PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
+  };
+  const openHeard = (p: PlayerId, q: Question) => {
+    if (engine.openQuestion(p, q.id, performance.now())) lock(p, false);
+  };
+  const queueWord = (p: PlayerId, q: Question, repeat = false) => {
+    const view = ui.players[p];
+    speech.add({
+      id: q.id, word: q.word.en, replay: repeat,
+      start() {
+        view.panel.classList.add('bt-reading');
+        view.prompt.textContent = p.toUpperCase() + ' 请听';
+      },
+      finish(ok) {
+        view.panel.classList.remove('bt-reading');
+        if (engine.state.status !== 'fighting' || engine.state.players[p].question?.id !== q.id) return;
+        if (!ok) { handleSpeechError(p, q, repeat); return; }
+        view.prompt.textContent = '请选择中文';
+        if (!repeat) openHeard(p, q);
+        if (view.speakButton) view.speakButton.disabled = false;
+      },
+    });
+  };
+  const resumeListening = () => {
+    PLAYERS.forEach(p => {
+      const state = engine.state.players[p];
+      if (!state.question || !listening()) return;
+      if (state.phase === 'listening') queueWord(p, state.question);
+      else if (state.phase === 'answering') ui.players[p].prompt.textContent = '请选择中文';
+    });
+  };
+  function handleSpeechError(player: PlayerId, q: Question, repeat: boolean) {
+    speechError = true;
+    events(engine.pause(performance.now()));
+    const retry = h('button', { class: 'btn btn-primary' }, '重试朗读');
+    const text = h('button', { class: 'btn btn-ghost' }, '本局改用文字题');
+    const mask = h('div', { class: 'modal-mask bt-pause-mask' },
+      h('section', { class: 'modal' }, h('h2', null, '英文朗读中断'),
+        h('p', null, '计时已暂停，请检查设备的英语语音。'), h('div', { class: 'actions' }, retry, text)));
+    ui.root.appendChild(mask);
+    onTap(retry, () => {
+      speechError = false;
+      resume();
+      if (repeat) queueWord(player, q, true);
+    });
+    onTap(text, () => {
+      engine.state.config.mode = 'en2zh';
+      speechError = false;
+      resume();
+      ui.root.querySelector('.bt-mode')!.textContent = '英 → 中';
+      PLAYERS.forEach(p => {
+        const state = engine.state.players[p];
+        if (!state.question || state.phase === 'feedback') return;
+        openHeard(p, state.question);
+        question(p, state.question);
+      });
+    });
+  }
   const question = (player: PlayerId, q: Question): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
     view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q)}`; replay(view.prompt, 'bt-question-in');
-    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', q.mode !== 'en2zh');
+    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', q.mode !== 'en2zh' || !canSpeak(q.word.en));
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
       b.className = `bt-option ${textSize(q.options[i])}`; (b.querySelector('.bt-option-copy') as HTMLElement).textContent = q.options[i];
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
-    }); lock(player, false);
+    });
+    if (view.speakButton) {
+      view.speakButton.textContent = listening() ? '重听' : '🔊';
+      view.speakButton.title = listening() ? '重听英文' : '朗读单词';
+      view.speakButton.disabled = listening();
+    }
+    if (!listening()) { lock(player, false); return; }
+    view.prompt.className = 'bt-prompt bt-prompt-zh';
+    view.prompt.textContent = '等待朗读';
+    view.timer.classList.remove('bt-danger');
+    view.timerFill.style.width = '100%';
+    if (getTimeLimit(params.config, player)) view.timerSeconds.textContent = '—';
+    lock(player, true);
+    if (params.ai && player === 'p2') {
+      view.prompt.textContent = 'AI 作答中';
+      openHeard(player, q);
+    } else queueWord(player, q);
   };
   const correct = (player: PlayerId, chosen: number, streak: number, tier: HitTier): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
@@ -257,6 +336,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }, 2400);
   };
   const event = (e: BattleEvent): void => {
+    if (listening() && (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout')) {
+      const view = ui.players[e.player];
+      const q = engine.state.players[e.player].question!;
+      speech.remove(q.id);
+      view.panel.classList.remove('bt-reading');
+      view.prompt.className = 'bt-prompt ' + questionSize(q);
+      view.prompt.textContent = q.word.en;
+      lock(e.player, true);
+      if (view.speakButton) view.speakButton.disabled = true;
+    }
     switch (e.type) {
       case 'start': break;
       case 'question': question(e.player, e.question); break;
@@ -268,9 +357,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
       case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter); break;
-      case 'pause': paused = true; ctx.audio.stopBgm(); break;
-      case 'resume': paused = false; ctx.audio.startBgm(); break;
-      case 'ko': { const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
+      case 'pause': stopListening(); paused = true; ctx.audio.stopBgm(); break;
+      case 'resume': paused = false; resumeListening(); ctx.audio.startBgm(); break;
+      case 'ko': { stopListening(); const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
     }
   };
   const events = (list: BattleEvent[]): void => { list.forEach(event); };
@@ -283,7 +372,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     events(engine.releaseSuper(player, performance.now()));
   };
   const clearModal = (): void => { const modal = ui.root.querySelector('.bt-pause-mask'); if (modal) modal.remove(); };
-  const resume = (): void => { if (paused) { clearModal(); events(engine.resume(performance.now())); } };
+  const resume = (): void => { if (paused && !speechError) { clearModal(); events(engine.resume(performance.now())); } };
   const pause = (): void => {
     if (engine.state.status !== 'fighting' || paused || koStarted) return; events(engine.pause(performance.now()));
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
@@ -304,6 +393,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (spk) {
       unbinds.push(onTap(spk, () => {
         const q = engine.state.players[p].question;
+        if (listening()) {
+          if (!paused && q && engine.state.status === 'fighting' && engine.state.players[p].phase === 'answering') queueWord(p, q, true);
+          return;
+        }
         if (q && q.mode === 'en2zh' && !paused) speakEnglish(q.word.en, ctx.settings.muted);
       }));
     }
@@ -403,7 +496,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   hp('p1', engine.state.players.p1.hp, false); hp('p2', engine.state.players.p2.hp, false);
   charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   return () => {
-    disposed = true; stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
+    disposed = true; stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();
   };
 };

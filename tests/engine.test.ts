@@ -274,3 +274,25 @@ describe('createBattle engine', () => {
     expect(e.state.players.p1.timeouts).toBe(0);
   });
 });
+
+describe('听力首播计时', () => {
+  it('首播前拒绝作答和超时，独立限时只在本题首次解锁时启动', () => {
+    const engine = createBattle(WORDS, cfg({ mode: 'listen', timePerQuestionByPlayer: { p1: 5, p2: 0 } }));
+    engine.start(0);
+    const left = engine.state.players.p1.question!;
+    const right = engine.state.players.p2.question!;
+    expect(left.options[left.answerIndex]).toBe(left.word.zh);
+    expect(engine.answer('p1', left.answerIndex, 10)).toEqual([]);
+    expect(engine.update(20000)).toEqual([]);
+    expect(engine.openQuestion('p1', left.id, 20000)).toBe(true);
+    expect(engine.openQuestion('p1', left.id, 22000)).toBe(false);
+    engine.pause(23000);
+    expect(engine.openQuestion('p2', right.id, 24000)).toBe(false);
+    engine.resume(33000);
+    expect(engine.openQuestion('p2', left.id, 33000)).toBe(false);
+    expect(engine.openQuestion('p2', right.id, 33000)).toBe(true);
+    expect(engine.update(34999)).toEqual([]);
+    expect(engine.update(35000)).toContainEqual({ type: 'timeout', player: 'p1', answerIndex: left.answerIndex });
+    expect(engine.state.players.p2.phase).toBe('answering');
+  });
+});

@@ -1,8 +1,13 @@
 /** 浏览器离线英文点读（基于 window.speechSynthesis，无联网依赖，不支持时静默降级）。 */
 
-export function canSpeak(): boolean {
+import { playWordClip, wordClip } from './word-clips';
+
+let stopClip: (() => void) | undefined;
+
+export function canSpeak(word?: string): boolean {
+  if (word && wordClip(word)) return true;
   try {
-    const g = globalThis as any;
+    const g = window;
     return Boolean(
       g &&
         g.speechSynthesis &&
@@ -27,11 +32,16 @@ export function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesi
 
 export function speakEnglish(text: string, muted = false): boolean {
   const clean = (text || '').trim();
-  if (!clean || muted || !canSpeak()) return false;
+  if (!clean || muted || !canSpeak(clean)) return false;
+  stopSpeaking();
+  const clip = wordClip(clean);
+  if (clip) {
+    stopClip = playWordClip(clip, () => { stopClip = undefined; });
+    return true;
+  }
   try {
-    const g = globalThis as any;
+    const g = window;
     const synth = g.speechSynthesis as SpeechSynthesis;
-    if (typeof synth.cancel === 'function') synth.cancel();
     const utter = new g.SpeechSynthesisUtterance(clean) as SpeechSynthesisUtterance;
     utter.lang = 'en-US';
     utter.rate = 0.92;
@@ -47,9 +57,11 @@ export function speakEnglish(text: string, muted = false): boolean {
 }
 
 export function stopSpeaking(): void {
+  stopClip?.();
+  stopClip = undefined;
   if (!canSpeak()) return;
   try {
-    const synth = (globalThis as any).speechSynthesis as SpeechSynthesis;
+    const synth = (window).speechSynthesis as SpeechSynthesis;
     if (typeof synth.cancel === 'function') synth.cancel();
   } catch {
     // ignore

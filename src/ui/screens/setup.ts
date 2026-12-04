@@ -1,3 +1,5 @@
+import { wordClip } from '../../audio/word-clips';
+import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { editCharacter } from './character-editor';
 import { loadCustomCharacter } from '../../core/custom-character';
@@ -24,6 +26,7 @@ type GradeFilter = 'all' | '小学' | '初中' | '高中' | 'mine';
 const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
   { value: 'en2zh', label: '看英文选中文' },
   { value: 'zh2en', label: '看中文选英文' },
+  { value: 'listen', label: '听英文选中文' },
   { value: 'mixed', label: '混合' },
 ];
 
@@ -136,6 +139,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let words = selected.length ? selected[0].words : [];
   const renderGrid = () => {
     words = multi ? mergeWordLists(selected) : selected.length ? selected[0].words : [];
+    syncPreview();
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
     summary.hidden = !multi;
@@ -411,10 +415,39 @@ export const mountSetup: MountFn = (root, ctx) => {
   };
   syncAiUi();
 
+  localEnglishVoice(); // 提前触发系统语音列表加载，试听及开战时重新读取。
+  let stopPreview: (() => void) | undefined;
+  const preview = h('button', { type: 'button', class: 'sc-time-toggle', hidden: mode !== 'listen' }, '试听');
+  const compare = h('button', { type: 'button', class: 'sc-time-toggle' }, '对比系统音');
+  const syncPreview = () => {
+    const hasClip = !!words.length && !!wordClip(words[0].en);
+    preview.hidden = mode !== 'listen';
+    preview.textContent = hasClip ? '试听样包' : '试听';
+    compare.hidden = mode !== 'listen' || !hasClip;
+  };
+  const voiceHint = () => ctx.settings.muted ? '请先在主页开启声音' : '部分词未收录，请安装本地英语语音或选文字题';
+  const ready = () => !ctx.settings.muted && (words.every(w => !!wordClip(w.en)) || !!localEnglishVoice());
+  const previewWord = (system: boolean) => {
+    stopPreview?.();
+    const word = words[0]?.en;
+    if (!word) { showToast('请先选词表'); return; }
+    if (ctx.settings.muted) { showToast(voiceHint()); return; }
+    if ((system || !wordClip(word)) && !localEnglishVoice()) { showToast('此设备没有可用的本地英语语音'); return; }
+    showToast(word);
+    stopPreview = (system ? readSystemWord : readLocalWord)(word, ok => { if (!ok) showToast('播放失败，请检查设备声音'); });
+  };
+  onTap(preview, () => previewWord(false));
+  onTap(compare, () => previewWord(true));
+
   const right = h('div', { class: 'panel sc-setup-right' },
     h('div', { class: 'sc-sec' },
-      h('div', { class: 'sc-sec-title cn-strong' }, '题型'),
-      chipRow(MODE_ITEMS, () => mode, (v) => { mode = v; }),
+      h('div', { class: 'sc-sec-head' }, h('div', { class: 'sc-sec-title cn-strong' }, '题型'), h('div', null, preview, compare)),
+      chipRow(MODE_ITEMS, () => mode, (v) => {
+        mode = v;
+        stopPreview?.();
+        syncPreview();
+        if (v === 'listen' && !ready()) showToast(voiceHint());
+      }),
     ),
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-title cn-strong' }, '对局长度'),
@@ -475,6 +508,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       showToast('请先选一份词表');
       return;
     }
+    if (mode === 'listen' && !ready()) { showToast(voiceHint()); return; }
     const reason = validateForBattle(words);
     if (reason) {
       showToast(reason);
@@ -503,6 +537,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   );
 
   return () => {
+    stopPreview?.();
     if (toastTimer) window.clearTimeout(toastTimer);
   };
 };

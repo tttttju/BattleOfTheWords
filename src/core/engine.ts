@@ -138,6 +138,14 @@ class BattleEngine implements IBattleEngine {
     return events;
   }
 
+  openQuestion(player: PlayerId, id: number, now: number): boolean {
+    const p = this.state.players[player];
+    if (this.state.status !== 'fighting' || p.phase !== 'listening' || p.question?.id !== id) return false;
+    p.phase = 'answering';
+    p.questionStartedAt = now;
+    return true;
+  }
+
   releaseSuper(player: PlayerId, now: number): BattleEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
@@ -241,7 +249,7 @@ class BattleEngine implements IBattleEngine {
     const q: Question = this.decks[player].next(avoidEn, this.qid);
     this.qid += 1;
     p.question = q;
-    p.phase = 'answering';
+    p.phase = this.state.config.mode === 'listen' ? 'listening' : 'answering';
     p.questionStartedAt = now;
     return { type: 'question', player, question: q };
   }

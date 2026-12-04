@@ -30,7 +30,7 @@ export class QuestionDeck {
 
   forWord(word: WordEntry, id: number): Question {
     const qMode: 'en2zh' | 'zh2en' =
-      this.mode === 'mixed' ? (this.rng() < 0.5 ? 'en2zh' : 'zh2en') : this.mode;
+      this.mode === 'mixed' ? (this.rng() < 0.5 ? 'en2zh' : 'zh2en') : this.mode === 'listen' ? 'en2zh' : this.mode;
     const picked = this.pickOptions(word, qMode);
     return {
       id,

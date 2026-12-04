@@ -211,7 +211,7 @@ export function loadSettings(): Settings {
       if (typeof c.superDamage === 'number') d.config.superDamage = c.superDamage;
       if (typeof c.shields === 'number') d.config.shields = c.shields;
       if (typeof c.feedbackMs === 'number') d.config.feedbackMs = c.feedbackMs;
-      if (c.mode === 'en2zh' || c.mode === 'zh2en' || c.mode === 'mixed') d.config.mode = c.mode;
+      if (c.mode === 'en2zh' || c.mode === 'zh2en' || c.mode === 'mixed' || c.mode === 'listen') d.config.mode = c.mode;
     }
     return d;
   } catch {

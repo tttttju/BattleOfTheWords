@@ -26,7 +26,7 @@ export interface WordList {
 }
 
 /** en2zh：看英文选中文；zh2en：看中文选英文；mixed：每题随机二选一 */
-export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed';
+export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed' | 'listen';
 
 export interface BattleConfig {
   maxHp: number; // 默认 2000（短 1200 / 标准 2000 / 长 3000）；满分选手标准局约 8～9 题打完
@@ -62,7 +62,7 @@ export interface Question {
   word: WordEntry;
 }
 
-export type PlayerPhase = 'answering' | 'feedback';
+export type PlayerPhase = 'listening' | 'answering' | 'feedback';
 
 export interface PlayerState {
   id: PlayerId;
@@ -146,6 +146,8 @@ export interface IBattleEngine {
   start(now: number): BattleEvent[];
   /** 玩家作答。不在 answering 阶段、已暂停或已结束时返回 []。 */
   answer(player: PlayerId, optionIndex: number, now: number): BattleEvent[];
+  /** 首播完成时开放该题作答，忽略过期或重复回调。 */
+  openQuestion(player: PlayerId, id: number, now: number): boolean;
   /** 释放大招。superReady 为 false、已暂停或已结束时返回 []。 */
   releaseSuper(player: PlayerId, now: number): BattleEvent[];
   /** 每帧调用：处理超时、feedback 结束后发下一题。 */

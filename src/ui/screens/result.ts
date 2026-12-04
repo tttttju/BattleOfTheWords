@@ -100,9 +100,9 @@ function scoreCard(id: PlayerId, data: ResultParams, isWinner: boolean, isDraw: 
     missBody.push(h('div', { class: 'sc-miss-empty' }, '全对，太强了！'));
   } else {
     const list = h('div', { class: 'sc-miss-grid' });
-    const speakable = canSpeak();
     for (let i = 0; i < shown.length; i++) {
       (function (w) {
+        const speakable = canSpeak(w.en);
         const item = h('div', { class: 'sc-miss-item' + (speakable ? ' sc-miss-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
           speakable ? h('span', { class: 'sc-miss-spk', 'aria-hidden': 'true' }, '🔊') : null,
           h('span', { class: 'sc-miss-en' }, w.en),
@@ -218,7 +218,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
         const choices = h('div', { class: 'sc-review-options' });
         const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === missed.length ? '看结果' : '下一题');
         onTap(next, () => { if (!next.disabled) { stopSpeaking(); ctx.audio.play('tap'); index++; render(); } });
-        const speakBtn = canSpeak()
+        const speakBtn = canSpeak(q.word.en)
           ? h('button', { class: 'btn btn-ghost btn-sm sc-review-speak', type: 'button' }, '🔊 朗读英文')
           : null;
         if (speakBtn) {

@@ -53,9 +53,9 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
       }
       const grid = h('div', { class: 'sc-hist-grid' });
       const top = missed.slice(0, 12);
-      const speakable = canSpeak();
       for (let i = 0; i < top.length; i++) {
         (function (item, idx) {
+          const speakable = canSpeak(item.en);
           const card = h(
             'div',
             { class: 'sc-hist-word' + (speakable ? ' is-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
