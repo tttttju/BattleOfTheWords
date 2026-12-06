@@ -103,11 +103,11 @@ describe('storage', () => {
     saveSettings(settings);
     expect(loadSettings().theme).toBe('sunset');
 
-    settings.chars = { p1: 'wukong', p2: 'bailong' };
+    settings.chars = { p1: 'tieshan', p2: 'erlang' };
     saveSettings(settings);
-    expect(loadSettings().chars).toEqual({ p1: 'wukong', p2: 'bailong' });
-    saveCustomCharacter('pet-p1', { name: '小浪', base: 'bajie', image: 'data:image/webp;base64,YQ==' });
-    expect(loadCustomCharacter('pet-p1')?.base).toBe('bajie');
+    expect(loadSettings().chars).toEqual({ p1: 'tieshan', p2: 'erlang' });
+    saveCustomCharacter('pet-p1', { name: '小浪', base: 'bullking', image: 'data:image/webp;base64,YQ==' });
+    expect(loadCustomCharacter('pet-p1')?.base).toBe('bullking');
 
     // Legacy preset slot migrates seamlessly to direct builtin character ID
     ls().setItem('wordarena.preset.pet-p1', 'dune');

@@ -109,7 +109,7 @@ function fractionOperation(left: number, right: number, subtract: boolean, level
     return common === denominator ? String(value / denominator) : `${value / common}/${denominator / common}`;
   };
   return mathQuestion(level, `${leftNumerator}/${left} ${op} 1/${right} = ?`, answer,
-    [numeratorA, numeratorB, answer + 2],
+    [answer > 1 ? answer - 1 : answer + 3, answer + 1, answer + 2],
     `先通分：${numeratorA}/${denominator} ${op} ${numeratorB}/${denominator}，再算分子并约分。`, format);
 }
 

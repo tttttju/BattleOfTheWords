@@ -25,8 +25,8 @@ export interface WordList {
   updatedAt: number;
 }
 
-/** en2zh：看英文选中文；zh2en：看中文选英文；mixed：每题随机二选一 */
-export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed' | 'listen';
+/** en2zh：看英文选中文；zh2en：看中文选英文；mixed：每题随机二选一；listen：听英文选中文；pic2en：看图选英文 */
+export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed' | 'listen' | 'pic2en';
 
 export interface BattleConfig {
   maxHp: number; // 默认 2000（短 1200 / 标准 2000 / 长 3000）；满分选手标准局约 8～9 题打完
@@ -55,7 +55,7 @@ export const DEFAULT_CONFIG: BattleConfig = {
 
 export interface Question {
   id: number; // 本局内自增
-  mode: 'en2zh' | 'zh2en'; // 实际题型（mixed 时已经落定）
+  mode: 'en2zh' | 'zh2en' | 'pic2en'; // 实际题型（mixed 时已经落定）
   prompt: string; // 题面（en2zh 时是英文）
   options: string[]; // 恰好 4 个，互不相同
   answerIndex: number; // 0..3
@@ -204,7 +204,8 @@ export type BuiltinCharacterId =
   | 'blaze' | 'frost' | 'volt' | 'titan'
   | 'sprout' | 'nova' | 'tide' | 'breeze'
   | 'dune' | 'ink' | 'chime' | 'luna'
-  | 'wukong' | 'bajie' | 'wujing' | 'bailong';
+  | 'wukong' | 'bajie' | 'wujing' | 'bailong'
+  | 'tieshan' | 'bullking' | 'erlang' | 'nezha' | 'jingwei' | 'kui' | 'luwu' | 'bifang' | 'dijiang' | 'bo' | 'huan' | 'luoyu';
 
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;

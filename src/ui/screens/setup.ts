@@ -6,7 +6,7 @@ import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/li
 import type { MountFn } from '../../app';
 import { editCharacter } from './character-editor';
 import { loadUploadedCharacter, selectCharacterPreset } from '../../core/custom-character';
-import { CHARACTERS, CHARACTER_IDS, characterFor } from '../../characters';
+import { CHARACTERS, CHARACTER_GROUPS, characterFor, type CharacterGroup } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import { AI_PROFILES } from '../../core/ai';
@@ -28,14 +28,23 @@ import type {
   Subject,
   WordList,
 } from '../../core/types';
+import {
+  CAMBRIDGE_LEVELS,
+  cambridgeLevelById,
+  cambridgeLevelToWordList,
+  cambridgeTopicToWordList,
+  type CambridgeLevelId,
+} from '../../data/cambridge';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
+import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
-type GradeFilter = 'all' | '小学' | '初中' | '高中' | 'mine';
+type GradeFilter = 'all' | '小学' | 'cambridge' | '初中' | '高中' | 'mine';
 
 const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
   { value: 'en2zh', label: '看英文选中文' },
   { value: 'zh2en', label: '看中文选英文' },
+  { value: 'pic2en', label: '看图选英文' },
   { value: 'listen', label: '听英文选中文' },
   { value: 'mixed', label: '混合' },
 ];
@@ -60,6 +69,7 @@ const TIME_ITEMS: { value: number; label: string }[] = [
 const FILTER_ITEMS: { value: GradeFilter; label: string }[] = [
   { value: 'all', label: '全部' },
   { value: '小学', label: '小学' },
+  { value: 'cambridge', label: '剑桥分级' },
   { value: '初中', label: '初中' },
   { value: '高中', label: '高中' },
   { value: 'mine', label: '我的' },
@@ -75,8 +85,18 @@ export const mountSetup: MountFn = (root, ctx) => {
   root.classList.add('bg-stripes', 'sc-setup');
 
   const lists = loadLists();
-  let filter: GradeFilter = 'all';
-  const byId = new Map(lists.map(list => [list.id, list] as const));
+  const byId = new Map<string, WordList>(lists.map(list => [list.id, list] as const));
+  for (let i = 0; i < CAMBRIDGE_LEVELS.length; i++) {
+    const lv = CAMBRIDGE_LEVELS[i];
+    for (const newOnly of [false, true]) {
+      const full = cambridgeLevelToWordList(lv, newOnly);
+      byId.set(full.id, full);
+      for (let j = 0; j < lv.topics.length; j++) {
+        const tl = cambridgeTopicToWordList(lv, lv.topics[j], newOnly);
+        byId.set(tl.id, tl);
+      }
+    }
+  }
   const savedIds = ctx.settings.selectedListIds;
   let multi = savedIds !== undefined;
   let selected: WordList[] = [];
@@ -85,6 +105,17 @@ export const mountSetup: MountFn = (root, ctx) => {
     if (list) selected.push(list);
   }
   if (!selected.length && !multi && lists.length) selected = [lists[0]];
+
+  let filter: GradeFilter = 'all';
+  let cambridgeLevel: CambridgeLevelId = 'starters';
+  let cambridgeNewOnly = false;
+  if (selected.length && selected[0].id.indexOf('builtin-cambridge-') === 0) {
+    filter = 'cambridge';
+    const rawId = selected[0].id;
+    cambridgeNewOnly = rawId.slice(-4) === ':new';
+    const parts = rawId.replace(/:new$/, '').split('-');
+    if (cambridgeLevelById(parts[2])) cambridgeLevel = parts[2] as CambridgeLevelId;
+  }
 
   let mode: QuestionMode = ctx.settings.config.mode;
   let subject: Subject = ctx.settings.subject || 'english';
@@ -355,11 +386,73 @@ export const mountSetup: MountFn = (root, ctx) => {
 
   const multiBtn = h('button', { class: 'btn btn-ghost sc-multi-btn', type: 'button' });
   const summary = h('div', { class: 'sc-selection-summary', 'aria-live': 'polite' });
+  const cambridgeBar = h('div', { class: 'sc-cambridge-bar' });
   const title = h('div', { class: 'sc-setup-h1 cn-strong' });
   const heading = h('div', { class: 'panel-title' });
   let words = selected.length ? selected[0].words : [];
+  const renderCambridgeBar = () => {
+    const level = cambridgeLevelById(cambridgeLevel) || CAMBRIDGE_LEVELS[0];
+    const allCount = cambridgeLevelToWordList(level, false).words.length;
+    const newCount = cambridgeLevelToWordList(level, true).words.length;
+    const hasReview = allCount > newCount;
+    cambridgeBar.innerHTML = '';
+
+    const lvRow = h('div', { class: 'sc-cambridge-levels', role: 'tablist', 'aria-label': '剑桥英语等级' });
+    for (let i = 0; i < CAMBRIDGE_LEVELS.length; i++) {
+      (function (lv) {
+        const on = lv.id === level.id;
+        const btn = h(
+          'button',
+          { class: 'sc-cambridge-lv' + (on ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on) },
+          h('strong', { class: 'display' }, lv.name),
+          h('small', null, lv.cefr),
+        );
+        onTap(btn, () => {
+          if (cambridgeLevel === lv.id) return;
+          tap();
+          cambridgeLevel = lv.id;
+          renderGrid();
+        });
+        lvRow.appendChild(btn);
+      })(CAMBRIDGE_LEVELS[i]);
+    }
+
+    const newToggle = h(
+      'button',
+      {
+        class: 'sc-time-toggle sc-cambridge-new' + (cambridgeNewOnly && hasReview ? ' on' : ''),
+        type: 'button',
+        disabled: !hasReview,
+      },
+      hasReview ? (cambridgeNewOnly ? '仅新词：开' : '仅首次新词') : '本册均为新词',
+    );
+    if (hasReview) {
+      onTap(newToggle, () => {
+        tap();
+        cambridgeNewOnly = !cambridgeNewOnly;
+        // 同步切换已选中的剑桥卡片版本
+        selected = selected.map((item) => {
+          if (item.id.indexOf('builtin-cambridge-') !== 0) return item;
+          const baseId = item.id.replace(/:new$/, '');
+          const nextId = cambridgeNewOnly ? baseId + ':new' : baseId;
+          return byId.get(nextId) || item;
+        });
+        persist();
+        renderGrid();
+      });
+    }
+
+    cambridgeBar.appendChild(lvRow);
+    cambridgeBar.appendChild(
+      h('div', { class: 'sc-cambridge-meta' },
+        h('span', { class: 'sc-cambridge-goal' }, `${level.name}（${level.cefr}）：${level.goal}`),
+        newToggle,
+      ),
+    );
+  };
   const renderGrid = () => {
     const usesPack = subject !== 'english';
+    const isCambridge = !usesPack && filter === 'cambridge';
     subjectButtons.forEach(({ value, button }) => {
       const active = subject === value;
       button.classList.toggle('on', active);
@@ -369,6 +462,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     heading.textContent = 'WORD LIST';
     title.textContent = usesPack ? SUBJECT_LABELS[subject] + '题包' : '选词表';
     filterRow.hidden = multiBtn.hidden = manageBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
+    cambridgeBar.hidden = !isCambridge;
     studyPicker.hidden = studyManage.hidden = subject === 'english' || !studyGradesFor(subject).length;
     packChooser.hidden = !usesPack;
     packLevels.hidden = !usesPack;
@@ -377,11 +471,66 @@ export const mountSetup: MountFn = (root, ctx) => {
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
     summary.hidden = usesPack || !multi;
-    summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词';
+    summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词' +
+      (mode === 'pic2en' ? ' · 有图 ' + countWordPics(words) + ' 词' : '');
+    const picBadge = (listWords: WordList['words']) => {
+      if (mode !== 'pic2en') return null;
+      const n = countWordPics(listWords);
+      return h('span', { class: 'sc-pic-badge' + (n >= 4 ? ' is-ready' : ' is-low') }, `有图 ${n}/${listWords.length}`);
+    };
     grid.innerHTML = '';
     if (usesPack) {
       renderPackChooser();
       renderPackLevels();
+      return;
+    }
+    if (isCambridge) {
+      renderCambridgeBar();
+      const level = cambridgeLevelById(cambridgeLevel) || CAMBRIDGE_LEVELS[0];
+      const allCount = cambridgeLevelToWordList(level, false).words.length;
+      const newCount = cambridgeLevelToWordList(level, true).words.length;
+      const effectiveNewOnly = cambridgeNewOnly && allCount > newCount;
+      const fullId = `builtin-cambridge-${level.id}-all` + (effectiveNewOnly ? ':new' : '');
+      const fullList = byId.get(fullId)!;
+      const appendListCard = (list: WordList, spanFull: boolean, subTag: string, subText: string) => {
+        const on = selected.some((item) => item.id === list.id);
+        const card = h('div', { class: 'sc-list-card' + (spanFull ? ' sc-cambridge-full' : '') + (on ? ' on' : '') },
+          h('div', { class: 'sc-list-name cn-strong' }, list.name),
+          h('div', { class: 'sc-list-meta' },
+            h('span', { class: 'sc-tag' }, subTag),
+            h('span', { class: 'sc-list-unit' }, subText),
+            picBadge(list.words),
+            h('span', { class: 'sc-list-count' }, list.words.length + ' 词'),
+          ),
+        );
+        onTap(card, () => {
+          tap();
+          if (!multi) selected = [list];
+          else if (on) selected = selected.filter((item) => item.id !== list.id);
+          else selected.push(list);
+          persist();
+          renderGrid();
+        });
+        grid.appendChild(card);
+      };
+      appendListCard(
+        fullList,
+        true,
+        level.cefr,
+        effectiveNewOnly ? `本册全部 ${level.topics.length} 个主题 · 仅首次收录新词` : `本册全部 ${level.topics.length} 个主题综合对战`,
+      );
+      for (let i = 0; i < level.topics.length; i++) {
+        const tp = level.topics[i];
+        const tid = tp.id + (effectiveNewOnly ? ':new' : '');
+        const tList = byId.get(tid)!;
+        const tpNew = tp.words.filter((w) => w.isNew).length;
+        const unitDesc = effectiveNewOnly
+          ? '首次收录新词'
+          : tpNew < tp.words.length
+            ? `含 ${tpNew} 新词`
+            : '主题精选';
+        appendListCard(tList, false, level.name, unitDesc);
+      }
       return;
     }
     if (!lists.length) {
@@ -415,6 +564,7 @@ export const mountSetup: MountFn = (root, ctx) => {
           h('div', { class: 'sc-list-meta' },
             h('span', { class: 'sc-tag' }, list.grade),
             list.unit ? h('span', { class: 'sc-list-unit' }, list.unit) : null,
+            picBadge(list.words),
             h('span', { class: 'sc-list-count' }, list.words.length + ' 词'),
           ),
         );
@@ -470,6 +620,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     ),
     subjects,
     filterRow,
+    cambridgeBar,
     summary,
     studyPicker,
     packChooser,
@@ -502,24 +653,48 @@ export const mountSetup: MountFn = (root, ctx) => {
     return row;
   }
 
+  const savedGroup = [p1Char, p2Char].map(id => CHARACTER_GROUPS.find(group =>
+    group.id !== 'fantasy' && group.ids.indexOf(id as BuiltinCharacterId) >= 0)).find(Boolean);
+  let activeGroup: CharacterGroup['id'] = savedGroup ? savedGroup.id : 'fantasy';
+  const groupBtns: { id: CharacterGroup['id']; btn: HTMLButtonElement }[] = [];
+
   function charPicker(player: PlayerId, get: () => CharacterId, set: (id: CharacterId) => void) {
     const row = h('div', { class: 'sc-char-row' });
-    const cards: HTMLElement[] = [];
     const slotId: CustomCharacterId = player === 'p1' ? 'pet-p1' : 'pet-p2';
     const customBtn = h('button', {
       class: 'sc-time-toggle sc-custom-btn', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
     });
-    const paint = () => {
-      cards.forEach((card, i) => {
-        const active = get() === CHARACTER_IDS[i];
-        card.classList.toggle('on', active);
-        card.setAttribute('aria-pressed', String(active));
-      });
+    const render = () => {
+      const group = CHARACTER_GROUPS.find(g => g.id === activeGroup) || CHARACTER_GROUPS[0];
+      row.className = 'sc-char-row sc-char-row-' + group.id;
+      row.innerHTML = '';
+      for (let i = 0; i < group.ids.length; i++) {
+        (function (id: BuiltinCharacterId) {
+          const ch = CHARACTERS[id];
+          const active = get() === id;
+          const img = h('img', { src: ch.portrait, alt: ch.nameZh, draggable: 'false' });
+          const card = h('button', { class: 'sc-char-card' + (active ? ' on' : ''), type: 'button', 'aria-pressed': String(active) },
+            h('div', { class: 'sc-char-bust' }, img),
+            h('div', { class: 'sc-char-label' },
+              h('span', { class: 'sc-char-zh cn-strong' }, ch.nameZh),
+              h('span', { class: 'sc-char-en display' }, ch.nameEn),
+            ),
+          );
+          card.style.setProperty('--card-accent', ch.color);
+          onTap(card, () => {
+            tap();
+            set(id);
+            persist();
+            render();
+          });
+          row.appendChild(card);
+        })(group.ids[i]);
+      }
       const uploaded = loadUploadedCharacter(slotId);
-      const active = !!uploaded && get() === slotId;
-      customBtn.classList.toggle('on', active);
-      customBtn.setAttribute('aria-pressed', String(active));
-      customBtn.textContent = active && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()} 自定义`;
+      const customOn = !!uploaded && get() === slotId;
+      customBtn.classList.toggle('on', customOn);
+      customBtn.setAttribute('aria-pressed', String(customOn));
+      customBtn.textContent = customOn && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()}自定义`;
     };
     onTap(customBtn, () => {
       tap();
@@ -527,35 +702,13 @@ export const mountSetup: MountFn = (root, ctx) => {
         selectCharacterPreset(slotId, null);
         set(slotId);
         persist();
-        paint();
+        render();
       };
       if (!loadUploadedCharacter(slotId) || get() === slotId) editCharacter(root, slotId, choose);
       else choose();
     });
-    for (let i = 0; i < CHARACTER_IDS.length; i++) {
-      (function (id: BuiltinCharacterId) {
-        const ch = CHARACTERS[id];
-        const img = h('img', { src: ch.portrait, alt: ch.nameZh, draggable: 'false' });
-        const card = h('button', { class: 'sc-char-card', type: 'button' },
-          h('div', { class: 'sc-char-bust' }, img),
-          h('div', { class: 'sc-char-label' },
-            h('span', { class: 'sc-char-zh cn-strong' }, ch.nameZh),
-            h('span', { class: 'sc-char-en display' }, ch.nameEn),
-          ),
-        );
-        card.style.setProperty('--card-accent', ch.color);
-        onTap(card, () => {
-          tap();
-          set(id);
-          persist();
-          paint();
-        });
-        cards.push(card);
-        row.appendChild(card);
-      })(CHARACTER_IDS[i]);
-    }
-    paint();
-    return { row, customBtn };
+    render();
+    return { row, customBtn, render };
   }
 
   const name1 = h('input', {
@@ -687,6 +840,7 @@ export const mountSetup: MountFn = (root, ctx) => {
         mode = v;
         stopPreview?.();
         syncPreview();
+        renderGrid();
         if (v === 'listen' && !ready()) showToast(voiceHint());
       }),
       h('div', { class: 'sc-mode-tools' }, preview, compare),
@@ -708,13 +862,43 @@ export const mountSetup: MountFn = (root, ctx) => {
   );
   const p1Picker = charPicker('p1', () => p1Char, (id) => { p1Char = id; syncMatchup('p1'); });
   const p2Picker = charPicker('p2', () => p2Char, (id) => { p2Char = id; syncMatchup('p2'); });
+  const groupSwitch = h('div', { class: 'sc-group-switch', role: 'tablist', 'aria-label': '角色分组' });
+  const syncGroups = () => {
+    for (let i = 0; i < groupBtns.length; i++) {
+      const on = groupBtns[i].id === activeGroup;
+      groupBtns[i].btn.classList.toggle('on', on);
+      groupBtns[i].btn.setAttribute('aria-selected', String(on));
+    }
+    p1Picker.render();
+    p2Picker.render();
+  };
+  for (let i = 0; i < CHARACTER_GROUPS.length; i++) {
+    (function (g) {
+      const btn = h(
+        'button',
+        { class: 'sc-time-toggle sc-group-btn' + (activeGroup === g.id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(activeGroup === g.id) },
+        `${g.label} ${g.ids.length}`,
+      ) as HTMLButtonElement;
+      onTap(btn, () => {
+        if (activeGroup === g.id) return;
+        tap();
+        activeGroup = g.id;
+        syncGroups();
+      });
+      groupBtns.push({ id: g.id, btn });
+      groupSwitch.appendChild(btn);
+    })(CHARACTER_GROUPS[i]);
+  }
   const right = h('div', { class: 'panel sc-setup-right' },
     matchupStrip,
     modeSection,
     rulesRow,
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-head' },
-        h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
+        h('div', { class: 'sc-char-head-left' },
+          h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
+          groupSwitch,
+        ),
         h('div', { class: 'sc-char-tools' }, p1Picker.customBtn, p2Picker.customBtn, aiSwitch),
       ),
       h('div', { class: 'sc-player-choice' },
@@ -770,18 +954,29 @@ export const mountSetup: MountFn = (root, ctx) => {
       if (studyGradesFor(packSubject).length) choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
       if (choicePack && !choicePack.questions.length) { showToast('这个难度还没有题目'); return; }
     }
+    let battleWords = words;
     if (!choicePack) {
       if (!selected.length) { showToast('请先选一份词表'); return; }
       if (mode === 'listen' && !ready()) { showToast(voiceHint()); return; }
-      const reason = validateForBattle(words);
-      if (reason) { showToast(reason); return; }
+      if (mode === 'pic2en') {
+        const picWords = filterWordsWithPics(words);
+        const picReason = validateForBattle(picWords);
+        if (picReason) {
+          showToast('当前词表配图不足 4 词，可先选「动物」或「Starters · 动物」');
+          return;
+        }
+        battleWords = picWords;
+      } else {
+        const reason = validateForBattle(words);
+        if (reason) { showToast(reason); return; }
+      }
     }
     const config = buildBattleConfig();
     persist();
     const params: BattleParams = {
       listId: choicePack?.id ?? (selected.length === 1 ? selected[0].id : 'merged:' + JSON.stringify(selected.map(list => list.id))),
       listName: choicePack?.name ?? (selected.length === 1 ? selected[0].name : selected[0].name + '等 ' + selected.length + ' 份词表'),
-      words: choicePack ? [] : words,
+      words: choicePack ? [] : battleWords,
       choicePack,
       choiceDifficulty,
       config,

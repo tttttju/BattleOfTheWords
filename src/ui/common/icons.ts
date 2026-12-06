@@ -182,7 +182,8 @@ export function titleCrestSvg(): SVGSVGElement {
 export type ElementKind =
   | 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'
   | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon'
-  | 'staff' | 'rake' | 'beads' | 'dragon';
+  | 'staff' | 'rake' | 'beads' | 'dragon'
+  | 'fan' | 'axe' | 'halberd' | 'lotus' | 'pebble' | 'drum' | 'claw' | 'plume' | 'dance' | 'horn' | 'echo' | 'surge';
 
 const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: string }> = {
   fire: { core: '#fffbe0', mid: '#ffba42', outer: '#ff5126' },
@@ -201,6 +202,18 @@ const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: st
   rake: { core: '#fff5f8', mid: '#ffb0c4', outer: '#d9577b' },
   beads: { core: '#f0fffc', mid: '#7ae8d8', outer: '#22877a' },
   dragon: { core: '#f5feff', mid: '#9eeaff', outer: '#2996c9' },
+  fan: { core: '#f0fff6', mid: '#88f5be', outer: '#1f9e60' },
+  axe: { core: '#fff6eb', mid: '#ffb278', outer: '#b84220' },
+  pebble: { core: '#fff1c5', mid: '#dfab73', outer: '#904f42' },
+  claw: { core: '#fff4da', mid: '#ffc565', outer: '#a65c30' },
+  dance: { core: '#fff8e6', mid: '#ffe29b', outer: '#e25b49' },
+  horn: { core: '#fff8e6', mid: '#fff2c9', outer: '#b78b4b' },
+  echo: { core: '#fff8e6', mid: '#e2c3ff', outer: '#9770cd' },
+  surge: { core: '#fff8e6', mid: '#abf6ff', outer: '#259fba' },
+  plume: { core: '#fff4cd', mid: '#ff8756', outer: '#be3548' },
+  drum: { core: '#efffff', mid: '#6bedde', outer: '#237c94' },
+  lotus: { core: '#fffbe8', mid: '#ff9678', outer: '#e63946' },
+  halberd: { core: '#f5fbff', mid: '#9cc8ff', outer: '#2f6de0' },
 };
 
 /** 兼容 Chrome 61 的 6 属性 SVG 受击爆裂纹章（替代 repeating-conic-gradient） */
@@ -228,7 +241,27 @@ export function projectileSvg(element: ElementKind): SVGSVGElement {
   svg.setAttribute('height', '64');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', 'bt-proj-svg');
-  if (element === 'fire') {
+  if (element === 'pebble') {
+    svg.innerHTML = '<path d="M6 43 Q28 25 61 25L43 33Z" fill="#ffc784"/><path d="M58 30l12-15 22 2 10 15-16 12-23-3Z" fill="#aa7654" stroke="#ffdb99" stroke-width="4"/>';
+  } else if (element === 'claw') {
+    svg.innerHTML = '<path d="M8 30Q48 4 99 10L51 21ZM12 45Q57 17 105 22L56 34ZM22 56Q63 33 99 35L61 47Z" fill="#ffbe63" stroke="#a35b32" stroke-width="2"/>';
+  } else if (element === 'dance') {
+    svg.innerHTML = '<path d="M23 42l23-25 18 14-26 22z M58 31l18-19 14 10-19 22z" fill="#e25b49" stroke="#ffe29b" stroke-width="5" stroke-linejoin="round"/>';
+  } else if (element === 'horn') {
+    svg.innerHTML = '<path d="M7 42L101 14 68 41 49 37 28 46Z" fill="#b78b4b" stroke="#fff2c9" stroke-width="5" stroke-linejoin="round"/>';
+  } else if (element === 'echo') {
+    svg.innerHTML = '<path d="M18 41Q27 8 38 33T58 30T80 29T99 23" fill="none" stroke="#e2c3ff" stroke-width="5" stroke-linejoin="round"/>';
+  } else if (element === 'surge') {
+    svg.innerHTML = '<path d="M6 41Q30 17 46 29Q66 49 98 13Q94 49 64 48Q40 38 6 48Z" fill="#259fba" stroke="#abf6ff" stroke-width="5" stroke-linejoin="round"/>';
+  } else if (element === 'plume') {
+    svg.innerHTML = '<path d="M7 48Q26 8 100 14Q86 34 64 39L67 30L50 44Z" fill="#e6554e"/><path d="M9 51Q51 30 94 17" fill="none" stroke="#ffda98" stroke-width="4"/>';
+  } else if (element === 'drum') {
+    svg.innerHTML = '<path d="M24 12q32 20 0 40m24-44q40 24 0 48m24-46q37 22 0 44" fill="none" stroke="#70e8dc" stroke-width="7"/>';
+  } else if (element === 'lotus') {
+    svg.innerHTML = '<path d="M2 40 Q17 8 40 29 T78 27 Q61 52 38 37 T2 40Z" fill="#ec3c50"/>' +
+      '<circle cx="82" cy="31" r="21" fill="none" stroke="#dc861e" stroke-width="9"/>' +
+      '<circle cx="82" cy="30" r="22" fill="none" stroke="#fff09d" stroke-width="3"/>';
+  } else if (element === 'fire') {
     svg.innerHTML =
       '<path d="M6 32 C28 16, 54 12, 92 22 C104 26, 108 32, 92 42 C54 52, 28 48, 6 32 Z" fill="#ff5a26" opacity=".82"/>' +
       '<path d="M24 32 C44 20, 66 18, 94 27 C102 30, 102 34, 94 37 C66 46, 44 44, 24 32 Z" fill="#ffbe3b"/>' +
@@ -304,6 +337,21 @@ export function projectileSvg(element: ElementKind): SVGSVGElement {
       '<path d="M8 38 C28 16, 56 14, 78 24 C90 28, 102 26, 106 32 C94 42, 72 48, 44 44 C26 42, 16 44, 8 38 Z" fill="#47b8e0" opacity=".9"/>' +
       '<path d="M22 36 C44 22, 68 22, 94 31 C76 40, 50 42, 22 36 Z" fill="#d8fbff"/>' +
       '<circle cx="82" cy="30" r="4" fill="#ffe17d"/>';
+  } else if (element === 'fan') {
+    svg.innerHTML =
+      '<path d="M12 36 C36 10, 74 10, 102 30 C76 52, 36 52, 12 36 Z" fill="#28c47a" opacity=".9"/>' +
+      '<path d="M22 35 C44 18, 72 18, 94 31 C74 45, 44 46, 22 35 Z" fill="#9effce"/>' +
+      '<path d="M18 35 H94" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>';
+  } else if (element === 'axe') {
+    svg.innerHTML =
+      '<path d="M14 28 H68 V36 H14 Z" fill="#8c5432"/>' +
+      '<path d="M62 8 C90 10, 104 20, 104 32 C104 44, 90 54, 62 56 C72 44, 72 20, 62 8 Z" fill="#c95b36"/>' +
+      '<path d="M74 14 C92 18, 98 25, 98 32 C98 39, 92 46, 74 50" fill="none" stroke="#ffe0a6" stroke-width="3.5" stroke-linecap="round"/>';
+  } else if (element === 'halberd') {
+    svg.innerHTML =
+      '<path d="M8 32 L78 26 L106 32 L78 38 Z" fill="#4b8df8" opacity=".92"/>' +
+      '<path d="M64 12 C74 20, 74 44, 64 52 C80 46, 86 38, 86 32 C86 26, 80 18, 64 12 Z" fill="#d6ecff"/>' +
+      '<path d="M18 32 H98" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>';
   } else {
     svg.innerHTML =
       '<path d="M8 32 L54 22 L72 6 L78 24 L104 32 L78 40 L72 58 L54 42 Z" fill="#c77dff" opacity=".88"/>' +

@@ -574,6 +574,20 @@
 .bt-prompt-xs { font-size: 56px; }
 .bt-prompt-choice { font-size: 70px; white-space: normal; }
 .bt-prompt-choice-text { font: 900 44px/1.2 var(--font-cn); white-space: normal; overflow-wrap: break-word; }
+.bt-prompt-pic {
+  overflow: visible;
+  padding: 2px 0;
+}
+.bt-pic-img {
+  display: block;
+  height: 126px;
+  max-width: 240px;
+  width: auto;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(6, 10, 26, 0.42));
+}
 
 /* 听力播报 5 柱实时声波均衡器 */
 .bt-question-panel.bt-reading {
@@ -970,6 +984,9 @@
 .bt-projectile.bt-rake { filter: drop-shadow(0 0 14px #f07c98); }
 .bt-projectile.bt-beads { filter: drop-shadow(0 0 14px #2a9d8f); }
 .bt-projectile.bt-dragon { filter: drop-shadow(0 0 16px #47b8e0); }
+.bt-projectile.bt-fan { filter: drop-shadow(0 0 15px #28c47a); }
+.bt-projectile.bt-axe { filter: drop-shadow(0 0 16px #c95b36); }
+.bt-projectile.bt-halberd { filter: drop-shadow(0 0 16px #4b8df8); }
 
 /* 6 属性 SVG 受击爆裂纹章（100% 兼容 Chrome 61） */
 .bt-impact {
@@ -1232,3 +1249,5 @@
   cursor: pointer;
 }
 .bt-skip:disabled { opacity: .45; }
+
+.bt-projectile.bt-lotus { filter: drop-shadow(0 0 16px #ff4f5e); }

@@ -17,7 +17,7 @@ export interface CharacterDef {
   title: string; // 英文小字称号
   color: string; // 主色（血条、面板描边、特效）
   glow: string; // 发光色
-  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon' | 'staff' | 'rake' | 'beads' | 'dragon'; // 普通攻击特效的属性
+  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon' | 'staff' | 'rake' | 'beads' | 'dragon' | 'fan' | 'axe' | 'halberd' | 'lotus' | 'pebble' | 'drum' | 'claw' | 'plume' | 'dance' | 'horn' | 'echo' | 'surge'; // 普通攻击特效的属性
   superZh: string; // 大招中文名
   superEn: string; // 大招英文名
   superLine: string; // 过场副标题
@@ -153,11 +153,104 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '白龙腾云', superEn: 'JADE DRAGON', superLine: '祥云踏浪 · 龙吟九天',
     ...poses('bailong'),
   },
+  tieshan: {
+    id: 'tieshan', nameZh: '扇', nameEn: 'TIESHAN', title: 'PALM PRINCESS',
+    color: '#28c47a', glow: '#c2ffe0', element: 'fan',
+    superZh: '芭蕉飓风', superEn: 'PALM GALE', superLine: '宝扇轻挥 · 翠风卷云',
+    ...poses('tieshan'),
+  },
+  bullking: {
+    id: 'bullking', nameZh: '牛', nameEn: 'BULLKING', title: 'TITAN BULL',
+    color: '#c95b36', glow: '#ffd29e', element: 'axe',
+    superZh: '平天巨斧', superEn: 'TITAN AXE', superLine: '力拔山河 · 巨斧开天',
+    ...poses('bullking'),
+  },
+  erlang: {
+    id: 'erlang', nameZh: '圣', nameEn: 'ERLANG', title: 'SKY GENERAL',
+    color: '#4b8df8', glow: '#d6ecff', element: 'halberd',
+    superZh: '天眼神枪', superEn: 'SKY HALBERD', superLine: '天眼开明 · 三尖破空',
+    ...poses('erlang'),
+  },
+  nezha: {
+    id: 'nezha', nameZh: '莲', nameEn: 'NEZHA', title: 'LOTUS WARRIOR',
+    color: '#ff4f5e', glow: '#ffd0b0', element: 'lotus',
+    superZh: '混天火轮', superEn: 'LOTUS WHEEL', superLine: '脚踏风火 · 混天绫舞',
+    ...poses('nezha'),
+  },
+  jingwei: {
+    id: 'jingwei', nameZh: '精卫', nameEn: 'JINGWEI', title: 'SEA WARDEN',
+    color: '#ee8849', glow: '#ffe2a2', element: 'pebble',
+    superZh: '衔石填海', superEn: 'STONE CAUSEWAY', superLine: '一石一木 · 东海成堤',
+    ...poses('jingwei'),
+  },
+  kui: {
+    id: 'kui', nameZh: '夔', nameEn: 'KUI', title: 'THUNDER OX',
+    color: '#40adae', glow: '#b0f8eb', element: 'drum',
+    superZh: '流波震雷', superEn: 'THUNDER STOMP', superLine: '一足踏浪 · 雷动流波',
+    ...poses('kui'),
+  },
+  luwu: {
+    id: 'luwu', nameZh: '陆吾', nameEn: 'LUWU', title: 'KUNLUN WARDEN',
+    color: '#d28b36', glow: '#ffdfa0', element: 'claw',
+    superZh: '九尾镇昆仑', superEn: 'NINE TAIL SEAL', superLine: '九尾齐展 · 昆仑落印',
+    ...poses('luwu'),
+  },
+  bifang: {
+    id: 'bifang', nameZh: '毕方', nameEn: 'BIFANG', title: 'EMBER CRANE',
+    color: '#db5252', glow: '#ffbf92', element: 'plume',
+    superZh: '赤羽流火', superEn: 'EMBER PLUMES', superLine: '一足凌空 · 赤羽如雨',
+    ...poses('bifang'),
+  },
+  dijiang: {
+    id: 'dijiang', nameZh: '帝江', nameEn: 'DIJIANG', title: 'SKY DANCER',
+    color: '#e25b49', glow: '#ffe29b', element: 'dance',
+    superZh: '天山六拍', superEn: 'SIX SKY BEATS', superLine: '六足应节 · 四翼回旋',
+    ...poses('dijiang'),
+  },
+  bo: {
+    id: 'bo', nameZh: '驳', nameEn: 'BO', title: 'IVORY GUARD',
+    color: '#b78b4b', glow: '#fff2c9', element: 'horn',
+    superZh: '独角破阵', superEn: 'IVORY LANCE', superLine: '玄尾扬尘 · 金角冲阵',
+    ...poses('bo'),
+  },
+  huan: {
+    id: 'huan', nameZh: '讙', nameEn: 'HUAN', title: 'ECHO CAT',
+    color: '#9770cd', glow: '#e2c3ff', element: 'echo',
+    superZh: '百声回谷', superEn: 'VALLEY ECHO', superLine: '一目凝神 · 百声齐应',
+    ...poses('huan'),
+  },
+  luoyu: {
+    id: 'luoyu', nameZh: '蠃鱼', nameEn: 'LUOYU', title: 'WINGED CARP',
+    color: '#259fba', glow: '#abf6ff', element: 'surge',
+    superZh: '振翼潮生', superEn: 'RISING TIDE', superLine: '双翼掠水 · 飞潮逐浪',
+    ...poses('luoyu'),
+  },
 };
+
+export interface CharacterGroup {
+  id: 'fantasy' | 'jttw' | 'shanhai';
+  label: string;
+  ids: BuiltinCharacterId[];
+}
+
+export const CHARACTER_GROUPS: readonly CharacterGroup[] = [
+  {
+    id: 'fantasy',
+    label: '奇幻伙伴',
+    ids: ['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna'],
+  },
+  {
+    id: 'jttw',
+    label: '西游记',
+    ids: ['wukong', 'bajie', 'wujing', 'bailong', 'tieshan', 'bullking', 'erlang', 'nezha'],
+  },
+  { id: 'shanhai', label: '山海经', ids: ['jingwei', 'kui', 'luwu', 'bifang', 'dijiang', 'bo', 'huan', 'luoyu'] },
+];
 
 export const CHARACTER_IDS: BuiltinCharacterId[] = [
   'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze',
   'dune', 'ink', 'chime', 'luna', 'wukong', 'bajie', 'wujing', 'bailong',
+  'tieshan', 'bullking', 'erlang', 'nezha', 'jingwei', 'kui', 'luwu', 'bifang', 'dijiang', 'bo', 'huan', 'luoyu',
 ];
 
 

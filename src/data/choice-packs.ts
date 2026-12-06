@@ -6,6 +6,7 @@ import { MATH_PACK } from './math';
 import { MATH_GRADE_PACKS, MATH_STUDY_GRADES, mathStudyForPack } from './math-grade-packs';
 import { ADD_SUB_PACK, MUL_DIV_PACK } from './math-packs';
 import { SCIENCE_PACK } from './science';
+import { SCIENCE_EXTRA_PACKS } from './science-packs';
 import type { StudyGrade, StudySelection } from './study-catalog';
 
 export const CHOICE_PACKS: Record<ChoiceSubject, {
@@ -25,7 +26,8 @@ export const CHOICE_PACKS: Record<ChoiceSubject, {
   },
   science: {
     pack: SCIENCE_PACK,
-    skills: { basic: '辨认水的形态变化', intermediate: '解释生活现象', challenge: '推理与实验比较' },
+    additionalPacks: SCIENCE_EXTRA_PACKS,
+    skills: { basic: '辨认核心现象', intermediate: '解释生活原理', challenge: '推理与实验比较' },
   },
 };
 

@@ -7,6 +7,34 @@ function sameOption(a: string, b: string, english: boolean): boolean {
   return a === b;
 }
 
+function isReduplicatedZh(text: string): boolean {
+  return text.length === 2 && text[0] === text[1];
+}
+
+function distractorScore(target: WordEntry, cand: WordEntry, isEn: boolean): number {
+  let score = 0;
+  if (isEn) {
+    const a = target.en.toLowerCase();
+    const b = cand.en.toLowerCase();
+    score += Math.max(0, 5 - Math.abs(a.length - b.length));
+    if ((a.indexOf(' ') >= 0) === (b.indexOf(' ') >= 0)) score += 3;
+    if (a[0] && a[0] === b[0]) score += 3;
+    if (a.length >= 2 && b.length >= 2 && a.slice(-2) === b.slice(-2)) score += 3;
+    else if (a[a.length - 1] && a[a.length - 1] === b[b.length - 1]) score += 1;
+  } else {
+    const a = target.zh;
+    const b = cand.zh;
+    score += Math.max(0, 4 - Math.abs(a.length - b.length));
+    if (a.length === 1 && b.length === 1) score += 2;
+    if (a.length >= 2 && b.length >= 2) {
+      if (a[a.length - 1] === b[b.length - 1]) score += 4;
+      if (a[0] === b[0]) score += 2;
+      if (isReduplicatedZh(a) && isReduplicatedZh(b)) score += 3;
+    }
+  }
+  return score;
+}
+
 export class QuestionDeck {
   private words: WordEntry[];
   private mode: QuestionMode;
@@ -29,9 +57,15 @@ export class QuestionDeck {
   }
 
   forWord(word: WordEntry, id: number): Question {
-    const qMode: 'en2zh' | 'zh2en' =
-      this.mode === 'mixed' ? (this.rng() < 0.5 ? 'en2zh' : 'zh2en') : this.mode === 'listen' ? 'en2zh' : this.mode;
-    const picked = this.pickOptions(word, qMode);
+    const qMode: 'en2zh' | 'zh2en' | 'pic2en' =
+      this.mode === 'mixed'
+        ? this.rng() < 0.5
+          ? 'en2zh'
+          : 'zh2en'
+        : this.mode === 'listen'
+          ? 'en2zh'
+          : this.mode;
+    const picked = this.pickOptions(word, qMode === 'en2zh' ? 'en2zh' : 'zh2en');
     return {
       id,
       mode: qMode,
@@ -133,19 +167,25 @@ export class QuestionDeck {
       if (this.words[i].en.toLowerCase() !== selfKey) others.push(this.words[i]);
     }
     const pool = shuffle(others, this.rng);
-    const texts: string[] = [];
-    for (let i = 0; i < pool.length && texts.length < 3; i++) {
+    const unique: { text: string; score: number }[] = [];
+    for (let i = 0; i < pool.length; i++) {
       const t = qMode === 'en2zh' ? pool[i].zh : pool[i].en;
       if (sameOption(t, correct, isEn)) continue;
       let dup = false;
-      for (let j = 0; j < texts.length; j++) {
-        if (sameOption(t, texts[j], isEn)) {
+      for (let j = 0; j < unique.length; j++) {
+        if (sameOption(t, unique[j].text, isEn)) {
           dup = true;
           break;
         }
       }
-      if (!dup) texts.push(t);
+      if (!dup) unique.push({ text: t, score: distractorScore(word, pool[i], isEn) });
     }
+    unique.sort((a, b) => b.score - a.score);
+    const cutoff = unique.length >= 3 ? unique[2].score : -Infinity;
+    const topPool = unique.filter((item) => item.score >= cutoff);
+    const texts = shuffle(topPool, this.rng)
+      .slice(0, 3)
+      .map((item) => item.text);
     let answerIndex = Math.floor(this.rng() * 4);
     if (answerIndex < 0) answerIndex = 0;
     if (answerIndex > 3) answerIndex = 3;

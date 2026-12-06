@@ -13,6 +13,7 @@ import { makeChoiceQuestion } from '../../core/choice-questions';
 import { choicePackFromMissed } from '../../core/choice-pack';
 import { buildReviewList } from '../../core/wordlist';
 import { saveChoicePack, saveList } from '../../core/storage';
+import { wordPic } from '../../data/word-pics';
 import { h, onTap, uid } from '../common/dom';
 
 const DEMO: ResultParams = {
@@ -307,8 +308,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
           });
           choices.appendChild(button);
         });
+        const picSrc = q.mode === 'pic2en' ? wordPic(q.word.en) : null;
+        const promptNode = picSrc
+          ? h('div', { class: 'sc-review-pic-wrap' }, h('img', { class: 'sc-review-pic', src: picSrc, alt: '', draggable: 'false' }))
+          : h('h2', null, q.prompt);
         dialog.appendChild(h('div', { class: isChoice ? 'sc-review-choice' : undefined }, h('p', { class: 'sc-review-counter' }, reviewLabel + ' ' + (index + 1) + ' / ' + reviewCount),
-          h('h2', null, q.prompt), speakBtn, choices, feedback, explanation, next));
+          promptNode, speakBtn, choices, feedback, explanation, next));
       }
       dialog.appendChild(close);
     };

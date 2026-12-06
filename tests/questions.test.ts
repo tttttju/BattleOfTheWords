@@ -91,3 +91,23 @@ it('re-surfaces a marked missed word after 2 intervening questions without back-
   expect(q3.word.en).not.toBe(first.word.en);
   expect(q4.word.en).toBe(first.word.en);
 });
+
+it('prefers similar-length and same-suffix distractors over unrelated random options', () => {
+  const mixed = [
+    { en: 'red', zh: '红色' },
+    { en: 'blue', zh: '蓝色' },
+    { en: 'green', zh: '绿色' },
+    { en: 'yellow', zh: '黄色' },
+    { en: 'black', zh: '黑色' },
+    { en: 'white', zh: '白色' },
+    { en: 'one', zh: '一' },
+    { en: 'two', zh: '二' },
+    { en: 'three', zh: '三' },
+    { en: 'four', zh: '四' },
+    { en: 'five', zh: '五' },
+  ];
+  const deck = new QuestionDeck(mixed, 'en2zh', mulberry32(99));
+  const q = deck.forWord(mixed[0], 1);
+  // All 4 options for 'red' (红色) should be color words ending with '色'
+  expect(q.options.every((opt) => opt.endsWith('色'))).toBe(true);
+});

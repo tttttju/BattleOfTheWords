@@ -11,6 +11,7 @@ import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
+import { wordPic } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
@@ -43,10 +44,11 @@ function getDemoParams(): BattleParams {
     config: copyConfig(DEFAULT_CONFIG), chars: { p1: 'blaze', p2: 'frost' }, names: { p1: '', p2: '' },
   };
 }
-function modeText(config: BattleConfig): string { return config.mode === 'listen' ? '听英选中' : config.mode === 'zh2en' ? '中 → 英' : config.mode === 'mixed' ? '混合题型' : '英 → 中'; }
+function modeText(config: BattleConfig): string { return config.mode === 'listen' ? '听英选中' : config.mode === 'pic2en' ? '看图选英' : config.mode === 'zh2en' ? '中 → 英' : config.mode === 'mixed' ? '混合题型' : '英 → 中'; }
 function replay(el: HTMLElement, className: string): void { el.classList.remove(className); void el.offsetWidth; el.classList.add(className); }
 function questionSize(q: BattleQuestion, textChoice = false): string {
   if (q.mode === 'choice') return textChoice ? 'bt-prompt-choice-text' : 'bt-prompt-choice';
+  if (q.mode === 'pic2en') return 'bt-prompt-pic';
   if (q.mode === 'en2zh') return q.prompt.length > 22 ? 'bt-prompt-xs' : q.prompt.length > 14 ? 'bt-prompt-sm' : 'bt-prompt-en';
   return q.prompt.length > 14 ? 'bt-prompt-xs' : q.prompt.length > 9 ? 'bt-prompt-sm' : 'bt-prompt-zh';
 }
@@ -273,8 +275,21 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   }
   const question = (player: PlayerId, q: BattleQuestion): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
-    view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`; replay(view.prompt, 'bt-question-in');
-    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', q.mode !== 'en2zh' || !canSpeak(q.word.en));
+    if (q.mode === 'pic2en') {
+      const pic = wordPic(q.word.en);
+      view.prompt.textContent = '';
+      if (pic) {
+        view.prompt.appendChild(h('img', { class: 'bt-pic-img', src: pic, alt: '', draggable: 'false' }));
+        view.prompt.className = 'bt-prompt bt-prompt-pic';
+      } else {
+        view.prompt.textContent = q.word.zh;
+        view.prompt.className = `bt-prompt ${questionSize({ ...q, mode: 'zh2en' }, textChoice)}`;
+      }
+    } else {
+      view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`;
+    }
+    replay(view.prompt, 'bt-question-in');
+    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', (q.mode !== 'en2zh' && q.mode !== 'pic2en') || !canSpeak(q.word.en));
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
       b.className = `bt-option ${textChoice ? 'bt-option-choice-text' : textSize(q.options[i])}`;
@@ -511,7 +526,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
           if (engine.state.status === 'fighting' && engine.state.players[p].phase === 'answering') queueWord(p, q, true);
           return;
         }
-        if (q.mode === 'en2zh') speakEnglish(q.word.en, ctx.settings.muted);
+        if (q.mode === 'en2zh' || q.mode === 'pic2en') speakEnglish(q.word.en, ctx.settings.muted);
       }));
     }
   });
