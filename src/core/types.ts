@@ -200,7 +200,10 @@ export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
 // 界面之间传的参数
 // ---------------------------------------------------------------------
 
-export type BuiltinCharacterId = 'blaze' | 'frost' | 'volt' | 'titan' | 'sprout' | 'nova';
+export type BuiltinCharacterId =
+  | 'blaze' | 'frost' | 'volt' | 'titan'
+  | 'sprout' | 'nova' | 'tide' | 'breeze'
+  | 'dune' | 'ink' | 'chime' | 'luna';
 
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;

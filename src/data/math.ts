@@ -1,6 +1,7 @@
 import type { ChoiceEntry, ChoicePack } from '../core/types';
+import { integers, mathQuestion, sampleMathQuestions } from './math-questions';
 
-const questions: readonly ChoiceEntry[] = [
+const originalQuestions: readonly ChoiceEntry[] = [
   { id: '1', difficulty: 'intermediate', prompt: '52 − 18 = ?', answer: '34', distractors: ['44', '36', '46'], explanation: '个位借十后，12 减 8 得 4。十位剩 4，再减 1 得 3。' },
   { id: '2', difficulty: 'intermediate', prompt: '63 − 29 = ?', answer: '34', distractors: ['44', '36', '46'], explanation: '个位借十后，13 减 9 得 4。十位剩 5，再减 2 得 3。' },
   { id: '3', difficulty: 'intermediate', prompt: '71 − 26 = ?', answer: '45', distractors: ['55', '49', '59'], explanation: '个位借十后，11 减 6 得 5。十位剩 6，再减 2 得 4。' },
@@ -35,11 +36,35 @@ const questions: readonly ChoiceEntry[] = [
   { id: '32', difficulty: 'challenge', prompt: '700 − 456 = ?', answer: '244', distractors: ['254', '344', '246'], explanation: '十位从百位借 1，再借给个位 1。个位 10 减 6，十位 9 减 5，百位 6 减 4。' },
 ];
 
+const originalPrompts = new Set(originalQuestions.map(question => question.prompt));
+const borrowsAtOnes = (left: number, right: number) => left % 10 < right % 10;
+const subtractPrompt = (left: number, right: number) => `${left} − ${right} = ?`;
+const newBorrowingPair = (left: number, right: number) => (
+  left > right && borrowsAtOnes(left, right) && !originalPrompts.has(subtractPrompt(left, right))
+);
+
+const newSubtractions = [
+  ...sampleMathQuestions('basic', 30, 13, integers(21, 98), integers(2, 9), newBorrowingPair, borrowingQuestion),
+  ...sampleMathQuestions('intermediate', 28, 29, integers(30, 98), integers(12, 79),
+    (left, right) => left - right >= 10 && newBorrowingPair(left, right), borrowingQuestion),
+  ...sampleMathQuestions('challenge', 30, 61, integers(301, 909).filter(left => Math.floor(left / 10) % 10 === 0),
+    integers(110, 798), (left, right) => left - right >= 100 && newBorrowingPair(left, right), borrowingQuestion),
+];
+
+function borrowingQuestion(left: number, right: number, difficulty: ChoiceEntry['difficulty']): ChoiceEntry {
+  const answer = left - right;
+  const reversedOnes = answer - answer % 10 + right % 10 - left % 10;
+  const errors = left % 2 === 0 ? [answer + 10, reversedOnes, answer - 1] : [reversedOnes, answer - 10, answer + 2];
+  const ones = `${left % 10 + 10} − ${right % 10} = ${answer % 10}`;
+  const borrow = difficulty === 'challenge' ? '十位向百位借 1，再借给个位。' : '个位向十位借 1，十位少 1。';
+  return mathQuestion(difficulty, subtractPrompt(left, right), answer, errors, `${borrow}个位算 ${ones}。`);
+}
+
 export const MATH_PACK: ChoicePack = {
   id: 'builtin-math-subtraction',
   subject: 'math',
   name: '退位减法',
   grade: '小学',
   builtin: true,
-  questions,
+  questions: [...originalQuestions, ...newSubtractions],
 };

@@ -1,3 +1,4 @@
+import { CHARACTER_PRESETS, type CharacterPreset, type CharacterPresetId } from '../data/character-presets';
 import type { BuiltinCharacterId, CustomCharacterId } from './types';
 
 export interface CustomCharacter {
@@ -15,7 +16,33 @@ function artwork(value: unknown): boolean {
   return typeof value === 'string' && /^data:image\/(webp|png);base64,/.test(value);
 }
 
+// 写入受限时，只在本次打开的页面记住所选预设。
+const sessionSelections: Partial<Record<CustomCharacterId, CharacterPresetId | null>> = {};
+const presetKey = (id: CustomCharacterId) => 'wordarena.preset.' + id;
+
+export function loadCharacterPreset(id: CustomCharacterId): CharacterPreset | null {
+  let selected: string | null | undefined = sessionSelections[id];
+  if (selected === undefined) {
+    try { selected = localStorage.getItem(presetKey(id)); } catch { return null; }
+  }
+  return CHARACTER_PRESETS.find(preset => preset.id === selected) ?? null;
+}
+
+export function selectCharacterPreset(id: CustomCharacterId, preset: CharacterPresetId | null): void {
+  try {
+    if (preset === null) localStorage.removeItem(presetKey(id));
+    else localStorage.setItem(presetKey(id), preset);
+    delete sessionSelections[id];
+  } catch {
+    sessionSelections[id] = preset;
+  }
+}
+
 export function loadCustomCharacter(id: CustomCharacterId): CustomCharacter | null {
+  return loadCharacterPreset(id) ?? loadUploadedCharacter(id);
+}
+
+export function loadUploadedCharacter(id: CustomCharacterId): CustomCharacter | null {
   try {
     const raw = localStorage.getItem('wordarena.' + id);
     if (!raw) return null;
@@ -23,7 +50,7 @@ export function loadCustomCharacter(id: CustomCharacterId): CustomCharacter | nu
     if (!custom || typeof custom.name !== 'string' || !custom.name.trim() || !artwork(custom.image)
       || [custom.attack, custom.hit, custom.win, custom.portrait].some(src => src != null && !artwork(src))
       || (custom.moveName != null && typeof custom.moveName !== 'string')
-      || !['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova'].includes(custom.base)) return null;
+      || !['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna'].includes(custom.base)) return null;
     return custom;
   } catch {
     return null;
@@ -32,4 +59,5 @@ export function loadCustomCharacter(id: CustomCharacterId): CustomCharacter | nu
 
 export function saveCustomCharacter(id: CustomCharacterId, custom: CustomCharacter): void {
   localStorage.setItem('wordarena.' + id, JSON.stringify(custom));
+  selectCharacterPreset(id, null);
 }

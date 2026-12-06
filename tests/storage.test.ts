@@ -103,6 +103,20 @@ describe('storage', () => {
     saveSettings(settings);
     expect(loadSettings().theme).toBe('sunset');
 
+    settings.chars = { p1: 'chime', p2: 'luna' };
+    saveSettings(settings);
+    expect(loadSettings().chars).toEqual({ p1: 'chime', p2: 'luna' });
+    saveCustomCharacter('pet-p1', { name: '小浪', base: 'dune', image: 'data:image/webp;base64,YQ==' });
+    expect(loadCustomCharacter('pet-p1')?.base).toBe('dune');
+
+    // Legacy preset slot migrates seamlessly to direct builtin character ID
+    ls().setItem('wordarena.preset.pet-p1', 'dune');
+    ls().setItem('wordarena.preset.pet-p2', 'ink');
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ ...settings, chars: { p1: 'pet-p1', p2: 'pet-p2' } }));
+    expect(loadSettings().chars).toEqual({ p1: 'dune', p2: 'ink' });
+    ls().removeItem('wordarena.preset.pet-p1');
+    ls().removeItem('wordarena.preset.pet-p2');
+
     ls().setItem('wordarena.settings.v1', JSON.stringify({ ...settings, theme: 'unknown-world' }));
     expect(loadSettings().theme).toBe('night');
   });

@@ -1,10 +1,12 @@
 import { loadCustomCharacter } from './core/custom-character';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
-const artwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
+const mainArtwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
+const extraArtwork = import.meta.glob<string>('./assets/chars/presets/*.webp', { eager: true, import: 'default' });
 
 function poses(id: BuiltinCharacterId) {
-  const image = (state: string) => artwork[`./assets/chars/${id}-${state}.webp`];
+  const image = (state: string) =>
+    mainArtwork[`./assets/chars/${id}-${state}.webp`] || extraArtwork[`./assets/chars/presets/${id}-${state}.webp`];
   return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
 }
 
@@ -15,7 +17,7 @@ export interface CharacterDef {
   title: string; // 英文小字称号
   color: string; // 主色（血条、面板描边、特效）
   glow: string; // 发光色
-  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'; // 普通攻击特效的属性
+  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon'; // 普通攻击特效的属性
   superZh: string; // 大招中文名
   superEn: string; // 大招英文名
   superLine: string; // 过场副标题
@@ -91,9 +93,48 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '星光接力', superEn: 'STARRY RELAY', superLine: '披风一扬 · 点亮夜空',
     ...poses('nova'),
   },
+  tide: {
+    id: 'tide', nameZh: '潮', nameEn: 'TIDE', title: 'WAVE OTTER',
+    color: '#2585ff', glow: '#9ee4ff', element: 'water',
+    superZh: '浪花翻滚', superEn: 'TIDAL SPLASH', superLine: '水花飞溅 · 一浪推开',
+    ...poses('tide'),
+  },
+  breeze: {
+    id: 'breeze', nameZh: '风', nameEn: 'BREEZE', title: 'SKY DANCER',
+    color: '#18d69a', glow: '#a8ffe2', element: 'wind',
+    superZh: '清风回旋', superEn: 'SKY SPIRAL', superLine: '乘风起舞 · 轻盈制胜',
+    ...poses('breeze'),
+  },
+  dune: {
+    id: 'dune', nameZh: '砂', nameEn: 'DUNE', title: 'DUNE PANGOLIN',
+    color: '#d9913b', glow: '#ffe2a8', element: 'sand',
+    superZh: '流砂回旋', superEn: 'SANDSPIRAL ROLL', superLine: '鳞甲飞旋 · 卷起漫天流砂',
+    ...poses('dune'),
+  },
+  ink: {
+    id: 'ink', nameZh: '墨', nameEn: 'INK', title: 'INK MAGICIAN',
+    color: '#8b68e8', glow: '#dfd0ff', element: 'ink',
+    superZh: '墨潮翻卷', superEn: 'INK VORTEX', superLine: '妙笔生辉 · 墨浪席卷全场',
+    ...poses('ink'),
+  },
+  chime: {
+    id: 'chime', nameZh: '音', nameEn: 'CHIME', title: 'BELL MUSICIAN',
+    color: '#f29f24', glow: '#ffebb3', element: 'chime',
+    superZh: '金铃回响', superEn: 'GOLDEN CHIME', superLine: '双钹齐鸣 · 音波震彻擂台',
+    ...poses('chime'),
+  },
+  luna: {
+    id: 'luna', nameZh: '月', nameEn: 'LUNA', title: 'MOON KEEPER',
+    color: '#6ca8ff', glow: '#dcebff', element: 'moon',
+    superZh: '月华流萤', superEn: 'MOONLIT GLOW', superLine: '提灯引月 · 漫天流萤点亮',
+    ...poses('luna'),
+  },
 };
 
-export const CHARACTER_IDS: BuiltinCharacterId[] = ['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova'];
+export const CHARACTER_IDS: BuiltinCharacterId[] = [
+  'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova',
+  'tide', 'breeze', 'dune', 'ink', 'chime', 'luna',
+];
 
 
 export function characterFor(id: CharacterId): CharacterDef {

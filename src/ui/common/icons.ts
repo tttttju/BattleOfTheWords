@@ -174,7 +174,9 @@ export function titleCrestSvg(): SVGSVGElement {
   return svg;
 }
 
-export type ElementKind = 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star';
+export type ElementKind =
+  | 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'
+  | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon';
 
 const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: string }> = {
   fire: { core: '#fffbe0', mid: '#ffba42', outer: '#ff5126' },
@@ -183,6 +185,12 @@ const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: st
   steel: { core: '#f2fffd', mid: '#8ff7eb', outer: '#22b8aa' },
   leaf: { core: '#f8ffe6', mid: '#c6f56e', outer: '#4ea83b' },
   star: { core: '#fff8ff', mid: '#f3b7ff', outer: '#b965f5' },
+  water: { core: '#f2fbff', mid: '#78d4ff', outer: '#1c78f2' },
+  wind: { core: '#f2fff9', mid: '#8cffd8', outer: '#14b882' },
+  sand: { core: '#fff9e6', mid: '#f3c677', outer: '#b87128' },
+  ink: { core: '#fbf2ff', mid: '#d89cf2', outer: '#5b399c' },
+  chime: { core: '#fffce8', mid: '#ffd86b', outer: '#e06438' },
+  moon: { core: '#fffdf0', mid: '#a8dcff', outer: '#497be8' },
 };
 
 /** 兼容 Chrome 61 的 6 属性 SVG 受击爆裂纹章（替代 repeating-conic-gradient） */
@@ -234,6 +242,39 @@ export function projectileSvg(element: ElementKind): SVGSVGElement {
       '<path d="M12 42 C34 10, 74 8, 104 26 C80 54, 40 56, 12 42 Z" fill="#4eb842"/>' +
       '<path d="M24 39 C44 17, 74 16, 96 27 C76 46, 46 48, 24 39 Z" fill="#c7f56e"/>' +
       '<path d="M20 40 C48 33, 72 29, 96 27" fill="none" stroke="#f7ffe0" stroke-width="3" stroke-linecap="round"/>';
+  } else if (element === 'water') {
+    svg.innerHTML =
+      '<path d="M8 38 C28 16, 56 8, 96 24 C106 28, 104 40, 88 46 C58 56, 28 52, 8 38 Z" fill="#2585ff" opacity=".86"/>' +
+      '<path d="M22 36 C42 20, 66 16, 92 28 C98 31, 96 38, 86 41 C62 48, 38 46, 22 36 Z" fill="#7ad8ff"/>' +
+      '<path d="M46 28 C62 23, 78 24, 90 31" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="28" cy="18" r="4" fill="#b8f0ff"/>' +
+      '<circle cx="42" cy="52" r="3.5" fill="#9ee4ff"/>';
+  } else if (element === 'wind') {
+    svg.innerHTML =
+      '<path d="M8 34 C34 14, 68 10, 104 26 C78 26, 52 30, 18 42 Z" fill="#18d69a" opacity=".88"/>' +
+      '<path d="M16 44 C44 30, 74 28, 98 40 C72 48, 44 52, 16 44 Z" fill="#8effd9" opacity=".9"/>' +
+      '<path d="M26 30 C52 20, 76 20, 96 27" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>';
+  } else if (element === 'sand') {
+    svg.innerHTML =
+      '<circle cx="72" cy="32" r="21" fill="#b87128" opacity=".9"/>' +
+      '<path d="M12 38 C34 38, 52 20, 74 16 C92 14, 98 28, 86 44 C68 54, 36 50, 12 38 Z" fill="#f3c677"/>' +
+      '<circle cx="74" cy="32" r="9" fill="#fff7db"/>';
+  } else if (element === 'ink') {
+    svg.innerHTML =
+      '<path d="M10 34 C36 18, 62 12, 92 22 C104 26, 104 38, 90 44 C62 52, 36 46, 10 34 Z" fill="#52338c" opacity=".92"/>' +
+      '<path d="M28 33 C48 22, 68 20, 88 28 C94 31, 94 35, 86 38 C68 44, 48 42, 28 33 Z" fill="#df9ef5"/>' +
+      '<circle cx="24" cy="18" r="4" fill="#c77dff"/>';
+  } else if (element === 'chime') {
+    svg.innerHTML =
+      '<path d="M14 26 L66 18 L66 46 L14 38 Z" fill="#e0533c" opacity=".85"/>' +
+      '<circle cx="68" cy="32" r="18" fill="#f29f24"/>' +
+      '<circle cx="68" cy="32" r="10" fill="#fff4b8"/>' +
+      '<path d="M88 16 C98 24, 98 40, 88 48 M96 10 C108 22, 108 42, 96 54" fill="none" stroke="#ffe17d" stroke-width="3.5" stroke-linecap="round"/>';
+  } else if (element === 'moon') {
+    svg.innerHTML =
+      '<path d="M12 34 C36 28, 56 24, 78 24 L78 40 C56 40, 36 38, 12 34 Z" fill="#7cb8ff" opacity=".75"/>' +
+      '<path d="M66 10 C88 12, 100 22, 100 32 C100 42, 88 52, 66 54 C78 46, 84 39, 84 32 C84 25, 78 18, 66 10 Z" fill="#ffe484"/>' +
+      '<circle cx="72" cy="32" r="7" fill="#fffbe6"/>';
   } else {
     svg.innerHTML =
       '<path d="M8 32 L54 22 L72 6 L78 24 L104 32 L78 40 L72 58 L54 42 Z" fill="#c77dff" opacity=".88"/>' +

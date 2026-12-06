@@ -3,10 +3,64 @@ import { ChoiceDeck, makeChoiceQuestion } from '../src/core/choice-questions';
 import { createChoiceBattle } from '../src/core/engine';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type ChoiceDifficulty } from '../src/core/types';
-import { CHOICE_PACKS, choicePackFor } from '../src/data/choice-packs';
+import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject } from '../src/data/choice-packs';
 import { MATH_PACK } from '../src/data/math';
 
+const specialistPacks = () => choicePacksForSubject('math').slice(0, 3);
+
 describe('数学题包', () => {
+  it('列出三个内置专项，按所选题包和难度各取 40 道题', () => {
+    const packs = specialistPacks();
+    expect(packs.map(pack => pack.name)).toEqual(['退位减法', '加减法综合', '乘除法基础']);
+    const levels: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
+    for (const pack of packs) {
+      expect(choicePackById(pack.id)).toBe(pack);
+      for (const level of levels) {
+        const selected = choicePackFor('math', level, pack.id);
+        expect(selected.id).toBe(pack.id);
+        expect(selected.questions).toHaveLength(40);
+        expect(selected.questions.every(entry => entry.difficulty === level)).toBe(true);
+        if (pack.id !== MATH_PACK.id) {
+          const [firstOperator, secondOperator] = pack.name === '加减法综合' ? ['+', '−'] : ['×', '÷'];
+          expect(selected.questions.filter(entry => entry.prompt.includes(firstOperator))).toHaveLength(20);
+          expect(selected.questions.filter(entry => entry.prompt.includes(secondOperator))).toHaveLength(20);
+          expect(selected.questions.every(entry => entry.prompt.endsWith('= ?') === (level !== 'challenge'))).toBe(true);
+        }
+      }
+    }
+    expect(choicePackFor('math', 'basic', CHOICE_PACKS.chinese.pack.id).id).toBe(MATH_PACK.id);
+  });
+
+  it('所有数学算式互不重复，且四个备选数字恰有一个能使等式成立', () => {
+    const prompts = new Set<string>();
+    const calculate: Record<string, (left: number, right: number) => number> = {
+      '+': (left, right) => left + right,
+      '−': (left, right) => left - right,
+      '×': (left, right) => left * right,
+      '÷': (left, right) => left / right,
+    };
+    for (const pack of specialistPacks()) {
+      const ids = new Set<string>();
+      for (const entry of pack.questions) {
+        const [, left, operator, right, result] = entry.prompt.match(/^(\d+|\?) ([+−×÷]) (\d+|\?) = (\d+|\?)$/)!;
+        const options = [entry.answer, ...entry.distractors];
+        expect(new Set(options).size).toBe(4);
+        expect(options.every(option => /^\d+$/.test(option))).toBe(true);
+        const solutions = options.filter(option => {
+          const terms = [left, right, result].map(term => Number(term === '?' ? option : term));
+          return calculate[operator](terms[0], terms[1]) === terms[2];
+        });
+        expect(solutions).toEqual([entry.answer]);
+        expect(entry.explanation?.trim()).toBeTruthy();
+        expect(ids.has(entry.id)).toBe(false);
+        expect(prompts.has(entry.prompt)).toBe(false);
+        ids.add(entry.id);
+        prompts.add(entry.prompt);
+      }
+    }
+    expect(prompts.size).toBe(360);
+  });
+
   it('按运算要求分档，三个难度没有重复题号或遗漏', () => {
     const levels: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
     const seen = new Set<string>();

@@ -9,7 +9,21 @@ const KEY_CHOICE_PACKS = 'wordarena.choicepacks.v1';
 const memStore: Record<string, string> = {};
 
 function isCharId(v: unknown): v is CharacterId {
-  return v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' || v === 'sprout' || v === 'nova' || v === 'pet-p1' || v === 'pet-p2';
+  return (
+    v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' ||
+    v === 'sprout' || v === 'nova' || v === 'tide' || v === 'breeze' ||
+    v === 'dune' || v === 'ink' || v === 'chime' || v === 'luna' ||
+    v === 'pet-p1' || v === 'pet-p2'
+  );
+}
+
+function migrateLegacyPresetChar(charId: CharacterId, slot: 'pet-p1' | 'pet-p2'): CharacterId {
+  if (charId !== slot) return charId;
+  const preset = readKey('wordarena.preset.' + slot);
+  if (preset === 'dune' || preset === 'ink' || preset === 'chime' || preset === 'luna') {
+    return preset;
+  }
+  return charId;
 }
 
 function readKey(key: string): string | null {
@@ -207,8 +221,10 @@ export function loadSettings(): Settings {
       if (typeof p.names.p2 === 'string') d.names.p2 = p.names.p2;
     }
     if (p.chars && typeof p.chars === 'object') {
-      d.chars.p1 = isCharId(p.chars.p1) ? p.chars.p1 : 'blaze';
-      d.chars.p2 = isCharId(p.chars.p2) ? p.chars.p2 : 'frost';
+      const c1 = isCharId(p.chars.p1) ? p.chars.p1 : 'blaze';
+      const c2 = isCharId(p.chars.p2) ? p.chars.p2 : 'frost';
+      d.chars.p1 = migrateLegacyPresetChar(c1, 'pet-p1');
+      d.chars.p2 = migrateLegacyPresetChar(c2, 'pet-p2');
     }
     if (p.config && typeof p.config === 'object') {
       const c = p.config;

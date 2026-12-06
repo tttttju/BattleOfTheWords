@@ -1,3 +1,4 @@
+import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT_MS } from './signature-effects';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
@@ -145,6 +146,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params);
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
+  const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
+  const painters = new Set<(now: number) => void>();
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0;
   let engine: IBattleEngine;
@@ -320,9 +323,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const impact = (player: PlayerId, amount: number, tier: HitTier, hpAfter: number, isSuper = false, element: ElementKind = 'fire'): void => {
     const view = ui.players[player]; hp(player, hpAfter); replay(view.actor, isSuper ? 'bt-super-hit' : 'bt-hit');
-    const spark = h('div', { class: `bt-impact bt-impact-${player} bt-impact-tier-${tier}` }, impactBurstSvg(element));
+    if (!isSuper) {
+      const spark = h('div', { class: `bt-impact bt-impact-${player} bt-impact-tier-${tier}` }, impactBurstSvg(element));
+      ui.effects.appendChild(spark); later(() => spark.remove(), 520);
+    }
     const number = h('div', { class: `bt-damage bt-damage-${player} bt-tier-${tier}${isSuper ? ' bt-super-damage' : ''}` }, `-${amount}`);
-    ui.effects.appendChild(spark); ui.effects.appendChild(number); later(() => spark.remove(), 520); later(() => number.remove(), 1050);
+    if (isSuper) {
+      const from = player === 'p1' ? 'p2' : 'p1';
+      number.style.setProperty('--signature-color', signatureColor(signatures[from]));
+    }
+    ui.effects.appendChild(number); later(() => number.remove(), 1050);
     if (tier === 3 || isSuper) replay(ui.root, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
     ctx.audio.play(isSuper ? 'superHit' : tier === 3 ? 'hit3' : tier === 2 ? 'hit2' : 'hit1');
   };
@@ -343,15 +353,29 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number): void => {
     const c = chars[from];
-    const heroArt = c.attack || c.portrait;
+    const signature = signatures[from];
+    const canvas = h('canvas', { class: `bt-signature bt-signature-${from}`, 'aria-hidden': 'true', dataset: { signature } });
     const cutin = h('div', { class: `bt-super-cutin bt-super-cutin-${from}` },
-      h('div', { class: 'bt-super-speedlines' }),
-      h('div', { class: 'bt-super-particles', 'aria-hidden': 'true' }, ...Array.from({ length: 8 }, (_, i) => h('i', { class: 'bt-sp-' + c.element, style: { left: (6 + 12 * i) + '%', top: (14 + (i * 29) % 72) + '%' } }))),
-      h('div', { class: 'bt-super-portrait' }, h('img', { src: heroArt, alt: '' })),
-      h('div', { class: 'bt-super-copy' }, h('strong', null, c.superZh), h('b', { class: 'display' }, c.superEn), h('span', null, c.superLine)));
-    ui.root.classList.add('bt-super-active'); ui.overlay.appendChild(cutin); ctx.audio.play('superStart'); koDelay = Math.max(koDelay, 1360); replay(ui.root, 'bt-super-flash');
-    later(() => { impact(to, amount, 3, hpAfter, true, c.element); const flash = h('div', { class: 'bt-white-flash' }); ui.overlay.appendChild(flash); later(() => flash.remove(), 100); }, 1300);
-    later(() => { cutin.remove(); if (!ui.overlay.querySelector('.bt-super-cutin')) ui.root.classList.remove('bt-super-active'); }, 1360);
+      h('img', { src: c.portrait, alt: '' }),
+      h('div', { class: 'bt-super-copy' }, h('span', null, from.toUpperCase() + ' · ' + c.nameZh), h('strong', null, c.superZh)));
+    cutin.style.setProperty('--signature-color', signatureColor(signature));
+    ui.effects.appendChild(canvas);
+    ui.overlay.appendChild(cutin);
+    ui.root.classList.add('bt-super-active');
+    ui.players[from].actor.classList.add('bt-casting');
+    const paint = animateSignature(canvas, signature);
+    painters.add(paint);
+    ctx.audio.play('superStart');
+    koDelay = Math.max(koDelay, SUPER_HIT_MS + 60);
+    later(() => {
+      cutin.remove();
+      if (!ui.overlay.querySelector('.bt-super-cutin')) ui.root.classList.remove('bt-super-active');
+    }, 1020);
+    later(() => {
+      ui.players[from].actor.classList.remove('bt-casting');
+      impact(to, amount, 3, hpAfter, true, c.element);
+    }, SUPER_HIT_MS);
+    later(() => { painters.delete(paint); canvas.remove(); }, SUPER_END_MS);
   };
   const ko = (winner: PlayerId, loser: PlayerId): void => {
     if (koStarted) return; koStarted = true; ctx.audio.stopBgm(); ctx.audio.play('ko'); lock('p1', true); lock('p2', true);
@@ -476,6 +500,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         else answer('p2', act.index);
       }
     }
+    painters.forEach(paint => paint(now));
     updateTimer(now);
     raf = requestAnimationFrame(frame);
   };

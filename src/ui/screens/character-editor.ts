@@ -1,5 +1,5 @@
 import { CHARACTERS, CHARACTER_IDS } from '../../characters';
-import { loadCustomCharacter, saveCustomCharacter } from '../../core/custom-character';
+import { loadUploadedCharacter, saveCustomCharacter } from '../../core/custom-character';
 import type { BuiltinCharacterId, CustomCharacterId } from '../../core/types';
 import { h, onTap } from '../common/dom';
 
@@ -27,7 +27,7 @@ async function prepareArtwork(file: File): Promise<string> {
 }
 
 export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: () => void): void {
-  const previous = loadCustomCharacter(id);
+  const previous = loadUploadedCharacter(id);
   let base: BuiltinCharacterId = previous?.base || (id === 'pet-p1' ? 'blaze' : 'frost');
   const images = { image: previous?.image || '', attack: previous?.attack || '',
     hit: previous?.hit || '', win: previous?.win || '', portrait: previous?.portrait || '' };
@@ -77,9 +77,8 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
     return wrap;
   }
   const elements = h('div', { class: 'custom-elements', role: 'group', 'aria-label': '角色属性' });
-  const labels = ['火', '冰', '雷', '钢', '叶', '星'];
-  CHARACTER_IDS.forEach((value, i) => {
-    const btn = h('button', { type: 'button', 'aria-pressed': String(base === value) }, labels[i]);
+  CHARACTER_IDS.forEach((value) => {
+    const btn = h('button', { type: 'button', 'aria-pressed': String(base === value) }, CHARACTERS[value].nameZh);
     btn.style.setProperty('--custom-tint', CHARACTERS[value].color);
     onTap(btn, () => {
       base = value;

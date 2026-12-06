@@ -3,12 +3,13 @@ import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { editCharacter } from './character-editor';
-import { loadCustomCharacter } from '../../core/custom-character';
+import { loadUploadedCharacter, selectCharacterPreset } from '../../core/custom-character';
 import { CHARACTERS, CHARACTER_IDS, characterFor } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import { AI_PROFILES } from '../../core/ai';
-import { CHOICE_PACKS, choicePackFor, choicePacksForSubject, isBuiltinChoicePack } from '../../data/choice-packs';
+import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack, studyForPack, studyGradesFor } from '../../data/choice-packs';
+import type { StudyGrade } from '../../data/study-catalog';
 import { loadRoster, loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
 import type {
@@ -87,6 +88,8 @@ export const mountSetup: MountFn = (root, ctx) => {
   let subject: Subject = ctx.settings.subject || 'english';
   let choiceDifficulties = { ...ctx.settings.choiceDifficulties };
   let choicePackIds = { ...ctx.settings.choicePackIds };
+  const lastStudyGrade: Partial<Record<ChoiceSubject, StudyGrade>> = {};
+  const lastStudyOtherId: Partial<Record<ChoiceSubject, string>> = {};
   let maxHp = ctx.settings.config.maxHp;
   if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = 2000; // 旧版存的血量档位，落到「标准」
   let timePerQuestion = ctx.settings.config.timePerQuestion;
@@ -212,6 +215,16 @@ export const mountSetup: MountFn = (root, ctx) => {
   });
 
   const packChooser = h('div', { class: 'sc-chip-row sc-pack-chooser', role: 'group', 'aria-label': '选择题包' });
+  const studyGradeButtons = h('div', { class: 'sc-study-grades', role: 'group', 'aria-label': '选择年级' });
+  const studyTermButtons = h('div', { class: 'sc-study-terms', role: 'group', 'aria-label': '选择册别' });
+  const studyTopicButtons = h('div', { class: 'sc-study-topics', role: 'group', 'aria-label': '选择知识点' });
+  const studyPicker = h('div', { class: 'sc-study-picker' }, studyGradeButtons, studyTermButtons, studyTopicButtons);
+  const studyManage = h('button', { class: 'btn btn-ghost sc-study-manage', type: 'button' }, '管理题包');
+  onTap(studyManage, () => {
+    if (subject === 'english') return;
+    tap();
+    ctx.go('packs', { subject });
+  });
   const customHint = h('div', { class: 'sc-pack-custom-hint' });
   const packTitle = h('div', { class: 'sc-pack-heading cn-strong' });
   const packLevels = h('div', { role: 'group', 'aria-label': '选择题目难度' }, packTitle, customHint);
@@ -232,32 +245,80 @@ export const mountSetup: MountFn = (root, ctx) => {
     packLevels.appendChild(button);
     return { value, button, skill, count };
   });
-  function currentPack(packSubject: ChoiceSubject) {
-    const packs = choicePacksForSubject(packSubject);
+  function currentPack(packSubject: ChoiceSubject): ChoicePack {
     const saved = choicePackIds[packSubject];
-    for (let i = 0; i < packs.length; i++) {
-      if (packs[i].id === saved) return packs[i];
+    const pack = saved ? choicePackById(saved) : null;
+    if (pack?.subject === packSubject) return pack;
+    return studyGradesFor(packSubject)[0]?.terms[0].pack ?? CHOICE_PACKS[packSubject].pack;
+  }
+  function choosePack(pack: ChoicePack): void {
+    tap();
+    choicePackIds = { ...choicePackIds, [pack.subject]: pack.id };
+    persist();
+    renderPackChooser();
+    renderPackLevels();
+  }
+  function studyPick(label: string, selected: boolean, select: () => void, count?: number): HTMLButtonElement {
+    const button = h('button', { class: 'chip sc-study-pick' + (selected ? ' on' : ''), type: 'button', 'aria-pressed': String(selected) },
+      h('span', null, label), count === undefined ? null : h('small', null, `${count} 题`));
+    onTap(button, select);
+    button.addEventListener('click', event => { if (event.detail === 0) select(); });
+    return button;
+  }
+  function renderStudyPicker(current: ChoicePack, grades: readonly StudyGrade[]): void {
+    const study = studyForPack(current.id);
+    const packSubject = current.subject;
+    if (study) lastStudyGrade[packSubject] = study.grade;
+    else lastStudyOtherId[packSubject] = current.id;
+    const gradeToShow = lastStudyGrade[packSubject] ?? grades[0];
+    studyGradeButtons.innerHTML = '';
+    studyTermButtons.innerHTML = '';
+    studyTopicButtons.innerHTML = '';
+    for (const grade of grades) {
+      studyGradeButtons.appendChild(studyPick(grade.pack.name, study?.grade === grade, () => {
+        if (study?.grade !== grade) choosePack(grade.terms[0].pack);
+      }));
     }
-    return packs[0];
+    for (const term of gradeToShow.terms) {
+      studyTermButtons.appendChild(studyPick(term.name, study?.term === term, () => choosePack(term.pack)));
+    }
+    studyTermButtons.appendChild(studyPick('全年', Boolean(study && !study.term), () => choosePack(gradeToShow.pack)));
+    studyTermButtons.appendChild(studyPick('专项与自建', !study, () => {
+      const saved = lastStudyOtherId[packSubject];
+      const other = saved ? choicePackById(saved) : null;
+      choosePack(other?.subject === packSubject ? other : CHOICE_PACKS[packSubject].pack);
+    }));
+    const term = study?.term;
+    studyTopicButtons.hidden = !term;
+    if (!term) return;
+    studyTopicButtons.appendChild(studyPick('整册混练', !study.topic, () => choosePack(term.pack), term.pack.questions.length));
+    for (const topic of term.topics) {
+      studyTopicButtons.appendChild(studyPick(topic.name, study.topic === topic, () => choosePack(topic.pack), topic.pack.questions.length));
+    }
   }
   function renderPackChooser(): void {
     if (subject === 'english') return;
     const packSubject: ChoiceSubject = subject;
-    const packs = choicePacksForSubject(packSubject);
     const current = currentPack(packSubject);
+    const grades = studyGradesFor(packSubject);
+    const scrollTop = packChooser.scrollTop;
     packChooser.innerHTML = '';
-    for (let i = 0; i < packs.length; i++) {
-      (function (pack) {
-        const chip = h('button', { class: 'chip' + (pack.id === current.id ? ' on' : ''), type: 'button' }, pack.name);
-        onTap(chip, () => {
-          tap();
-          choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
-          persist();
-          renderPackChooser();
-          renderPackLevels();
-        });
-        packChooser.appendChild(chip);
-      })(packs[i]);
+    packChooser.classList.toggle('sc-study-pack-chooser', grades.length > 0);
+    if (grades.length) {
+      renderStudyPicker(current, grades);
+      packChooser.hidden = Boolean(studyForPack(current.id));
+      if (packChooser.hidden) return;
+      for (const pack of choicePacksForSubject(packSubject)) {
+        if (!studyForPack(pack.id)) packChooser.appendChild(studyPick(pack.name, pack.id === current.id, () => choosePack(pack)));
+      }
+      packChooser.scrollTop = scrollTop;
+      return;
+    }
+    packChooser.hidden = false;
+    for (const pack of choicePacksForSubject(packSubject)) {
+      const chip = h('button', { class: 'chip' + (pack.id === current.id ? ' on' : ''), type: 'button' }, pack.name);
+      onTap(chip, () => choosePack(pack));
+      packChooser.appendChild(chip);
     }
     const manage = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理题包');
     onTap(manage, () => {
@@ -270,9 +331,14 @@ export const mountSetup: MountFn = (root, ctx) => {
     if (subject === 'english') return;
     const packSubject: ChoiceSubject = subject;
     const pack = currentPack(packSubject);
+    const study = studyForPack(pack.id);
+    packLevels.classList.toggle('sc-study-levels', studyGradesFor(packSubject).length > 0);
+    packLevels.classList.toggle('sc-study-specialty', packSubject === 'chinese' && !study);
+    packLevels.hidden = Boolean(study?.term);
+    if (packLevels.hidden) return;
     const builtin = isBuiltinChoicePack(pack);
     const difficulty = choiceDifficulties[packSubject] || 'intermediate';
-    packTitle.textContent = pack.name + (builtin ? '' : ' · 自建');
+    packTitle.textContent = pack.name + (study ? '全年' : builtin ? '' : ' · 自建');
     customHint.hidden = builtin;
     customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · 直接开战';
     levelButtons.forEach(({ value, button, skill, count }) => {
@@ -301,6 +367,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     heading.textContent = 'WORD LIST';
     title.textContent = usesPack ? SUBJECT_LABELS[subject] + '题包' : '选词表';
     filterRow.hidden = multiBtn.hidden = manageBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
+    studyPicker.hidden = studyManage.hidden = subject === 'english' || !studyGradesFor(subject).length;
     packChooser.hidden = !usesPack;
     packLevels.hidden = !usesPack;
     words = multi ? mergeWordLists(selected) : selected.length ? selected[0].words : [];
@@ -397,11 +464,12 @@ export const mountSetup: MountFn = (root, ctx) => {
   const left = h('div', { class: 'panel sc-setup-left' },
     h('div', { class: 'sc-setup-head' },
       heading, title,
-      multiBtn, manageBtn,
+      multiBtn, manageBtn, studyManage,
     ),
     subjects,
     filterRow,
     summary,
+    studyPicker,
     packChooser,
     packLevels,
     grid,
@@ -436,31 +504,38 @@ export const mountSetup: MountFn = (root, ctx) => {
     const row = h('div', { class: 'sc-char-row' });
     const cards: HTMLElement[] = [];
     const slotId: CustomCharacterId = player === 'p1' ? 'pet-p1' : 'pet-p2';
-    const customCard = h('button', { class: 'sc-char-card sc-custom-card', type: 'button' });
+    const customCard = h('button', {
+      class: 'sc-char-card sc-custom-card', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
+    });
     const paint = () => {
       cards.forEach((card, i) => {
         const active = get() === CHARACTER_IDS[i];
         card.classList.toggle('on', active);
         card.setAttribute('aria-pressed', String(active));
       });
-      const custom = loadCustomCharacter(slotId);
-      const active = !!custom && get() === slotId;
+      const uploaded = loadUploadedCharacter(slotId);
+      const active = !!uploaded && get() === slotId;
       customCard.classList.toggle('on', active);
       customCard.setAttribute('aria-pressed', String(active));
       customCard.textContent = '';
       const bust = h('div', { class: 'sc-char-bust' });
-      if (custom) bust.appendChild(h('img', { src: custom.portrait || custom.image, alt: '' }));
+      if (uploaded) bust.appendChild(h('img', { src: uploaded.portrait || uploaded.image, alt: '' }));
       else bust.appendChild(h('span', { class: 'sc-custom-add' }, '+'));
-      customCard.style.setProperty('--card-accent', custom ? CHARACTERS[custom.base].color : '#f3d7a2');
+      customCard.style.setProperty('--card-accent', uploaded ? CHARACTERS[uploaded.base].color : '#f3d7a2');
       customCard.appendChild(bust);
-      customCard.appendChild(h('div', { class: 'sc-char-label' },
-        h('span', { class: 'sc-char-zh' }, custom ? custom.name : '自定义'),
-        h('span', { class: 'sc-char-en' }, active ? '编辑' : custom ? '选择' : '添加')));
+      customCard.appendChild(h('div', { class: 'sc-char-label sc-custom-label' },
+        h('span', { class: 'sc-char-zh cn-strong' }, uploaded ? uploaded.name : '自定义'),
+        h('span', { class: 'sc-char-en' }, active ? '点击编辑' : uploaded ? '点击出战' : '上传形象')));
     };
     onTap(customCard, () => {
       tap();
-      const choose = () => { set(slotId); persist(); paint(); };
-      if (!loadCustomCharacter(slotId) || get() === slotId) editCharacter(root, slotId, choose);
+      const choose = () => {
+        selectCharacterPreset(slotId, null);
+        set(slotId);
+        persist();
+        paint();
+      };
+      if (!loadUploadedCharacter(slotId) || get() === slotId) editCharacter(root, slotId, choose);
       else choose();
     });
     for (let i = 0; i < CHARACTER_IDS.length; i++) {
@@ -613,14 +688,15 @@ export const mountSetup: MountFn = (root, ctx) => {
   onTap(preview, () => previewWord(false));
   onTap(compare, () => previewWord(true));
 
-  const modeSection = h('div', { class: 'sc-sec' },
-      h('div', { class: 'sc-sec-head' }, h('div', { class: 'sc-sec-title cn-strong' }, '题型'), h('div', null, preview, compare)),
+  const modeSection = h('div', { class: 'sc-sec sc-sec-mode' },
+      h('div', { class: 'sc-sec-title cn-strong' }, '题型'),
       chipRow(MODE_ITEMS, () => mode, (v) => {
         mode = v;
         stopPreview?.();
         syncPreview();
         if (v === 'listen' && !ready()) showToast(voiceHint());
       }),
+      h('div', { class: 'sc-mode-tools' }, preview, compare),
   );
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-hp' },
@@ -691,12 +767,13 @@ export const mountSetup: MountFn = (root, ctx) => {
       const packSubject: ChoiceSubject = subject;
       const pack = currentPack(packSubject);
       if (!pack || !pack.questions.length) { showToast('这个题包还没有题目'); return; }
-      if (isBuiltinChoicePack(pack)) {
+      if (isBuiltinChoicePack(pack) && !studyForPack(pack.id)?.term) {
         choiceDifficulty = choiceDifficulties[packSubject] || 'intermediate';
         choicePack = choicePackFor(packSubject, choiceDifficulty, pack.id);
       } else {
         choicePack = pack;
       }
+      if (studyGradesFor(packSubject).length) choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
       if (choicePack && !choicePack.questions.length) { showToast('这个难度还没有题目'); return; }
     }
     if (!choicePack) {
