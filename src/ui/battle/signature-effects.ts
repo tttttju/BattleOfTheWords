@@ -56,6 +56,9 @@ const drop = sprite('M-18 9Q-21 -4 -10 -10Q0 -16 22 -13Q12 -5 9 4Q0 19 -13 14Z',
 const coil = sprite('M-23 -18L8 -18 25 -8 25 8 8 18 -23 18Z', '#438885', '#d0fff1', 'M-14 -17V17 M-5 -17V17 M8 -15L18 -7 18 7 8 15');
 const bell = sprite('M-22 14Q-20 -18 0 -22Q20 -18 22 14L27 20 -27 20Z', '#d6942c', '#fff0a8', 'M-18 8H18 M-6 -22Q0 -30 6 -22');
 const crescent = sprite('M10 -28Q-24 -24 -24 0Q-24 24 10 28Q-6 16 -6 0Q-6 -16 10 -28Z', '#f4c85b', '#fff8d6', 'M-14 -10Q-18 0 -14 10');
+const jingu = sprite('M-64 -9H64V9H-64Z', '#d63920', '#ffe384', 'M-44 -9V9 M44 -9V9 M-64 0H64');
+const rakeHead = sprite('M-24 -12L10 -28L26 -24L16 -10L28 -4L16 4L26 18L10 28L-24 12Z', '#b88246', '#ffe4b0', 'M-16 0H18 M10 -22L22 -18 M10 22L22 18');
+const spade = sprite('M-26 -8H6Q24 -26 30 0Q24 26 6 8H-26Z', '#d8a648', '#fff0b8', 'M-22 0H24');
 
 const fire: Painting = (c, t) => {
   for (let i = 0; i < 3; i++) {
@@ -286,6 +289,101 @@ const moonlight: Painting = (c, t) => {
   }
 };
 
+const staff: Painting = (c, t) => {
+  const p = phase(t, .06, 1.18);
+  const x = mix(220, target, p);
+  const y = 128 - 32 * Math.sin(p * Math.PI);
+  for (let i = 1; i <= 4; i++) {
+    const lag = Math.max(0, p - i * .06);
+    if (!lag) continue;
+    const lx = mix(220, target, lag);
+    const ly = 128 - 32 * Math.sin(lag * Math.PI);
+    orbit(c, lx, ly, 46, 46, 'rgba(255, 198, 76, ' + (.55 - i * .1).toFixed(2) + ')', 5, lag * 12, Math.PI * 1.4);
+  }
+  jingu(c, x, y, .9 + .42 * p, t * 14);
+  const smash = phase(t, 1.2, .26);
+  if (smash) {
+    jingu(c, target, 122, 1.45, Math.PI / 2);
+    for (let i = 0; i < 6; i++) {
+      const a = i * tau / 6;
+      disc(c, target + Math.cos(a) * 58 * smash, 152 + Math.sin(a) * 24 * smash, 18 * (1 - smash * .3), '#fff0b8');
+    }
+    orbit(c, target, 134, 68 * smash, 36 * smash, '#ff7a24', 6);
+  }
+};
+
+const rake: Painting = (c, t) => {
+  for (let j = 0; j < 3; j++) {
+    const p = phase(t, .08 + j * .14, .88);
+    if (!p) continue;
+    const x = mix(224, target, p);
+    const y = 92 + j * 34 - Math.sin(p * Math.PI) * 18;
+    line(c, [[Math.max(210, x - 115), y + 10], [x - 40, y - 6], [x, y]], j === 1 ? '#ffd4e0' : '#f07c98', j === 1 ? 10 : 6);
+  }
+  const p = phase(t, .08, 1.18);
+  const x = mix(220, target, p);
+  rakeHead(c, x, 126 - 24 * Math.sin(p * Math.PI), 1.05 + .22 * p, -.35 + p * .7);
+  const slam = phase(t, 1.22, .24);
+  if (slam) {
+    for (let i = -2; i <= 2; i++) {
+      disc(c, target + i * 24 * slam, 176 - Math.abs(i) * 8, 16 * slam, i % 2 ? '#ffe5ec' : '#ff9cb5');
+    }
+    orbit(c, target, 136, 56 * slam, 44 * slam, '#ffd98a', 5);
+  }
+};
+
+const beads: Painting = (c, t) => {
+  const p = phase(t, .08, 1.18);
+  const x = mix(220, target, p);
+  const y = 128;
+  for (let i = 0; i < 9; i++) {
+    const a = t * 6.5 + i * tau / 9;
+    const bx = x + Math.cos(a) * (46 + 10 * p);
+    const by = y + Math.sin(a) * (34 + 8 * p);
+    disc(c, bx, by, 10, '#a85a1c');
+    disc(c, bx - 2, by - 2, 6, '#f6be62');
+  }
+  spade(c, x, y, 1.12, Math.sin(t * 9) * .18);
+  const hit = phase(t, 1.22, .24);
+  if (hit) {
+    orbit(c, target, 128, 56 * hit, 56 * hit, '#7ae8d8', 6);
+    orbit(c, target, 128, 36 * hit, 36 * hit, '#ffe09e', 4);
+  }
+};
+
+const dragon: Painting = (c, t) => {
+  const p = phase(t, .06, 1.2);
+  const body = [];
+  for (let i = 0; i <= 30; i++) {
+    const u = (i / 30) * p;
+    body.push([mix(216, target, u), 130 + Math.sin(u * tau * 1.5 - t * 6) * 38]);
+  }
+  line(c, body, 'rgba(71, 184, 224, .34)', 24);
+  line(c, body, '#47b8e0', 13);
+  line(c, body, '#e0fbff', 5);
+  for (let i = 0; i < 8; i++) {
+    const u = Math.max(0, p - i * .09);
+    if (!u) continue;
+    const cx = mix(216, target, u);
+    const cy = 130 + Math.sin(u * tau * 1.5 - t * 6) * 38;
+    disc(c, cx - 10, cy + 16, 11 - i * .7, 'rgba(232, 251, 255, .75)');
+  }
+  const head = body[body.length - 1];
+  if (head) {
+    disc(c, head[0], head[1], 15, '#59d4d0');
+    disc(c, head[0] + 4, head[1] - 2, 8, '#ffffff');
+    disc(c, head[0] + 6, head[1] - 3, 3, '#ffd24d');
+  }
+  const burst = phase(t, 1.22, .24);
+  if (burst) {
+    orbit(c, target, 128, 54 * burst, 46 * burst, '#9eeaff', 5);
+    for (let i = 0; i < 6; i++) {
+      const a = i * tau / 6 + burst;
+      star(c, target + Math.cos(a) * 48 * burst, 128 + Math.sin(a) * 42 * burst, .58, a);
+    }
+  }
+};
+
 const designs: Record<Signature, { color: string; paint: Painting }> = {
   fire: { color: '#ff9666', paint: fire }, ice: { color: '#91e8ff', paint: ice },
   thunder: { color: '#ffe079', paint: thunder }, steel: { color: '#8de6d8', paint: steel },
@@ -294,6 +392,8 @@ const designs: Record<Signature, { color: string; paint: Painting }> = {
   sand: { color: '#eac184', paint: sand }, moon: { color: '#a8e4ff', paint: moonlight },
   dune: { color: '#eac184', paint: sand }, ink: { color: '#dfa7ef', paint: ink },
   chime: { color: '#ffdf7d', paint: chime }, luna: { color: '#a8e4ff', paint: moonlight },
+  staff: { color: '#ffd06b', paint: staff }, rake: { color: '#ffb3c6', paint: rake },
+  beads: { color: '#89eee0', paint: beads }, dragon: { color: '#9eeaff', paint: dragon },
 };
 
 export function signatureFor(character: CharacterDef): Signature {

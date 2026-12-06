@@ -1001,15 +1001,25 @@
   margin-bottom: 0;
 }
 
+.sc-char-tools {
+  display: flex;
+  align-items: center;
+}
+.sc-custom-btn {
+  min-height: 40px;
+  padding: 0 11px;
+  margin-right: 6px;
+  font-size: 20px;
+}
 .sc-ai-switch {
   display: flex;
   align-items: center;
 }
 .sc-ai-btn {
-  margin-left: 8px;
-  min-height: 42px;
-  padding: 0 14px;
-  font-size: 22px;
+  margin-left: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 21px;
 }
 
 /* 伙伴选角卡 */
@@ -1036,7 +1046,7 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-gap: 5px;
   gap: 5px;
   margin-bottom: 6px;
@@ -1048,7 +1058,7 @@
   position: relative;
   min-width: 90px;
   min-height: 92px;
-  padding: 3px 3px 4px;
+  padding: 3px 2px 4px;
   border-radius: 13px;
   color: var(--text);
   background: var(--surface-card);
@@ -1107,18 +1117,20 @@
   max-width: 100%;
 }
 .sc-char-zh {
-  font-size: 22px;
+  font-size: 21px;
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .sc-char-en {
-  margin-left: 4px;
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  margin-left: 3px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
   color: var(--text-dim);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .sc-custom-card {
   grid-column: span 2;
@@ -2285,7 +2297,7 @@
 }
 .custom-elements {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   grid-gap: 8px;
   gap: 8px;
 }
@@ -2390,4 +2402,231 @@
   .sc-confetti {
     display: none;
   }
+}
+
+/* =====================================================================
+   亲子护眼游玩时长限制（主页状态按钮 / 家长设置弹窗 / 休息提醒弹窗）
+   ===================================================================== */
+.sc-pt-btn.is-active {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sc-pt-btn.is-locked {
+  border-color: #ff8c5a;
+  background: rgba(255, 126, 77, 0.22);
+  color: #ffd7c2;
+}
+.academy .sc-pt-btn.is-locked {
+  background: rgba(226, 102, 56, 0.14);
+  color: #b8421b;
+}
+
+.sc-pt-modal {
+  width: 960px;
+  max-width: 92%;
+  padding: 34px 38px 32px;
+  text-align: left;
+}
+.sc-pt-rest-modal {
+  width: 860px;
+  text-align: center;
+}
+.sc-pt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.sc-pt-title {
+  display: flex;
+  align-items: center;
+  font-size: 40px;
+  color: var(--text);
+}
+.sc-pt-title svg {
+  margin-right: 12px;
+  color: var(--gold);
+}
+.sc-pt-summary {
+  padding: 18px 22px;
+  margin-bottom: 22px;
+  border-radius: 18px;
+  background: var(--surface-card);
+  border: 1.5px solid var(--line);
+}
+.sc-pt-summary.is-locked {
+  border-color: rgba(255, 140, 90, 0.72);
+  background: rgba(255, 126, 77, 0.14);
+}
+.sc-pt-summary-text {
+  font-size: 28px;
+  color: var(--text);
+}
+.sc-pt-track {
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(120, 140, 175, 0.24);
+}
+.sc-pt-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #52d6a0, var(--gold));
+  transition: width 0.25s ease;
+}
+.sc-pt-summary.is-locked .sc-pt-fill {
+  background: linear-gradient(90deg, #ff9f54, #ff5d47);
+}
+.sc-pt-label {
+  font-size: 28px;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+.sc-pt-limits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-gap: 12px;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.sc-pt-limit-btn {
+  min-height: 90px;
+  font-size: 34px;
+}
+.sc-pt-limit-btn.on,
+.sc-pt-quick .btn.on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+.sc-pt-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-gap: 10px;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.sc-pt-quick .btn {
+  min-height: 82px;
+  padding: 0 12px;
+  font-size: 28px;
+}
+.sc-pt-note {
+  margin: 4px 0 0;
+  font-size: 26px;
+  line-height: 1.4;
+}
+
+.sc-pt-gate {
+  text-align: center;
+}
+.sc-pt-gate-title {
+  margin: 0 0 8px;
+  font-size: 40px;
+  color: var(--text);
+}
+.sc-pt-gate-sub {
+  margin: 0 0 22px;
+  font-size: 28px;
+}
+.sc-pt-gate-q {
+  display: inline-block;
+  padding: 16px 42px;
+  margin-bottom: 24px;
+  border-radius: 20px;
+  background: var(--surface-card);
+  border: 2px solid var(--gold);
+  font-size: 56px;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+.sc-pt-gate-opts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-gap: 14px;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.sc-pt-opt {
+  min-height: 96px;
+  font-size: 40px;
+}
+.sc-pt-gate-msg {
+  min-height: 36px;
+  margin-bottom: 12px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--bad);
+}
+.sc-pt-foot {
+  display: flex;
+  justify-content: center;
+}
+
+.sc-pt-rest-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 110px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+.sc-pt-rest-title {
+  margin: 0 0 12px;
+  font-size: 46px;
+  color: var(--text);
+}
+.sc-pt-rest-copy {
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.sc-pt-rest-tip {
+  margin: 0 0 28px;
+  font-size: 26px;
+}
+.sc-pt-rest-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 16px;
+  gap: 16px;
+}
+.sc-pt-unlock-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 14px;
+  gap: 14px;
+}
+.sc-pt-big-btn {
+  min-height: 94px;
+  font-size: 34px;
+}
+
+.sc-result-rest-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 6px 20px;
+  border-radius: 999px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffe2cc;
+  background: rgba(255, 126, 77, 0.24);
+  border: 1.5px solid rgba(255, 152, 102, 0.72);
+}
+.sc-result-rest-pill svg {
+  margin-right: 8px;
+}
+.academy .sc-result-rest-pill {
+  color: #a63a15;
+  background: rgba(226, 102, 56, 0.14);
+}
+.sc-result-rest-pill[hidden] {
+  display: none;
 }

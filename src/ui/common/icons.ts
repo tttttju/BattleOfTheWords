@@ -91,6 +91,11 @@ const ICONS: Record<string, ShapeDef[]> = {
     { tag: 'rect', x: '14', y: '5', width: '4', height: '14', rx: '1.5', fill: 'currentColor', opacity: '.28' },
     { tag: 'rect', x: '14', y: '5', width: '4', height: '14', rx: '1.5' },
   ],
+  clock: [
+    { tag: 'circle', cx: '12', cy: '12.5', r: '8', fill: 'currentColor', opacity: '.2' },
+    { tag: 'circle', cx: '12', cy: '12.5', r: '8' },
+    { tag: 'path', d: 'M12 8v4.8l3.2 2M9 2.8h6', opacity: '.9' },
+  ],
   shield: [
     { tag: 'path', d: 'M12 2.5l7.5 3v5.8c0 5-3.2 8.4-7.5 10.2-4.3-1.8-7.5-5.2-7.5-10.2V5.5Z', fill: 'currentColor', opacity: '.28' },
     { tag: 'path', d: 'M12 2.5l7.5 3v5.8c0 5-3.2 8.4-7.5 10.2-4.3-1.8-7.5-5.2-7.5-10.2V5.5Z' },
@@ -115,7 +120,7 @@ export type IconName =
   | 'volumeOn' | 'volumeOff' | 'fullscreen' | 'arrowLeft'
   | 'swords' | 'book' | 'userPick' | 'dice' | 'plus'
   | 'check' | 'cross' | 'replay' | 'pause' | 'shield'
-  | 'bolt' | 'crown' | 'sparkle' | 'speaker';
+  | 'bolt' | 'crown' | 'sparkle' | 'speaker' | 'clock';
 
 export function icon(name: IconName, size = 30): SVGSVGElement {
   const svg = document.createElementNS(NS, 'svg');
@@ -176,7 +181,8 @@ export function titleCrestSvg(): SVGSVGElement {
 
 export type ElementKind =
   | 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'
-  | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon';
+  | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon'
+  | 'staff' | 'rake' | 'beads' | 'dragon';
 
 const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: string }> = {
   fire: { core: '#fffbe0', mid: '#ffba42', outer: '#ff5126' },
@@ -191,6 +197,10 @@ const IMPACT_PALETTE: Record<ElementKind, { core: string; mid: string; outer: st
   ink: { core: '#fbf2ff', mid: '#d89cf2', outer: '#5b399c' },
   chime: { core: '#fffce8', mid: '#ffd86b', outer: '#e06438' },
   moon: { core: '#fffdf0', mid: '#a8dcff', outer: '#497be8' },
+  staff: { core: '#fffbe6', mid: '#ffd24d', outer: '#e84820' },
+  rake: { core: '#fff5f8', mid: '#ffb0c4', outer: '#d9577b' },
+  beads: { core: '#f0fffc', mid: '#7ae8d8', outer: '#22877a' },
+  dragon: { core: '#f5feff', mid: '#9eeaff', outer: '#2996c9' },
 };
 
 /** 兼容 Chrome 61 的 6 属性 SVG 受击爆裂纹章（替代 repeating-conic-gradient） */
@@ -275,6 +285,25 @@ export function projectileSvg(element: ElementKind): SVGSVGElement {
       '<path d="M12 34 C36 28, 56 24, 78 24 L78 40 C56 40, 36 38, 12 34 Z" fill="#7cb8ff" opacity=".75"/>' +
       '<path d="M66 10 C88 12, 100 22, 100 32 C100 42, 88 52, 66 54 C78 46, 84 39, 84 32 C84 25, 78 18, 66 10 Z" fill="#ffe484"/>' +
       '<circle cx="72" cy="32" r="7" fill="#fffbe6"/>';
+  } else if (element === 'staff') {
+    svg.innerHTML =
+      '<rect x="10" y="25" width="88" height="14" rx="7" fill="#d9381e"/>' +
+      '<rect x="10" y="24" width="18" height="16" rx="5" fill="#ffd24d"/>' +
+      '<rect x="80" y="24" width="18" height="16" rx="5" fill="#ffd24d"/>' +
+      '<path d="M18 32 H92" stroke="#fff5b8" stroke-width="3" stroke-linecap="round"/>';
+  } else if (element === 'rake') {
+    svg.innerHTML =
+      '<path d="M12 32 C34 14, 62 10, 96 20 C84 28, 84 36, 96 44 C62 54, 34 50, 12 32 Z" fill="#f07c98" opacity=".88"/>' +
+      '<path d="M58 14 L98 20 M62 26 L102 32 M58 50 L98 44" stroke="#ffe0a3" stroke-width="4.5" stroke-linecap="round"/>';
+  } else if (element === 'beads') {
+    svg.innerHTML =
+      '<path d="M14 32 C36 24, 60 22, 86 32 C60 42, 36 40, 14 32 Z" fill="#2a9d8f" opacity=".85"/>' +
+      '<circle cx="42" cy="32" r="8" fill="#d98a36"/><circle cx="62" cy="32" r="9.5" fill="#f5b452"/><circle cx="84" cy="32" r="11" fill="#ffe09e"/>';
+  } else if (element === 'dragon') {
+    svg.innerHTML =
+      '<path d="M8 38 C28 16, 56 14, 78 24 C90 28, 102 26, 106 32 C94 42, 72 48, 44 44 C26 42, 16 44, 8 38 Z" fill="#47b8e0" opacity=".9"/>' +
+      '<path d="M22 36 C44 22, 68 22, 94 31 C76 40, 50 42, 22 36 Z" fill="#d8fbff"/>' +
+      '<circle cx="82" cy="30" r="4" fill="#ffe17d"/>';
   } else {
     svg.innerHTML =
       '<path d="M8 32 L54 22 L72 6 L78 24 L104 32 L78 40 L72 58 L54 42 Z" fill="#c77dff" opacity=".88"/>' +

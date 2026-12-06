@@ -1,4 +1,6 @@
 import { icon } from '../common/icons';
+import { openRestLockModal } from '../common/playtime-modal';
+import { getPlaytimeStatus } from '../../core/playtime';
 import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
@@ -500,12 +502,12 @@ export const mountSetup: MountFn = (root, ctx) => {
     return row;
   }
 
-  function charRow(player: PlayerId, get: () => CharacterId, set: (id: CharacterId) => void): HTMLElement {
+  function charPicker(player: PlayerId, get: () => CharacterId, set: (id: CharacterId) => void) {
     const row = h('div', { class: 'sc-char-row' });
     const cards: HTMLElement[] = [];
     const slotId: CustomCharacterId = player === 'p1' ? 'pet-p1' : 'pet-p2';
-    const customCard = h('button', {
-      class: 'sc-char-card sc-custom-card', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
+    const customBtn = h('button', {
+      class: 'sc-time-toggle sc-custom-btn', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
     });
     const paint = () => {
       cards.forEach((card, i) => {
@@ -515,19 +517,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       });
       const uploaded = loadUploadedCharacter(slotId);
       const active = !!uploaded && get() === slotId;
-      customCard.classList.toggle('on', active);
-      customCard.setAttribute('aria-pressed', String(active));
-      customCard.textContent = '';
-      const bust = h('div', { class: 'sc-char-bust' });
-      if (uploaded) bust.appendChild(h('img', { src: uploaded.portrait || uploaded.image, alt: '' }));
-      else bust.appendChild(h('span', { class: 'sc-custom-add' }, '+'));
-      customCard.style.setProperty('--card-accent', uploaded ? CHARACTERS[uploaded.base].color : '#f3d7a2');
-      customCard.appendChild(bust);
-      customCard.appendChild(h('div', { class: 'sc-char-label sc-custom-label' },
-        h('span', { class: 'sc-char-zh cn-strong' }, uploaded ? uploaded.name : '自定义'),
-        h('span', { class: 'sc-char-en' }, active ? '点击编辑' : uploaded ? '点击出战' : '上传形象')));
+      customBtn.classList.toggle('on', active);
+      customBtn.setAttribute('aria-pressed', String(active));
+      customBtn.textContent = active && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()} 自定义`;
     };
-    onTap(customCard, () => {
+    onTap(customBtn, () => {
       tap();
       const choose = () => {
         selectCharacterPreset(slotId, null);
@@ -560,9 +554,8 @@ export const mountSetup: MountFn = (root, ctx) => {
         row.appendChild(card);
       })(CHARACTER_IDS[i]);
     }
-    row.appendChild(customCard);
     paint();
-    return row;
+    return { row, customBtn };
   }
 
   const name1 = h('input', {
@@ -713,6 +706,8 @@ export const mountSetup: MountFn = (root, ctx) => {
       timeBody,
     ),
   );
+  const p1Picker = charPicker('p1', () => p1Char, (id) => { p1Char = id; syncMatchup('p1'); });
+  const p2Picker = charPicker('p2', () => p2Char, (id) => { p2Char = id; syncMatchup('p2'); });
   const right = h('div', { class: 'panel sc-setup-right' },
     matchupStrip,
     modeSection,
@@ -720,15 +715,15 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
-        aiSwitch,
+        h('div', { class: 'sc-char-tools' }, p1Picker.customBtn, p2Picker.customBtn, aiSwitch),
       ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
-        charRow('p1', () => p1Char, (id) => { p1Char = id; syncMatchup('p1'); }),
+        p1Picker.row,
       ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p2' }, 'P2'),
-        charRow('p2', () => p2Char, (id) => { p2Char = id; syncMatchup('p2'); }),
+        p2Picker.row,
       ),
     ),
     h('div', { class: 'sc-sec sc-sec-names' },
@@ -759,8 +754,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     tap();
     ctx.go('home');
   });
-  onTap(fightBtn, () => {
-    tap();
+  const launchFight = () => {
     let choiceDifficulty: ChoiceDifficulty | undefined;
     let choicePack: ChoicePack | undefined;
     if (subject !== 'english') {
@@ -796,6 +790,18 @@ export const mountSetup: MountFn = (root, ctx) => {
       ai: aiMode,
     };
     ctx.go('battle', params);
+  };
+  onTap(fightBtn, () => {
+    tap();
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onUnlocked: launchFight,
+        restLabel: '好的，返回主页',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
+    launchFight();
   });
 
   pick1.insertBefore(icon('userPick'), pick1.firstChild);

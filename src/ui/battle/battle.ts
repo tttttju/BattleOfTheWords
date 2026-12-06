@@ -4,11 +4,12 @@ import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer } from '../../core/ai';
-import { createBattle, createChoiceBattle, getTimeLimit } from '../../core/engine';
+import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
 import { recordBattleHistory } from '../../core/history';
+import { recordPlaytime } from '../../core/playtime';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
-import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type HitTier, type IBattleEngine, type PlayerId, type Question, type WordEntry } from '../../core/types';
+import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
 import { h, onTap } from '../common/dom';
 
@@ -20,7 +21,7 @@ const DEMO_WORDS: WordEntry[] = [
 ];
 
 interface PlayerUi {
-  id: PlayerId; panel: HTMLElement; prompt: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
+  id: PlayerId; skip: HTMLButtonElement; panel: HTMLElement; prompt: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
   timer: HTMLElement; timerSeconds: HTMLElement; timerFill: HTMLElement;
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
@@ -75,7 +76,13 @@ function makeActor(player: PlayerId, char: CharacterDef) {
   const attack = h('img', { class: 'bt-character-image bt-attack-image', src: char.attack, alt: '' });
   const hit = h('img', { class: 'bt-character-image bt-hit-image', src: char.hit, alt: '' });
   const win = h('img', { class: 'bt-character-image bt-win-image', src: char.win, alt: '' });
-  const actor = h('div', { class: `bt-actor bt-${player}` }, h('div', { class: 'bt-actor-inner' }, h('div', { class: 'bt-actor-aura' }), idle, attack, hit, win));
+  const burst = h('div', { class: 'bt-hit-burst', 'aria-hidden': 'true' });
+  for (let i = 0; i < 8; i++) {
+    const ray = h('i', { style: { transform: `rotate(${i * 45 - 12}deg)` } });
+    burst.appendChild(ray);
+  }
+  const actor = h('div', { class: `bt-actor bt-${player}` },
+    h('div', { class: 'bt-actor-inner' }, h('div', { class: 'bt-actor-aura' }), idle, attack, hit, win), burst);
   return { actor, idle, attack };
 }
 
@@ -97,7 +104,8 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, timer), prompt, grid, feedback);
+  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, `跳过 −${SKIP_COST}血`);
+  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer), prompt, grid, feedback);
   const superKey = player === 'p1' ? 'W' : 'P';
   const superButton = h(
     'button',
@@ -107,7 +115,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
     h('small', null, char.superZh),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
-  return { panel, prompt, speakButton, options, timer, secs, timerFill, feedback, superButton };
+  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, superButton };
 }
 
 function buildUi(root: HTMLElement, params: BattleParams) {
@@ -134,7 +142,7 @@ function buildUi(root: HTMLElement, params: BattleParams) {
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
   root.appendChild(p1.panel); root.appendChild(p2.panel); root.appendChild(p1.superButton); root.appendChild(p2.superButton); root.appendChild(footer); root.appendChild(overlay);
   const makePlayer = (id: PlayerId, panel: ReturnType<typeof makePanel>, hud: ReturnType<typeof healthHud>, actor: ReturnType<typeof makeActor>): PlayerUi => ({
-    id, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
+    id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
     superButton: panel.superButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
@@ -150,7 +158,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const painters = new Set<(now: number) => void>();
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0;
-  let engine: IBattleEngine;
+  let engine: ReturnType<typeof createBattle> | ReturnType<typeof createChoiceBattle>;
   const later = (fn: () => void, ms: number): number => {
     const id = window.setTimeout(() => { timers.delete(id); if (!disposed) fn(); }, ms); timers.add(id); return id;
   };
@@ -165,7 +173,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     return () => { disposed = true; ctx.audio.stopBgm(); };
   }
 
-  const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
+  const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
   const hp = (player: PlayerId, value: number, delay = true): void => {
     const view = ui.players[player]; const max = engine.state.players[player].maxHp || params.config.maxHp;
     const width = Math.max(0, Math.min(100, value / max * 100)); view.hpFill.style.width = `${width}%`; view.hpText.textContent = `${Math.max(0, value)} / ${max}`;
@@ -321,24 +329,39 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       ui.effects.appendChild(fx); later(() => fx.remove(), 460);
     }
   };
+  const hitSequence = { p1: 0, p2: 0 };
+  const normalHitMs = 340;
+  const heavyHitMs = 720;
+  const reactToHit = (player: PlayerId, heavy: boolean, color: string): void => {
+    const actor = ui.players[player].actor;
+    if (!heavy && actor.classList.contains('bt-super-hit')) return;
+    const sequence = ++hitSequence[player];
+    actor.classList.remove('bt-hit', 'bt-super-hit');
+    actor.style.setProperty('--hit-color', color);
+    replay(actor, heavy ? 'bt-super-hit' : 'bt-hit');
+    later(() => {
+      if (hitSequence[player] === sequence) actor.classList.remove('bt-hit', 'bt-super-hit');
+    }, heavy ? heavyHitMs : normalHitMs);
+  };
   const impact = (player: PlayerId, amount: number, tier: HitTier, hpAfter: number, isSuper = false, element: ElementKind = 'fire'): void => {
-    const view = ui.players[player]; hp(player, hpAfter); replay(view.actor, isSuper ? 'bt-super-hit' : 'bt-hit');
+    hp(player, hpAfter);
+    const from = player === 'p1' ? 'p2' : 'p1';
+    const color = signatureColor(signatures[from]);
+    reactToHit(player, isSuper, color);
     if (!isSuper) {
       const spark = h('div', { class: `bt-impact bt-impact-${player} bt-impact-tier-${tier}` }, impactBurstSvg(element));
       ui.effects.appendChild(spark); later(() => spark.remove(), 520);
     }
     const number = h('div', { class: `bt-damage bt-damage-${player} bt-tier-${tier}${isSuper ? ' bt-super-damage' : ''}` }, `-${amount}`);
-    if (isSuper) {
-      const from = player === 'p1' ? 'p2' : 'p1';
-      number.style.setProperty('--signature-color', signatureColor(signatures[from]));
-    }
+    if (isSuper) number.style.setProperty('--signature-color', color);
     ui.effects.appendChild(number); later(() => number.remove(), 1050);
     if (tier === 3 || isSuper) replay(ui.root, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
     ctx.audio.play(isSuper ? 'superHit' : tier === 3 ? 'hit3' : tier === 2 ? 'hit2' : 'hit1');
   };
   const attack = (from: PlayerId, to: PlayerId, amount: number, tier: HitTier, hpAfter: number): void => {
     const element = chars[from].element;
-    replay(ui.players[from].actor, 'bt-attacking'); projectile(from); koDelay = Math.max(koDelay, 280);
+    replay(ui.players[from].actor, 'bt-attacking'); projectile(from);
+    if (hpAfter === 0) koDelay = 250 + normalHitMs;
     later(() => impact(to, amount, tier, hpAfter, false, element), 250); later(() => ui.players[from].actor.classList.remove('bt-attacking'), 430);
   };
   const guard = (player: PlayerId, left: number, hpAfter: number): void => {
@@ -366,7 +389,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const paint = animateSignature(canvas, signature);
     painters.add(paint);
     ctx.audio.play('superStart');
-    koDelay = Math.max(koDelay, SUPER_HIT_MS + 60);
+    if (hpAfter === 0) koDelay = SUPER_HIT_MS + heavyHitMs;
     later(() => {
       cutin.remove();
       if (!ui.overlay.querySelector('.bt-super-cutin')) ui.root.classList.remove('bt-super-active');
@@ -394,6 +417,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     ui.overlay.appendChild(h('div', { class: 'bt-ko display' }, 'K.O.'));
     later(() => {
       const summary = engine.summary();
+      flushPlaytime(summary.durationMs);
       if (!params.choicePack) recordBattleHistory({ battle: params, summary });
       ctx.go('result', { battle: params, summary });
     }, 2400);
@@ -432,9 +456,33 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (ui.players[player].locked || paused || koStarted || engine.state.status !== 'fighting') return;
     lock(player, true); ctx.audio.play('select'); events(engine.answer(player, index, performance.now()));
   };
+  PLAYERS.forEach(player => {
+    const view = ui.players[player];
+    unbinds.push(onTap(view.skip, () => {
+      if (view.locked || paused || engine.state.status !== 'fighting') return;
+      const state = engine.state.players[player];
+      if (state.phase !== 'answering') return;
+      const before = state.hp;
+      const result = engine.skip(player, performance.now());
+      lock(player, true);
+      hp(player, state.hp);
+      combo(player, 0);
+      feedback(player, `已跳过 · −${before - state.hp}血`, 'wrong');
+      view.panel.classList.add('bt-feedback-hold');
+      ctx.audio.play('select');
+      events(result);
+    }));
+  });
   const release = (player: PlayerId): void => {
     if (paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
     events(engine.releaseSuper(player, performance.now()));
+  };
+  let playtimeFlushed = false;
+  const flushPlaytime = (durationMs?: number): void => {
+    if (playtimeFlushed) return;
+    playtimeFlushed = true;
+    const ms = durationMs !== undefined ? durationMs : engine.summary().durationMs;
+    if (ms > 0) recordPlaytime(ms);
   };
   const clearModal = (): void => { const modal = ui.root.querySelector('.bt-pause-mask'); if (modal) modal.remove(); };
   const resume = (): void => { if (paused && !speechError) { clearModal(); events(engine.resume(performance.now())); } };
@@ -444,7 +492,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
     const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回主页');
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
-    ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => ctx.go('battle', params))); unbinds.push(onTap(home, () => ctx.go('home')));
+    ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => { flushPlaytime(); ctx.go('battle', params); })); unbinds.push(onTap(home, () => { flushPlaytime(); ctx.go('home'); }));
   };
   const aiEnabled = Boolean(params.ai);
   const aiPlayer = params.ai ? createAiPlayer(params.ai) : null;

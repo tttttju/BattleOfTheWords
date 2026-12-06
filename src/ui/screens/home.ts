@@ -4,7 +4,9 @@ import { characterFor, type CharacterDef } from '../../characters';
 import type { ThemeId } from '../../core/types';
 import { h, onTap } from '../common/dom';
 import { openHistoryModal } from '../common/history-modal';
+import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
 import { openSoundModal } from '../common/sound-modal';
+import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 
 const WORLDS: { id: ThemeId; label: string; symbol: IconName }[] = [
   { id: 'night', label: '星夜', symbol: 'moonStar' },
@@ -72,6 +74,21 @@ export const mountHome: MountFn = (root, ctx) => {
 
   let closeSound: (() => void) | null = null;
   let closeHistory: (() => void) | null = null;
+  let closePlaytime: (() => void) | null = null;
+  const playtimeBtn = h('button', { class: 'btn sc-theme sc-pt-btn', type: 'button', title: '护眼游玩限时' });
+  const syncPlaytimeBtn = () => {
+    const st = getPlaytimeStatus();
+    playtimeBtn.textContent = '';
+    playtimeBtn.appendChild(icon('clock', 28));
+    playtimeBtn.appendChild(document.createTextNode(formatRemainingBadge(st)));
+    playtimeBtn.classList.toggle('is-active', st.enabled && !st.locked);
+    playtimeBtn.classList.toggle('is-locked', st.locked);
+  };
+  syncPlaytimeBtn();
+  onTap(playtimeBtn, () => {
+    ctx.audio.play('tap');
+    closePlaytime = openPlaytimeModal(root, ctx, syncPlaytimeBtn);
+  });
   const historyBtn = h('button', { class: 'btn sc-theme', type: 'button', title: '高频错词与战绩' }, icon('trophy', 28), '战绩');
   onTap(historyBtn, () => {
     ctx.audio.play('tap');
@@ -87,6 +104,15 @@ export const mountHome: MountFn = (root, ctx) => {
   const listsBtn = h('button', { class: 'btn btn-ghost sc-home-lists', type: 'button' }, icon('book', 34), '词表管理');
   onTap(startBtn, () => {
     ctx.audio.play('tap');
+    if (getPlaytimeStatus().locked) {
+      closePlaytime = openRestLockModal(root, ctx, {
+        onUnlocked: () => {
+          syncPlaytimeBtn();
+          ctx.go('setup');
+        },
+      });
+      return;
+    }
     ctx.go('setup');
   });
   onTap(listsBtn, () => {
@@ -139,7 +165,7 @@ export const mountHome: MountFn = (root, ctx) => {
   }
 
   root.appendChild(worldSwitch);
-  root.appendChild(h('div', { class: 'sc-home-tools' }, historyBtn, soundBtn, muteBtn, fsBtn));
+  root.appendChild(h('div', { class: 'sc-home-tools' }, playtimeBtn, historyBtn, soundBtn, muteBtn, fsBtn));
   root.appendChild(makeShowcase('p1', p1, '准备出招！'));
   root.appendChild(makeShowcase('p2', p2, '来比一局！'));
   root.appendChild(
@@ -185,6 +211,10 @@ export const mountHome: MountFn = (root, ctx) => {
     if (closeHistory) {
       closeHistory();
       closeHistory = null;
+    }
+    if (closePlaytime) {
+      closePlaytime();
+      closePlaytime = null;
     }
   };
 };

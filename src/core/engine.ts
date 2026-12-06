@@ -90,6 +90,8 @@ function questionKey(question: BattleQuestion | null): string | undefined {
   return question.mode === 'choice' ? question.entry.id : question.word.en;
 }
 
+export const SKIP_COST = 40;
+
 class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   readonly state: BattleState<Q>;
   private qid = 1;
@@ -120,6 +122,23 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const events: BattleEvent[] = [{ type: 'start' }];
     events.push(this.dealQuestion('p1', now, undefined));
     events.push(this.dealQuestion('p2', now, questionKey(this.state.players.p1.question)));
+    return events;
+  }
+
+  skip(player: PlayerId, now: number): BattleEvent[] {
+    const p = this.state.players[player];
+    if (this.state.status !== 'fighting' || p.phase !== 'answering' || !p.question) return [];
+    this.lastNow = now;
+    this.recordMiss(p, p.question);
+    p.wrong += 1;
+    p.combo = 0;
+    p.hp = Math.max(0, p.hp - SKIP_COST);
+    const events: BattleEvent[] = [];
+    if (p.hp === 0) this.applyKo(other(player), now, events);
+    else {
+      p.phase = 'feedback';
+      p.feedbackUntil = now + 450;
+    }
     return events;
   }
 
@@ -361,7 +380,7 @@ export function createBattle(
   words: WordEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
-): IBattleEngine<Question> {
+): BattleEngine<Question> {
   const makeDeck = (): BattleDeck<Question> => {
     const deck = new QuestionDeck(words, config.mode, rng);
     return { next: (avoid, id) => deck.next(avoid, id), markMissed: question => deck.markMissed(question.word) };
@@ -373,7 +392,7 @@ export function createChoiceBattle(
   entries: readonly ChoiceEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
-): IBattleEngine<ChoiceQuestion> {
+): BattleEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
   return new BattleEngine({ p1: new ChoiceDeck(snapshot, rng), p2: new ChoiceDeck(snapshot, rng) }, { ...config, mode: 'en2zh' });
 }

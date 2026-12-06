@@ -17,7 +17,7 @@ export interface CharacterDef {
   title: string; // 英文小字称号
   color: string; // 主色（血条、面板描边、特效）
   glow: string; // 发光色
-  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon'; // 普通攻击特效的属性
+  element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon' | 'staff' | 'rake' | 'beads' | 'dragon'; // 普通攻击特效的属性
   superZh: string; // 大招中文名
   superEn: string; // 大招英文名
   superLine: string; // 过场副标题
@@ -129,11 +129,35 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '月华流萤', superEn: 'MOONLIT GLOW', superLine: '提灯引月 · 漫天流萤点亮',
     ...poses('luna'),
   },
+  wukong: {
+    id: 'wukong', nameZh: '空', nameEn: 'WUKONG', title: 'MONKEY KING',
+    color: '#ff7a24', glow: '#ffe27a', element: 'staff',
+    superZh: '金箍棒影', superEn: 'GOLDEN STAFF', superLine: '如意金箍 · 棒影千重',
+    ...poses('wukong'),
+  },
+  bajie: {
+    id: 'bajie', nameZh: '能', nameEn: 'BAJIE', title: 'CLOUD WARRIOR',
+    color: '#f07c98', glow: '#ffd4e0', element: 'rake',
+    superZh: '九齿钉耙', superEn: 'CLOUD RAKE', superLine: '一耙开山 · 气势如虹',
+    ...poses('bajie'),
+  },
+  wujing: {
+    id: 'wujing', nameZh: '净', nameEn: 'WUJING', title: 'RIVER GUARDIAN',
+    color: '#2a9d8f', glow: '#9ff2e6', element: 'beads',
+    superZh: '降妖宝杖', superEn: 'RIVER STAFF', superLine: '宝珠镇浪 · 沉稳制胜',
+    ...poses('wujing'),
+  },
+  bailong: {
+    id: 'bailong', nameZh: '龙', nameEn: 'BAILONG', title: 'JADE DRAGON',
+    color: '#47b8e0', glow: '#d4f7ff', element: 'dragon',
+    superZh: '白龙腾云', superEn: 'JADE DRAGON', superLine: '祥云踏浪 · 龙吟九天',
+    ...poses('bailong'),
+  },
 };
 
 export const CHARACTER_IDS: BuiltinCharacterId[] = [
-  'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova',
-  'tide', 'breeze', 'dune', 'ink', 'chime', 'luna',
+  'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze',
+  'dune', 'ink', 'chime', 'luna', 'wukong', 'bajie', 'wujing', 'bailong',
 ];
 
 

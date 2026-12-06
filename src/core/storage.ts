@@ -13,6 +13,7 @@ function isCharId(v: unknown): v is CharacterId {
     v === 'blaze' || v === 'frost' || v === 'volt' || v === 'titan' ||
     v === 'sprout' || v === 'nova' || v === 'tide' || v === 'breeze' ||
     v === 'dune' || v === 'ink' || v === 'chime' || v === 'luna' ||
+    v === 'wukong' || v === 'bajie' || v === 'wujing' || v === 'bailong' ||
     v === 'pet-p1' || v === 'pet-p2'
   );
 }

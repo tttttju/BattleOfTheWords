@@ -855,14 +855,41 @@
 .bt-attacking .bt-actor-inner { animation: bt-dash 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .bt-attacking .bt-idle-image { opacity: 0; }
 .bt-attacking .bt-attack-image { opacity: 1; }
-.bt-hit .bt-actor-inner { animation: bt-hit-recoil 0.34s ease-out; }
-.bt-super-hit .bt-actor-inner { animation: bt-hit-recoil 0.5s ease-out; }
-.bt-hit .bt-hit-image,
-.bt-super-hit .bt-hit-image { z-index: 4; animation: bt-show-hit 0.36s step-end; }
-.bt-hit .bt-idle-image,
-.bt-super-hit .bt-idle-image { animation: bt-hide-idle 0.36s step-end; }
-.bt-super-hit .bt-hit-image,
-.bt-super-hit .bt-idle-image { animation-duration: 0.5s; }
+.bt-hit .bt-actor-inner,
+.bt-super-hit .bt-actor-inner { transform-origin: 50% 96%; }
+.bt-hit .bt-actor-inner { animation: bt-hit-recoil .34s ease-out both; }
+.bt-super-hit .bt-actor-inner { animation: bt-heavy-recoil .72s ease-out both; }
+.bt-actor.bt-hit .bt-idle-image, .bt-actor.bt-hit .bt-attack-image,
+.bt-actor.bt-super-hit .bt-idle-image, .bt-actor.bt-super-hit .bt-attack-image { opacity: 0; }
+.bt-hit .bt-hit-image, .bt-super-hit .bt-hit-image { opacity: 1; z-index: 4; }
+.bt-super-hit .bt-hit-image {
+  filter: drop-shadow(0 0 6px #fff4ce) drop-shadow(0 0 16px var(--hit-color));
+}
+
+/* 冲击芯固定在碰撞点，角色能从芯中被打飞；第二圈贴着地面扩散。 */
+.bt-hit-burst, .bt-super-hit::after { pointer-events: none; position: absolute; }
+.bt-hit-burst { display: none; left: 50%; top: 49%; z-index: 5; color: var(--hit-color); }
+.bt-super-hit .bt-hit-burst { display: block; }
+.bt-hit-burst::before, .bt-super-hit::after {
+  content: ''; border-radius: 50%; box-sizing: border-box;
+  border: 5px solid var(--hit-color); box-shadow: inset 0 0 9px #fffae0, 0 0 12px var(--hit-color);
+}
+.bt-hit-burst::before {
+  position: absolute; width: 230px; height: 230px; left: -115px; top: -115px;
+  animation: bt-impact-ring .46s ease-out both;
+}
+.bt-hit-burst i { position: absolute; left: 0; top: 0; }
+.bt-hit-burst i::before {
+  content: ''; position: absolute; width: 66px; height: 9px;
+  border-radius: 80% 30% 30% 80%; background: #fff3c9;
+  box-shadow: 0 0 8px currentColor, 0 4px currentColor;
+  transform-origin: left center; animation: bt-impact-ray .43s ease-out both;
+}
+.bt-hit-burst i:nth-child(even)::before { width: 38px; height: 6px; }
+.bt-super-hit::after {
+  width: 310px; height: 48px; bottom: 0; left: 0;
+  animation: bt-impact-ring .29s ease-out .43s both;
+}
 .bt-winner .bt-attack-image,
 .bt-winner .bt-idle-image { opacity: 0; }
 .bt-winner .bt-win-image {
@@ -939,6 +966,10 @@
 .bt-projectile.bt-ink { filter: drop-shadow(0 0 15px #9b6ef3); }
 .bt-projectile.bt-chime { filter: drop-shadow(0 0 15px #ffb636); }
 .bt-projectile.bt-moon { filter: drop-shadow(0 0 15px #7cb8ff); }
+.bt-projectile.bt-staff { filter: drop-shadow(0 0 16px #ff7a24); }
+.bt-projectile.bt-rake { filter: drop-shadow(0 0 14px #f07c98); }
+.bt-projectile.bt-beads { filter: drop-shadow(0 0 14px #2a9d8f); }
+.bt-projectile.bt-dragon { filter: drop-shadow(0 0 16px #47b8e0); }
 
 /* 6 属性 SVG 受击爆裂纹章（100% 兼容 Chrome 61） */
 .bt-impact {
@@ -1136,9 +1167,29 @@
 @keyframes bt-projectile-fly { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(770px) scale(1.18); opacity: 0.15; } }
 @keyframes bt-projectile-fly-reverse { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(-770px) scale(1.18); opacity: 0.15; } }
 @keyframes bt-impact { 0% { opacity: 1; transform: scale(0.32) rotate(0deg); } 55% { opacity: 1; transform: scale(1.15) rotate(22deg); } 100% { opacity: 0; transform: scale(1.55) rotate(40deg); } }
-@keyframes bt-hit-recoil { 0%, 100% { transform: translateX(0); filter: brightness(1); } 20% { transform: translateX(30px) rotate(-3deg); filter: brightness(2.2); } 55% { transform: translateX(18px) rotate(2deg); filter: brightness(1.3); } }
-@keyframes bt-show-hit { from { opacity: 1; } to { opacity: 0; } }
-@keyframes bt-hide-idle { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bt-hit-recoil {
+  0% { transform: scale(.96, 1.03); }
+  23% { transform: translate(-42px, -6px) rotate(-7deg); }
+  68% { transform: translateX(-14px) rotate(-2deg); }
+  100% { transform: none; }
+}
+@keyframes bt-heavy-recoil {
+  0%, 10% { transform: scale(.91, 1.05) rotate(-3deg); }
+  37% { transform: translate(-108px, -55px) rotate(-17deg); }
+  60% { transform: translate(-90px, 0) rotate(-8deg) scale(1.1, .89); }
+  79% { transform: translate(-36px, -8px) rotate(3deg); }
+  100% { transform: none; }
+}
+@keyframes bt-impact-ring {
+  0% { opacity: 0; transform: scale(.15); }
+  16% { opacity: .95; }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+@keyframes bt-impact-ray {
+  0% { opacity: 0; transform: translateX(8px) scaleX(.25); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(178px) scaleX(.45); }
+}
 @keyframes bt-damage-float { 0% { opacity: 0; transform: translateY(20px) scale(0.55) rotate(-4deg); } 18% { opacity: 1; transform: translateY(-12px) scale(1.08) rotate(3deg); } 100% { opacity: 0; transform: translateY(-102px) scale(0.95); } }
 @keyframes bt-callout { 0% { opacity: 0; transform: scale(2.05) skewX(-10deg); } 18% { opacity: 1; transform: scale(1) skewX(-10deg); } 100% { opacity: 0; transform: translateY(-68px) scale(0.92) skewX(-10deg); } }
 @keyframes bt-callout-away { to { opacity: 0; transform: translateY(-28px) scale(0.72) skewX(-10deg); } }
@@ -1158,6 +1209,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bt-hit .bt-actor-inner, .bt-super-hit .bt-actor-inner, .bt-screen-shake { animation: none; }
+  .bt-super-hit .bt-hit-burst, .bt-super-hit::after { display: none; }
+  .bt-hit .bt-hit-image { filter: drop-shadow(0 0 8px var(--hit-color)); }
   .bt-super-cutin,
   .bt-screen-shake-heavy,
   .bt-health.bt-low,
@@ -1166,3 +1220,15 @@
     animation: none !important;
   }
 }
+
+.bt-skip {
+  position: relative;
+  min-width: 175px;
+  min-height: 90px;
+  border: 0;
+  background: transparent;
+  color: #ffd29a;
+  font: 700 36px/1 var(--font-cn);
+  cursor: pointer;
+}
+.bt-skip:disabled { opacity: .45; }

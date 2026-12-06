@@ -1,4 +1,6 @@
 import { icon } from '../common/icons';
+import { openRestLockModal } from '../common/playtime-modal';
+import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
 import { nextChallenge, winningStreak } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import type { MountFn } from '../../app';
@@ -178,13 +180,39 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ? '势均力敌，再来一局！'
     : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 守擂 ' + winningStreak(data.battle, winner) + ' 连胜' : ' 获胜！');
 
-  const defend = winner && rosterButton('守擂继续', () => {
+  const startDefend = () => {
+    if (!winner) return;
     selectPlayer(root, '选择下一位挑战者', data.battle.names[winner].trim(), name => {
       const next = nextChallenge(data.battle, winner, name);
       ctx.updateSettings({ names: next.names });
       ctx.go('battle', next);
     });
+  };
+  const defend = winner && rosterButton('守擂继续', () => {
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onUnlocked: () => {
+          syncRestBanner();
+          startDefend();
+        },
+        restLabel: '好的，回主页',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
+    startDefend();
   });
+  const restBanner = h('div', { class: 'sc-result-rest-pill' });
+  const syncRestBanner = () => {
+    const st = getPlaytimeStatus();
+    restBanner.hidden = !st.locked;
+    if (st.locked) {
+      restBanner.textContent = '';
+      restBanner.appendChild(icon('clock', 24));
+      restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
+    }
+  };
+  syncRestBanner();
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const isChoice = Boolean(data.battle.choicePack);
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '换题包 / 换人' : '换词表 / 换人');
@@ -289,6 +317,17 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
   onTap(again, () => {
     ctx.audio.play('tap');
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onUnlocked: () => {
+          syncRestBanner();
+          ctx.go('battle', { ...data.battle, defender: undefined });
+        },
+        restLabel: '好的，回主页',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
     ctx.go('battle', { ...data.battle, defender: undefined });
   });
   onTap(setup, () => {
@@ -321,6 +360,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
         !isChoice && added ? h('small', null, '保存时补入 ' + added + ' 个原词，可用于对战') : null) : null,
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, sub),
+      restBanner,
     ),
   );
   root.appendChild(

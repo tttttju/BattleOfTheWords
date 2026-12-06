@@ -50,7 +50,7 @@ export function loadUploadedCharacter(id: CustomCharacterId): CustomCharacter | 
     if (!custom || typeof custom.name !== 'string' || !custom.name.trim() || !artwork(custom.image)
       || [custom.attack, custom.hit, custom.win, custom.portrait].some(src => src != null && !artwork(src))
       || (custom.moveName != null && typeof custom.moveName !== 'string')
-      || !['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna'].includes(custom.base)) return null;
+      || !['blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna', 'wukong', 'bajie', 'wujing', 'bailong'].includes(custom.base)) return null;
     return custom;
   } catch {
     return null;

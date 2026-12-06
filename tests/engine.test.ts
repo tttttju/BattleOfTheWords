@@ -296,3 +296,24 @@ describe('听力首播计时', () => {
     expect(engine.state.players.p2.phase).toBe('answering');
   });
 });
+
+it('跳过只扣自己的血，一题只扣一次，下一题重新计时', () => {
+  const engine = battle();
+  engine.start(0);
+  const foe = engine.state.players.p2.question;
+  const first = engine.state.players.p1.question;
+  engine.skip('p1', 100);
+  engine.skip('p1', 110);
+  expect(engine.state.players.p1.hp).toBe(1460);
+  engine.update(550);
+  expect(engine.state.players.p1.question).not.toBe(first);
+  expect(engine.state.players.p1.questionStartedAt).toBe(550);
+  expect(engine.state.players.p2.question).toBe(foe);
+  expect(engine.state.players.p2.hp).toBe(1500);
+});
+
+it('跳过耗尽生命时对手获胜', () => {
+  const engine = battle({ maxHp: 40 });
+  engine.start(0);
+  expect(engine.skip('p2', 100)).toContainEqual({ type: 'ko', winner: 'p1', loser: 'p2' });
+});

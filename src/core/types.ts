@@ -203,7 +203,8 @@ export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
 export type BuiltinCharacterId =
   | 'blaze' | 'frost' | 'volt' | 'titan'
   | 'sprout' | 'nova' | 'tide' | 'breeze'
-  | 'dune' | 'ink' | 'chime' | 'luna';
+  | 'dune' | 'ink' | 'chime' | 'luna'
+  | 'wukong' | 'bajie' | 'wujing' | 'bailong';
 
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;
