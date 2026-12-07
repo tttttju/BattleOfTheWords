@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -210,7 +211,47 @@ export function lintRepo(root = REPO_ROOT) {
     }
   }
 
+  // 7. 1920x1080 fixed stage invariant & AGENTS.md prose budget (<= 1024 bytes)
+  const appPath = path.join(root, 'src', 'app.ts');
+  if (fs.existsSync(appPath)) {
+    const appSrc = fs.readFileSync(appPath, 'utf8');
+    if (!/\b1920\b/.test(appSrc) || !/\b1080\b/.test(appSrc)) {
+      errors.push('src/app.ts: must preserve 1920x1080 fixed stage scaling');
+    }
+  }
+  const agentsPath = path.join(root, 'AGENTS.md');
+  if (fs.existsSync(agentsPath)) {
+    const size = fs.statSync(agentsPath).size;
+    if (size > 1024) {
+      errors.push(`AGENTS.md: ${size} bytes exceeds 1024-byte prose budget (move enforceable rules into lint/tests)`);
+    }
+  }
+
   return errors;
+}
+
+export function lintSyntheticFixture(overrides = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'word-arena-lint-'));
+  const files = {
+    'package.json': JSON.stringify({ devDependencies: { typescript: '^5.6.3' } }),
+    'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, target: 'ES2017' } }),
+    'vite.config.ts': "export default { plugins: [viteSingleFile()], build: { target: 'es2017', cssTarget: 'chrome61' } };",
+    'src/app.ts': 'export const W = 1920, H = 1080;',
+    'src/ui/demo.ts': 'export function bind() {}',
+    'src/styles/demo.css': '.box { display: flex; margin-right: 8px; }',
+    'AGENTS.md': '# short\n',
+    ...overrides,
+  };
+  try {
+    for (const [relPath, content] of Object.entries(files)) {
+      const full = path.join(dir, relPath);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content, 'utf8');
+    }
+    return lintRepo(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
