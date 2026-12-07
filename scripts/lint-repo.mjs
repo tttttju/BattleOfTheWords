@@ -1,0 +1,223 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export const REPO_ROOT = path.resolve(__dirname, '..');
+
+const ALLOWED_DEV_DEPS = new Set([
+  'typescript',
+  'vite',
+  'vite-plugin-singlefile',
+  'vitest',
+]);
+
+function walk(dir, ext) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walk(full, ext));
+    } else if (!ext || full.endsWith(ext)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function stripTsComments(src) {
+  // Remove block comments and line comments (preserving newlines) while respecting basic strings.
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const ch = src[i];
+    const next = src[i + 1];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      out += ch;
+      i++;
+      while (i < n) {
+        const c = src[i];
+        out += c;
+        if (c === '\\' && i + 1 < n) {
+          i++;
+          out += src[i];
+        } else if (c === quote) {
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < n && !(src[i] === '*' && src[i + 1] === '/')) {
+        if (src[i] === '\n') out += '\n';
+        i++;
+      }
+      i += 2;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < n && src[i] !== '\n') i++;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function stripCssComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+}
+
+function rel(file, root) {
+  return path.relative(root, file);
+}
+
+export function lintRepo(root = REPO_ROOT) {
+  const errors = [];
+
+  // 1. package.json: zero runtime dependencies, whitelisted devDependencies
+  const pkgPath = path.join(root, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const runtimeDeps = Object.keys(pkg.dependencies || {});
+  if (runtimeDeps.length > 0) {
+    errors.push(`package.json: runtime dependencies are forbidden (${runtimeDeps.join(', ')})`);
+  }
+  for (const dep of Object.keys(pkg.devDependencies || {})) {
+    if (!ALLOWED_DEV_DEPS.has(dep)) {
+      errors.push(`package.json: unapproved devDependency "${dep}"`);
+    }
+  }
+
+  // 2. tsconfig.json & vite.config.ts invariants
+  const tsconfig = JSON.parse(fs.readFileSync(path.join(root, 'tsconfig.json'), 'utf8'));
+  if (tsconfig.compilerOptions?.strict !== true) {
+    errors.push('tsconfig.json: compilerOptions.strict must be true');
+  }
+  if (String(tsconfig.compilerOptions?.target || '').toUpperCase() !== 'ES2017') {
+    errors.push('tsconfig.json: compilerOptions.target must be ES2017');
+  }
+  const viteCfg = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
+  if (!/target\s*:\s*['"]es2017['"]/.test(viteCfg)) {
+    errors.push("vite.config.ts: build.target must be 'es2017'");
+  }
+  if (!/cssTarget\s*:\s*['"]chrome61['"]/.test(viteCfg)) {
+    errors.push("vite.config.ts: build.cssTarget must be 'chrome61'");
+  }
+  if (!/viteSingleFile\s*\(/.test(viteCfg)) {
+    errors.push('vite.config.ts: must enable viteSingleFile() for offline single-file build');
+  }
+
+  // 3. UTF-8 without BOM across src/, tests/, scripts/
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  for (const dir of ['src', 'tests', 'scripts']) {
+    for (const file of walk(path.join(root, dir))) {
+      if (!/\.(ts|js|mjs|css|html|json|svg)$/.test(file)) continue;
+      const buf = fs.readFileSync(file);
+      if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+        errors.push(`${rel(file, root)}: UTF-8 BOM is forbidden`);
+      }
+      try {
+        decoder.decode(buf);
+      } catch {
+        errors.push(`${rel(file, root)}: invalid UTF-8 encoding`);
+      }
+    }
+  }
+
+  // 4. Chrome 61+ / ES2017 JS compatibility & originality in src/**/*.ts
+  const forbiddenJs = [
+    ['structuredClone()', /\bstructuredClone\s*\(/],
+    ['Array.prototype.at()', /\.\bat\s*\(/],
+    ['String.prototype.replaceAll()', /\.replaceAll\s*\(/],
+    ['Object.hasOwn()', /\bObject\.hasOwn\s*\(/],
+  ];
+  const forbiddenOriginality = [
+    /\bWORD\s+CLASH\b/i,
+    /\bTEMPEST\s+DRAW\b/i,
+    /\bASTRA\b/i,
+    /璃\s*ASTRA/i,
+    /岚\s*GALE/i,
+  ];
+  for (const file of walk(path.join(root, 'src'), '.ts')) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const code = stripTsComments(raw);
+    for (const [label, re] of forbiddenJs) {
+      if (re.test(code)) {
+        errors.push(`${rel(file, root)}: forbidden post-ES2017 API ${label}`);
+      }
+    }
+    for (const re of forbiddenOriginality) {
+      if (re.test(raw)) {
+        errors.push(`${rel(file, root)}: forbidden non-original identifier matching ${re}`);
+      }
+    }
+  }
+
+  // 5. Touch-first UI in src/ui/**/*.ts (use onTap instead of click handlers)
+  for (const file of walk(path.join(root, 'src', 'ui'), '.ts')) {
+    const code = stripTsComments(fs.readFileSync(file, 'utf8'));
+    if (/\.onclick\s*=/.test(code) || /\bonClick\s*:/.test(code)) {
+      errors.push(`${rel(file, root)}: use onTap() instead of onclick/onClick`);
+    }
+    const clickRe = /addEventListener\s*\(\s*['"]click['"][^\n]*/g;
+    let m;
+    while ((m = clickRe.exec(code)) !== null) {
+      // Allow keyboard-only fallback (event.detail === 0)
+      if (!/detail\s*===\s*0/.test(m[0])) {
+        errors.push(`${rel(file, root)}: use onTap() instead of addEventListener('click', ...)`);
+      }
+    }
+  }
+
+  // 6. Chrome 61+ CSS compatibility in src/styles/*.css
+  const forbiddenCss = [
+    [':has()', /:has\s*\(/],
+    ['@container', /@container\b/],
+    ['@layer', /@layer\b/],
+  ];
+  for (const file of walk(path.join(root, 'src', 'styles'), '.css')) {
+    const css = stripCssComments(fs.readFileSync(file, 'utf8'));
+    for (const [label, re] of forbiddenCss) {
+      if (re.test(css)) {
+        errors.push(`${rel(file, root)}: forbidden modern CSS feature ${label}`);
+      }
+    }
+    // Check rule blocks for flex+gap and CSS nesting (&)
+    const blocks = css.split('}');
+    for (const block of blocks) {
+      const idx = block.indexOf('{');
+      if (idx === -1) continue;
+      const selector = block.slice(0, idx).trim();
+      const body = block.slice(idx + 1);
+      if (selector.startsWith('@media') || selector.startsWith('@keyframes') || selector.startsWith('@supports')) {
+        continue;
+      }
+      if (/display\s*:\s*(inline-)?flex\b/.test(body) && /(^|[;\s])(row-|column-)?gap\s*:/.test(body)) {
+        errors.push(`${rel(file, root)}: flex container "${selector}" uses gap (use margin for Chrome 61 compat)`);
+      }
+      if (/(^|[\s;])&/.test(body)) {
+        errors.push(`${rel(file, root)}: CSS nesting "&" in "${selector}" is forbidden`);
+      }
+    }
+  }
+
+  return errors;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  const errs = lintRepo();
+  if (errs.length > 0) {
+    console.error('Repo lint failed:\n' + errs.map((e) => '  - ' + e).join('\n'));
+    process.exit(1);
+  }
+  console.log('Repo lint passed (0 violations).');
+}
