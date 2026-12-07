@@ -1,6 +1,6 @@
 import { icon } from '../common/icons';
-import { openRestLockModal } from '../common/playtime-modal';
-import { getPlaytimeStatus } from '../../core/playtime';
+import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
+import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
@@ -932,6 +932,22 @@ export const mountSetup: MountFn = (root, ctx) => {
     setName('p1', pair[0]);
     setName('p2', pair[1]);
   });
+  let closePlaytime: (() => void) | null = null;
+  const playtimeBtn = h('button', { class: 'btn btn-ghost sc-pt-btn', type: 'button', title: '护眼游玩限时' });
+  const syncPlaytimeBtn = () => {
+    const st = getPlaytimeStatus();
+    playtimeBtn.textContent = '';
+    playtimeBtn.appendChild(icon('clock', 28));
+    playtimeBtn.appendChild(document.createTextNode(formatRemainingBadge(st)));
+    playtimeBtn.classList.toggle('is-active', st.enabled && !st.locked);
+    playtimeBtn.classList.toggle('is-locked', st.locked);
+  };
+  syncPlaytimeBtn();
+  onTap(playtimeBtn, () => {
+    tap();
+    closePlaytime = openPlaytimeModal(root, ctx, syncPlaytimeBtn);
+  });
+
   const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
   const fightBtn = h('button', { class: 'btn btn-primary sc-fight-btn', type: 'button' }, '开战！');
   onTap(backBtn, () => {
@@ -989,8 +1005,11 @@ export const mountSetup: MountFn = (root, ctx) => {
   onTap(fightBtn, () => {
     tap();
     if (getPlaytimeStatus().locked) {
-      openRestLockModal(root, ctx, {
-        onUnlocked: launchFight,
+      closePlaytime = openRestLockModal(root, ctx, {
+        onUnlocked: () => {
+          syncPlaytimeBtn();
+          launchFight();
+        },
         restLabel: '好的，返回主页',
         onRest: () => ctx.go('home'),
       });
@@ -1009,11 +1028,15 @@ export const mountSetup: MountFn = (root, ctx) => {
   root.appendChild(left);
   root.appendChild(right);
   root.appendChild(
-    h('div', { class: 'sc-setup-foot' }, backBtn, h('div', { class: 'sc-player-tools' }, pick1, pick2, draw), fightBtn),
+    h('div', { class: 'sc-setup-foot' }, backBtn, h('div', { class: 'sc-player-tools' }, pick1, pick2, draw, playtimeBtn), fightBtn),
   );
 
   return () => {
     stopPreview?.();
+    if (closePlaytime) {
+      closePlaytime();
+      closePlaytime = null;
+    }
     if (toastTimer) window.clearTimeout(toastTimer);
   };
 };

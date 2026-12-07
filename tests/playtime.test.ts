@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createParentChallenge,
+  DEFAULT_WARN_BEFORE_MIN,
   extendPlaytimeToday,
   formatPlaytime,
   formatRemainingBadge,
   getPlaytimeStatus,
+  MAX_DAILY_LIMIT_MIN,
   recordPlaytime,
   resetPlaytimeToday,
   setDailyLimit,
+  setParentGateEnabled,
+  setWarnBeforeMin,
   todayKey,
   unlockPlaytimeToday,
 } from '../src/core/playtime';
@@ -102,5 +106,58 @@ describe('亲子护眼游玩时长限制', () => {
     expect(new Set(ch.options).size).toBe(4);
     expect(ch.options).toContain(ch.answer);
     expect(ch.prompt).toContain('=');
+  });
+
+  it('支持自定义每日上限分钟数与边界钳制', () => {
+    const day = new Date(2026, 11, 6, 14, 0, 0);
+    expect(setDailyLimit(25, day).dailyLimitMin).toBe(25);
+    expect(setDailyLimit(25.6, day).dailyLimitMin).toBe(26);
+    expect(setDailyLimit(999, day).dailyLimitMin).toBe(MAX_DAILY_LIMIT_MIN);
+    expect(setDailyLimit(-5, day).dailyLimitMin).toBe(0);
+    expect(setDailyLimit(Number.NaN, day).dailyLimitMin).toBe(0);
+  });
+
+  it('家长验证开关与余量提醒阈值持久化并跨天保留', () => {
+    const day1 = new Date(2026, 11, 6, 16, 0, 0);
+    const day2 = new Date(2026, 11, 7, 9, 0, 0);
+
+    const init = getPlaytimeStatus(day1);
+    expect(init.parentGateEnabled).toBe(true);
+    expect(init.warnBeforeMin).toBe(DEFAULT_WARN_BEFORE_MIN);
+    expect(init.lowRemaining).toBe(false);
+
+    setDailyLimit(20, day1);
+    setParentGateEnabled(false, day1);
+    setWarnBeforeMin(5, day1);
+
+    // 剩余 10 分钟不触发提前提醒
+    expect(recordPlaytime(10 * 60000, day1).lowRemaining).toBe(false);
+    // 剩余 4 分钟触发提前提醒
+    const low = recordPlaytime(6 * 60000, day1);
+    expect(low.lowRemaining).toBe(true);
+    expect(low.locked).toBe(false);
+
+    // 关闭提前提醒
+    expect(setWarnBeforeMin(0, day1).lowRemaining).toBe(false);
+    setWarnBeforeMin(10, day1);
+    expect(getPlaytimeStatus(day1).lowRemaining).toBe(true);
+
+    // 跨天后保留开关与阈值，且已用清零后不触发提醒
+    const next = getPlaytimeStatus(day2);
+    expect(next.parentGateEnabled).toBe(false);
+    expect(next.warnBeforeMin).toBe(10);
+    expect(next.lowRemaining).toBe(false);
+  });
+
+  it('兼容旧版存储数据（缺少新字段时使用默认值）', () => {
+    const day = new Date(2026, 11, 6, 18, 0, 0);
+    localStorage.setItem(
+      'wordarena.playtime.v1',
+      JSON.stringify({ dailyLimitMin: 15, date: '2026-12-06', usedMs: 0, bonusMin: 0, unlockedToday: false }),
+    );
+    const st = getPlaytimeStatus(day);
+    expect(st.dailyLimitMin).toBe(15);
+    expect(st.parentGateEnabled).toBe(true);
+    expect(st.warnBeforeMin).toBe(DEFAULT_WARN_BEFORE_MIN);
   });
 });
