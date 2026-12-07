@@ -206,11 +206,17 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
   const syncRestBanner = () => {
     const st = getPlaytimeStatus();
-    restBanner.hidden = !st.locked;
+    const show = st.locked || st.lowRemaining;
+    restBanner.hidden = !show;
+    restBanner.classList.toggle('is-warn', !st.locked && st.lowRemaining);
     if (st.locked) {
       restBanner.textContent = '';
       restBanner.appendChild(icon('clock', 24));
       restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
+    } else if (st.lowRemaining) {
+      restBanner.textContent = '';
+      restBanner.appendChild(icon('clock', 24));
+      restBanner.appendChild(document.createTextNode('今日护眼时长仅余 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
     }
   };
   syncRestBanner();

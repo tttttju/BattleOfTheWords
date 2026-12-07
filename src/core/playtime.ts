@@ -5,13 +5,18 @@
 const KEY_PLAYTIME = 'wordarena.playtime.v1';
 
 export const DAILY_LIMIT_OPTIONS: readonly number[] = [0, 10, 15, 20, 30, 45];
+export const MAX_DAILY_LIMIT_MIN = 180;
+export const WARN_BEFORE_OPTIONS: readonly number[] = [0, 3, 5, 10];
+export const DEFAULT_WARN_BEFORE_MIN = 5;
 
 export interface PlaytimeStoreData {
-  dailyLimitMin: number; // 0 = 不限制
+  dailyLimitMin: number; // 0 = 不限制，1..180 分钟
   date: string; // 本机自然日 YYYY-MM-DD
   usedMs: number; // 当日累计对战净时长（毫秒）
   bonusMin: number; // 当日家长临时延长（分钟）
   unlockedToday: boolean; // 当日家长临时解除限制
+  parentGateEnabled: boolean; // 修改限制/解锁时是否需要家长口算验证（默认 true）
+  warnBeforeMin: number; // 结算页提前提醒阈值（分钟，0 = 关闭，默认 5）
 }
 
 export interface PlaytimeStatus {
@@ -23,6 +28,9 @@ export interface PlaytimeStatus {
   effectiveLimitMs: number;
   remainingMs: number;
   locked: boolean;
+  lowRemaining: boolean;
+  parentGateEnabled: boolean;
+  warnBeforeMin: number;
   date: string;
 }
 
@@ -72,11 +80,22 @@ function defaultData(date: string): PlaytimeStoreData {
     usedMs: 0,
     bonusMin: 0,
     unlockedToday: false,
+    parentGateEnabled: true,
+    warnBeforeMin: DEFAULT_WARN_BEFORE_MIN,
   };
 }
 
 function clampNonNeg(v: unknown): number {
   return typeof v === 'number' && isFinite(v) && v >= 0 ? v : 0;
+}
+
+function clampDailyLimit(v: unknown): number {
+  return Math.min(MAX_DAILY_LIMIT_MIN, Math.round(clampNonNeg(v)));
+}
+
+function clampWarnBefore(v: unknown): number {
+  if (typeof v !== 'number' || !isFinite(v)) return DEFAULT_WARN_BEFORE_MIN;
+  return Math.min(30, Math.max(0, Math.round(v)));
 }
 
 export function loadPlaytimeData(now: Date = new Date()): PlaytimeStoreData {
@@ -86,15 +105,19 @@ export function loadPlaytimeData(now: Date = new Date()): PlaytimeStoreData {
   try {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return defaultData(today);
-    const dailyLimitMin = Math.round(clampNonNeg(p.dailyLimitMin));
+    const dailyLimitMin = clampDailyLimit(p.dailyLimitMin);
+    const parentGateEnabled = typeof p.parentGateEnabled === 'boolean' ? p.parentGateEnabled : true;
+    const warnBeforeMin = clampWarnBefore(p.warnBeforeMin);
     if (p.date !== today) {
-      // 跨天自动重置今日已用时长与临时延长，保留每日上限设置
+      // 跨天自动重置今日已用时长与临时延长，保留每日上限与偏好设置
       return {
         dailyLimitMin,
         date: today,
         usedMs: 0,
         bonusMin: 0,
         unlockedToday: false,
+        parentGateEnabled,
+        warnBeforeMin,
       };
     }
     return {
@@ -103,6 +126,8 @@ export function loadPlaytimeData(now: Date = new Date()): PlaytimeStoreData {
       usedMs: Math.round(clampNonNeg(p.usedMs)),
       bonusMin: Math.round(clampNonNeg(p.bonusMin)),
       unlockedToday: Boolean(p.unlockedToday),
+      parentGateEnabled,
+      warnBeforeMin,
     };
   } catch {
     return defaultData(today);
@@ -119,6 +144,8 @@ export function getPlaytimeStatus(now: Date = new Date()): PlaytimeStatus {
   const effectiveLimitMs = enabled ? (d.dailyLimitMin + d.bonusMin) * 60000 : 0;
   const remainingMs = !enabled || d.unlockedToday ? Infinity : Math.max(0, effectiveLimitMs - d.usedMs);
   const locked = enabled && !d.unlockedToday && d.usedMs >= effectiveLimitMs;
+  const lowRemaining =
+    enabled && !d.unlockedToday && !locked && d.warnBeforeMin > 0 && remainingMs <= d.warnBeforeMin * 60000;
   return {
     enabled,
     dailyLimitMin: d.dailyLimitMin,
@@ -128,17 +155,34 @@ export function getPlaytimeStatus(now: Date = new Date()): PlaytimeStatus {
     effectiveLimitMs,
     remainingMs,
     locked,
+    lowRemaining,
+    parentGateEnabled: d.parentGateEnabled,
+    warnBeforeMin: d.warnBeforeMin,
     date: d.date,
   };
 }
 
 export function setDailyLimit(minutes: number, now: Date = new Date()): PlaytimeStatus {
   const d = loadPlaytimeData(now);
-  const nextMin = Math.max(0, Math.round(isFinite(minutes) ? minutes : 0));
+  const nextMin = clampDailyLimit(minutes);
   d.dailyLimitMin = nextMin;
   if (nextMin > 0) {
     d.unlockedToday = false;
   }
+  savePlaytimeData(d);
+  return getPlaytimeStatus(now);
+}
+
+export function setParentGateEnabled(enabled: boolean, now: Date = new Date()): PlaytimeStatus {
+  const d = loadPlaytimeData(now);
+  d.parentGateEnabled = Boolean(enabled);
+  savePlaytimeData(d);
+  return getPlaytimeStatus(now);
+}
+
+export function setWarnBeforeMin(minutes: number, now: Date = new Date()): PlaytimeStatus {
+  const d = loadPlaytimeData(now);
+  d.warnBeforeMin = clampWarnBefore(minutes);
   savePlaytimeData(d);
   return getPlaytimeStatus(now);
 }

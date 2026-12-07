@@ -6,9 +6,13 @@ import {
   extendPlaytimeToday,
   formatPlaytime,
   getPlaytimeStatus,
+  MAX_DAILY_LIMIT_MIN,
   resetPlaytimeToday,
   setDailyLimit,
+  setParentGateEnabled,
+  setWarnBeforeMin,
   unlockPlaytimeToday,
+  WARN_BEFORE_OPTIONS,
 } from '../../core/playtime';
 import { h, onTap } from './dom';
 
@@ -82,7 +86,8 @@ export function openPlaytimeModal(
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
 
-  let unlocked = skipGate || !getPlaytimeStatus().enabled;
+  const initialStatus = getPlaytimeStatus();
+  let unlocked = skipGate || !initialStatus.enabled || !initialStatus.parentGateEnabled;
 
   const renderSettings = () => {
     const st = getPlaytimeStatus();
@@ -132,6 +137,37 @@ export function openPlaytimeModal(
       })(DAILY_LIMIT_OPTIONS[i]);
     }
 
+    const isCustomValue = st.dailyLimitMin > 0 && DAILY_LIMIT_OPTIONS.indexOf(st.dailyLimitMin) === -1;
+    const makeStepBtn = (label: string, delta: number, disabled: boolean): HTMLElement => {
+      const btn = h(
+        'button',
+        { class: 'btn btn-ghost sc-pt-step-btn', type: 'button', disabled },
+        label,
+      );
+      onTap(btn, () => {
+        if (disabled) return;
+        ctx.audio.play('tap');
+        const next = Math.max(0, Math.min(MAX_DAILY_LIMIT_MIN, st.dailyLimitMin + delta));
+        setDailyLimit(next);
+        if (onChange) onChange();
+        renderSettings();
+      });
+      return btn;
+    };
+    const customRow = h(
+      'div',
+      { class: 'sc-pt-custom' },
+      makeStepBtn('−5', -5, st.dailyLimitMin <= 0),
+      makeStepBtn('−1', -1, st.dailyLimitMin <= 0),
+      h(
+        'div',
+        { class: 'sc-pt-custom-val cn-strong' + (isCustomValue ? ' is-custom' : '') },
+        st.dailyLimitMin === 0 ? '不限时' : st.dailyLimitMin + ' 分钟',
+      ),
+      makeStepBtn('+1', 1, st.dailyLimitMin >= MAX_DAILY_LIMIT_MIN),
+      makeStepBtn('+5', 5, st.dailyLimitMin >= MAX_DAILY_LIMIT_MIN),
+    );
+
     const quickRow = h('div', { class: 'sc-pt-quick' });
     if (st.enabled) {
       const add10 = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '+10 分钟');
@@ -172,6 +208,51 @@ export function openPlaytimeModal(
       quickRow.appendChild(resetBtn);
     }
 
+    const gateToggle = h(
+      'button',
+      {
+        class: 'btn btn-ghost sc-pt-pref-toggle' + (st.parentGateEnabled ? ' on' : ''),
+        type: 'button',
+        'aria-pressed': String(st.parentGateEnabled),
+      },
+      st.parentGateEnabled ? '家长口算验证：开' : '家长口算验证：关',
+    );
+    onTap(gateToggle, () => {
+      ctx.audio.play('tap');
+      setParentGateEnabled(!st.parentGateEnabled);
+      if (onChange) onChange();
+      renderSettings();
+    });
+
+    const warnRow = h('div', { class: 'sc-pt-warn-chips' });
+    for (let i = 0; i < WARN_BEFORE_OPTIONS.length; i++) {
+      (function (min) {
+        const on = st.warnBeforeMin === min;
+        const btn = h(
+          'button',
+          {
+            class: 'btn btn-ghost sc-pt-warn-btn' + (on ? ' on' : ''),
+            type: 'button',
+            'aria-pressed': String(on),
+          },
+          min === 0 ? '关闭' : min + ' 分',
+        );
+        onTap(btn, () => {
+          ctx.audio.play('tap');
+          setWarnBeforeMin(min);
+          if (onChange) onChange();
+          renderSettings();
+        });
+        warnRow.appendChild(btn);
+      })(WARN_BEFORE_OPTIONS[i]);
+    }
+    const prefsRow = h(
+      'div',
+      { class: 'sc-pt-prefs' },
+      gateToggle,
+      h('div', { class: 'sc-pt-warn-box' }, h('span', { class: 'sc-pt-warn-label dim' }, '结算提醒'), warnRow),
+    );
+
     const doneBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '完成');
     onTap(doneBtn, () => {
       ctx.audio.play('tap');
@@ -187,12 +268,14 @@ export function openPlaytimeModal(
       ),
     );
     modal.appendChild(statusBar);
-    modal.appendChild(h('div', { class: 'sc-pt-label cn-strong' }, '每日对战上限'));
+    modal.appendChild(h('div', { class: 'sc-pt-label cn-strong' }, '每日对战上限（自定义 1～180 分钟）'));
     modal.appendChild(grid);
+    modal.appendChild(customRow);
     if (st.enabled) {
       modal.appendChild(h('div', { class: 'sc-pt-label cn-strong' }, '今日快捷调整'));
       modal.appendChild(quickRow);
     }
+    modal.appendChild(prefsRow);
     modal.appendChild(h('p', { class: 'sc-pt-note dim' }, '对战途中不会强行打断，本局打完后柔和提醒休息；次日自动重新计时。'));
   };
 
@@ -256,7 +339,11 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
     });
     onTap(parentBtn, () => {
       ctx.audio.play('tap');
-      renderParentCheck();
+      if (getPlaytimeStatus().parentGateEnabled) {
+        renderParentCheck();
+      } else {
+        renderParentActions();
+      }
     });
 
     modal.appendChild(h('div', { class: 'sc-pt-rest-icon' }, icon('clock', 64)));
