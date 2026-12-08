@@ -1,0 +1,1584 @@
+{
+  "generatedAt": "2026-12-08T03:14:14.741Z",
+  "promptVersion": "v1",
+  "stats": {
+    "entries": 141,
+    "primaryKeys": 127,
+    "inquiryKeys": 14,
+    "sampleWords": 10,
+    "conflicts": 1,
+    "uncovered": 0
+  },
+  "entries": [
+    {
+      "key": "apple",
+      "zh": [
+        "苹果"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "arm",
+      "zh": [
+        "胳膊"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "bag",
+      "zh": [
+        "书包"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "banana",
+      "zh": [
+        "香蕉"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "bear",
+      "zh": [
+        "熊"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "bed",
+      "zh": [
+        "床"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "bird",
+      "zh": [
+        "鸟"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "black",
+      "zh": [
+        "黑色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "blackboard",
+      "zh": [
+        "黑板"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "blue",
+      "zh": [
+        "蓝色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "book",
+      "zh": [
+        "书"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "bread",
+      "zh": [
+        "面包"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "brother",
+      "zh": [
+        "哥哥"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "cake",
+      "zh": [
+        "蛋糕"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "cat",
+      "zh": [
+        "猫"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "chair",
+      "zh": [
+        "椅子"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "chicken",
+      "zh": [
+        "鸡肉"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "classroom",
+      "zh": [
+        "教室"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "clock",
+      "zh": [
+        "时钟"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "cloud",
+      "zh": [
+        "云"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "cow",
+      "zh": [
+        "牛"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "cup",
+      "zh": [
+        "杯子"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "dance",
+      "zh": [
+        "跳舞"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "desk",
+      "zh": [
+        "课桌"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "dictionary",
+      "zh": [
+        "词典"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "dog",
+      "zh": [
+        "狗"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "door",
+      "zh": [
+        "门"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "draw",
+      "zh": [
+        "画画"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "drink",
+      "zh": [
+        "喝"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "duck",
+      "zh": [
+        "鸭"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "ear",
+      "zh": [
+        "耳朵"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "eat",
+      "zh": [
+        "吃"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "egg",
+      "zh": [
+        "鸡蛋"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "elephant",
+      "zh": [
+        "大象"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "eraser",
+      "zh": [
+        "橡皮"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "eye",
+      "zh": [
+        "眼睛"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "face",
+      "zh": [
+        "脸"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "father",
+      "zh": [
+        "爸爸"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "fish",
+      "zh": [
+        "鱼"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "five",
+      "zh": [
+        "五"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "flower",
+      "zh": [
+        "花"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "fly",
+      "zh": [
+        "飞"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "foot",
+      "zh": [
+        "脚"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "forest",
+      "zh": [
+        "森林"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "four",
+      "zh": [
+        "四"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "garden",
+      "zh": [
+        "花园"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "grandfather",
+      "zh": [
+        "爷爷"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "grandmother",
+      "zh": [
+        "奶奶"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "grape",
+      "zh": [
+        "葡萄"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "grass",
+      "zh": [
+        "草"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "green",
+      "zh": [
+        "绿色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "hand",
+      "zh": [
+        "手"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "head",
+      "zh": [
+        "头"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "home",
+      "zh": [
+        "家"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "horse",
+      "zh": [
+        "马"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "hundred",
+      "zh": [
+        "一百"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "juice",
+      "zh": [
+        "果汁"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "jump",
+      "zh": [
+        "跳"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "key",
+      "zh": [
+        "钥匙"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "kitchen",
+      "zh": [
+        "厨房"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "lamp",
+      "zh": [
+        "台灯"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "leg",
+      "zh": [
+        "腿"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "lion",
+      "zh": [
+        "狮子"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "listen",
+      "zh": [
+        "听"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "milk",
+      "zh": [
+        "牛奶"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "mirror",
+      "zh": [
+        "镜子"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "monkey",
+      "zh": [
+        "猴子"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "moon",
+      "zh": [
+        "月亮"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "mother",
+      "zh": [
+        "妈妈"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "mountain",
+      "zh": [
+        "山"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "mouth",
+      "zh": [
+        "嘴"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "noodle",
+      "zh": [
+        "面条"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "nose",
+      "zh": [
+        "鼻子"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "notebook",
+      "zh": [
+        "笔记本"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "one",
+      "zh": [
+        "一"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "orange",
+      "zh": [
+        "橙色",
+        "橙子"
+      ],
+      "lists": [
+        "builtin-colors-numbers",
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": true
+    },
+    {
+      "key": "paper",
+      "zh": [
+        "纸"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "peach",
+      "zh": [
+        "桃子"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pear",
+      "zh": [
+        "梨"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pen",
+      "zh": [
+        "钢笔"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pencil",
+      "zh": [
+        "铅笔"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pig",
+      "zh": [
+        "猪"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pillow",
+      "zh": [
+        "枕头"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "pink",
+      "zh": [
+        "粉色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "play",
+      "zh": [
+        "玩耍"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "purple",
+      "zh": [
+        "紫色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "rabbit",
+      "zh": [
+        "兔子"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "rain",
+      "zh": [
+        "雨"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "rainbow",
+      "zh": [
+        "彩虹"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "read",
+      "zh": [
+        "读"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "red",
+      "zh": [
+        "红色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "rice",
+      "zh": [
+        "米饭"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "river",
+      "zh": [
+        "河"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "room",
+      "zh": [
+        "房间"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "ruler",
+      "zh": [
+        "尺子"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "run",
+      "zh": [
+        "跑"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "school",
+      "zh": [
+        "学校"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sea",
+      "zh": [
+        "大海"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sheep",
+      "zh": [
+        "羊"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sing",
+      "zh": [
+        "唱歌"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sister",
+      "zh": [
+        "姐姐"
+      ],
+      "lists": [
+        "builtin-body-family"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sky",
+      "zh": [
+        "天空"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sleep",
+      "zh": [
+        "睡觉"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "smile",
+      "zh": [
+        "微笑"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "snake",
+      "zh": [
+        "蛇"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "snow",
+      "zh": [
+        "雪"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sofa",
+      "zh": [
+        "沙发"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "star",
+      "zh": [
+        "星星"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "student",
+      "zh": [
+        "学生"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "sun",
+      "zh": [
+        "太阳"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "swim",
+      "zh": [
+        "游泳"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "table",
+      "zh": [
+        "餐桌"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "teacher",
+      "zh": [
+        "老师"
+      ],
+      "lists": [
+        "builtin-school"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "ten",
+      "zh": [
+        "十"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "three",
+      "zh": [
+        "三"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "tiger",
+      "zh": [
+        "老虎"
+      ],
+      "lists": [
+        "builtin-animals"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "toy",
+      "zh": [
+        "玩具"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "tree",
+      "zh": [
+        "树"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "two",
+      "zh": [
+        "二"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "walk",
+      "zh": [
+        "走"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "water",
+      "zh": [
+        "水"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "watermelon",
+      "zh": [
+        "西瓜"
+      ],
+      "lists": [
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "white",
+      "zh": [
+        "白色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "wind",
+      "zh": [
+        "风"
+      ],
+      "lists": [
+        "builtin-nature"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "window",
+      "zh": [
+        "窗户"
+      ],
+      "lists": [
+        "builtin-home"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "write",
+      "zh": [
+        "写"
+      ],
+      "lists": [
+        "builtin-actions"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "yellow",
+      "zh": [
+        "黄色"
+      ],
+      "lists": [
+        "builtin-colors-numbers"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "analyze",
+      "zh": [
+        "分析"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "assumption",
+      "zh": [
+        "假定"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "conclude",
+      "zh": [
+        "得出结论"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "evaluate",
+      "zh": [
+        "评价"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "evidence",
+      "zh": [
+        "证据"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "hypothesis",
+      "zh": [
+        "假设"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": true,
+      "ambiguous": false
+    },
+    {
+      "key": "interpret",
+      "zh": [
+        "解读"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "investigate",
+      "zh": [
+        "调查"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "method",
+      "zh": [
+        "方法"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "objective",
+      "zh": [
+        "客观的"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "observation",
+      "zh": [
+        "观察"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "procedure",
+      "zh": [
+        "步骤"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "reliable",
+      "zh": [
+        "可靠的"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    },
+    {
+      "key": "significant",
+      "zh": [
+        "显著的"
+      ],
+      "lists": [
+        "builtin-inquiry"
+      ],
+      "sample": false,
+      "ambiguous": false
+    }
+  ],
+  "conflicts": [
+    {
+      "key": "orange",
+      "zh": [
+        "橙色",
+        "橙子"
+      ],
+      "lists": [
+        "builtin-colors-numbers",
+        "builtin-food"
+      ],
+      "sample": false,
+      "ambiguous": true
+    }
+  ],
+  "uncovered": [],
+  "duplicates": []
+}
