@@ -1,0 +1,1271 @@
+[
+  {
+    "key": "apple",
+    "text": "apple",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "苹果",
+    "file": "src/assets/voice/primary/apple.mp3"
+  },
+  {
+    "key": "arm",
+    "text": "arm",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "胳膊",
+    "file": "src/assets/voice/primary/arm.mp3"
+  },
+  {
+    "key": "bag",
+    "text": "bag",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "书包",
+    "file": "src/assets/voice/primary/bag.mp3"
+  },
+  {
+    "key": "banana",
+    "text": "banana",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "香蕉",
+    "file": "src/assets/voice/primary/banana.mp3"
+  },
+  {
+    "key": "bear",
+    "text": "bear",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "熊",
+    "file": "src/assets/voice/primary/bear.mp3"
+  },
+  {
+    "key": "bed",
+    "text": "bed",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "床",
+    "file": "src/assets/voice/primary/bed.mp3"
+  },
+  {
+    "key": "bird",
+    "text": "bird",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鸟",
+    "file": "src/assets/voice/primary/bird.mp3"
+  },
+  {
+    "key": "black",
+    "text": "black",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "黑色",
+    "file": "src/assets/voice/primary/black.mp3"
+  },
+  {
+    "key": "blackboard",
+    "text": "blackboard",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "黑板",
+    "file": "src/assets/voice/primary/blackboard.mp3"
+  },
+  {
+    "key": "blue",
+    "text": "blue",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "蓝色",
+    "file": "src/assets/voice/primary/blue.mp3"
+  },
+  {
+    "key": "book",
+    "text": "book",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "书",
+    "file": "src/assets/voice/primary/book.mp3"
+  },
+  {
+    "key": "bread",
+    "text": "bread",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "面包",
+    "file": "src/assets/voice/primary/bread.mp3"
+  },
+  {
+    "key": "brother",
+    "text": "brother",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "哥哥",
+    "file": "src/assets/voice/primary/brother.mp3"
+  },
+  {
+    "key": "cake",
+    "text": "cake",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "蛋糕",
+    "file": "src/assets/voice/primary/cake.mp3"
+  },
+  {
+    "key": "cat",
+    "text": "cat",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "猫",
+    "file": "src/assets/voice/primary/cat.mp3"
+  },
+  {
+    "key": "chair",
+    "text": "chair",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "椅子",
+    "file": "src/assets/voice/primary/chair.mp3"
+  },
+  {
+    "key": "chicken",
+    "text": "chicken",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鸡肉",
+    "file": "src/assets/voice/primary/chicken.mp3"
+  },
+  {
+    "key": "classroom",
+    "text": "classroom",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "教室",
+    "file": "src/assets/voice/primary/classroom.mp3"
+  },
+  {
+    "key": "clock",
+    "text": "clock",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "时钟",
+    "file": "src/assets/voice/primary/clock.mp3"
+  },
+  {
+    "key": "cloud",
+    "text": "cloud",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "云",
+    "file": "src/assets/voice/primary/cloud.mp3"
+  },
+  {
+    "key": "cow",
+    "text": "cow",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "牛",
+    "file": "src/assets/voice/primary/cow.mp3"
+  },
+  {
+    "key": "cup",
+    "text": "cup",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "杯子",
+    "file": "src/assets/voice/primary/cup.mp3"
+  },
+  {
+    "key": "dance",
+    "text": "dance",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "跳舞",
+    "file": "src/assets/voice/primary/dance.mp3"
+  },
+  {
+    "key": "desk",
+    "text": "desk",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "课桌",
+    "file": "src/assets/voice/primary/desk.mp3"
+  },
+  {
+    "key": "dictionary",
+    "text": "dictionary",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "词典",
+    "file": "src/assets/voice/primary/dictionary.mp3"
+  },
+  {
+    "key": "dog",
+    "text": "dog",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "狗",
+    "file": "src/assets/voice/primary/dog.mp3"
+  },
+  {
+    "key": "door",
+    "text": "door",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "门",
+    "file": "src/assets/voice/primary/door.mp3"
+  },
+  {
+    "key": "draw",
+    "text": "draw",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "画画",
+    "file": "src/assets/voice/primary/draw.mp3"
+  },
+  {
+    "key": "drink",
+    "text": "drink",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "喝",
+    "file": "src/assets/voice/primary/drink.mp3"
+  },
+  {
+    "key": "duck",
+    "text": "duck",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鸭",
+    "file": "src/assets/voice/primary/duck.mp3"
+  },
+  {
+    "key": "ear",
+    "text": "ear",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "耳朵",
+    "file": "src/assets/voice/primary/ear.mp3"
+  },
+  {
+    "key": "eat",
+    "text": "eat",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "吃",
+    "file": "src/assets/voice/primary/eat.mp3"
+  },
+  {
+    "key": "egg",
+    "text": "egg",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鸡蛋",
+    "file": "src/assets/voice/primary/egg.mp3"
+  },
+  {
+    "key": "elephant",
+    "text": "elephant",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "大象",
+    "file": "src/assets/voice/primary/elephant.mp3"
+  },
+  {
+    "key": "eraser",
+    "text": "eraser",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "橡皮",
+    "file": "src/assets/voice/primary/eraser.mp3"
+  },
+  {
+    "key": "eye",
+    "text": "eye",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "眼睛",
+    "file": "src/assets/voice/primary/eye.mp3"
+  },
+  {
+    "key": "face",
+    "text": "face",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "脸",
+    "file": "src/assets/voice/primary/face.mp3"
+  },
+  {
+    "key": "father",
+    "text": "father",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "爸爸",
+    "file": "src/assets/voice/primary/father.mp3"
+  },
+  {
+    "key": "fish",
+    "text": "fish",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鱼",
+    "file": "src/assets/voice/primary/fish.mp3"
+  },
+  {
+    "key": "five",
+    "text": "five",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "五",
+    "file": "src/assets/voice/primary/five.mp3"
+  },
+  {
+    "key": "flower",
+    "text": "flower",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "花",
+    "file": "src/assets/voice/primary/flower.mp3"
+  },
+  {
+    "key": "fly",
+    "text": "fly",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "飞",
+    "file": "src/assets/voice/primary/fly.mp3"
+  },
+  {
+    "key": "foot",
+    "text": "foot",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "脚",
+    "file": "src/assets/voice/primary/foot.mp3"
+  },
+  {
+    "key": "forest",
+    "text": "forest",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "森林",
+    "file": "src/assets/voice/primary/forest.mp3"
+  },
+  {
+    "key": "four",
+    "text": "four",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "四",
+    "file": "src/assets/voice/primary/four.mp3"
+  },
+  {
+    "key": "garden",
+    "text": "garden",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "花园",
+    "file": "src/assets/voice/primary/garden.mp3"
+  },
+  {
+    "key": "grandfather",
+    "text": "grandfather",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "爷爷",
+    "file": "src/assets/voice/primary/grandfather.mp3"
+  },
+  {
+    "key": "grandmother",
+    "text": "grandmother",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "奶奶",
+    "file": "src/assets/voice/primary/grandmother.mp3"
+  },
+  {
+    "key": "grape",
+    "text": "grape",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "葡萄",
+    "file": "src/assets/voice/primary/grape.mp3"
+  },
+  {
+    "key": "grass",
+    "text": "grass",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "草",
+    "file": "src/assets/voice/primary/grass.mp3"
+  },
+  {
+    "key": "green",
+    "text": "green",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "绿色",
+    "file": "src/assets/voice/primary/green.mp3"
+  },
+  {
+    "key": "hand",
+    "text": "hand",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "手",
+    "file": "src/assets/voice/primary/hand.mp3"
+  },
+  {
+    "key": "head",
+    "text": "head",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "头",
+    "file": "src/assets/voice/primary/head.mp3"
+  },
+  {
+    "key": "home",
+    "text": "home",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "家",
+    "file": "src/assets/voice/primary/home.mp3"
+  },
+  {
+    "key": "horse",
+    "text": "horse",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "马",
+    "file": "src/assets/voice/primary/horse.mp3"
+  },
+  {
+    "key": "hundred",
+    "text": "hundred",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "一百",
+    "file": "src/assets/voice/primary/hundred.mp3"
+  },
+  {
+    "key": "juice",
+    "text": "juice",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "果汁",
+    "file": "src/assets/voice/primary/juice.mp3"
+  },
+  {
+    "key": "jump",
+    "text": "jump",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "跳",
+    "file": "src/assets/voice/primary/jump.mp3"
+  },
+  {
+    "key": "key",
+    "text": "key",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "钥匙",
+    "file": "src/assets/voice/primary/key.mp3"
+  },
+  {
+    "key": "kitchen",
+    "text": "kitchen",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "厨房",
+    "file": "src/assets/voice/primary/kitchen.mp3"
+  },
+  {
+    "key": "lamp",
+    "text": "lamp",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "台灯",
+    "file": "src/assets/voice/primary/lamp.mp3"
+  },
+  {
+    "key": "leg",
+    "text": "leg",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "腿",
+    "file": "src/assets/voice/primary/leg.mp3"
+  },
+  {
+    "key": "lion",
+    "text": "lion",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "狮子",
+    "file": "src/assets/voice/primary/lion.mp3"
+  },
+  {
+    "key": "listen",
+    "text": "listen",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "听",
+    "file": "src/assets/voice/primary/listen.mp3"
+  },
+  {
+    "key": "milk",
+    "text": "milk",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "牛奶",
+    "file": "src/assets/voice/primary/milk.mp3"
+  },
+  {
+    "key": "mirror",
+    "text": "mirror",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "镜子",
+    "file": "src/assets/voice/primary/mirror.mp3"
+  },
+  {
+    "key": "monkey",
+    "text": "monkey",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "猴子",
+    "file": "src/assets/voice/primary/monkey.mp3"
+  },
+  {
+    "key": "moon",
+    "text": "moon",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "月亮",
+    "file": "src/assets/voice/primary/moon.mp3"
+  },
+  {
+    "key": "mother",
+    "text": "mother",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "妈妈",
+    "file": "src/assets/voice/primary/mother.mp3"
+  },
+  {
+    "key": "mountain",
+    "text": "mountain",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "山",
+    "file": "src/assets/voice/primary/mountain.mp3"
+  },
+  {
+    "key": "mouth",
+    "text": "mouth",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "嘴",
+    "file": "src/assets/voice/primary/mouth.mp3"
+  },
+  {
+    "key": "noodle",
+    "text": "noodle",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "面条",
+    "file": "src/assets/voice/primary/noodle.mp3"
+  },
+  {
+    "key": "nose",
+    "text": "nose",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "鼻子",
+    "file": "src/assets/voice/primary/nose.mp3"
+  },
+  {
+    "key": "notebook",
+    "text": "notebook",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "笔记本",
+    "file": "src/assets/voice/primary/notebook.mp3"
+  },
+  {
+    "key": "one",
+    "text": "one",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "一",
+    "file": "src/assets/voice/primary/one.mp3"
+  },
+  {
+    "key": "orange",
+    "text": "orange",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。这个词有多个含义，这里按「橙色、橙子」的常用读音来读。",
+    "promptVersion": "v1",
+    "ambiguous": true,
+    "hint": "橙色、橙子",
+    "file": "src/assets/voice/primary/orange.mp3"
+  },
+  {
+    "key": "paper",
+    "text": "paper",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "纸",
+    "file": "src/assets/voice/primary/paper.mp3"
+  },
+  {
+    "key": "peach",
+    "text": "peach",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "桃子",
+    "file": "src/assets/voice/primary/peach.mp3"
+  },
+  {
+    "key": "pear",
+    "text": "pear",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "梨",
+    "file": "src/assets/voice/primary/pear.mp3"
+  },
+  {
+    "key": "pen",
+    "text": "pen",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "钢笔",
+    "file": "src/assets/voice/primary/pen.mp3"
+  },
+  {
+    "key": "pencil",
+    "text": "pencil",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "铅笔",
+    "file": "src/assets/voice/primary/pencil.mp3"
+  },
+  {
+    "key": "pig",
+    "text": "pig",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "猪",
+    "file": "src/assets/voice/primary/pig.mp3"
+  },
+  {
+    "key": "pillow",
+    "text": "pillow",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "枕头",
+    "file": "src/assets/voice/primary/pillow.mp3"
+  },
+  {
+    "key": "pink",
+    "text": "pink",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "粉色",
+    "file": "src/assets/voice/primary/pink.mp3"
+  },
+  {
+    "key": "play",
+    "text": "play",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "玩耍",
+    "file": "src/assets/voice/primary/play.mp3"
+  },
+  {
+    "key": "purple",
+    "text": "purple",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "紫色",
+    "file": "src/assets/voice/primary/purple.mp3"
+  },
+  {
+    "key": "rabbit",
+    "text": "rabbit",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "兔子",
+    "file": "src/assets/voice/primary/rabbit.mp3"
+  },
+  {
+    "key": "rain",
+    "text": "rain",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "雨",
+    "file": "src/assets/voice/primary/rain.mp3"
+  },
+  {
+    "key": "rainbow",
+    "text": "rainbow",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "彩虹",
+    "file": "src/assets/voice/primary/rainbow.mp3"
+  },
+  {
+    "key": "read",
+    "text": "read",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "读",
+    "file": "src/assets/voice/primary/read.mp3"
+  },
+  {
+    "key": "red",
+    "text": "red",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "红色",
+    "file": "src/assets/voice/primary/red.mp3"
+  },
+  {
+    "key": "rice",
+    "text": "rice",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "米饭",
+    "file": "src/assets/voice/primary/rice.mp3"
+  },
+  {
+    "key": "river",
+    "text": "river",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "河",
+    "file": "src/assets/voice/primary/river.mp3"
+  },
+  {
+    "key": "room",
+    "text": "room",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "房间",
+    "file": "src/assets/voice/primary/room.mp3"
+  },
+  {
+    "key": "ruler",
+    "text": "ruler",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "尺子",
+    "file": "src/assets/voice/primary/ruler.mp3"
+  },
+  {
+    "key": "run",
+    "text": "run",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "跑",
+    "file": "src/assets/voice/primary/run.mp3"
+  },
+  {
+    "key": "school",
+    "text": "school",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "学校",
+    "file": "src/assets/voice/primary/school.mp3"
+  },
+  {
+    "key": "sea",
+    "text": "sea",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "大海",
+    "file": "src/assets/voice/primary/sea.mp3"
+  },
+  {
+    "key": "sheep",
+    "text": "sheep",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "羊",
+    "file": "src/assets/voice/primary/sheep.mp3"
+  },
+  {
+    "key": "sing",
+    "text": "sing",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "唱歌",
+    "file": "src/assets/voice/primary/sing.mp3"
+  },
+  {
+    "key": "sister",
+    "text": "sister",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "姐姐",
+    "file": "src/assets/voice/primary/sister.mp3"
+  },
+  {
+    "key": "sky",
+    "text": "sky",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "天空",
+    "file": "src/assets/voice/primary/sky.mp3"
+  },
+  {
+    "key": "sleep",
+    "text": "sleep",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "睡觉",
+    "file": "src/assets/voice/primary/sleep.mp3"
+  },
+  {
+    "key": "smile",
+    "text": "smile",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "微笑",
+    "file": "src/assets/voice/primary/smile.mp3"
+  },
+  {
+    "key": "snake",
+    "text": "snake",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "蛇",
+    "file": "src/assets/voice/primary/snake.mp3"
+  },
+  {
+    "key": "snow",
+    "text": "snow",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "雪",
+    "file": "src/assets/voice/primary/snow.mp3"
+  },
+  {
+    "key": "sofa",
+    "text": "sofa",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "沙发",
+    "file": "src/assets/voice/primary/sofa.mp3"
+  },
+  {
+    "key": "star",
+    "text": "star",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "星星",
+    "file": "src/assets/voice/primary/star.mp3"
+  },
+  {
+    "key": "student",
+    "text": "student",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "学生",
+    "file": "src/assets/voice/primary/student.mp3"
+  },
+  {
+    "key": "sun",
+    "text": "sun",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "太阳",
+    "file": "src/assets/voice/primary/sun.mp3"
+  },
+  {
+    "key": "swim",
+    "text": "swim",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "游泳",
+    "file": "src/assets/voice/primary/swim.mp3"
+  },
+  {
+    "key": "table",
+    "text": "table",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "餐桌",
+    "file": "src/assets/voice/primary/table.mp3"
+  },
+  {
+    "key": "teacher",
+    "text": "teacher",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "老师",
+    "file": "src/assets/voice/primary/teacher.mp3"
+  },
+  {
+    "key": "ten",
+    "text": "ten",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "十",
+    "file": "src/assets/voice/primary/ten.mp3"
+  },
+  {
+    "key": "three",
+    "text": "three",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "三",
+    "file": "src/assets/voice/primary/three.mp3"
+  },
+  {
+    "key": "tiger",
+    "text": "tiger",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "老虎",
+    "file": "src/assets/voice/primary/tiger.mp3"
+  },
+  {
+    "key": "toy",
+    "text": "toy",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "玩具",
+    "file": "src/assets/voice/primary/toy.mp3"
+  },
+  {
+    "key": "tree",
+    "text": "tree",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "树",
+    "file": "src/assets/voice/primary/tree.mp3"
+  },
+  {
+    "key": "two",
+    "text": "two",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "二",
+    "file": "src/assets/voice/primary/two.mp3"
+  },
+  {
+    "key": "walk",
+    "text": "walk",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "走",
+    "file": "src/assets/voice/primary/walk.mp3"
+  },
+  {
+    "key": "water",
+    "text": "water",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "水",
+    "file": "src/assets/voice/primary/water.mp3"
+  },
+  {
+    "key": "watermelon",
+    "text": "watermelon",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "西瓜",
+    "file": "src/assets/voice/primary/watermelon.mp3"
+  },
+  {
+    "key": "white",
+    "text": "white",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "白色",
+    "file": "src/assets/voice/primary/white.mp3"
+  },
+  {
+    "key": "wind",
+    "text": "wind",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "风",
+    "file": "src/assets/voice/primary/wind.mp3"
+  },
+  {
+    "key": "window",
+    "text": "window",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "窗户",
+    "file": "src/assets/voice/primary/window.mp3"
+  },
+  {
+    "key": "write",
+    "text": "write",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "写",
+    "file": "src/assets/voice/primary/write.mp3"
+  },
+  {
+    "key": "yellow",
+    "text": "yellow",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "黄色",
+    "file": "src/assets/voice/primary/yellow.mp3"
+  },
+  {
+    "key": "analyze",
+    "text": "analyze",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "分析",
+    "file": "src/assets/voice/inquiry/analyze.mp3"
+  },
+  {
+    "key": "assumption",
+    "text": "assumption",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "假定",
+    "file": "src/assets/voice/inquiry/assumption.mp3"
+  },
+  {
+    "key": "conclude",
+    "text": "conclude",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "得出结论",
+    "file": "src/assets/voice/inquiry/conclude.mp3"
+  },
+  {
+    "key": "evaluate",
+    "text": "evaluate",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "评价",
+    "file": "src/assets/voice/inquiry/evaluate.mp3"
+  },
+  {
+    "key": "evidence",
+    "text": "evidence",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "证据",
+    "file": "src/assets/voice/inquiry/evidence.mp3"
+  },
+  {
+    "key": "hypothesis",
+    "text": "hypothesis",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "假设",
+    "file": "src/assets/voice/inquiry/hypothesis.mp3"
+  },
+  {
+    "key": "interpret",
+    "text": "interpret",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "解读",
+    "file": "src/assets/voice/inquiry/interpret.mp3"
+  },
+  {
+    "key": "investigate",
+    "text": "investigate",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "调查",
+    "file": "src/assets/voice/inquiry/investigate.mp3"
+  },
+  {
+    "key": "method",
+    "text": "method",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "方法",
+    "file": "src/assets/voice/inquiry/method.mp3"
+  },
+  {
+    "key": "objective",
+    "text": "objective",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "客观的",
+    "file": "src/assets/voice/inquiry/objective.mp3"
+  },
+  {
+    "key": "observation",
+    "text": "observation",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "观察",
+    "file": "src/assets/voice/inquiry/observation.mp3"
+  },
+  {
+    "key": "procedure",
+    "text": "procedure",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "步骤",
+    "file": "src/assets/voice/inquiry/procedure.mp3"
+  },
+  {
+    "key": "reliable",
+    "text": "reliable",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "可靠的",
+    "file": "src/assets/voice/inquiry/reliable.mp3"
+  },
+  {
+    "key": "significant",
+    "text": "significant",
+    "instruction": "用自然、清楚的美式英语，中性成人音色，以适合学生跟读的速度只读这个词一次。保持正常重音和弱读，完整发出词尾。",
+    "promptVersion": "v1",
+    "ambiguous": false,
+    "hint": "显著的",
+    "file": "src/assets/voice/inquiry/significant.mp3"
+  }
+]
