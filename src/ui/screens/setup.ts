@@ -23,6 +23,7 @@ import type {
   ChoicePack,
   ChoiceSubject,
   CustomCharacterId,
+  PlayMode,
   PlayerId,
   QuestionMode,
   Subject,
@@ -51,6 +52,11 @@ const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
 
 const SUBJECTS: Subject[] = ['english', ...CHOICE_SUBJECTS];
 const DIFFICULTIES: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
+
+const PLAY_MODE_ITEMS: { value: PlayMode; label: string }[] = [
+  { value: 'duel', label: '双人对战' },
+  { value: 'coop', label: '双人合作' },
+];
 
 const HP_ITEMS: { value: number; label: string }[] = [
   { value: 1200, label: '短局' },
@@ -134,7 +140,9 @@ export const mountSetup: MountFn = (root, ctx) => {
   let p2Time = savedSplit && typeof savedSplit.p2 === 'number' ? savedSplit.p2 : 5;
   let p1Char: CharacterId = ctx.settings.chars.p1;
   let p2Char: CharacterId = ctx.settings.chars.p2;
-  let aiMode: AiDifficulty | null = ctx.settings.ai || null;
+  let playMode: PlayMode = ctx.settings.playMode === 'coop' ? 'coop' : 'duel';
+  let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
+  let aiMode: AiDifficulty | null = playMode === 'coop' ? null : (ctx.settings.ai || null);
   let nameP1 = ctx.settings.names.p1 || '';
   let nameP2 = ctx.settings.names.p2 || '';
 
@@ -173,11 +181,12 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-vs-meta' }, h('span', { class: 'sc-vs-tag display' }, 'P2'), matchupP2Name, matchupP2Sub),
     h('div', { class: 'sc-vs-frame' }, matchupP2Img),
   );
+  const matchupMid = h('div', { class: 'sc-vs-mid display' }, 'VS');
   const matchupStrip = h(
     'div',
     { class: 'sc-matchup' },
     matchupP1Card,
-    h('div', { class: 'sc-vs-mid display' }, 'VS'),
+    matchupMid,
     matchupP2Card,
   );
   const syncMatchup = (pulseSide?: PlayerId) => {
@@ -206,6 +215,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       subject,
       choiceDifficulties: Object.keys(choiceDifficulties).length ? choiceDifficulties : undefined,
       choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
+      playMode,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
       ai: aiMode,
@@ -810,6 +820,35 @@ export const mountSetup: MountFn = (root, ctx) => {
   };
   syncAiUi();
 
+  // —— 玩法：双人对战 / 双人合作（联手破盾） ——
+  const switchPlayMode = (v: PlayMode) => {
+    if (playMode === v) return;
+    if (v === 'coop') {
+      savedDuelTime = timePerQuestion;
+      if (timePerQuestion !== 0) timePerQuestion = 0; // 合作默认不限时
+      aiMode = null; // AI 陪练仅对战玩法提供
+    } else if (savedDuelTime !== null) {
+      timePerQuestion = savedDuelTime;
+    }
+    playMode = v;
+    persist();
+    syncPlayModeUi();
+  };
+  const playModeRow = h('div', { class: 'sc-sec sc-sec-playmode' },
+    h('div', { class: 'sc-sec-title cn-strong' }, '玩法'),
+    chipRow(PLAY_MODE_ITEMS, () => playMode, switchPlayMode),
+  );
+  const syncPlayModeUi = () => {
+    hpCol.hidden = playMode === 'coop';
+    coopInfo.hidden = playMode !== 'coop';
+    coopHint.hidden = playMode !== 'coop';
+    aiSwitch.hidden = playMode === 'coop';
+    matchupMid.textContent = playMode === 'coop' ? '联手' : 'VS';
+    syncAiUi();
+    renderTime();
+    syncMatchup();
+  };
+
   localEnglishVoice(); // 提前触发系统语音列表加载，试听及开战时重新读取。
   let stopPreview: (() => void) | undefined;
   const preview = h('button', { type: 'button', class: 'sc-time-toggle', hidden: mode !== 'listen' }, '试听');
@@ -845,12 +884,17 @@ export const mountSetup: MountFn = (root, ctx) => {
       }),
       h('div', { class: 'sc-mode-tools' }, preview, compare),
   );
-  rulesRow.appendChild(
-    h('div', { class: 'sc-rule-col sc-rule-hp' },
-      h('div', { class: 'sc-sec-title cn-strong' }, '对局长度'),
-      chipRow(HP_ITEMS, () => maxHp, (v) => { maxHp = v; }),
-    ),
+  const hpCol = h('div', { class: 'sc-rule-col sc-rule-hp' },
+    h('div', { class: 'sc-sec-title cn-strong' }, '对局长度'),
+    chipRow(HP_ITEMS, () => maxHp, (v) => { maxHp = v; }),
   );
+  rulesRow.appendChild(hpCol);
+  const coopInfo = h('div', { class: 'sc-rule-col sc-rule-coop' },
+    h('div', { class: 'sc-sec-title cn-strong' }, '合作规则'),
+    h('div', { class: 'sc-coop-info' }, '护盾 12 耐久 · 每人 6 题', h('br'), '答对 −1 · 双方各 1 能量合击再 −2'),
+  );
+  rulesRow.appendChild(coopInfo);
+  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起打破护盾！两人各答对一题，自动合击。');
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
@@ -890,9 +934,11 @@ export const mountSetup: MountFn = (root, ctx) => {
     })(CHARACTER_GROUPS[i]);
   }
   const right = h('div', { class: 'panel sc-setup-right' },
+    playModeRow,
     matchupStrip,
     modeSection,
     rulesRow,
+    coopHint,
     h('div', { class: 'sc-sec' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-char-head-left' },
@@ -999,6 +1045,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: aiMode ? AI_PROFILES[aiMode].label : nameP2 },
       ai: aiMode,
+      playMode,
     };
     ctx.go('battle', params);
   };
@@ -1023,6 +1070,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   draw.insertBefore(icon('dice'), draw.firstChild);
   backBtn.insertBefore(icon('arrowLeft'), backBtn.firstChild);
   fightBtn.insertBefore(icon('swords'), fightBtn.firstChild);
+  syncPlayModeUi();
   renderGrid();
 
   root.appendChild(left);

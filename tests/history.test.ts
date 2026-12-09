@@ -5,9 +5,9 @@ import {
   loadMissedStats,
   recordBattleHistory,
 } from '../src/core/history';
-import { DEFAULT_CONFIG, type ResultParams, type WordEntry } from '../src/core/types';
+import { DEFAULT_CONFIG, type DuelResultParams, type WordEntry } from '../src/core/types';
 
-function makeResult(p1Missed: WordEntry[], p2Missed: WordEntry[], winner: 'p1' | 'p2' | null = 'p1'): ResultParams {
+function makeResult(p1Missed: WordEntry[], p2Missed: WordEntry[], winner: 'p1' | 'p2' | null = 'p1'): DuelResultParams {
   return {
     battle: {
       listId: 'builtin-animals',

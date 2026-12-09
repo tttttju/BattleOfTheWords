@@ -2852,3 +2852,26 @@
   min-height: 102px;
   border-color: var(--filigree);
 }
+
+/* ---------- 双人合作 · 联手破盾（设置页 / 结算页） ---------- */
+.sc-sec-playmode .sc-chip-row { margin-top: 8px; }
+.sc-coop-info {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 26px;
+  line-height: 1.5;
+}
+.sc-coop-hint {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 26px;
+  text-align: center;
+}
+.sc-score-card.sc-score-coop .sc-score-pose img { object-position: center bottom; }

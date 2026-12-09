@@ -5,11 +5,13 @@ import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer } from '../../core/ai';
 import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
+import { COOP_COMBO_EXTRA, COOP_QUESTIONS_PER_PLAYER, COOP_SHIELD, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle } from '../../core/coop';
+import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { recordBattleHistory } from '../../core/history';
 import { recordPlaytime } from '../../core/playtime';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
-import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
+import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
 import { wordPic } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
@@ -26,6 +28,7 @@ interface PlayerUi {
   timer: HTMLElement; timerSeconds: HTMLElement; timerFill: HTMLElement;
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
+  progress: HTMLElement; comboHint: HTMLElement | null;
   superButton: HTMLButtonElement; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
 
@@ -73,6 +76,21 @@ function healthHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   return { hud, fill, trail, hpText, combo, shields, charge };
 }
 
+/** 合作局侧栏：题量进度 + 能量（答对攒能量，双方各 1 枚自动合击）。 */
+function coopHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
+  const identity = h('div', { class: 'bt-identity' },
+    h('strong', { class: 'bt-char-zh' }, char.nameZh),
+    h('div', { class: 'bt-char-copy' }, h('span', { class: 'bt-char-en display' }, char.nameEn), h('small', null, params.names[player] || (player === 'p1' ? '玩家一' : '玩家二'))),
+  );
+  const charge = h('div', { class: 'bt-charge bt-coop-energy' });
+  for (let i = 0; i < COOP_QUESTIONS_PER_PLAYER; i += 1) charge.appendChild(h('i', { class: 'bt-charge-cell' }));
+  const progress = h('span', { class: 'bt-coop-progress display' }, `题 1/${COOP_QUESTIONS_PER_PLAYER}`);
+  const combo = h('div', { class: 'bt-combo display' }, 'COMBO ×0');
+  const resources = h('div', { class: 'bt-resources' }, h('span', { class: 'bt-resource-label' }, '能量'), charge, progress);
+  const hud = h('div', { class: `bt-hud bt-hud-${player}` }, h('div', { class: 'bt-player-tag display' }, player.toUpperCase()), h('div', { class: 'bt-hud-meta' }, identity, resources, combo));
+  return { hud, combo, charge, progress };
+}
+
 function makeActor(player: PlayerId, char: CharacterDef) {
   const idle = h('img', { class: 'bt-character-image bt-idle-image', src: char.idle, alt: '' });
   const attack = h('img', { class: 'bt-character-image bt-attack-image', src: char.attack, alt: '' });
@@ -88,7 +106,7 @@ function makeActor(player: PlayerId, char: CharacterDef) {
   return { actor, idle, attack };
 }
 
-function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
+function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, isCoop: boolean) {
   const limit = getTimeLimit(params.config, player);
   const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
   const timerFill = h('i', { class: 'bt-timer-fill' });
@@ -106,8 +124,14 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, `跳过 −${SKIP_COST}血`);
-  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` }, h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer), prompt, grid, feedback);
+  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, isCoop ? '跳过 · 耗 1 题' : `跳过 −${SKIP_COST}血`);
+  // 合作局：队友已攒能量时，在答题区提示「答对就能合击」
+  const comboHint = isCoop
+    ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
+    : null;
+  const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` },
+    h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
+    prompt, comboHint ? comboHint : null, grid, feedback);
   const superKey = player === 'p1' ? 'W' : 'P';
   const superButton = h(
     'button',
@@ -117,10 +141,10 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams) {
     h('small', null, char.superZh),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
-  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, superButton };
+  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton };
 }
 
-function buildUi(root: HTMLElement, params: BattleParams) {
+function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   root.className = 'screen screen-battle bt-root';
   root.style.setProperty('--p1', chars.p1.color); root.style.setProperty('--p1-glow', chars.p1.glow);
@@ -132,42 +156,72 @@ function buildUi(root: HTMLElement, params: BattleParams) {
   const a1 = makeActor('p1', chars.p1); const a2 = makeActor('p2', chars.p2);
   arena.appendChild(h('div', { class: 'bt-floor-glow bt-floor-p1' })); arena.appendChild(h('div', { class: 'bt-floor-glow bt-floor-p2' }));
   arena.appendChild(a1.actor); arena.appendChild(a2.actor); arena.appendChild(effects);
-  const h1 = healthHud('p1', chars.p1, params); const h2 = healthHud('p2', chars.p2, params);
+  const h1 = isCoop ? coopHud('p1', chars.p1, params) : healthHud('p1', chars.p1, params);
+  const h2 = isCoop ? coopHud('p2', chars.p2, params) : healthHud('p2', chars.p2, params);
   const pauseButton = h('button', { class: 'icon-btn bt-pause', type: 'button', title: '暂停' }, icon('pause'));
-  const modeLabel = params.choicePack
+  const modeLabel = (isCoop ? '合作 · ' : '') + (params.choicePack
     ? SUBJECT_LABELS[params.choicePack.subject] + ' · ' + (params.choiceDifficulty ? CHOICE_DIFFICULTY_LABELS[params.choiceDifficulty] : '四选一')
-    : modeText(params.config);
+    : modeText(params.config));
   const center = h('div', { class: 'bt-center-hud' }, h('div', { class: 'bt-vs' }, h('span', { class: 'display' }, 'VS')), h('div', { class: 'bt-mode' }, modeLabel), pauseButton);
-  const p1 = makePanel('p1', chars.p1, params); const p2 = makePanel('p2', chars.p2, params);
-  const footer = h('div', { class: 'bt-rule' }, `连对伤害 ${params.config.damageLadder.join(' → ')} · 答错给对方回血 ${params.config.wrongHeal} · 连对 ${params.config.superCharge} 题攒满大招`);
+  let shieldNum: HTMLElement | null = null;
+  let shieldWrap: HTMLElement | null = null;
+  if (isCoop) {
+    const vs = center.querySelector('.bt-vs') as HTMLElement;
+    vs.className = 'bt-coop-shield';
+    shieldNum = h('strong', { class: 'bt-coop-shield-num display' }, String(COOP_SHIELD));
+    vs.appendChild(h('div', { class: 'bt-coop-shield-icon' }, icon('shield', 46)));
+    vs.appendChild(shieldNum);
+    vs.appendChild(h('span', { class: 'bt-coop-shield-label cn-strong' }, '护盾耐久'));
+    shieldWrap = vs;
+  }
+  const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
+  const footer = h('div', { class: 'bt-rule' }, isCoop
+    ? `护盾 ${COOP_SHIELD} · 答对破盾 −1 · 双方各 1 能量自动合击 −${COOP_COMBO_EXTRA} · 每人 ${COOP_QUESTIONS_PER_PLAYER} 题`
+    : `连对伤害 ${params.config.damageLadder.join(' → ')} · 答错给对方回血 ${params.config.wrongHeal} · 连对 ${params.config.superCharge} 题攒满大招`);
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
-  root.appendChild(p1.panel); root.appendChild(p2.panel); root.appendChild(p1.superButton); root.appendChild(p2.superButton); root.appendChild(footer); root.appendChild(overlay);
-  const makePlayer = (id: PlayerId, panel: ReturnType<typeof makePanel>, hud: ReturnType<typeof healthHud>, actor: ReturnType<typeof makeActor>): PlayerUi => ({
+  root.appendChild(p1.panel); root.appendChild(p2.panel);
+  if (!isCoop) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); }
+  root.appendChild(footer); root.appendChild(overlay);
+  const makePlayer = (
+    id: PlayerId,
+    panel: ReturnType<typeof makePanel>,
+    hud: ReturnType<typeof healthHud> | ReturnType<typeof coopHud>,
+    actor: ReturnType<typeof makeActor>,
+  ): PlayerUi => ({
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
-    combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
+    combo: hud.combo, hpFill: (hud as ReturnType<typeof healthHud>).fill, hpTrail: (hud as ReturnType<typeof healthHud>).trail, hpText: (hud as ReturnType<typeof healthHud>).hpText, shields: (hud as ReturnType<typeof healthHud>).shields, charge: hud.charge, actor: actor.actor,
+    progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
-  return { root, arena, effects, overlay, pauseButton, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
+  return { root, arena, effects, overlay, pauseButton, shieldNum, shieldWrap, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
 }
 
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
   const params = incoming && (incoming.choicePack || incoming.words?.length >= 4) ? incoming : getDemoParams();
+  const isCoop = params.playMode === 'coop';
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
-  const ui = buildUi(root, params);
+  const ui = buildUi(root, params, isCoop);
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
   const painters = new Set<(now: number) => void>();
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
-  let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0;
-  let engine: ReturnType<typeof createBattle> | ReturnType<typeof createChoiceBattle>;
+  let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false;
+  let engine!: ReturnType<typeof createBattle> | ReturnType<typeof createChoiceBattle>;
+  let coop: CoopEngine<Question> | CoopEngine<ChoiceQuestion> | null = null;
   const later = (fn: () => void, ms: number): number => {
     const id = window.setTimeout(() => { timers.delete(id); if (!disposed) fn(); }, ms); timers.add(id); return id;
   };
   try {
-    engine = params.choicePack
-      ? createChoiceBattle(params.choicePack.questions, params.config)
-      : createBattle(params.words, params.config);
+    if (isCoop) {
+      coop = params.choicePack
+        ? createCoopChoiceBattle(params.choicePack.questions, params.config)
+        : createCoopBattle(params.words, params.config);
+    } else {
+      engine = params.choicePack
+        ? createChoiceBattle(params.choicePack.questions, params.config)
+        : createBattle(params.words, params.config);
+    }
   }
   catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -206,15 +260,25 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const feedback = (player: PlayerId, text: string, type: string): void => {
     const el = ui.players[player].feedback; el.textContent = text; el.className = `bt-feedback bt-feedback-${type}`; replay(el, 'bt-feedback-show');
   };
+  // —— 两种玩法共用的状态读取与引擎调用（对战用 engine，合作用 coop） ——
+  const fighting = (): boolean => (coop ? coop.state.status === 'fighting' : engine.state.status === 'fighting');
+  const configMode = (): BattleConfig['mode'] => (coop ? coop.state.config.mode : engine.state.config.mode);
+  const playerCore = (p: PlayerId) => (coop ? coop.state.players[p] : engine.state.players[p]);
+  const playerQuestion = (p: PlayerId): BattleQuestion | null => playerCore(p).question;
+  const openQuestionFor = (p: PlayerId, id: number, now: number): boolean =>
+    coop ? coop.openQuestion(p, id, now) : engine.openQuestion(p, id, now);
+  const pauseEngine = (now: number): Array<BattleEvent | CoopEvent> => (coop ? coop.pause(now) : engine.pause(now));
+  const resumeEngine = (now: number): Array<BattleEvent | CoopEvent> => (coop ? coop.resume(now) : engine.resume(now));
+  const updateEngine = (now: number): Array<BattleEvent | CoopEvent> => (coop ? coop.update(now) : engine.update(now));
   const speech = new ListeningQueue();
-  const listening = () => engine.state.config.mode === 'listen';
+  const listening = () => configMode() === 'listen';
   let speechError = false;
   const stopListening = () => {
     speech.remove();
     PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
   };
   const openHeard = (p: PlayerId, q: Question) => {
-    if (engine.openQuestion(p, q.id, performance.now())) lock(p, false);
+    if (openQuestionFor(p, q.id, performance.now())) lock(p, false);
   };
   const queueWord = (p: PlayerId, q: Question, repeat = false) => {
     const view = ui.players[p];
@@ -230,7 +294,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       },
       finish(ok) {
         view.panel.classList.remove('bt-reading');
-        if (engine.state.status !== 'fighting' || engine.state.players[p].question?.id !== q.id) return;
+        if (!fighting() || playerQuestion(p)?.id !== q.id) return;
         if (!ok) { handleSpeechError(p, q, repeat); return; }
         view.prompt.textContent = '请选择中文';
         if (!repeat) openHeard(p, q);
@@ -240,15 +304,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const resumeListening = () => {
     PLAYERS.forEach(p => {
-      const state = engine.state.players[p];
+      const state = playerCore(p);
       if (!state.question || state.question.mode === 'choice' || !listening()) return;
-      if (state.phase === 'listening') queueWord(p, state.question);
+      if (state.phase === 'listening') queueWord(p, state.question as Question);
       else if (state.phase === 'answering') ui.players[p].prompt.textContent = '请选择中文';
     });
   };
   function handleSpeechError(player: PlayerId, q: Question, repeat: boolean) {
     speechError = true;
-    events(engine.pause(performance.now()));
+    events(pauseEngine(performance.now()));
     const retry = h('button', { class: 'btn btn-primary' }, '重试朗读');
     const text = h('button', { class: 'btn btn-ghost' }, '本局改用文字题');
     const mask = h('div', { class: 'modal-mask bt-pause-mask' },
@@ -261,15 +325,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (repeat) queueWord(player, q, true);
     });
     onTap(text, () => {
-      engine.state.config.mode = 'en2zh';
+      (coop || engine).state.config.mode = 'en2zh';
       speechError = false;
       resume();
       ui.root.querySelector('.bt-mode')!.textContent = '英 → 中';
       PLAYERS.forEach(p => {
-        const state = engine.state.players[p];
+        const state = playerCore(p);
         if (!state.question || state.question.mode === 'choice' || state.phase === 'feedback') return;
-        openHeard(p, state.question);
-        question(p, state.question);
+        openHeard(p, state.question as Question);
+        question(p, state.question as Question);
       });
     });
   }
@@ -326,7 +390,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     view.options[chosen].classList.add('bt-wrong');
     view.options[chosen].querySelector('.bt-mark')?.appendChild(icon('cross')); view.options[answerIndex].classList.add('bt-answer');
     (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check')); replay(view.options[chosen], 'bt-wrong-shake');
-    combo(player, 0); feedback(player, '答错！对手回血', 'wrong'); ctx.audio.play('wrong');
+    combo(player, 0); feedback(player, isCoop ? '答错 · 消耗 1 题' : '答错！对手回血', 'wrong'); ctx.audio.play('wrong');
   };
   const timeout = (player: PlayerId, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
@@ -343,6 +407,87 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       ui.effects.appendChild(fx); later(() => fx.remove(), 460);
     }
+  };
+  // —— 合作局：护盾受击、合击、单侧完成与结算 ——
+  const coopProgressText = (st: CoopPlayerState): string => coopProgressLabel(st, COOP_QUESTIONS_PER_PLAYER);
+  const syncCoopHud = (): void => {
+    if (!coop) return;
+    PLAYERS.forEach(p => {
+      const st: CoopPlayerState = coop!.state.players[p];
+      const view = ui.players[p];
+      const partner = coop!.state.players[p === 'p1' ? 'p2' : 'p1'];
+      Array.prototype.slice.call(view.charge.children).forEach((cell: HTMLElement, i: number) => cell.classList.toggle('bt-on', i < st.energy));
+      view.progress.textContent = coopProgressText(st);
+      // 队友已攒能量：我方下一次答对即可触发合击，给出提示；合击消耗后自动清除
+      if (view.comboHint) {
+        const live = coopComboHintVisible(coop.state.status, st, partner);
+        view.comboHint.hidden = !live;
+        view.comboHint.classList.toggle('bt-coop-combo-now', live && st.phase === 'answering');
+      }
+      view.panel.classList.toggle('bt-coop-done', st.phase === 'done');
+    });
+    if (ui.shieldNum) ui.shieldNum.textContent = String(coop.state.shield);
+  };
+  // 护盾数字只在事件派发时按规则状态写入一次；延迟动画只负责命中特效、飘字与音效，
+  // 避免普通攻击动画把已写入的最终耐久短暂「弹回」合击前的数值。
+  const coopImpact = (amount: number, big: boolean): void => {
+    if (ui.shieldNum) replay(ui.shieldNum, 'bt-coop-num-hit');
+    if (ui.shieldWrap) {
+      replay(ui.shieldWrap, big ? 'bt-coop-combo-hit' : 'bt-coop-shake');
+      const burst = h('div', { class: 'bt-coop-burst' }, impactBurstSvg('fire'));
+      ui.shieldWrap.appendChild(burst); later(() => burst.remove(), 520);
+      const num = h('div', { class: `bt-coop-damage${big ? ' bt-coop-damage-big' : ''}` }, `-${amount}`);
+      ui.shieldWrap.appendChild(num); later(() => num.remove(), 950);
+    }
+    replay(ui.root, big ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
+    ctx.audio.play(big ? 'hit3' : 'hit1');
+  };
+  const shieldHit = (from: PlayerId, damage: number, shieldLeft: number): void => {
+    if (ui.shieldNum) ui.shieldNum.textContent = String(shieldLeft);
+    replay(ui.players[from].actor, 'bt-attacking'); projectile(from);
+    later(() => coopImpact(damage, false), 250);
+    later(() => ui.players[from].actor.classList.remove('bt-attacking'), 430);
+  };
+  const comboStrike = (_by: PlayerId, _partner: PlayerId, shieldLeft: number): void => {
+    if (ui.shieldNum) ui.shieldNum.textContent = String(shieldLeft);
+    PLAYERS.forEach(p => { replay(ui.players[p].actor, 'bt-attacking'); projectile(p); });
+    const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, '合击!');
+    ui.effects.appendChild(call); later(() => call.remove(), 900);
+    later(() => coopImpact(COOP_COMBO_EXTRA, true), 300);
+    PLAYERS.forEach(p => later(() => ui.players[p].actor.classList.remove('bt-attacking'), 520));
+  };
+  const skipFeedback = (player: PlayerId, answerIndex: number): void => {
+    const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
+    view.options[answerIndex].classList.add('bt-answer');
+    (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
+    combo(player, 0); feedback(player, '跳过 · 消耗 1 题', 'timeout'); ctx.audio.play('timeout');
+  };
+  const donePlayer = (player: PlayerId): void => {
+    const view = ui.players[player];
+    view.panel.classList.add('bt-coop-done');
+    view.prompt.textContent = '已完成';
+    view.prompt.className = 'bt-prompt bt-prompt-ready';
+    lock(player, true);
+  };
+  const finishCoop = (e: Extract<CoopEvent, { type: 'end' }>): void => {
+    if (coopEnded) return;
+    coopEnded = true; koStarted = true;
+    stopListening(); ctx.audio.stopBgm(); lock('p1', true); lock('p2', true);
+    syncCoopHud();
+    const cleared = e.outcome === 'cleared';
+    if (cleared) {
+      ctx.audio.play('victory');
+      PLAYERS.forEach(p => ui.players[p].actor.classList.add('bt-winner'));
+    }
+    const banner = h('div', { class: 'bt-coop-end' },
+      h('div', { class: `display ${cleared ? 'bt-coop-end-clear' : 'bt-coop-end-title'}` }, cleared ? '联手破盾！' : '挑战结束'),
+      h('p', { class: 'cn-strong' }, cleared ? `合击 ${e.comboStrikes} 次 · 默契满分` : `剩余护盾 ${e.shieldLeft} · 合击 ${e.comboStrikes} 次`),
+    );
+    later(() => ui.overlay.appendChild(banner), cleared ? 750 : 350);
+    later(() => {
+      flushPlaytime();
+      if (coop) ctx.go('result', { battle: params, coop: coop.summary() });
+    }, cleared ? 2500 : 2200);
   };
   const hitSequence = { p1: 0, p2: 0 };
   const normalHitMs = 340;
@@ -437,15 +582,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       ctx.go('result', { battle: params, summary });
     }, 2400);
   };
-  const event = (e: BattleEvent): void => {
-    if (listening() && (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout')) {
+  const event = (e: BattleEvent | CoopEvent): void => {
+    if (listening() && (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip')) {
       const view = ui.players[e.player];
-      const q = engine.state.players[e.player].question!;
-      if (q.mode !== 'choice') {
+      const q = playerQuestion(e.player);
+      if (q && q.mode !== 'choice') {
         speech.remove(q.id);
         view.panel.classList.remove('bt-reading');
         view.prompt.className = 'bt-prompt ' + questionSize(q);
-        view.prompt.textContent = q.word.en;
+        view.prompt.textContent = (q as Question).word.en;
         lock(e.player, true);
         if (view.speakButton) view.speakButton.disabled = true;
       }
@@ -453,33 +598,48 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     switch (e.type) {
       case 'start': break;
       case 'question': question(e.player, e.question); break;
-      case 'correct': correct(e.player, e.chosen, e.combo, e.tier); break;
+      case 'correct': correct(e.player, e.chosen, e.combo, ('tier' in e ? e.tier : Math.min(e.combo, 3)) as HitTier); break;
       case 'wrong': wrong(e.player, e.chosen, e.answerIndex); break;
+      case 'skip': skipFeedback(e.player, e.answerIndex); break;
       case 'timeout': timeout(e.player, e.answerIndex); break;
       case 'attack': attack(e.from, e.to, e.damage, e.tier, e.hpAfter); break;
       case 'guard': guard(e.player, e.shieldsLeft, e.hpAfter); break;
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
       case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter); break;
+      case 'shield': shieldHit(e.from, e.damage, e.shieldLeft); break;
+      case 'combo': comboStrike(e.by, e.partner, e.shieldLeft); break;
+      case 'done': donePlayer(e.player); break;
+      case 'end': finishCoop(e); break;
       case 'pause': stopListening(); paused = true; ctx.audio.stopBgm(); break;
       case 'resume': paused = false; resumeListening(); ctx.audio.startBgm(); break;
       case 'ko': { stopListening(); const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
     }
   };
-  const events = (list: BattleEvent[]): void => { list.forEach(event); };
+  const events = (list: ReadonlyArray<BattleEvent | CoopEvent>): void => { list.forEach(event); if (coop) syncCoopHud(); };
   const answer = (player: PlayerId, index: number): void => {
-    if (ui.players[player].locked || paused || koStarted || engine.state.status !== 'fighting') return;
-    lock(player, true); ctx.audio.play('select'); events(engine.answer(player, index, performance.now()));
+    if (ui.players[player].locked || paused || koStarted || !fighting()) return;
+    lock(player, true); ctx.audio.play('select');
+    events(coop ? coop.answer(player, index, performance.now()) : engine.answer(player, index, performance.now()));
   };
   PLAYERS.forEach(player => {
     const view = ui.players[player];
     unbinds.push(onTap(view.skip, () => {
-      if (view.locked || paused || engine.state.status !== 'fighting') return;
+      if (view.locked || paused || !fighting()) return;
+      if (playerCore(player).phase !== 'answering') return;
+      lock(player, true);
+      if (coop) {
+        const st = coop.state.players[player];
+        events(coop.skip(player, performance.now()));
+        combo(player, 0);
+        feedback(player, `已跳过 · 已用 ${st.answered}/${COOP_QUESTIONS_PER_PLAYER} 题`, 'wrong');
+        view.panel.classList.add('bt-feedback-hold');
+        ctx.audio.play('select');
+        return;
+      }
       const state = engine.state.players[player];
-      if (state.phase !== 'answering') return;
       const before = state.hp;
       const result = engine.skip(player, performance.now());
-      lock(player, true);
       hp(player, state.hp);
       combo(player, 0);
       feedback(player, `已跳过 · −${before - state.hp}血`, 'wrong');
@@ -489,28 +649,28 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }));
   });
   const release = (player: PlayerId): void => {
-    if (paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
+    if (isCoop || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
     events(engine.releaseSuper(player, performance.now()));
   };
   let playtimeFlushed = false;
   const flushPlaytime = (durationMs?: number): void => {
     if (playtimeFlushed) return;
     playtimeFlushed = true;
-    const ms = durationMs !== undefined ? durationMs : engine.summary().durationMs;
+    const ms = durationMs !== undefined ? durationMs : (coop ? coop.summary().durationMs : engine.summary().durationMs);
     if (ms > 0) recordPlaytime(ms);
   };
   const clearModal = (): void => { const modal = ui.root.querySelector('.bt-pause-mask'); if (modal) modal.remove(); };
-  const resume = (): void => { if (paused && !speechError) { clearModal(); events(engine.resume(performance.now())); } };
+  const resume = (): void => { if (paused && !speechError) { clearModal(); events(resumeEngine(performance.now())); } };
   const pause = (): void => {
-    if (engine.state.status !== 'fighting' || paused || koStarted) return; events(engine.pause(performance.now()));
+    if (!fighting() || paused || koStarted) return; events(pauseEngine(performance.now()));
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
     const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回主页');
-    const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
+    const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
     ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => { flushPlaytime(); ctx.go('battle', params); })); unbinds.push(onTap(home, () => { flushPlaytime(); ctx.go('home'); }));
   };
-  const aiEnabled = Boolean(params.ai);
-  const aiPlayer = params.ai ? createAiPlayer(params.ai) : null;
+  const aiEnabled = Boolean(params.ai) && !isCoop; // 合作局不设 AI，双人同答
+  const aiPlayer = aiEnabled ? createAiPlayer(params.ai!) : null;
 
   PLAYERS.forEach((p) => {
     if (!(aiEnabled && p === 'p2')) {
@@ -520,13 +680,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const spk = ui.players[p].speakButton;
     if (spk) {
       unbinds.push(onTap(spk, () => {
-        const q = engine.state.players[p].question;
+        const q = playerQuestion(p);
         if (!q || q.mode === 'choice' || paused) return;
         if (listening()) {
-          if (engine.state.status === 'fighting' && engine.state.players[p].phase === 'answering') queueWord(p, q, true);
+          if (fighting() && playerCore(p).phase === 'answering') queueWord(p, q as Question, true);
           return;
         }
-        if (q.mode === 'en2zh' || q.mode === 'pic2en') speakEnglish(q.word.en, ctx.settings.muted);
+        if (q.mode === 'en2zh' || q.mode === 'pic2en') speakEnglish((q as Question).word.en, ctx.settings.muted);
       }));
     }
   });
@@ -546,7 +706,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     PLAYERS.forEach((p) => {
       const limit = getTimeLimit(params.config, p);
       if (limit === 0) return;
-      const state = engine.state.players[p]; const view = ui.players[p]; if (!state.question || state.phase !== 'answering') return;
+      const state = playerCore(p); const view = ui.players[p]; if (!state.question || state.phase !== 'answering') return;
       const total = limit * 1000; const remain = Math.max(0, total - (now - state.questionStartedAt)); const secs = Math.max(0, Math.ceil(remain / 1000));
       view.timerSeconds.textContent = String(secs); view.timerFill.style.width = `${Math.max(0, Math.min(100, remain / total * 100))}%`;
       view.timer.classList.toggle('bt-danger', remain <= 3000);
@@ -555,7 +715,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const frame = (now: number): void => {
     if (disposed) return;
-    events(engine.update(now));
+    events(updateEngine(now));
     if (aiPlayer && !paused && !koStarted) {
       const act = aiPlayer.step(engine.state, now);
       if (act) {
@@ -570,11 +730,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   raf = requestAnimationFrame(frame);
 
   const countdown = h('div', { class: 'bt-countdown display' }); ui.overlay.appendChild(countdown); ui.root.classList.add('bt-opening');
-  const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === 'FIGHT!' ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
-  later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount('FIGHT!', 'fight'), 3300);
-  later(() => { countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm(); events(engine.start(performance.now())); }, 3900);
+  const fightText = isCoop ? '一起打破护盾！' : 'FIGHT!';
+  const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === fightText ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
+  later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount(fightText, 'fight'), 3300);
+  later(() => { countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm(); events(coop ? coop.start(performance.now()) : engine.start(performance.now())); }, 3900);
 
-  const auto = /(^|&)demo=auto(?:&|$)/.test(location.hash.split('?')[1] || '');
+  const auto = !isCoop && /(^|&)demo=auto(?:&|$)/.test(location.hash.split('?')[1] || '');
   if (auto) {
     let turn = 0;
     const step = (): void => {
@@ -592,7 +753,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   }
   // 宣传片用（从 #home?demo=show 进来）：模拟两个真人的节奏——1.3～2.9 秒答一题，基础正确率约 78%，
   // 血量落后 300 以上的一方手感变好、领先 500 以上的一方容易失误，让比分咬住；大招满了 0.7～1.1 秒后放
-  const show = /(^|&)demo=show(?:&|$)/.test(location.hash.split('?')[1] || '');
+  const show = !isCoop && /(^|&)demo=show(?:&|$)/.test(location.hash.split('?')[1] || '');
   if (show) {
     const seedMatch = /(?:^|&)seed=(\d+)/.exec(location.hash.split('?')[1] || '');
     const rnd = mulberry32(seedMatch ? Number(seedMatch[1]) : 20261202);
@@ -623,8 +784,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     };
     later(tick, 3950);
   }
-  hp('p1', engine.state.players.p1.hp, false); hp('p2', engine.state.players.p2.hp, false);
-  charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
+  if (coop) syncCoopHud();
+  else {
+    hp('p1', engine.state.players.p1.hp, false); hp('p2', engine.state.players.p2.hp, false);
+    charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
+  }
   return () => {
     disposed = true; stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();

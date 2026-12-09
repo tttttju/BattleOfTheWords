@@ -1,5 +1,5 @@
 import { characterFor } from '../characters';
-import type { PlayerId, ResultParams, WordEntry } from './types';
+import type { DuelResultParams, PlayerId, WordEntry } from './types';
 
 export interface MissedWordStat {
   en: string;
@@ -59,7 +59,7 @@ function removeKey(key: string): void {
   }
 }
 
-function displayPlayer(id: PlayerId, data: ResultParams): string {
+function displayPlayer(id: PlayerId, data: DuelResultParams): string {
   const n = (data.battle.names[id] || '').trim();
   if (n) return n;
   return characterFor(data.battle.chars[id]).nameZh;
@@ -123,8 +123,8 @@ export function loadMatchHistory(): MatchRecord[] {
   }
 }
 
-/** 登记一场已结束对战的错词频次（区分出错次数与出错局数）与战绩摘要。 */
-export function recordBattleHistory(data: ResultParams, now = Date.now()): void {
+/** 登记一场已结束对战的错词频次（区分出错次数与出错局数）与战绩摘要。合作局不入对战胜负记录。 */
+export function recordBattleHistory(data: DuelResultParams, now = Date.now()): void {
   const stats = loadMissedStats();
   const byKey: Record<string, MissedWordStat> = {};
   for (let i = 0; i < stats.length; i++) {

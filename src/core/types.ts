@@ -6,6 +6,9 @@ export type PlayerId = 'p1' | 'p2';
 export const PLAYERS: PlayerId[] = ['p1', 'p2'];
 export const other = (p: PlayerId): PlayerId => (p === 'p1' ? 'p2' : 'p1');
 
+/** 玩法：duel 双人对战（默认）；coop 双人合作「联手破盾」 */
+export type PlayMode = 'duel' | 'coop';
+
 /** 一个词条。en 可以是词组（hardly ever），zh 可以带分号（常常；时常）。 */
 export interface WordEntry {
   en: string;
@@ -178,6 +181,34 @@ export interface BattleSummary {
   players: Record<PlayerId, PlayerSummary>;
 }
 
+// ---------------------------------------------------------------------
+// 双人合作（联手破盾）结果
+// ---------------------------------------------------------------------
+
+/** 团队结果：cleared 破盾通关；outOfQuestions 双方题量用尽 */
+export type CoopOutcome = 'cleared' | 'outOfQuestions';
+
+export interface CoopPlayerSummary {
+  correct: number;
+  wrong: number;
+  timeouts: number;
+  answered: number; // 已消耗题量
+  questionsLeft: number;
+  accuracy: number; // 0..1，answered 为 0 时为 0
+  maxCombo: number;
+  energyLeft: number; // 多余能量保留到本局结束
+  missedWords: WordEntry[];
+  missedChoices?: ChoiceEntry[];
+}
+
+export interface CoopSummary {
+  outcome: CoopOutcome;
+  shieldLeft: number; // 剩余护盾耐久
+  comboStrikes: number; // 合击次数
+  durationMs: number; // 不含暂停时长
+  players: Record<PlayerId, CoopPlayerSummary>;
+}
+
 export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
   readonly state: BattleState<Q>;
   /** 开局：两人各发一题。返回 [start, question(p1), question(p2)] */
@@ -223,12 +254,20 @@ export interface BattleParams {
   chars: Record<PlayerId, CharacterId>;
   names: Record<PlayerId, string>; // 玩家名字，空串时界面显示「P1」「P2」
   ai?: AiDifficulty | null; // 非空时 P2 由 AI 陪练控制
+  playMode?: PlayMode; // 缺省按 duel 处理
 }
 
-export interface ResultParams {
+export interface DuelResultParams {
   battle: BattleParams;
   summary: BattleSummary;
 }
+
+export interface CoopResultParams {
+  battle: BattleParams;
+  coop: CoopSummary;
+}
+
+export type ResultParams = DuelResultParams | CoopResultParams;
 
 export type ThemeId = 'night' | 'academy' | 'sunset';
 
@@ -236,6 +275,7 @@ export interface Settings {
   subject?: Subject;
   choiceDifficulties?: Partial<Record<ChoiceSubject, ChoiceDifficulty>>;
   choicePackIds?: Partial<Record<ChoiceSubject, string>>;
+  playMode?: PlayMode;
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;
