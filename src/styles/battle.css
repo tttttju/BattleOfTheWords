@@ -1251,3 +1251,159 @@
 .bt-skip:disabled { opacity: .45; }
 
 .bt-projectile.bt-lotus { filter: drop-shadow(0 0 16px #ff4f5e); }
+
+/* ---------- 双人合作 · 联手破盾 ---------- */
+.bt-coop-shield {
+  position: relative;
+  width: 200px;
+  min-height: 148px;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff8e4;
+  background: linear-gradient(155deg, #4d6a8f 0%, #233150 100%);
+  border: 3px double #9fd4f4;
+  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.55), 0 8px 20px rgba(8, 10, 26, 0.45);
+}
+.bt-coop-shield-icon { line-height: 0; margin-bottom: 2px; }
+.bt-coop-shield-num {
+  font-size: 44px;
+  line-height: 1;
+  text-shadow: 0 2px 0 #1c2a44;
+}
+.bt-coop-shield-label {
+  margin-top: 2px;
+  font-size: 28px;
+  line-height: 1.1;
+  color: #bcd9ef;
+  letter-spacing: 0.1em;
+}
+.bt-coop-shield.bt-coop-shake { animation: bt-coop-shake 0.34s ease; }
+.bt-coop-shield.bt-coop-combo-hit { animation: bt-coop-combo-hit 0.55s ease; }
+.bt-coop-shield-num.bt-coop-num-hit { animation: bt-coop-num-hit 0.42s ease; }
+@keyframes bt-coop-shake {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(-5px, 2px); }
+  60% { transform: translate(5px, -2px); }
+}
+@keyframes bt-coop-combo-hit {
+  0% { transform: scale(1); }
+  22% { transform: scale(1.14) rotate(-2deg); }
+  55% { transform: scale(0.96) rotate(1deg); }
+  100% { transform: scale(1); }
+}
+@keyframes bt-coop-num-hit {
+  0% { transform: scale(1); color: #fff8e4; }
+  35% { transform: scale(1.4); color: #ffd24d; }
+  100% { transform: scale(1); color: #fff8e4; }
+}
+.bt-coop-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  pointer-events: none;
+}
+.bt-coop-damage {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffd24d;
+  font-size: 40px;
+  font-weight: 800;
+  text-shadow: 0 2px 0 #3f280c;
+  animation: bt-coop-damage-rise 0.9s ease-out both;
+  pointer-events: none;
+}
+.bt-coop-damage-big {
+  font-size: 56px;
+  color: #ff8c6b;
+}
+@keyframes bt-coop-damage-rise {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.8); }
+  20% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.1); }
+  to { opacity: 0; transform: translateX(-50%) translateY(-40px) scale(1); }
+}
+.bt-coop-call {
+  left: 50%;
+  margin-left: -110px;
+  animation: bt-coop-call-in 0.9s ease both;
+}
+@keyframes bt-coop-call-in {
+  from { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.2); }
+  70% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; }
+}
+
+/* 合作局侧栏与题卡 */
+.bt-coop-progress {
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+  color: var(--text);
+  font-size: 28px;
+  white-space: nowrap;
+}
+.bt-panel.bt-coop-done .bt-prompt { color: var(--text-dim, #9aa7b8); }
+.bt-panel.bt-coop-done .bt-option { opacity: 0.45; }
+.bt-panel.bt-coop-done .bt-skip { visibility: hidden; }
+
+/* 合作局结算横幅 */
+.bt-coop-end {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  animation: bt-coop-end-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.bt-coop-end-clear {
+  font-size: 110px;
+  color: #ffe38f;
+  text-shadow: 0 4px 0 #7a4a12, 0 0 42px rgba(255, 210, 77, 0.6);
+}
+.bt-coop-end-title {
+  font-size: 84px;
+  color: var(--text);
+  text-shadow: 0 4px 0 rgba(6, 10, 24, 0.5);
+}
+.bt-coop-end p {
+  margin: 12px 0 0;
+  font-size: 34px;
+  color: #fff8e4;
+  text-shadow: 0 2px 0 rgba(6, 10, 24, 0.55);
+}
+@keyframes bt-coop-end-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* 合作局「答对就能合击」提示（题区内联） */
+.bt-coop-combo-hint {
+  align-self: center;
+  margin: 4px 0;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff5be, #ffd24d);
+  border: 2px solid #fffbe6;
+  color: #241604;
+  font-size: 28px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 0 14px rgba(255, 210, 77, 0.55);
+  animation: bt-coop-hint-pulse 1.2s ease-in-out infinite;
+}
+@keyframes bt-coop-hint-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.bt-coop-combo-hint.bt-coop-combo-now {
+  animation: bt-coop-hint-pulse 0.55s ease-in-out infinite;
+}

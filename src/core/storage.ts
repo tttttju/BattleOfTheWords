@@ -213,6 +213,7 @@ export function loadSettings(): Settings {
     if (p.ai === 'easy' || p.ai === 'normal' || p.ai === 'hard' || p.ai === null) {
       d.ai = p.ai;
     }
+    if (p.playMode === 'duel' || p.playMode === 'coop') d.playMode = p.playMode;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
