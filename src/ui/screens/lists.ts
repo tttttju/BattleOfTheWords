@@ -1,4 +1,5 @@
 import { icon } from '../common/icons';
+import { englishStudyForList } from '../../data/english-grades';
 import type { MountFn } from '../../app';
 import type { Grade, WordEntry, WordList } from '../../core/types';
 import {
@@ -68,6 +69,8 @@ function emptyParse(): ParseResult {
 function findList(id: string): WordList | null {
   const direct = getList(id);
   if (direct) return direct;
+  const english = englishStudyForList(id);
+  if (english) return english.topic?.list ?? english.term?.list ?? english.grade.list;
   const all = loadLists();
   for (let i = 0; i < all.length; i++) {
     if (all[i].id === id) return all[i];

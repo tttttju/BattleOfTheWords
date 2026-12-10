@@ -11,7 +11,8 @@ import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
 import { AI_PROFILES } from '../../core/ai';
 import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack, studyForPack, studyGradesFor } from '../../data/choice-packs';
-import type { StudyGrade } from '../../data/study-catalog';
+import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
+import type { StudyGrade, WordGrade } from '../../data/study-catalog';
 import { loadRoster, loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
 import type {
@@ -46,7 +47,7 @@ import {
 import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
-type GradeFilter = 'all' | '小学' | 'cambridge' | '初中' | '高中' | 'mine';
+type GradeFilter = 'all' | 'grade' | '小学' | 'cambridge' | '初中' | '高中' | 'mine';
 
 const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
   { value: 'en2zh', label: '看英文选中文' },
@@ -83,6 +84,7 @@ const TIME_ITEMS: { value: number; label: string }[] = [
 
 const FILTER_ITEMS: { value: GradeFilter; label: string }[] = [
   { value: 'all', label: '全部' },
+  { value: 'grade', label: '年级词表' },
   { value: '小学', label: '小学' },
   { value: 'cambridge', label: '剑桥分级' },
   { value: '初中', label: '初中' },
@@ -112,6 +114,17 @@ export const mountSetup: MountFn = (root, ctx) => {
       }
     }
   }
+  const englishLists: WordList[] = [];
+  for (let i = 0; i < ENGLISH_STUDY_GRADES.length; i++) {
+    const grade = ENGLISH_STUDY_GRADES[i];
+    englishLists.push(grade.list);
+    for (let t = 0; t < grade.terms.length; t++) {
+      const term = grade.terms[t];
+      englishLists.push(term.list);
+      for (let j = 0; j < term.topics.length; j++) englishLists.push(term.topics[j].list);
+    }
+  }
+  for (let i = 0; i < englishLists.length; i++) byId.set(englishLists[i].id, englishLists[i]);
   const savedIds = ctx.settings.selectedListIds;
   let multi = savedIds !== undefined;
   let selected: WordList[] = [];
@@ -124,6 +137,16 @@ export const mountSetup: MountFn = (root, ctx) => {
   let filter: GradeFilter = 'all';
   let cambridgeLevel: CambridgeLevelId = 'starters';
   let cambridgeNewOnly = false;
+  let englishGrade: WordGrade = ENGLISH_STUDY_GRADES[0];
+  let englishTermIndex = 0; // 0 上册 / 1 下册 / -1 全年
+  if (selected.length && selected[0].id.indexOf('builtin-english-grade-') === 0) {
+    filter = 'grade';
+    const study = englishStudyForList(selected[0].id);
+    if (study) {
+      englishGrade = study.grade;
+      englishTermIndex = study.term ? study.grade.terms.indexOf(study.term) : -1;
+    }
+  }
   if (selected.length && selected[0].id.indexOf('builtin-cambridge-') === 0) {
     filter = 'cambridge';
     const rawId = selected[0].id;
@@ -154,7 +177,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let advancedRules = ctx.settings.advancedRules === true;
   let coopTargetHits = normalizeCoopTargetHits(ctx.settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
-  let aiMode: AiDifficulty | null = playMode === 'coop' ? null : (ctx.settings.ai || null);
+  let aiMode: AiDifficulty | null = ctx.settings.ai || null;
   let nameP1 = ctx.settings.names.p1 || '';
   let nameP2 = ctx.settings.names.p2 || '';
 
@@ -480,9 +503,77 @@ export const mountSetup: MountFn = (root, ctx) => {
       ),
     );
   };
+  const picBadge = (listWords: WordList['words']) => {
+    if (mode !== 'pic2en') return null;
+    const n = countWordPics(listWords);
+    return h('span', { class: 'sc-pic-badge' + (n >= 4 ? ' is-ready' : ' is-low') }, `有图 ${n}/${listWords.length}`);
+  };
+  const appendListCard = (list: WordList, spanFull: boolean, subTag: string, subText: string) => {
+    const on = selected.some((item) => item.id === list.id);
+    const card = h('div', { class: 'sc-list-card' + (spanFull ? ' sc-cambridge-full' : '') + (on ? ' on' : '') },
+      h('div', { class: 'sc-list-name cn-strong' }, list.name),
+      h('div', { class: 'sc-list-meta' },
+        h('span', { class: 'sc-tag' }, subTag),
+        h('span', { class: 'sc-list-unit' }, subText),
+        picBadge(list.words),
+        h('span', { class: 'sc-list-count' }, list.words.length + ' 词'),
+      ),
+    );
+    onTap(card, () => {
+      tap();
+      if (!multi) selected = [list];
+      else if (on) selected = selected.filter((item) => item.id !== list.id);
+      else selected.push(list);
+      persist();
+      renderGrid();
+    });
+    grid.appendChild(card);
+  };
+  const englishBar = h('div', { class: 'sc-cambridge-bar sc-english-bar' });
+  const renderEnglishBar = () => {
+    englishBar.innerHTML = '';
+    const lvRow = h('div', { class: 'sc-cambridge-levels', role: 'tablist', 'aria-label': '英语年级' });
+    for (let i = 0; i < ENGLISH_STUDY_GRADES.length; i++) {
+      (function (grade: WordGrade) {
+        const on = grade === englishGrade;
+        const total = grade.terms[0].list.words.length + grade.terms[1].list.words.length;
+        const btn = h('button', { class: 'sc-cambridge-lv' + (on ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(on) },
+          h('strong', { class: 'cn-strong' }, grade.list.name),
+          h('small', null, total + ' 词'),
+        );
+        onTap(btn, () => {
+          if (grade === englishGrade) return;
+          tap();
+          englishGrade = grade;
+          renderGrid();
+        });
+        lvRow.appendChild(btn);
+      })(ENGLISH_STUDY_GRADES[i]);
+    }
+    const termRow = h('div', { class: 'sc-chip-row sc-english-terms' });
+    const termItems = [{ idx: 0, label: '上册' }, { idx: 1, label: '下册' }, { idx: -1, label: '全年' }];
+    for (let i = 0; i < termItems.length; i++) {
+      (function (item) {
+        const chip = h('button', { class: 'sc-time-toggle' + (englishTermIndex === item.idx ? ' on' : ''), type: 'button' }, item.label);
+        onTap(chip, () => {
+          if (englishTermIndex === item.idx) return;
+          tap();
+          englishTermIndex = item.idx;
+          renderGrid();
+        });
+        termRow.appendChild(chip);
+      })(termItems[i]);
+    }
+    englishBar.appendChild(lvRow);
+    englishBar.appendChild(termRow);
+    englishBar.appendChild(h('div', { class: 'sc-cambridge-meta' },
+      h('span', { class: 'sc-cambridge-goal' }, englishGrade.list.name + '：' + englishGrade.list.unit),
+    ));
+  };
   const renderGrid = () => {
     const usesPack = subject !== 'english';
     const isCambridge = !usesPack && filter === 'cambridge';
+    const isEnglishGrade = !usesPack && filter === 'grade';
     subjectButtons.forEach(({ value, button }) => {
       const active = subject === value;
       button.classList.toggle('on', active);
@@ -493,6 +584,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     title.textContent = usesPack ? SUBJECT_LABELS[subject] + '题包' : '选词表';
     filterRow.hidden = multiBtn.hidden = manageBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
     cambridgeBar.hidden = !isCambridge;
+    englishBar.hidden = !isEnglishGrade;
     studyPicker.hidden = studyManage.hidden = subject === 'english' || !studyGradesFor(subject).length;
     packChooser.hidden = !usesPack;
     packLevels.hidden = !usesPack;
@@ -511,15 +603,29 @@ export const mountSetup: MountFn = (root, ctx) => {
     summary.hidden = usesPack || !multi;
     summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词' +
       (mode === 'pic2en' ? ' · 有图 ' + countWordPics(words) + ' 词' : '');
-    const picBadge = (listWords: WordList['words']) => {
-      if (mode !== 'pic2en') return null;
-      const n = countWordPics(listWords);
-      return h('span', { class: 'sc-pic-badge' + (n >= 4 ? ' is-ready' : ' is-low') }, `有图 ${n}/${listWords.length}`);
-    };
     grid.innerHTML = '';
     if (usesPack) {
       renderPackChooser();
       renderPackLevels();
+      return;
+    }
+    if (isEnglishGrade) {
+      renderEnglishBar();
+      const wholeYear = englishTermIndex < 0;
+      const term = wholeYear ? null : englishGrade.terms[englishTermIndex as 0 | 1];
+      const fullList = term ? term.list : englishGrade.list;
+      appendListCard(
+        fullList,
+        true,
+        wholeYear ? '全年' : term!.name,
+        wholeYear ? '上下册合计 · 全年混练' : `${term!.topics.length} 个主题 · 整册混练`,
+      );
+      if (term) {
+        for (let i = 0; i < term.topics.length; i++) {
+          const tp = term.topics[i];
+          appendListCard(tp.list, false, englishGrade.list.name + term.name, tp.name + ' 主题');
+        }
+      }
       return;
     }
     if (isCambridge) {
@@ -530,27 +636,6 @@ export const mountSetup: MountFn = (root, ctx) => {
       const effectiveNewOnly = cambridgeNewOnly && allCount > newCount;
       const fullId = `builtin-cambridge-${level.id}-all` + (effectiveNewOnly ? ':new' : '');
       const fullList = byId.get(fullId)!;
-      const appendListCard = (list: WordList, spanFull: boolean, subTag: string, subText: string) => {
-        const on = selected.some((item) => item.id === list.id);
-        const card = h('div', { class: 'sc-list-card' + (spanFull ? ' sc-cambridge-full' : '') + (on ? ' on' : '') },
-          h('div', { class: 'sc-list-name cn-strong' }, list.name),
-          h('div', { class: 'sc-list-meta' },
-            h('span', { class: 'sc-tag' }, subTag),
-            h('span', { class: 'sc-list-unit' }, subText),
-            picBadge(list.words),
-            h('span', { class: 'sc-list-count' }, list.words.length + ' 词'),
-          ),
-        );
-        onTap(card, () => {
-          tap();
-          if (!multi) selected = [list];
-          else if (on) selected = selected.filter((item) => item.id !== list.id);
-          else selected.push(list);
-          persist();
-          renderGrid();
-        });
-        grid.appendChild(card);
-      };
       appendListCard(
         fullList,
         true,
@@ -659,6 +744,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     subjects,
     filterRow,
     cambridgeBar,
+    englishBar,
     summary,
     studyPicker,
     packChooser,

@@ -1,4 +1,5 @@
 import { rosterNames } from './roster';
+import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
 import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from './coop';
 import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ChoicePack, type Settings, type WordList } from './types';
@@ -297,7 +298,7 @@ export function saveSettings(s: Settings): void {
 }
 
 export function loadLists(): WordList[] {
-  const builtin = SAMPLE_LISTS.map(cloneList);
+  const builtin = SAMPLE_LISTS.map(cloneList).concat(ENGLISH_GRADE_LISTS.map(cloneList));
   const users = loadUserLists().slice();
   users.sort(function (a, b) {
     return b.updatedAt - a.updatedAt;
