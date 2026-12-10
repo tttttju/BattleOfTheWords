@@ -176,4 +176,15 @@ describe('合并词表', () => {
     expect(first.words[0].en).toBe(' Take off ');
     expect(mergeWordLists([])).toEqual([]);
   });
+
+  it('有词表 id 时保留每个词的来源，供复习局取干扰项', () => {
+    const merged = mergeWordLists([
+      { id: 'list-a', words: [{ en: 'apple', zh: '苹果' }] },
+      { id: 'list-b', words: [{ en: 'banana', zh: '香蕉' }] },
+    ]);
+    expect(merged).toEqual([
+      { en: 'apple', zh: '苹果', src: 'list-a' },
+      { en: 'banana', zh: '香蕉', src: 'list-b' },
+    ]);
+  });
 });

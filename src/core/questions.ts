@@ -1,5 +1,7 @@
 import { shuffle } from './rng';
-import type { Question, QuestionMode, WordEntry } from './types';
+import { wordKey } from './mastery';
+import { pickByTarget } from './selection';
+import type { ItemSelector, Question, QuestionMode, WordEntry } from './types';
 import { validateForBattle } from './wordlist';
 
 function sameOption(a: string, b: string, english: boolean): boolean {
@@ -42,18 +44,41 @@ export class QuestionDeck {
   private queue: WordEntry[] = [];
   private reviewQueue: { word: WordEntry; wait: number }[] = [];
   private lastEn: string | null = null;
+  private readonly selector?: ItemSelector;
+  private readonly optionWords: WordEntry[];
+  private readonly asked = new Set<string>();
+  private readonly askedCount = new Map<string, number>();
 
-  constructor(words: WordEntry[], mode: QuestionMode, rng: () => number) {
+  constructor(
+    words: WordEntry[],
+    mode: QuestionMode,
+    rng: () => number,
+    selector?: ItemSelector,
+    optionWords: WordEntry[] = [],
+  ) {
     const reason = validateForBattle(words);
     if (reason) throw new Error(reason);
     this.words = words.slice();
     this.mode = mode;
     this.rng = rng;
+    this.selector = selector;
+    const seen = new Set<string>();
+    const pool: WordEntry[] = [];
+    for (let i = 0; i < this.words.length + optionWords.length; i++) {
+      const w = i < this.words.length ? this.words[i] : optionWords[i - this.words.length];
+      const key = w.en.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push(w);
+    }
+    this.optionWords = pool;
     this.refill();
   }
 
   next(avoidEn: string | undefined, id: number): Question {
-    return this.forWord(this.takeNext(avoidEn), id);
+    const word = this.takeNext(avoidEn);
+    this.noteAsked(word);
+    return this.forWord(word, id);
   }
 
   forWord(word: WordEntry, id: number): Question {
@@ -136,12 +161,80 @@ export class QuestionDeck {
     return null;
   }
 
+  private noteAsked(word: WordEntry): void {
+    const key = wordKey(word.en);
+    this.asked.add(key);
+    this.askedCount.set(key, (this.askedCount.get(key) || 0) + 1);
+  }
+
+  private removeFromQueue(word: WordEntry): void {
+    const key = word.en.toLowerCase();
+    for (let i = 0; i < this.queue.length; i++) {
+      if (this.queue[i].en.toLowerCase() === key) {
+        this.queue.splice(i, 1);
+        return;
+      }
+    }
+  }
+
+  private inReview(word: WordEntry): boolean {
+    const key = word.en.toLowerCase();
+    return this.reviewQueue.some(item => item.word.en.toLowerCase() === key);
+  }
+
+  private fairCandidates(avoidEn?: string): WordEntry[] {
+    // 正在等「隔 2 题回炉」的词不参与公平挑题，避免把复习间隔缩短。
+    const available = this.words.filter(w => !this.inReview(w));
+    const filtered = available.filter(w => w.en !== avoidEn && w.en !== this.lastEn);
+    if (filtered.length) return filtered;
+    if (available.length) return available;
+    const fallback = this.words.filter(w => w.en !== avoidEn && w.en !== this.lastEn);
+    return fallback.length ? fallback : this.words.slice();
+  }
+
   private takeNext(avoidEn?: string): WordEntry {
+    // 第一层：局内回炉，现有逻辑不变。
     const due = this.takeDueReview(avoidEn);
     if (due) {
       this.lastEn = due.en;
       return due;
     }
+
+    if (this.selector) {
+      // 第二层：跨局到期题，本局还没问过的每题有 60% 机会优先出现。
+      const dueCandidates = this.words.filter(w => {
+        const key = wordKey(w.en);
+        return !this.asked.has(key) && !this.inReview(w) && w.en !== avoidEn && w.en !== this.lastEn && this.selector!.isDue(key);
+      });
+      if (dueCandidates.length && this.rng() < 0.6) {
+        let i = Math.floor(this.rng() * dueCandidates.length);
+        if (i < 0) i = 0;
+        if (i >= dueCandidates.length) i = dueCandidates.length - 1;
+        const picked = dueCandidates[i];
+        this.removeFromQueue(picked);
+        this.lastEn = picked.en;
+        return picked;
+      }
+
+      // 第三层：启用公平出题时按目标值挑题。
+      if (typeof this.selector.target === 'number') {
+        const picked = pickByTarget(
+          this.fairCandidates(avoidEn),
+          this.selector,
+          this.selector.target,
+          this.rng,
+          this.askedCount,
+          w => wordKey(w.en),
+          w => ({ key: wordKey(w.en), kind: 'word' }),
+        );
+        if (picked) {
+          this.removeFromQueue(picked);
+          this.lastEn = picked.en;
+          return picked;
+        }
+      }
+    }
+
     if (this.queue.length === 0) this.refill();
     let word = this.takeFromQueue(avoidEn);
     if (!word) {
@@ -163,8 +256,8 @@ export class QuestionDeck {
     const correct = qMode === 'en2zh' ? word.zh : word.en;
     const selfKey = word.en.toLowerCase();
     const others: WordEntry[] = [];
-    for (let i = 0; i < this.words.length; i++) {
-      if (this.words[i].en.toLowerCase() !== selfKey) others.push(this.words[i]);
+    for (let i = 0; i < this.optionWords.length; i++) {
+      if (this.optionWords[i].en.toLowerCase() !== selfKey) others.push(this.optionWords[i]);
     }
     const pool = shuffle(others, this.rng);
     const unique: { text: string; score: number }[] = [];

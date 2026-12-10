@@ -9,11 +9,13 @@ import { COOP_QUESTIONS_PER_PLAYER, CoopEngine, coopComboHintVisible, coopProgre
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
+import { choiceKey, loadMastery, MasterySession, wordKey } from '../../core/mastery';
 import { recordPlaytime } from '../../core/playtime';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
+import { buildBattleSelectors, choiceSelectables, wordSelectables } from '../common/review';
 import { wordPic } from '../../data/word-pics';
 import demonIdleArt from '../../assets/coop/demon-idle.svg';
 import demonHitArt from '../../assets/coop/demon-hit.svg';
@@ -218,6 +220,8 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
 
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
   const params = incoming && (incoming.choicePack || incoming.words?.length >= 4) ? incoming : getDemoParams();
+  // 「再来一局」会展开上一局的参数对象；本局进度在开局时清掉，结束时重新写入。
+  delete params.progress;
   const isCoop = params.playMode === 'coop';
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params, isCoop);
@@ -240,23 +244,70 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   let coopNextImpactAt = 0;
   let coopLastImpactAt = 0;
   let coopLastHitBig = false;
+  // 掌握度与出题选择器在每次开局时按当前档案重建，再来一局也能读到刚保存的进度。
+  const masteryStore = loadMastery();
+  const fairItems = params.choicePack
+    ? choiceSelectables(params.choicePack.questions)
+    : wordSelectables(params.words);
+  const selectorInfo = buildBattleSelectors(
+    masteryStore,
+    params.names,
+    fairItems,
+    Boolean(params.fairPlay),
+  );
+  const selectors = selectorInfo.selectors;
   try {
     if (isCoop) {
       const targetHits = normalizeCoopTargetHits(params.coopTargetHits);
       coop = params.choicePack
-        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits)
-        : createCoopBattle(params.words, params.config, Math.random, targetHits);
+        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits, COOP_QUESTIONS_PER_PLAYER, selectors)
+        : createCoopBattle(params.words, params.config, Math.random, targetHits, COOP_QUESTIONS_PER_PLAYER, selectors);
     } else {
       engine = params.choicePack
-        ? createChoiceBattle(params.choicePack.questions, params.config)
-        : createBattle(params.words, params.config);
+        ? createChoiceBattle(params.choicePack.questions, params.config, Math.random, selectors)
+        : createBattle(params.words, params.config, Math.random, selectors, params.optionWords);
     }
   }
   catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    ui.overlay.appendChild(h('div', { class: 'bt-engine-wait panel' }, h('strong', null, '对战引擎加载中'), h('span', null, message)));
+    const homeBtn = h('button', { class: 'btn btn-primary bt-engine-home', type: 'button' }, '返回主页');
+    onTap(homeBtn, () => ctx.go('home'));
+    ui.overlay.appendChild(h('div', { class: 'bt-engine-wait panel' },
+      h('strong', null, '对战引擎加载中'),
+      h('span', null, message),
+      homeBtn,
+    ));
     return () => { disposed = true; ctx.audio.stopBgm(); };
   }
+
+  // —— 掌握度登记：只记录人类玩家，一局只写入一次 ——
+  const mastery = new MasterySession(
+    masteryStore,
+    { p1: params.names.p1 || '', p2: params.names.p2 || '' },
+    { p1: true, p2: !params.ai },
+  );
+  let masterySaved = false;
+  const recordMastery = (player: PlayerId, question: BattleQuestion, correct: boolean): void => {
+    const sel = selectors[player];
+    const key = question.mode === 'choice' ? choiceKey(question.entry.id) : wordKey(question.word.en);
+    mastery.record(
+      player,
+      question,
+      correct,
+      sel ? sel.isDue(key) : false,
+      question.mode === 'choice' ? undefined : params.listId,
+    );
+  };
+  const saveMastery = (winner: PlayerId | null, completed: boolean): void => {
+    if (masterySaved || mastery.answeredCount === 0) return;
+    masterySaved = true;
+    params.progress = mastery.save({
+      fair: selectorInfo.fair,
+      weak: selectorInfo.weak,
+      winner,
+      review: completed && Boolean(params.review),
+    });
+  };
 
   const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
   const hp = (player: PlayerId, value: number, delay = true): void => {
@@ -552,6 +603,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (coopEnded) return;
     coopEnded = true; koStarted = true;
     stopListening(); ctx.audio.stopBgm(); lock('p1', true); lock('p2', true);
+    saveMastery(null, true);
     syncCoopHud();
     const cleared = e.outcome === 'cleared';
     const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -678,6 +730,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const ko = (winner: PlayerId, loser: PlayerId): void => {
     if (koStarted) return; koStarted = true; ctx.audio.stopBgm(); ctx.audio.play('ko'); lock('p1', true); lock('p2', true);
+    saveMastery(winner, true);
     ui.players[winner].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
     ui.players[loser].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
     ui.players[winner].actor.classList.add('bt-winner'); ui.players[loser].actor.classList.add('bt-loser');
@@ -699,6 +752,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }, 2400);
   };
   const event = (e: BattleEvent | CoopEvent): void => {
+    if (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip') {
+      const answered = playerQuestion(e.player);
+      if (answered) recordMastery(e.player, answered, e.type === 'correct');
+    }
     if (listening() && (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip')) {
       const view = ui.players[e.player];
       const q = playerQuestion(e.player);
@@ -762,6 +819,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       const state = engine.state.players[player];
       const before = state.hp;
+      // 对战的跳题不产生 skip 事件，在调用引擎前补一次登记。
+      const answered = playerQuestion(player);
+      if (answered) recordMastery(player, answered, false);
       const result = engine.skip(player, performance.now());
       hp(player, state.hp);
       combo(player, 0);
@@ -913,6 +973,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }
   return () => {
+    saveMastery(null, false);
     disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();
   };

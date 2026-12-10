@@ -197,8 +197,10 @@ export function importWordText(text: string, extension: string): string {
   }).join('\n');
 }
 
-/** 同一英文只保留先选词表中的第一条释义。 */
-export function mergeWordLists(lists: ReadonlyArray<{ words: WordEntry[] }>): WordEntry[] {
+/** 同一英文只保留先选词表中的第一条释义；有词表 id 时给词条带上来源。 */
+export function mergeWordLists(
+  lists: ReadonlyArray<{ id?: string; words: WordEntry[] }>,
+): WordEntry[] {
   const seen = new Set<string>();
   const merged: WordEntry[] = [];
   for (const list of lists) {
@@ -207,7 +209,11 @@ export function mergeWordLists(lists: ReadonlyArray<{ words: WordEntry[] }>): Wo
       const key = en.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      merged.push({ en, zh: word.zh.trim() });
+      merged.push({
+        en,
+        zh: word.zh.trim(),
+        ...(word.src ? { src: word.src } : list.id ? { src: list.id } : {}),
+      });
     }
   }
   return merged;

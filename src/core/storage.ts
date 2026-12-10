@@ -68,6 +68,7 @@ function defaultSettings(): Settings {
       mode: DEFAULT_CONFIG.mode,
     },
     coopTargetHits: COOP_TARGET_HITS_DEFAULT,
+    fairPlay: true,
     lastListId: null,
     chars: { p1: 'blaze', p2: 'frost' },
     names: { p1: '', p2: '' },
@@ -217,6 +218,7 @@ export function loadSettings(): Settings {
     }
     if (p.playMode === 'duel' || p.playMode === 'coop') d.playMode = p.playMode;
     d.coopTargetHits = normalizeCoopTargetHits(p.coopTargetHits);
+    d.fairPlay = typeof p.fairPlay === 'boolean' ? p.fairPlay : true;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;

@@ -280,6 +280,23 @@
   font-size: 38px;
   background: var(--panel);
 }
+.sc-home-review {
+  min-width: 460px;
+  min-height: 90px;
+  margin-top: 16px;
+  border-radius: 20px;
+  border: 2px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 36px;
+  font-weight: 800;
+}
+.sc-home-review:disabled {
+  opacity: 0.68;
+}
+.sc-home-review[hidden] {
+  display: none !important;
+}
 
 /* 可互动角色展台 */
 .sc-home-char {
@@ -1007,6 +1024,24 @@
   border-color: var(--gold);
   background: var(--gold-soft);
   color: var(--gold);
+}
+.sc-time-tools {
+  display: flex;
+  align-items: center;
+}
+.sc-time-tools .sc-time-toggle + .sc-time-toggle {
+  margin-left: 6px;
+}
+.sc-fair-toggle {
+  min-width: 90px;
+  min-height: 90px;
+  padding: 0 20px;
+  font-size: 36px;
+}
+.sc-fair-hint {
+  margin-top: 6px;
+  font-size: 28px;
+  color: var(--text-dim);
 }
 .sc-time-split {
   margin-bottom: 2px;
@@ -2938,3 +2973,45 @@
   text-align: center;
 }
 .sc-score-card.sc-score-coop .sc-score-pose img { object-position: center bottom; }
+
+/* ---------- 学习进度与结算「新学 / 复习」 ---------- */
+.sc-progress-line {
+  margin-top: 8px;
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.sc-progress-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -6px;
+}
+.sc-progress-card {
+  width: calc(50% - 12px);
+  margin: 6px;
+  padding: 14px 18px;
+}
+.sc-progress-name {
+  font-size: 32px;
+  color: var(--text);
+}
+.sc-progress-stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 28px;
+  color: var(--text);
+}
+.sc-progress-stats span {
+  margin-right: 22px;
+  margin-bottom: 4px;
+}
+.sc-progress-days {
+  margin-top: 4px;
+  font-size: 28px;
+}
+.sc-progress-metrics {
+  margin-top: 14px;
+  font-size: 28px;
+  line-height: 1.5;
+}

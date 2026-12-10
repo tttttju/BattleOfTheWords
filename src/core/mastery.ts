@@ -1,0 +1,470 @@
+import { readKey, writeKey } from './kv';
+import type {
+  BattleQuestion,
+  ChoiceEntry,
+  PlayerId,
+  SessionLog,
+  WordEntry,
+} from './types';
+
+export const MASTERY_KEY = 'wordarena.mastery.v1';
+export const MASTERY_BOX_ACCURACY = [0.6, 0.75, 0.82, 0.88, 0.92, 0.96] as const;
+const MAX_ITEMS = 1000;
+const MAX_PROFILES = 8;
+const MAX_DAYS = 60;
+const MAX_SESSIONS = 200;
+
+export interface MasteryItem {
+  b: number; // 档位 0～5
+  d: number; // 到期时间（本地 0 点）
+  r: number; // 累计答对
+  w: number; // 累计答错、超时、跳过
+  l: number; // 最近一次作答时间
+  en?: string;
+  zh?: string;
+  src?: string;
+  e?: ChoiceEntry;
+}
+
+export interface MasteryProfile {
+  items: Record<string, MasteryItem>;
+  days: string[];
+  reviewDoneDay: string | null;
+  updatedAt: number;
+}
+
+export interface MasteryStore {
+  v: 1;
+  players: Record<string, MasteryProfile>;
+  calib: number[][];
+  sessions: SessionLog[];
+}
+
+export interface MasteryStats {
+  mastered: number;
+  learning: number;
+  due: number;
+  days: number;
+}
+
+export interface MasterySaveOptions {
+  fair: boolean;
+  weak: PlayerId | null;
+  winner: PlayerId | null;
+  review?: boolean;
+}
+
+export interface MasteryRecordable {
+  p1: boolean;
+  p2: boolean;
+}
+
+export function wordKey(en: string): string {
+  return 'w:' + en.trim().toLowerCase();
+}
+
+export function choiceKey(id: string): string {
+  return 'c:' + id;
+}
+
+export function startOfDay(now = Date.now()): number {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+export function dayKey(now = Date.now()): string {
+  const d = new Date(now);
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+}
+
+const BOX_DAYS = [0, 1, 2, 4, 7, 30];
+
+function addDays(ts: number, days: number): number {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
+
+/** 答对后按新档位安排下次到期日（本地 0 点）。 */
+export function dueAfterCorrect(box: number, now = Date.now()): number {
+  const b = Math.max(0, Math.min(5, Math.floor(box)));
+  return addDays(startOfDay(now), BOX_DAYS[b]);
+}
+
+export function isDue(item: MasteryItem | undefined, now = Date.now()): boolean {
+  return !!item && item.d <= now;
+}
+
+export function defaultMasteryStore(): MasteryStore {
+  return {
+    v: 1,
+    players: {},
+    calib: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+    sessions: [],
+  };
+}
+
+function asFiniteNumber(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+
+function validChoiceEntry(v: any): v is ChoiceEntry {
+  if (!v || typeof v !== 'object') return false;
+  if (typeof v.id !== 'string' || typeof v.prompt !== 'string' || typeof v.answer !== 'string') return false;
+  if (v.difficulty !== 'basic' && v.difficulty !== 'intermediate' && v.difficulty !== 'challenge') return false;
+  if (!Array.isArray(v.distractors) || v.distractors.length !== 3) return false;
+  for (let i = 0; i < 3; i++) if (typeof v.distractors[i] !== 'string') return false;
+  if (v.explanation !== undefined && typeof v.explanation !== 'string') return false;
+  return true;
+}
+
+function cloneEntry(entry: ChoiceEntry): ChoiceEntry {
+  return {
+    ...entry,
+    distractors: [entry.distractors[0], entry.distractors[1], entry.distractors[2]],
+  };
+}
+
+function validItem(key: string, value: any): value is MasteryItem {
+  if (!value || typeof value !== 'object') return false;
+  if (typeof value.b !== 'number' || !Number.isInteger(value.b) || value.b < 0 || value.b > 5) return false;
+  if (typeof value.d !== 'number' || !Number.isFinite(value.d)) return false;
+  if (typeof value.r !== 'number' || !Number.isFinite(value.r) || value.r < 0) return false;
+  if (typeof value.w !== 'number' || !Number.isFinite(value.w) || value.w < 0) return false;
+  if (typeof value.l !== 'number' || !Number.isFinite(value.l) || value.l < 0) return false;
+  if (value.src !== undefined && typeof value.src !== 'string') return false;
+  if (key.indexOf('w:') === 0) {
+    return typeof value.en === 'string' && value.en.trim() !== '' && typeof value.zh === 'string' && value.zh.trim() !== '';
+  }
+  if (key.indexOf('c:') === 0) return validChoiceEntry(value.e);
+  return false;
+}
+
+function trimItems(profile: MasteryProfile): void {
+  const keys = Object.keys(profile.items);
+  if (keys.length <= MAX_ITEMS) return;
+  keys.sort((a, b) => {
+    const ia = profile.items[a];
+    const ib = profile.items[b];
+    const ma = ia.b === 5 ? 0 : 1;
+    const mb = ib.b === 5 ? 0 : 1;
+    if (ma !== mb) return ma - mb;
+    return ia.l - ib.l;
+  });
+  let excess = keys.length - MAX_ITEMS;
+  for (let i = 0; i < keys.length && excess > 0; i++) {
+    delete profile.items[keys[i]];
+    excess -= 1;
+  }
+}
+
+function trimStore(store: MasteryStore): void {
+  const names = Object.keys(store.players);
+  if (names.length > MAX_PROFILES) {
+    names.sort((a, b) => store.players[a].updatedAt - store.players[b].updatedAt);
+    let excess = names.length - MAX_PROFILES;
+    for (let i = 0; i < names.length && excess > 0; i++) {
+      delete store.players[names[i]];
+      excess -= 1;
+    }
+  }
+  const kept = Object.keys(store.players);
+  for (let i = 0; i < kept.length; i++) trimItems(store.players[kept[i]]);
+  if (store.sessions.length > MAX_SESSIONS) store.sessions.length = MAX_SESSIONS;
+}
+
+export function loadMastery(): MasteryStore {
+  const raw = readKey(MASTERY_KEY);
+  if (!raw) return defaultMasteryStore();
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.v !== 1) return defaultMasteryStore();
+    const store = defaultMasteryStore();
+    const players = parsed.players;
+    if (players && typeof players === 'object') {
+      const names = Object.keys(players);
+      for (let i = 0; i < names.length; i++) {
+        const p = players[names[i]];
+        if (!p || typeof p !== 'object') continue;
+        const profile: MasteryProfile = {
+          items: {},
+          days: [],
+          reviewDoneDay: typeof p.reviewDoneDay === 'string' ? p.reviewDoneDay : null,
+          updatedAt: asFiniteNumber(p.updatedAt),
+        };
+        if (p.items && typeof p.items === 'object') {
+          const keys = Object.keys(p.items);
+          for (let j = 0; j < keys.length; j++) {
+            const key = keys[j];
+            if (!validItem(key, p.items[key])) continue;
+            const item = p.items[key];
+            profile.items[key] = {
+              b: item.b,
+              d: item.d,
+              r: item.r,
+              w: item.w,
+              l: item.l,
+              ...(item.en !== undefined ? { en: item.en } : {}),
+              ...(item.zh !== undefined ? { zh: item.zh } : {}),
+              ...(item.src !== undefined ? { src: item.src } : {}),
+              ...(item.e !== undefined ? { e: cloneEntry(item.e) } : {}),
+            };
+          }
+        }
+        if (Array.isArray(p.days)) {
+          profile.days = p.days.filter((d: unknown) => typeof d === 'string').slice(-MAX_DAYS);
+        }
+        store.players[names[i]] = profile;
+      }
+    }
+    if (Array.isArray(parsed.calib)) {
+      for (let i = 0; i < 6; i++) {
+        const row = parsed.calib[i];
+        if (Array.isArray(row) && typeof row[0] === 'number' && typeof row[1] === 'number') {
+          store.calib[i] = [Math.max(0, row[0]), Math.max(0, row[1])];
+        }
+      }
+    }
+    if (Array.isArray(parsed.sessions)) {
+      for (let i = 0; i < parsed.sessions.length; i++) {
+        const s = parsed.sessions[i];
+        if (!s || typeof s !== 'object' || !Array.isArray(s.names) || s.names.length !== 2) continue;
+        store.sessions.push({
+          at: asFiniteNumber(s.at),
+          names: [typeof s.names[0] === 'string' ? s.names[0] : '', typeof s.names[1] === 'string' ? s.names[1] : ''],
+          fair: s.fair === true,
+          weak: s.weak === 'p1' || s.weak === 'p2' ? s.weak : null,
+          winner: s.winner === 'p1' || s.winner === 'p2' ? s.winner : null,
+          answered: Array.isArray(s.answered) ? [asFiniteNumber(s.answered[0]), asFiniteNumber(s.answered[1])] : [0, 0],
+          dueAsked: Array.isArray(s.dueAsked) ? [asFiniteNumber(s.dueAsked[0]), asFiniteNumber(s.dueAsked[1])] : [0, 0],
+          dueRight: Array.isArray(s.dueRight) ? [asFiniteNumber(s.dueRight[0]), asFiniteNumber(s.dueRight[1])] : [0, 0],
+        });
+      }
+    }
+    trimStore(store);
+    return store;
+  } catch {
+    return defaultMasteryStore();
+  }
+}
+
+export function saveMastery(store: MasteryStore): void {
+  trimStore(store);
+  if (writeKey(MASTERY_KEY, JSON.stringify(store))) return;
+  // 容量不足时按「最久没练」逐条删已掌握条目，删一条试写一次；
+  // 全部删完仍写不下才退回内存副本，尽量不一次丢掉几个月的学习成果。
+  const mastered: { profile: MasteryProfile; key: string; l: number }[] = [];
+  const names = Object.keys(store.players);
+  for (let i = 0; i < names.length; i++) {
+    const profile = store.players[names[i]];
+    const keys = Object.keys(profile.items);
+    for (let j = 0; j < keys.length; j++) {
+      const item = profile.items[keys[j]];
+      if (item.b === 5) mastered.push({ profile, key: keys[j], l: item.l });
+    }
+  }
+  mastered.sort((a, b) => a.l - b.l);
+  for (let i = 0; i < mastered.length; i++) {
+    delete mastered[i].profile.items[mastered[i].key];
+    if (writeKey(MASTERY_KEY, JSON.stringify(store))) return;
+  }
+}
+
+export function profileFor(store: MasteryStore, name: string): MasteryProfile | undefined {
+  return store.players[name];
+}
+
+export function ensureProfile(store: MasteryStore, name: string, now = Date.now()): MasteryProfile {
+  let profile = store.players[name];
+  if (!profile) {
+    profile = { items: {}, days: [], reviewDoneDay: null, updatedAt: now };
+    store.players[name] = profile;
+  }
+  return profile;
+}
+
+export function masteryStats(profile: MasteryProfile | undefined, now = Date.now()): MasteryStats {
+  const stats: MasteryStats = { mastered: 0, learning: 0, due: 0, days: profile ? profile.days.length : 0 };
+  if (!profile) return stats;
+  const keys = Object.keys(profile.items);
+  for (let i = 0; i < keys.length; i++) {
+    const item = profile.items[keys[i]];
+    if (item.b >= 5) stats.mastered += 1;
+    else if (item.b > 0) stats.learning += 1;
+    if (item.d <= now) stats.due += 1;
+  }
+  return stats;
+}
+
+/** 两位玩家（同名去重）的到期单词，按英文合并去重。 */
+export function dueWordEntries(store: MasteryStore, names: [string, string], now = Date.now()): WordEntry[] {
+  const seen = new Set<string>();
+  const out: WordEntry[] = [];
+  const uniqueNames = names[0] === names[1] ? [names[0]] : [names[0], names[1]];
+  for (let i = 0; i < uniqueNames.length; i++) {
+    const profile = store.players[uniqueNames[i]];
+    if (!profile) continue;
+    const keys = Object.keys(profile.items);
+    for (let j = 0; j < keys.length; j++) {
+      const item = profile.items[keys[j]];
+      if (!item.en || !item.zh || item.d > now) continue;
+      const key = item.en.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ en: item.en, zh: item.zh, ...(item.src ? { src: item.src } : {}) });
+    }
+  }
+  return out;
+}
+
+export function reviewDoneToday(store: MasteryStore, names: [string, string], now = Date.now()): boolean {
+  const day = dayKey(now);
+  const uniqueNames = names[0] === names[1] ? [names[0]] : [names[0], names[1]];
+  for (let i = 0; i < uniqueNames.length; i++) {
+    const profile = store.players[uniqueNames[i]];
+    if (!profile || profile.reviewDoneDay !== day) return false;
+  }
+  return true;
+}
+
+interface Attempt {
+  player: PlayerId;
+  name: string;
+  key: string;
+  correct: boolean;
+  due: boolean;
+  isNew: boolean;
+  item: MasteryItem;
+}
+
+/**
+ * 一局的登记器：只记录首次作答的题目，结束时一次性写入档案。
+ * 界面只负责在 correct/wrong/timeout/skip 时调用 record()。
+ */
+export class MasterySession {
+  private readonly attempts = new Map<string, Attempt>();
+  private readonly answered: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private readonly dueAsked: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private readonly dueRight: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private readonly fresh: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private saved = false;
+
+  constructor(
+    private readonly store: MasteryStore,
+    private readonly names: Record<PlayerId, string>,
+    private readonly recordable: MasteryRecordable,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  get answeredCount(): number {
+    return this.answered.p1 + this.answered.p2;
+  }
+
+  record(player: PlayerId, question: BattleQuestion, correct: boolean, due: boolean, src?: string): void {
+    if (!this.recordable[player]) return;
+    const now = this.now();
+    const key = question.mode === 'choice' ? choiceKey(question.entry.id) : wordKey(question.word.en);
+    this.answered[player] += 1;
+    if (due) {
+      this.dueAsked[player] += 1;
+      if (correct) this.dueRight[player] += 1;
+    }
+    const attemptId = player + '\u0000' + key;
+    if (this.attempts.has(attemptId)) return;
+    const name = this.names[player] || '';
+    const profile = this.store.players[name];
+    const existing = profile ? profile.items[key] : undefined;
+    const item: MasteryItem = existing
+      ? { ...existing, ...(existing.e ? { e: cloneEntry(existing.e) } : {}) }
+      : question.mode === 'choice'
+        ? { b: 0, d: 0, r: 0, w: 0, l: now, e: cloneEntry(question.entry) }
+        : {
+            b: 0,
+            d: 0,
+            r: 0,
+            w: 0,
+            l: now,
+            en: question.word.en,
+            zh: question.word.zh,
+            ...(question.word.src ? { src: question.word.src } : src ? { src } : {}),
+          };
+    const isNew = !existing;
+    this.attempts.set(attemptId, { player, name, key, correct, due, isNew, item });
+    if (correct && isNew) this.fresh[player] += 1;
+  }
+
+  save(options: MasterySaveOptions): Record<PlayerId, { fresh: number; review: number; answered: number }> {
+    if (this.saved) {
+      return {
+        p1: { fresh: this.fresh.p1, review: this.dueAsked.p1, answered: this.answered.p1 },
+        p2: { fresh: this.fresh.p2, review: this.dueAsked.p2, answered: this.answered.p2 },
+      };
+    }
+    this.saved = true;
+    const now = this.now();
+    const calib = this.store.calib;
+    const attempts = Array.from(this.attempts.values());
+    for (let i = 0; i < attempts.length; i++) {
+      const a = attempts[i];
+      const profile = ensureProfile(this.store, a.name, now);
+      let item = profile.items[a.key];
+      if (!item) {
+        item = { ...a.item, b: 0, d: 0, r: 0, w: 0, l: now };
+        if (item.e) item.e = cloneEntry(item.e);
+        profile.items[a.key] = item;
+      }
+      const box = Math.max(0, Math.min(5, Math.round(item.b)));
+      if (!calib[box]) calib[box] = [0, 0];
+      calib[box][1] += 1;
+      if (a.correct) {
+        item.b = Math.min(5, box + 1);
+        item.d = dueAfterCorrect(item.b, now);
+        item.r += 1;
+        calib[box][0] += 1;
+      } else {
+        item.b = Math.max(0, box - 2);
+        item.d = startOfDay(now);
+        item.w += 1;
+      }
+      item.l = now;
+      if (!profile.days.some(day => day === dayKey(now))) profile.days.push(dayKey(now));
+      if (profile.days.length > MAX_DAYS) profile.days = profile.days.slice(-MAX_DAYS);
+      profile.updatedAt = now;
+    }
+    if (options.review) {
+      const names = this.names.p1 === this.names.p2
+        ? [this.names.p1]
+        : [this.names.p1, this.names.p2];
+      for (let i = 0; i < names.length; i++) {
+        const profile = ensureProfile(this.store, names[i] || '', now);
+        profile.reviewDoneDay = dayKey(now);
+        profile.updatedAt = now;
+      }
+    }
+    const session: SessionLog = {
+      at: now,
+      names: [this.names.p1 || '', this.names.p2 || ''],
+      fair: options.fair,
+      weak: options.weak,
+      winner: options.winner,
+      answered: [this.answered.p1, this.answered.p2],
+      dueAsked: [this.dueAsked.p1, this.dueAsked.p2],
+      dueRight: [this.dueRight.p1, this.dueRight.p2],
+    };
+    this.store.sessions.unshift(session);
+    if (this.store.sessions.length > MAX_SESSIONS) this.store.sessions.length = MAX_SESSIONS;
+    saveMastery(this.store);
+    return {
+      p1: { fresh: this.fresh.p1, review: this.dueAsked.p1, answered: this.answered.p1 },
+      p2: { fresh: this.fresh.p2, review: this.dueAsked.p2, answered: this.answered.p2 },
+    };
+  }
+
+  get progress(): Record<PlayerId, { fresh: number; review: number; answered: number }> {
+    return {
+      p1: { fresh: this.fresh.p1, review: this.dueAsked.p1, answered: this.answered.p1 },
+      p2: { fresh: this.fresh.p2, review: this.dueAsked.p2, answered: this.answered.p2 },
+    };
+  }
+}

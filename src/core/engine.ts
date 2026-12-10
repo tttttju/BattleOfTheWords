@@ -10,6 +10,7 @@ import type {
   ChoiceQuestion,
   HitTier,
   IBattleEngine,
+  ItemSelector,
   PlayerId,
   PlayerState,
   PlayerSummary,
@@ -380,19 +381,28 @@ export function createBattle(
   words: WordEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
+  selectors: Partial<Record<PlayerId, ItemSelector>> = {},
+  optionWords: WordEntry[] = [],
 ): BattleEngine<Question> {
-  const makeDeck = (): BattleDeck<Question> => {
-    const deck = new QuestionDeck(words, config.mode, rng);
+  const makeDeck = (player: PlayerId): BattleDeck<Question> => {
+    const deck = new QuestionDeck(words, config.mode, rng, selectors[player], optionWords);
     return { next: (avoid, id) => deck.next(avoid, id), markMissed: question => deck.markMissed(question.word) };
   };
-  return new BattleEngine({ p1: makeDeck(), p2: makeDeck() }, config);
+  return new BattleEngine({ p1: makeDeck('p1'), p2: makeDeck('p2') }, config);
 }
 
 export function createChoiceBattle(
   entries: readonly ChoiceEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
+  selectors: Partial<Record<PlayerId, ItemSelector>> = {},
 ): BattleEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
-  return new BattleEngine({ p1: new ChoiceDeck(snapshot, rng), p2: new ChoiceDeck(snapshot, rng) }, { ...config, mode: 'en2zh' });
+  return new BattleEngine(
+    {
+      p1: new ChoiceDeck(snapshot, rng, selectors.p1),
+      p2: new ChoiceDeck(snapshot, rng, selectors.p2),
+    },
+    { ...config, mode: 'en2zh' },
+  );
 }

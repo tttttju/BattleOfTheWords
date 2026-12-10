@@ -148,6 +148,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let p1Char: CharacterId = ctx.settings.chars.p1;
   let p2Char: CharacterId = ctx.settings.chars.p2;
   let playMode: PlayMode = ctx.settings.playMode === 'coop' ? 'coop' : 'duel';
+  let fairPlay = ctx.settings.fairPlay !== false;
   let coopTargetHits = normalizeCoopTargetHits(ctx.settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
   let aiMode: AiDifficulty | null = playMode === 'coop' ? null : (ctx.settings.ai || null);
@@ -224,6 +225,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       choiceDifficulties: Object.keys(choiceDifficulties).length ? choiceDifficulties : undefined,
       choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
       playMode,
+      fairPlay,
       coopTargetHits,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
@@ -485,7 +487,15 @@ export const mountSetup: MountFn = (root, ctx) => {
     studyPicker.hidden = studyManage.hidden = subject === 'english' || !studyGradesFor(subject).length;
     packChooser.hidden = !usesPack;
     packLevels.hidden = !usesPack;
-    words = multi ? mergeWordLists(selected) : selected.length ? selected[0].words : [];
+    words = multi
+      ? mergeWordLists(selected)
+      : selected.length
+        ? selected[0].words.map(word => ({
+            en: word.en,
+            zh: word.zh,
+            ...(word.src ? { src: word.src } : { src: selected[0].id }),
+          }))
+        : [];
     syncPreview();
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
@@ -744,6 +754,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       }
       nameP1 = v;
       persist();
+      syncFairUi();
     },
   }) as HTMLInputElement;
 
@@ -761,6 +772,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       }
       nameP2 = v;
       persist();
+      syncFairUi();
     },
   }) as HTMLInputElement;
 
@@ -770,6 +782,27 @@ export const mountSetup: MountFn = (root, ctx) => {
     { class: 'sc-time-toggle' + (splitTime ? ' on' : ''), type: 'button' },
     splitTime ? '亲子时间差：开' : '亲子时间差',
   );
+  const fairToggle = h(
+    'button',
+    { class: 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : ''), type: 'button' },
+    fairPlay ? '公平出题：开' : '公平出题：关',
+  ) as HTMLButtonElement;
+  const fairHint = h('div', { class: 'sc-fair-hint' }, '填上名字后才会生效');
+  const syncFairUi = () => {
+    const hide = Boolean(aiMode);
+    fairToggle.hidden = hide;
+    fairHint.hidden = hide || !!(nameP1.trim() || nameP2.trim());
+    fairToggle.className = 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : '');
+    fairToggle.textContent = fairPlay ? '公平出题：开' : '公平出题：关';
+  };
+  onTap(fairToggle, () => {
+    tap();
+    fairPlay = !fairPlay;
+    syncFairUi();
+    persist();
+  });
+  const timeTools = h('div', { class: 'sc-time-tools' }, fairToggle, splitToggle);
+  syncFairUi();
   const rulesRow = h('div', { class: 'sc-sec sc-rules-row' });
   const renderTime = () => {
     timeBody.innerHTML = '';
@@ -826,6 +859,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     }
     name2.disabled = Boolean(aiMode);
     name2.placeholder = aiMode ? AI_PROFILES[aiMode].label + '（自动对战）' : 'P2（可不填）';
+    syncFairUi();
   };
   syncAiUi();
 
@@ -937,9 +971,10 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-sec-title cn-strong' }, '每题时间'),
-        splitToggle,
+        timeTools,
       ),
       timeBody,
+      fairHint,
     ),
   );
   const p1Picker = charPicker('p1', () => p1Char, (id) => { p1Char = id; syncMatchup('p1'); });
@@ -1073,6 +1108,11 @@ export const mountSetup: MountFn = (root, ctx) => {
     }
     const config = buildBattleConfig();
     persist();
+    const battleNames: Record<PlayerId, string> = {
+      p1: nameP1,
+      p2: aiMode ? AI_PROFILES[aiMode].label : nameP2,
+    };
+    const fairEnabled = playMode === 'duel' && !aiMode && fairPlay;
     const params: BattleParams = {
       listId: choicePack?.id ?? (selected.length === 1 ? selected[0].id : 'merged:' + JSON.stringify(selected.map(list => list.id))),
       listName: choicePack?.name ?? (selected.length === 1 ? selected[0].name : selected[0].name + '等 ' + selected.length + ' 份词表'),
@@ -1081,10 +1121,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       choiceDifficulty,
       config,
       chars: { p1: p1Char, p2: p2Char },
-      names: { p1: nameP1, p2: aiMode ? AI_PROFILES[aiMode].label : nameP2 },
+      names: battleNames,
       ai: aiMode,
       playMode,
       coopTargetHits: playMode === 'coop' ? coopTargetHits : undefined,
+      fairPlay: fairEnabled,
     };
     ctx.go('battle', params);
   };

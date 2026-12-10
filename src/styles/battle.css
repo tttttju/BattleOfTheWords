@@ -1154,9 +1154,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  pointer-events: auto;
 }
 .bt-engine-wait strong { color: var(--gold); font: 900 40px/1.4 var(--font-cn); }
-.bt-engine-wait span { margin-top: 10px; color: var(--text-dim); font: 24px/1.2 var(--font-ui); }
+.bt-engine-wait span { margin-top: 10px; color: var(--text-dim); font: 28px/1.35 var(--font-ui); text-align: center; }
+.bt-engine-wait .bt-engine-home { margin-top: 18px; min-width: 240px; min-height: 90px; font-size: 36px; }
 
 /* ---------- 关键帧 ---------- */
 @keyframes bt-breathe { 0%, 100% { transform: scaleY(0.99); } 50% { transform: scaleY(1.015); } }

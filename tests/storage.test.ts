@@ -91,6 +91,18 @@ describe('storage', () => {
     expect(s.chars).toEqual({ p1: 'blaze', p2: 'volt' });
   });
 
+  it('公平出题默认开启，缺失或非法值回退为开', () => {
+    expect(loadSettings().fairPlay).toBe(true);
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ fairPlay: 'off' }));
+    expect(loadSettings().fairPlay).toBe(true);
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ fairPlay: false }));
+    expect(loadSettings().fairPlay).toBe(false);
+    const settings = loadSettings();
+    settings.fairPlay = true;
+    saveSettings(settings);
+    expect(loadSettings().fairPlay).toBe(true);
+  });
+
   it('validates and persists the co-op target hits', () => {
     expect(loadSettings().coopTargetHits).toBe(COOP_TARGET_HITS_DEFAULT);
     const cases: Array<[unknown, number]> = [

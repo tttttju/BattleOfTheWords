@@ -114,6 +114,17 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   return body;
 }
 
+function progressLine(id: PlayerId, battle: BattleParams): HTMLElement | null {
+  const progress = battle.progress ? battle.progress[id] : undefined;
+  if (!progress || progress.answered === 0) return null;
+  const unit = battle.choicePack ? '题' : '词';
+  return h(
+    'div',
+    { class: 'sc-progress-line' },
+    '新学 ' + progress.fresh + ' ' + unit + ' · 复习 ' + progress.review + ' ' + unit,
+  );
+}
+
 function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDraw: boolean, muted: boolean): HTMLElement {
   const battle = data.battle;
   const sum = data.summary.players[id];
@@ -159,6 +170,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '伤害'), h('span', { class: 'sc-stat-v' }, String(sum.damageDealt))),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩余'), h('span', { class: 'sc-stat-v' }, String(sum.hpLeft))),
         ),
+        progressLine(id, battle),
         h('div', { class: 'sc-hp-bar' }, hpFill),
       ),
     ),
@@ -201,6 +213,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '能量'), h('span', { class: 'sc-stat-v' }, String(sum.energyLeft))),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩题'), h('span', { class: 'sc-stat-v' }, String(sum.questionsLeft))),
         ),
+        progressLine(id, battle),
       ),
     ),
     h('div', { class: 'sc-miss' },

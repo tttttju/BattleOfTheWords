@@ -6,6 +6,7 @@ import { h, onTap } from '../common/dom';
 import { openHistoryModal } from '../common/history-modal';
 import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
 import { openSoundModal } from '../common/sound-modal';
+import { buildReviewBattle, reviewStatus } from '../common/review';
 import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 
 const WORLDS: { id: ThemeId; label: string; symbol: IconName }[] = [
@@ -120,6 +121,38 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.go('lists');
   });
 
+  const reviewInfo = reviewStatus(ctx.settings);
+  const reviewBtn = h('button', { class: 'btn sc-home-review', type: 'button' }) as HTMLButtonElement;
+  const syncReviewBtn = () => {
+    if (reviewInfo.due.length >= 4) {
+      reviewBtn.hidden = false;
+      reviewBtn.disabled = false;
+      reviewBtn.textContent = '今日复习 · ' + reviewInfo.due.length + ' 词';
+    } else if (reviewInfo.done && reviewInfo.due.length === 0) {
+      reviewBtn.hidden = false;
+      reviewBtn.disabled = true;
+      reviewBtn.textContent = '今日复习 · 完成';
+    } else {
+      reviewBtn.hidden = true;
+    }
+  };
+  syncReviewBtn();
+  onTap(reviewBtn, () => {
+    if (reviewBtn.disabled || reviewInfo.due.length < 4) return;
+    ctx.audio.play('tap');
+    const launch = () => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due));
+    if (getPlaytimeStatus().locked) {
+      closePlaytime = openRestLockModal(root, ctx, {
+        onUnlocked: () => {
+          syncPlaytimeBtn();
+          launch();
+        },
+      });
+      return;
+    }
+    launch();
+  });
+
   /* 可互动角色展台（轻点触发动作与星花回应） */
   function makeShowcase(side: 'p1' | 'p2', ch: CharacterDef, cheerLine: string): HTMLElement {
     let busy = false;
@@ -196,6 +229,7 @@ export const mountHome: MountFn = (root, ctx) => {
         h('span', { class: 'sc-slash' }, '✦'),
       ),
       h('div', { class: 'sc-home-actions' }, startBtn, listsBtn),
+      reviewBtn,
     ),
   );
   root.appendChild(

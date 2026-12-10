@@ -13,6 +13,8 @@ export type PlayMode = 'duel' | 'coop';
 export interface WordEntry {
   en: string;
   zh: string;
+  /** 来源词表 id（复习局用来补干扰项；普通词条可缺省） */
+  src?: string;
 }
 
 export type Grade = '小学' | '初中' | '高中' | '其他';
@@ -55,6 +57,13 @@ export const DEFAULT_CONFIG: BattleConfig = {
   feedbackMs: 650,
   mode: 'en2zh',
 };
+
+/** 出题选择器：由界面按玩家的掌握度档案生成，引擎只读。 */
+export interface ItemSelector {
+  predict(key: string): number | undefined; // 预计答对概率，无记录返回 undefined
+  isDue(key: string): boolean; // 是否已到期
+  target?: number; // 出题目标，缺省表示不按水平挑题
+}
 
 export interface Question {
   id: number; // 本局内自增
@@ -181,6 +190,18 @@ export interface BattleSummary {
   players: Record<PlayerId, PlayerSummary>;
 }
 
+/** 掌握度档案里的单局摘要，用于验收指标。 */
+export interface SessionLog {
+  at: number;
+  names: [string, string];
+  fair: boolean;
+  weak: PlayerId | null;
+  winner: PlayerId | null;
+  answered: [number, number];
+  dueAsked: [number, number];
+  dueRight: [number, number];
+}
+
 // ---------------------------------------------------------------------
 // 双人合作（联手击败恶魔）结果
 // ---------------------------------------------------------------------
@@ -244,11 +265,22 @@ export type CharacterId = BuiltinCharacterId | CustomCharacterId;
 
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
 
+/** 结算页每位玩家的本局进度：新学答对、问到的到期题。 */
+export interface PlayerProgress {
+  fresh: number;
+  review: number;
+  answered: number;
+}
+
+export type BattleProgress = Record<PlayerId, PlayerProgress>;
+
 export interface BattleParams {
   defender?: { side: PlayerId; wins: number };
   listId: string;
   listName: string;
   words: WordEntry[];
+  /** 复习局专用：只用于生成选项，不会被提问。 */
+  optionWords?: WordEntry[];
   choicePack?: ChoicePack;
   choiceDifficulty?: ChoiceDifficulty;
   config: BattleConfig;
@@ -257,6 +289,11 @@ export interface BattleParams {
   ai?: AiDifficulty | null; // 非空时 P2 由 AI 陪练控制
   playMode?: PlayMode; // 缺省按 duel 处理
   coopTargetHits?: number; // 合作局目标命中数（本局快照）；普通对战忽略
+  selectors?: Partial<Record<PlayerId, ItemSelector>>; // 引擎只读的掌握度选择器
+  fairPlay?: boolean; // 本局是否启用公平出题
+  weak?: PlayerId | null; // 公平局开局时较弱的一方
+  progress?: BattleProgress; // 本局结算用的学习进度
+  review?: boolean; // 今日复习局：结束后标记复习完成
 }
 
 export interface DuelResultParams {
@@ -279,6 +316,7 @@ export interface Settings {
   choicePackIds?: Partial<Record<ChoiceSubject, string>>;
   playMode?: PlayMode;
   coopTargetHits: number; // 合作局「击败需要几击」，1～18，默认 9
+  fairPlay: boolean; // 公平出题开关，默认开
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;

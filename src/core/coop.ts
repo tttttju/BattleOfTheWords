@@ -19,6 +19,7 @@ import type {
   CoopOutcome,
   CoopPlayerSummary,
   CoopSummary,
+  ItemSelector,
   PlayerId,
   PlayerPhase,
   Question,
@@ -497,12 +498,13 @@ export function createCoopBattle(
   rng: () => number = Math.random,
   targetHits: number = COOP_TARGET_HITS_DEFAULT,
   questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
+  selectors: Partial<Record<PlayerId, ItemSelector>> = {},
 ): CoopEngine<Question> {
-  const makeDeck = (): CoopDeck<Question> => {
-    const deck = new QuestionDeck(words, config.mode, rng);
+  const makeDeck = (player: PlayerId): CoopDeck<Question> => {
+    const deck = new QuestionDeck(words, config.mode, rng, selectors[player]);
     return { next: (avoid, id) => deck.next(avoid, id), markMissed: question => deck.markMissed(question.word) };
   };
-  return new CoopEngine({ p1: makeDeck(), p2: makeDeck() }, config, targetHits, questionsPerPlayer);
+  return new CoopEngine({ p1: makeDeck('p1'), p2: makeDeck('p2') }, config, targetHits, questionsPerPlayer);
 }
 
 export function createCoopChoiceBattle(
@@ -511,10 +513,11 @@ export function createCoopChoiceBattle(
   rng: () => number = Math.random,
   targetHits: number = COOP_TARGET_HITS_DEFAULT,
   questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
+  selectors: Partial<Record<PlayerId, ItemSelector>> = {},
 ): CoopEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
   return new CoopEngine(
-    { p1: new ChoiceDeck(snapshot, rng), p2: new ChoiceDeck(snapshot, rng) },
+    { p1: new ChoiceDeck(snapshot, rng, selectors.p1), p2: new ChoiceDeck(snapshot, rng, selectors.p2) },
     { ...config, mode: 'en2zh' },
     targetHits,
     questionsPerPlayer,
