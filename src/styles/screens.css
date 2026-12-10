@@ -1711,6 +1711,9 @@
 .sc-stat-v {
   font-weight: 900;
 }
+.sc-stat-v.sc-stat-down {
+  color: #ff6b6b;
+}
 
 .sc-miss {
   margin-top: 14px;
@@ -2963,6 +2966,28 @@
   font-size: 52px;
   line-height: 1;
   color: var(--text);
+}
+.sc-coop-preset-row {
+  display: flex;
+  margin-top: 8px;
+}
+.sc-coop-preset {
+  flex: 1;
+  min-width: 90px;
+  min-height: 90px;
+  padding: 0 8px;
+  border-radius: 16px;
+  border: 2px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  font: 800 30px/1 var(--font-ui);
+  touch-action: manipulation;
+}
+.sc-coop-preset + .sc-coop-preset { margin-left: 8px; }
+.sc-coop-preset.on {
+  border-color: var(--accent, #ffd24d);
+  background: var(--surface-card);
+  box-shadow: 0 0 0 2px rgba(255, 210, 77, 0.35);
 }
 .sc-coop-info {
   margin-top: 8px;

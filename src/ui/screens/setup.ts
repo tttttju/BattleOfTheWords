@@ -38,7 +38,6 @@ import {
 } from '../../data/cambridge';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
 import {
-  COOP_QUESTIONS_PER_PLAYER,
   COOP_TARGET_HITS_DEFAULT,
   COOP_TARGET_HITS_MAX,
   COOP_TARGET_HITS_MIN,
@@ -70,6 +69,9 @@ const HP_ITEMS: { value: number; label: string }[] = [
   { value: 2000, label: '标准' },
   { value: 3000, label: '长局' },
 ];
+
+/** 合作局击数预设：常用档位一键跳，精确调整交给步进器。 */
+const COOP_TARGET_PRESETS = [9, 18, 30, 50];
 
 const TIME_ITEMS: { value: number; label: string }[] = [
   { value: 5, label: '5 秒' },
@@ -951,12 +953,14 @@ export const mountSetup: MountFn = (root, ctx) => {
   );
   rulesRow.appendChild(hpCol);
   const coopTargetNum = h('strong', { class: 'sc-coop-target-num display' }, String(coopTargetHits));
+  const presets: HTMLButtonElement[] = [];
   const coopMinus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '减少 1 击' }, '−') as HTMLButtonElement;
   const coopPlus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '增加 1 击' }, '＋') as HTMLButtonElement;
   const syncCoopTarget = () => {
     coopTargetNum.textContent = String(coopTargetHits);
     coopMinus.disabled = coopTargetHits <= COOP_TARGET_HITS_MIN;
     coopPlus.disabled = coopTargetHits >= COOP_TARGET_HITS_MAX;
+    presets.forEach((btn, i) => btn.classList.toggle('on', COOP_TARGET_PRESETS[i] === coopTargetHits));
   };
   const stepCoopTarget = (delta: number) => {
     const next = Math.max(COOP_TARGET_HITS_MIN, Math.min(COOP_TARGET_HITS_MAX, coopTargetHits + delta));
@@ -978,10 +982,27 @@ export const mountSetup: MountFn = (root, ctx) => {
       ),
       h('div', { class: 'sc-coop-stepper' }, coopMinus, coopTargetNum, coopPlus),
     ),
+    h('div', { class: 'sc-coop-preset-row' },
+      ...COOP_TARGET_PRESETS.map(value => {
+        const btn = h('button', {
+          class: 'sc-time-toggle sc-coop-preset' + (coopTargetHits === value ? ' on' : ''),
+          type: 'button',
+        }, `${value} 击`) as HTMLButtonElement;
+        onTap(btn, () => {
+          if (coopTargetHits === value) return;
+          tap();
+          coopTargetHits = value;
+          syncCoopTarget();
+          persist();
+        });
+        presets.push(btn);
+        return btn;
+      }),
+    ),
     h('div', { class: 'sc-coop-info' },
-      `每人 ${COOP_QUESTIONS_PER_PLAYER} 题`,
+      '答对打 1 击 · 合击再打 1 击',
       h('br'),
-      '答对打 1 击 · 合击再打 1 击'),
+      '答错、超时会被恶魔反击，血尽倒地'),
   );
   rulesRow.appendChild(coopInfo);
   const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！两人各答对一题，自动合击。');

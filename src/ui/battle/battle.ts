@@ -5,7 +5,7 @@ import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer } from '../../core/ai';
 import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
-import { COOP_QUESTIONS_PER_PLAYER, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
+import { COOP_ENERGY_CELLS, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
@@ -82,19 +82,30 @@ function healthHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   return { hud, fill, trail, hpText, combo, shields, charge };
 }
 
-/** 合作局侧栏：题量进度 + 能量（答对攒能量，双方各 1 枚自动合击）。 */
+/** 合作局侧栏：血量、击数进度与能量（答对攒能量，双方各 1 枚自动合击）。 */
 function coopHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const identity = h('div', { class: 'bt-identity' },
     h('strong', { class: 'bt-char-zh' }, char.nameZh),
     h('div', { class: 'bt-char-copy' }, h('span', { class: 'bt-char-en display' }, char.nameEn), h('small', null, params.names[player] || (player === 'p1' ? '玩家一' : '玩家二'))),
   );
   const charge = h('div', { class: 'bt-charge bt-coop-energy' });
-  for (let i = 0; i < COOP_QUESTIONS_PER_PLAYER; i += 1) charge.appendChild(h('i', { class: 'bt-charge-cell' }));
-  const progress = h('span', { class: 'bt-coop-progress display' }, `题 1/${COOP_QUESTIONS_PER_PLAYER}`);
+  for (let i = 0; i < COOP_ENERGY_CELLS; i += 1) charge.appendChild(h('i', { class: 'bt-charge-cell' }));
+  const progress = h('span', { class: 'bt-coop-progress display' }, '第 1 题');
+  const fill = h('div', { class: 'bt-hp-fill' });
+  const trail = h('div', { class: 'bt-hp-trail' });
+  const maxHp = params.config.maxHp;
+  const hpText = h('span', { class: 'bt-hp-text display' }, `${maxHp} / ${maxHp}`);
+  const health = h('div', { class: 'bt-health bt-coop-health' },
+    trail, fill, h('div', { class: 'bt-hp-stripes' }), hpText,
+  );
+  const shields = h('div', { class: 'bt-shields' });
+  for (let i = 0; i < params.config.shields; i += 1) shields.appendChild(h('i', { class: 'bt-shield' }, icon('shield', 24)));
   const combo = h('div', { class: 'bt-combo display' }, 'COMBO ×0');
-  const resources = h('div', { class: 'bt-resources' }, h('span', { class: 'bt-resource-label' }, '能量'), charge, progress);
-  const hud = h('div', { class: `bt-hud bt-hud-${player}` }, h('div', { class: 'bt-player-tag display' }, player.toUpperCase()), h('div', { class: 'bt-hud-meta' }, identity, resources, combo));
-  return { hud, combo, charge, progress };
+  const resources = h('div', { class: 'bt-resources' },
+    h('span', { class: 'bt-resource-label' }, '护盾'), shields,
+    h('span', { class: 'bt-resource-label bt-charge-label' }, '能量'), charge, progress);
+  const hud = h('div', { class: `bt-hud bt-hud-${player}` }, h('div', { class: 'bt-player-tag display' }, player.toUpperCase()), health, h('div', { class: 'bt-hud-meta' }, identity, resources, combo));
+  return { hud, combo, charge, progress, fill, trail, hpText, shields };
 }
 
 function makeActor(player: PlayerId, char: CharacterDef) {
@@ -130,7 +141,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, isCoop ? '跳过 · 耗 1 题' : `跳过 −${SKIP_COST}血`);
+  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`);
   // 合作局：队友已攒能量时，在答题区提示「答对就能合击」
   const comboHint = isCoop
     ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
@@ -206,7 +217,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
   const footer = h('div', { class: 'bt-rule' }, isCoop
-    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 双方各 1 能量自动合击再打 1 击 · 每人 ${COOP_QUESTIONS_PER_PLAYER} 题`
+    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 双方各 1 能量自动合击再打 1 击 · 答错会被恶魔反击`
     : [
         `连对伤害 ${params.config.damageLadder.join(' → ')}`,
         `答错给对方回血 ${params.config.wrongHeal}`,
@@ -226,7 +237,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     actor: ReturnType<typeof makeActor>,
   ): PlayerUi => ({
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
-    combo: hud.combo, hpFill: (hud as ReturnType<typeof healthHud>).fill, hpTrail: (hud as ReturnType<typeof healthHud>).trail, hpText: (hud as ReturnType<typeof healthHud>).hpText, shields: (hud as ReturnType<typeof healthHud>).shields, charge: hud.charge, actor: actor.actor,
+    combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
@@ -275,8 +286,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (isCoop) {
       const targetHits = normalizeCoopTargetHits(params.coopTargetHits);
       coop = params.choicePack
-        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits, COOP_QUESTIONS_PER_PLAYER, selectors)
-        : createCoopBattle(params.words, params.config, Math.random, targetHits, COOP_QUESTIONS_PER_PLAYER, selectors);
+        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits, selectors)
+        : createCoopBattle(params.words, params.config, Math.random, targetHits, selectors);
     } else {
       engine = params.choicePack
         ? createChoiceBattle(params.choicePack.questions, params.config, Math.random, selectors)
@@ -516,7 +527,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     view.options[chosen].classList.add('bt-wrong');
     view.options[chosen].querySelector('.bt-mark')?.appendChild(icon('cross')); view.options[answerIndex].classList.add('bt-answer');
     (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check')); replay(view.options[chosen], 'bt-wrong-shake');
-    combo(player, 0); feedback(player, isCoop ? '答错 · 消耗 1 题' : '答错！对手回血', 'wrong'); ctx.audio.play('wrong');
+    combo(player, 0); feedback(player, isCoop ? '答错 · 恶魔反击' : '答错！对手回血', 'wrong'); ctx.audio.play('wrong');
   };
   const timeout = (player: PlayerId, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
@@ -537,7 +548,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
   };
   // —— 合作局：恶魔受击、合击、单侧完成与结算 ——
-  const coopProgressText = (st: CoopPlayerState): string => coopProgressLabel(st, COOP_QUESTIONS_PER_PLAYER);
+  const coopProgressText = (st: CoopPlayerState): string => coopProgressLabel(st);
   let shownCoopHits = 0;
   const setCoopCount = (n: number): void => {
     if (!coop) return;
@@ -560,6 +571,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         view.comboHint.classList.toggle('bt-coop-combo-now', live && st.phase === 'answering');
       }
       view.panel.classList.toggle('bt-coop-done', st.phase === 'done');
+      view.panel.classList.toggle('bt-coop-down', st.phase === 'down');
     });
     // 命中数字由 hit 事件按动画节奏推进；只有开局才从引擎状态初始化。
     if (coop.state.status === 'ready') setCoopCount(0);
@@ -633,7 +645,66 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
     view.options[answerIndex].classList.add('bt-answer');
     (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
-    combo(player, 0); feedback(player, '跳过 · 消耗 1 题', 'timeout'); ctx.audio.play('timeout');
+    combo(player, 0); feedback(player, isCoop ? '跳过 · 恶魔反击' : '跳过 · 消耗 1 题', 'timeout'); ctx.audio.play('timeout');
+  };
+  // 恶魔反击：恶魔向该侧扑击 → 抵达瞬间玩家受击、掉血、数字与护盾结算。
+  const coopDemonStrike = (e: Extract<CoopEvent, { type: 'demonAttack' }>): void => {
+    const target = e.target;
+    const now = performance.now();
+    const impactAt = Math.max(now + 220, coopNextImpactAt + COOP_GAP_NORMAL_MS);
+    coopNextImpactAt = impactAt;
+    coopLastImpactAt = impactAt;
+    coopLastHitBig = false;
+    if (ui.coopDemon) {
+      ui.coopDemon.style.setProperty('--strike-dir', target === 'p1' ? '-1' : '1');
+      ui.coopDemon.classList.remove('bt-coop-demon-strike');
+      void ui.coopDemon.offsetWidth;
+      ui.coopDemon.classList.add('bt-coop-demon-strike');
+      coopFx.schedule(() => ui.coopDemon?.classList.remove('bt-coop-demon-strike'), 720);
+    }
+    coopFx.schedule(() => {
+      if (e.shielded) {
+        shieldCount(target, coop ? coop.state.players[target].shields : 0, true);
+        const guardFx = h('div', { class: `bt-guard-burst bt-guard-${target}` }, h('span', { class: 'display' }, 'GUARD!'));
+        ui.effects.appendChild(guardFx); coopFx.schedule(() => guardFx.remove(), 860);
+      }
+      reactToHit(target, true, '#d2352c');
+      hp(target, e.hpAfter, false);
+      const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
+      ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
+      replay(ui.root, 'bt-screen-shake');
+      if (e.shielded) feedback(target, `护盾挡下 · 剩 1 血`, 'wrong');
+      else feedback(target, `恶魔反击 −${e.damage} 血`, 'wrong');
+      ctx.audio.play(e.enraged ? 'hit3' : 'hit2');
+    }, Math.max(0, impactAt - now));
+  };
+  // 狂暴：整局一次，恶魔泛红并给出剩余击数提示。
+  const coopEnrage = (e: Extract<CoopEvent, { type: 'enrage' }>): void => {
+    ui.root.classList.add('bt-coop-enrage');
+    const banner = h('div', { class: 'bt-coop-enrage-call display' },
+      h('strong', null, '恶魔狂暴'),
+      h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 反击 ${e.damage}`));
+    ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
+    replay(ui.root, 'bt-screen-shake-heavy');
+    ctx.audio.play('chargeReady');
+  };
+  // 倒地：该侧失去答题权，只剩队友继续。
+  const coopPlayerDown = (player: PlayerId): void => {
+    const view = ui.players[player];
+    view.panel.classList.add('bt-coop-down');
+    view.prompt.textContent = '倒地了';
+    view.prompt.className = 'bt-prompt bt-prompt-ready';
+    view.actor.classList.add('bt-loser');
+    const inner = view.actor.firstElementChild as HTMLElement | null;
+    if (inner) {
+      inner.style.animation = 'none';
+      inner.style.transition = 'transform .5s cubic-bezier(.45,.05,.8,.45), filter .5s ease, opacity .5s ease';
+      inner.style.transform = 'translateY(74px) rotate(-58deg)';
+      inner.style.filter = 'brightness(.45)';
+      inner.style.opacity = '.55';
+    }
+    lock(player, true);
+    feedback(player, '倒地 · 队友继续', 'timeout');
   };
   const donePlayer = (player: PlayerId): void => {
     const view = ui.players[player];
@@ -691,8 +762,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       later(() => { if (ui.coopDemon) ui.coopDemon.classList.add('bt-coop-demon-leave'); }, wait);
       if (reducedMotion) later(() => ui.coopDemon?.classList.add('bt-coop-demon-gone'), wait + 650);
       later(() => ui.overlay.appendChild(h('div', { class: 'bt-coop-end' },
-        h('div', { class: 'display bt-coop-end-title' }, '挑战结束'),
-        h('p', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 命中 ${e.hitsLanded} / ${e.targetHits} · 合击 ${e.comboStrikes} 次`),
+        h('div', { class: 'display bt-coop-end-title' }, '恶魔赢了'),
+        h('p', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 双方倒地 · 合击 ${e.comboStrikes} 次`),
       )), wait + 700);
       later(() => {
         flushPlaytime();
@@ -828,6 +899,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true); break;
       case 'boost': boostState(e.player, e.questionsLeft, e.multiplier); break;
       case 'hit': coopHit(e); break;
+      case 'demonAttack': coopDemonStrike(e); break;
+      case 'enrage': coopEnrage(e); break;
+      case 'playerDown': coopPlayerDown(e.player); break;
       case 'done': donePlayer(e.player); break;
       case 'end': finishCoop(e); break;
       case 'pause': stopListening(); paused = true; ctx.audio.stopBgm(); coopFx.pause(); break;
@@ -859,7 +933,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         const st = coop.state.players[player];
         events(coop.skip(player, performance.now()));
         combo(player, 0);
-        feedback(player, `已跳过 · 已用 ${st.answered}/${COOP_QUESTIONS_PER_PLAYER} 题`, 'wrong');
+        feedback(player, `已跳过 · 已答 ${st.answered} 题`, 'wrong');
         view.panel.classList.add('bt-feedback-hold');
         ctx.audio.play('select');
         return;

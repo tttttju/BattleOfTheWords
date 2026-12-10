@@ -54,6 +54,10 @@ export interface BattleConfig {
   boostMultiplier?: number;
   /** 强化持续几次答对，默认 3。 */
   boostQuestions?: number;
+  /** 合作局恶魔反击伤害；缺省 250，0 表示恶魔不还手。 */
+  demonDamage?: number;
+  /** 合作局恶魔狂暴倍率；缺省 1.5。 */
+  demonEnrageMultiplier?: number;
 }
 
 export const DEFAULT_CONFIG: BattleConfig = {
@@ -71,6 +75,8 @@ export const DEFAULT_CONFIG: BattleConfig = {
   redSuperDamage: 400,
   boostMultiplier: 1.5,
   boostQuestions: 3,
+  demonDamage: 250,
+  demonEnrageMultiplier: 1.5,
 };
 
 /** 出题选择器：由界面按玩家的掌握度档案生成，引擎只读。 */
@@ -225,15 +231,17 @@ export interface SessionLog {
 // 双人合作（联手击败恶魔）结果
 // ---------------------------------------------------------------------
 
-/** 团队结果：cleared 达到目标命中；outOfQuestions 双方题量用尽仍未达标 */
-export type CoopOutcome = 'cleared' | 'outOfQuestions';
+/** 团队结果：cleared 达到目标命中；defeated 双方都被恶魔打倒 */
+export type CoopOutcome = 'cleared' | 'defeated';
 
 export interface CoopPlayerSummary {
   correct: number;
   wrong: number;
   timeouts: number;
-  answered: number; // 已消耗题量
-  questionsLeft: number;
+  answered: number; // 已答题数（题量不封顶）
+  hpLeft: number;
+  maxHp: number;
+  down: boolean; // 是否被恶魔打倒
   accuracy: number; // 0..1，answered 为 0 时为 0
   maxCombo: number;
   energyLeft: number; // 多余能量保留到本局结束

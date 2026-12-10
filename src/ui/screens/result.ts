@@ -184,7 +184,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   return card;
 }
 
-/** 合作局个人卡：答对/连击/能量结余/剩余题量，无胜负徽章与血条。 */
+/** 合作局个人卡：答对/连击/能量结余/剩余血量，无胜负徽章与血条。 */
 function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSummary): HTMLElement {
   const battle = data.battle;
   const ch = characterFor(battle.chars[id]);
@@ -211,7 +211,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答对'), h('span', { class: 'sc-stat-v' }, sum.correct + ' / ' + sum.answered)),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '连击'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '能量'), h('span', { class: 'sc-stat-v' }, String(sum.energyLeft))),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩题'), h('span', { class: 'sc-stat-v' }, String(sum.questionsLeft))),
+          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' + (sum.down ? ' sc-stat-down' : '') }, sum.down ? '倒地' : `${sum.hpLeft} / ${sum.maxHp}`)),
         ),
         progressLine(id, battle),
       ),
@@ -511,11 +511,11 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
 
   const headline = cleared
     ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '击败恶魔！')
-    : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '挑战结束');
+    : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '恶魔赢了');
   const remaining = Math.max(0, coop.targetHits - coop.hitsLanded);
   const sub = cleared
     ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次 · 一起通关！`
-    : `还差 ${remaining} 击 · 命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次`;
+    : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次`;
 
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
   const syncRestBanner = () => {

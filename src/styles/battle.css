@@ -1526,3 +1526,95 @@
 .bt-coop-combo-hint.bt-coop-combo-now {
   animation: bt-coop-hint-pulse 0.55s ease-in-out infinite;
 }
+
+/* 合作局血条：与对战同款轨道，血量由恶魔反击扣减 */
+.bt-coop-health { width: 620px; }
+.bt-coop-health .bt-hp-text {
+  font-size: 24px;
+  line-height: 34px;
+  top: 3px;
+}
+.bt-coop-health.bt-low { animation-duration: 0.6s; }
+
+/* 合作局被反击的伤害数字：暗红，区别于玩家打恶魔的金色 */
+.bt-damage.bt-coop-penalty {
+  font-size: 76px;
+  color: #ff8f8f;
+  -webkit-text-stroke: 3px #2a0d12;
+  text-shadow: 4px 5px 0 #2a0d12, 0 0 22px rgba(214, 46, 58, 0.85);
+}
+
+/* 恶魔扑击：向被反击的一侧前压 */
+.bt-coop-demon.bt-coop-demon-strike .bt-coop-demon-stage {
+  animation: bt-coop-demon-strike 0.66s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+@keyframes bt-coop-demon-strike {
+  0% { transform: translate(0, 0) scale(1); }
+  22% { transform: translate(calc(var(--strike-dir, -1) * 26px), 34px) scale(1.16); }
+  46% { transform: translate(calc(var(--strike-dir, -1) * -8px), 6px) scale(0.97); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* 恶魔狂暴：整局一次，红色滤镜常驻到结束 */
+.bt-root.bt-coop-enrage .bt-coop-demon-stage {
+  filter: drop-shadow(0 0 26px rgba(226, 42, 52, 0.85)) saturate(1.35) hue-rotate(-12deg);
+  animation: bt-coop-enrage-pulse 1.6s ease-in-out infinite;
+}
+@keyframes bt-coop-enrage-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+.bt-root.bt-coop-enrage .bt-coop-demon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(228, 38, 48, 0.35), transparent 66%);
+  animation: bt-coop-enrage-glow 1.8s ease-in-out infinite alternate;
+}
+@keyframes bt-coop-enrage-glow {
+  from { opacity: 0.45; }
+  to { opacity: 0.9; }
+}
+.bt-coop-enrage-call {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 30;
+}
+.bt-coop-enrage-call strong {
+  font-size: 92px;
+  color: #ffe1e1;
+  -webkit-text-stroke: 3px #4a0a10;
+  text-shadow: 0 0 34px rgba(226, 42, 52, 0.95), 0 6px 0 #4a0a10;
+  animation: bt-callout 1.8s ease-out both;
+}
+.bt-coop-enrage-call span {
+  margin-top: 4px;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: rgba(58, 8, 12, 0.86);
+  border: 2px solid rgba(255, 160, 160, 0.85);
+  color: #ffe1e1;
+  font-size: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-root.bt-coop-enrage .bt-coop-demon-stage,
+  .bt-root.bt-coop-enrage .bt-coop-demon::after,
+  .bt-coop-demon.bt-coop-demon-strike .bt-coop-demon-stage { animation: none !important; }
+}
+
+/* 倒地：该侧失去答题权 */
+.bt-panel.bt-coop-down {
+  border-color: rgba(214, 46, 58, 0.9);
+  box-shadow: 0 0 0 2px rgba(214, 46, 58, 0.35), inset 0 0 42px rgba(120, 14, 22, 0.5);
+}
+.bt-panel.bt-coop-down .bt-prompt { color: #ff9c9c; }
+.bt-panel.bt-coop-down .bt-options,
+.bt-panel.bt-coop-down .bt-timer,
+.bt-panel.bt-coop-down .bt-skip,
+.bt-panel.bt-coop-down .bt-coop-combo-hint { visibility: hidden; }

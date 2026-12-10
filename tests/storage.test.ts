@@ -10,7 +10,7 @@ import {
   saveSettings,
 } from '../src/core/storage';
 import { loadCustomCharacter, saveCustomCharacter } from '../src/core/custom-character';
-import { COOP_TARGET_HITS_DEFAULT } from '../src/core/coop';
+import { COOP_TARGET_HITS_DEFAULT, COOP_TARGET_HITS_MAX } from '../src/core/coop';
 import { DEFAULT_CONFIG, type WordList } from '../src/core/types';
 
 function memoryStorage(): Storage {
@@ -112,7 +112,8 @@ describe('storage', () => {
       [3.5, COOP_TARGET_HITS_DEFAULT],
       [0, 1],
       [-4, 1],
-      [19, 18],
+      [19, 19],
+      [100, COOP_TARGET_HITS_MAX],
       [7, 7],
     ];
     for (const [value, expected] of cases) {
