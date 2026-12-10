@@ -66,9 +66,15 @@ function defaultSettings(): Settings {
       shields: DEFAULT_CONFIG.shields,
       feedbackMs: DEFAULT_CONFIG.feedbackMs,
       mode: DEFAULT_CONFIG.mode,
+      victimChargeEvery: DEFAULT_CONFIG.victimChargeEvery,
+      redHpRatio: DEFAULT_CONFIG.redHpRatio,
+      redSuperDamage: DEFAULT_CONFIG.redSuperDamage,
+      boostMultiplier: DEFAULT_CONFIG.boostMultiplier,
+      boostQuestions: DEFAULT_CONFIG.boostQuestions,
     },
     coopTargetHits: COOP_TARGET_HITS_DEFAULT,
     fairPlay: true,
+    advancedRules: false,
     lastListId: null,
     chars: { p1: 'blaze', p2: 'frost' },
     names: { p1: '', p2: '' },
@@ -219,6 +225,7 @@ export function loadSettings(): Settings {
     if (p.playMode === 'duel' || p.playMode === 'coop') d.playMode = p.playMode;
     d.coopTargetHits = normalizeCoopTargetHits(p.coopTargetHits);
     d.fairPlay = typeof p.fairPlay === 'boolean' ? p.fairPlay : true;
+    if (typeof p.advancedRules === 'boolean') d.advancedRules = p.advancedRules;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
@@ -261,6 +268,19 @@ export function loadSettings(): Settings {
       if (typeof c.shields === 'number') d.config.shields = c.shields;
       if (typeof c.feedbackMs === 'number') d.config.feedbackMs = c.feedbackMs;
       if (c.mode === 'en2zh' || c.mode === 'zh2en' || c.mode === 'mixed' || c.mode === 'listen' || c.mode === 'pic2en') d.config.mode = c.mode;
+      if (typeof c.victimChargeEvery === 'number' && c.victimChargeEvery >= 0 && c.victimChargeEvery <= 6) {
+        d.config.victimChargeEvery = Math.floor(c.victimChargeEvery);
+      }
+      if (typeof c.redHpRatio === 'number' && c.redHpRatio >= 0 && c.redHpRatio <= 1) {
+        d.config.redHpRatio = c.redHpRatio;
+      }
+      if (typeof c.redSuperDamage === 'number' && c.redSuperDamage > 0) d.config.redSuperDamage = c.redSuperDamage;
+      if (typeof c.boostMultiplier === 'number' && c.boostMultiplier >= 1 && c.boostMultiplier <= 3) {
+        d.config.boostMultiplier = c.boostMultiplier;
+      }
+      if (typeof c.boostQuestions === 'number' && c.boostQuestions >= 0 && c.boostQuestions <= 10) {
+        d.config.boostQuestions = Math.floor(c.boostQuestions);
+      }
     }
     return d;
   } catch {

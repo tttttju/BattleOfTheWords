@@ -820,6 +820,41 @@
   border: 1.5px solid var(--gold);
 }
 
+/* 进阶规则：满气时在大招旁出现的「强化」按钮 */
+.bt-boost-button {
+  position: absolute;
+  z-index: 15;
+  top: 446px;
+  width: 120px;
+  height: 120px;
+  border: 3px solid #b7ecff;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 38% 30%, #eafbff 0%, #63d3f3 28%, #1f83ab 70%, #0a3a50 100%);
+  box-shadow: 0 6px 18px rgba(31, 131, 171, 0.45), inset 0 2px 6px rgba(255, 255, 255, 0.42);
+  transform: scale(1);
+  cursor: pointer;
+}
+.bt-boost-p1 { left: 186px; }
+.bt-boost-p2 { right: 186px; }
+.bt-boost-button[hidden] { display: none; }
+.bt-boost-button:active { transform: scale(0.9); }
+.bt-boost-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 36px/1.1 var(--font-cn);
+  text-shadow: 0 2px 6px rgba(8, 44, 60, 0.7);
+}
+.bt-super-tag {
+  display: block;
+  margin-top: 6px;
+  font: 900 26px/1.1 var(--font-cn);
+  font-style: normal;
+  color: #ffd76a;
+  text-shadow: 0 2px 8px rgba(90, 20, 10, 0.75);
+}
+
 .bt-rule {
   position: absolute;
   z-index: 4;
@@ -1295,7 +1330,7 @@
 }
 .bt-opening .bt-coop-count { animation: bt-vs-drop 0.55s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
-/* 中央原创木偶恶魔：站姿 / 受击 / 坐倒三张内联 SVG */
+/* 中央原创木偶恶魔：站姿 / 受击 / 坐倒三张透明 WebP */
 .bt-coop-demon {
   position: absolute;
   left: 760px;

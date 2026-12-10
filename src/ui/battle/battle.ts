@@ -17,9 +17,9 @@ import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleCo
 import { characterFor, type CharacterDef } from '../../characters';
 import { buildBattleSelectors, choiceSelectables, wordSelectables } from '../common/review';
 import { wordPic } from '../../data/word-pics';
-import demonIdleArt from '../../assets/coop/demon-idle.svg';
-import demonHitArt from '../../assets/coop/demon-hit.svg';
-import demonDownArt from '../../assets/coop/demon-down.svg';
+import demonIdleArt from '../../assets/coop/demon-idle.webp';
+import demonHitArt from '../../assets/coop/demon-hit.webp';
+import demonDownArt from '../../assets/coop/demon-down.webp';
 import { h, onTap } from '../common/dom';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
@@ -35,7 +35,7 @@ interface PlayerUi {
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
   progress: HTMLElement; comboHint: HTMLElement | null;
-  superButton: HTMLButtonElement; feedback: HTMLElement; locked: boolean; lastTick: number;
+  superButton: HTMLButtonElement; boostButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
 
 function copyConfig(config: BattleConfig): BattleConfig {
@@ -147,7 +147,16 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     h('small', null, char.superZh),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
-  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton };
+  // 进阶规则：满气时多一个「强化」按钮，把珠子换成接下来几次答对的额外伤害。
+  const boostKey = player === 'p1' ? 'Q' : 'O';
+  const boostMain = h('span', { class: 'bt-boost-main' }, '强化');
+  const boostButton = h(
+    'button',
+    { class: `bt-boost-button bt-boost-${player}`, type: 'button', disabled: true, hidden: true },
+    boostMain,
+    !isAiP2 ? h('em', { class: 'bt-super-key display' }, boostKey) : null,
+  ) as HTMLButtonElement;
+  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, boostButton };
 }
 
 function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
@@ -198,11 +207,17 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
   const footer = h('div', { class: 'bt-rule' }, isCoop
     ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 双方各 1 能量自动合击再打 1 击 · 每人 ${COOP_QUESTIONS_PER_PLAYER} 题`
-    : `连对伤害 ${params.config.damageLadder.join(' → ')} · 答错给对方回血 ${params.config.wrongHeal} · 连对 ${params.config.superCharge} 题攒满大招`);
+    : [
+        `连对伤害 ${params.config.damageLadder.join(' → ')}`,
+        `答错给对方回血 ${params.config.wrongHeal}`,
+        `连对 ${params.config.superCharge} 题攒满大招`,
+        (params.config.victimChargeEvery ?? 0) > 0 ? `受击 ${params.config.victimChargeEvery} 次也攒 1 珠` : '',
+        (params.config.redHpRatio ?? 0) > 0 ? `红血大招 ${params.config.redSuperDamage ?? 400}` : '',
+      ].filter(Boolean).join(' · '));
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
   root.appendChild(p1.panel); root.appendChild(p2.panel);
-  if (!isCoop) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); }
+  if (!isCoop) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
   root.appendChild(footer); root.appendChild(overlay);
   const makePlayer = (
     id: PlayerId,
@@ -213,7 +228,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: (hud as ReturnType<typeof healthHud>).fill, hpTrail: (hud as ReturnType<typeof healthHud>).trail, hpText: (hud as ReturnType<typeof healthHud>).hpText, shields: (hud as ReturnType<typeof healthHud>).shields, charge: hud.charge, actor: actor.actor,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
-    superButton: panel.superButton, feedback: panel.feedback, locked: true, lastTick: -1,
+    superButton: panel.superButton, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
   return { root, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
 }
@@ -324,10 +339,38 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     el.classList.toggle('bt-combo-t3', value >= 6);
     if (value >= 2) replay(el, 'bt-combo-pop');
   };
+  const canBoost = (): boolean => {
+    if (isCoop) return false;
+    const m = engine.state.config.boostMultiplier;
+    return typeof m === 'number' && m > 1;
+  };
+  const resetBoostButton = (player: PlayerId, ready: boolean): void => {
+    const btn = ui.players[player].boostButton;
+    if (!btn) return;
+    const on = ready && canBoost();
+    btn.hidden = !on;
+    btn.disabled = !on;
+    const main = btn.querySelector('.bt-boost-main');
+    if (main) main.textContent = '强化';
+  };
   const charge = (player: PlayerId, value: number, ready: boolean): void => {
     const view = ui.players[player];
     Array.prototype.slice.call(view.charge.children).forEach((cell: HTMLElement, i: number) => cell.classList.toggle('bt-on', i < value));
     view.charge.classList.toggle('bt-ready', ready); view.superButton.disabled = !ready; view.superButton.classList.toggle('bt-ready', ready);
+    resetBoostButton(player, ready);
+  };
+  // 进阶规则：强化状态的可见提示，按钮在强化期间保持收起，答题反馈里显示剩余次数。
+  const boostState = (player: PlayerId, left: number, multiplier: number): void => {
+    const btn = ui.players[player].boostButton;
+    if (btn) {
+      btn.hidden = true;
+      btn.disabled = true;
+      const main = btn.querySelector('.bt-boost-main');
+      if (main) main.textContent = '强化';
+    }
+    if (left > 0) feedback(player, `强化 ×${multiplier} · 还剩 ${left} 题`, 'wrong');
+    else feedback(player, '强化结束', 'wrong');
+    ctx.audio.play(left > 0 ? 'chargeReady' : 'tap');
   };
   const shieldCount = (player: PlayerId, count: number, shattered: boolean): void => {
     const wrap = ui.players[player].shields;
@@ -702,13 +745,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     for (let i = 0; i < 8; i += 1) fx.appendChild(h('i', { style: { left: `${12 + i * 11}%`, animationDelay: `${i * 45}ms` } }));
     ui.effects.appendChild(fx); ctx.audio.play('heal'); later(() => fx.remove(), 1000);
   };
-  const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number): void => {
+  const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number, enhanced = false): void => {
     const c = chars[from];
     const signature = signatures[from];
     const canvas = h('canvas', { class: `bt-signature bt-signature-${from}`, 'aria-hidden': 'true', dataset: { signature } });
     const cutin = h('div', { class: `bt-super-cutin bt-super-cutin-${from}` },
       h('img', { src: c.portrait, alt: '' }),
-      h('div', { class: 'bt-super-copy' }, h('span', null, from.toUpperCase() + ' · ' + c.nameZh), h('strong', null, c.superZh)));
+      h('div', { class: 'bt-super-copy' },
+        h('span', null, from.toUpperCase() + ' · ' + c.nameZh),
+        h('strong', null, c.superZh),
+        enhanced ? h('em', { class: 'bt-super-tag' }, '红血超必杀') : null));
     cutin.style.setProperty('--signature-color', signatureColor(signature));
     ui.effects.appendChild(canvas);
     ui.overlay.appendChild(cutin);
@@ -779,7 +825,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'guard': guard(e.player, e.shieldsLeft, e.hpAfter); break;
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
-      case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter); break;
+      case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true); break;
+      case 'boost': boostState(e.player, e.questionsLeft, e.multiplier); break;
       case 'hit': coopHit(e); break;
       case 'done': donePlayer(e.player); break;
       case 'end': finishCoop(e); break;
@@ -835,6 +882,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (isCoop || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
     events(engine.releaseSuper(player, performance.now()));
   };
+  const releaseBoost = (player: PlayerId): void => {
+    if (!canBoost() || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
+    events(engine.releaseBoost(player, performance.now()));
+  };
   let playtimeFlushed = false;
   const flushPlaytime = (durationMs?: number): void => {
     if (playtimeFlushed) return;
@@ -859,6 +910,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (!(aiEnabled && p === 'p2')) {
       ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
       unbinds.push(onTap(ui.players[p].superButton, () => release(p)));
+      const boostBtn = ui.players[p].boostButton;
+      if (boostBtn) unbinds.push(onTap(boostBtn, () => releaseBoost(p)));
     }
     const spk = ui.players[p].speakButton;
     if (spk) {
@@ -882,6 +935,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     else if (!aiEnabled && i2 >= 0) answer('p2', i2);
     else if (key === 'w') release('p1');
     else if (!aiEnabled && key === 'p') release('p2');
+    else if (key === 'q') releaseBoost('p1');
+    else if (!aiEnabled && key === 'o') releaseBoost('p2');
   };
   window.addEventListener('keydown', keydown);
   const updateTimer = (now: number): void => {

@@ -40,7 +40,30 @@ function copyConfig(config: BattleConfig): BattleConfig {
     shields: config.shields,
     feedbackMs: config.feedbackMs,
     mode: config.mode,
+    ...(typeof config.victimChargeEvery === 'number' ? { victimChargeEvery: config.victimChargeEvery } : {}),
+    ...(typeof config.redHpRatio === 'number' ? { redHpRatio: config.redHpRatio } : {}),
+    ...(typeof config.redSuperDamage === 'number' ? { redSuperDamage: config.redSuperDamage } : {}),
+    ...(typeof config.boostMultiplier === 'number' ? { boostMultiplier: config.boostMultiplier } : {}),
+    ...(typeof config.boostQuestions === 'number' ? { boostQuestions: config.boostQuestions } : {}),
   };
+}
+
+/** 受击攒气的间隔；缺省或非法值表示关闭（保持老行为）。 */
+function victimChargeEvery(config: BattleConfig): number {
+  const every = config.victimChargeEvery;
+  return typeof every === 'number' && Number.isFinite(every) && every > 0 ? Math.floor(every) : 0;
+}
+
+/** 红血阈值；缺省或非法值表示关闭红血增强。 */
+function redHpRatio(config: BattleConfig): number {
+  const ratio = config.redHpRatio;
+  return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 0;
+}
+
+/** 强化倍率；≤1 视为关闭。 */
+function boostMultiplier(config: BattleConfig): number {
+  const m = config.boostMultiplier;
+  return typeof m === 'number' && Number.isFinite(m) && m > 1 ? m : 1;
 }
 
 export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
@@ -60,6 +83,9 @@ function makePlayer<Q extends BattleQuestion>(id: PlayerId, config: BattleConfig
     maxCombo: 0,
     charge: 0,
     superReady: false,
+    hitsTaken: 0,
+    redSuperUsed: false,
+    boostLeft: 0,
     shields: config.shields,
     correct: 0,
     wrong: 0,
@@ -176,18 +202,42 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     if (this.state.status !== 'fighting') return [];
     const p = this.state.players[player];
     if (!p.superReady) return [];
+    const cfg = this.state.config;
     const foe = this.state.players[other(player)];
+    // 红血超必杀：血量 ≤ 满血 × 阈值时伤害更高，每人每局一次。
+    const ratio = redHpRatio(cfg);
+    const enhanced = !p.redSuperUsed && ratio > 0 && p.maxHp > 0 && p.hp <= p.maxHp * ratio;
+    if (enhanced) p.redSuperUsed = true;
+    const base = enhanced ? (cfg.redSuperDamage ?? cfg.superDamage) : cfg.superDamage;
     p.charge = 0;
     p.superReady = false;
     const before = foe.hp;
-    foe.hp = Math.max(0, foe.hp - this.state.config.superDamage);
+    foe.hp = Math.max(0, foe.hp - base);
     const actual = before - foe.hp;
     p.damageDealt += actual;
     const events: BattleEvent[] = [
-      { type: 'super', from: player, to: foe.id, damage: actual, hpAfter: foe.hp },
+      { type: 'super', from: player, to: foe.id, damage: actual, hpAfter: foe.hp, enhanced },
     ];
+    this.noteVictimHit(foe, events);
     if (foe.hp <= 0) this.applyKo(player, now, events);
     return events;
+  }
+
+  releaseBoost(player: PlayerId, now: number): BattleEvent[] {
+    this.lastNow = now;
+    if (this.state.status !== 'fighting') return [];
+    const p = this.state.players[player];
+    if (!p.superReady) return [];
+    const cfg = this.state.config;
+    const multiplier = boostMultiplier(cfg);
+    const questions = typeof cfg.boostQuestions === 'number' && cfg.boostQuestions > 0
+      ? Math.floor(cfg.boostQuestions)
+      : 0;
+    if (multiplier <= 1 || questions <= 0) return [];
+    p.charge = 0;
+    p.superReady = false;
+    p.boostLeft = questions;
+    return [{ type: 'boost', player, questionsLeft: p.boostLeft, multiplier }];
   }
 
   update(now: number): BattleEvent[] {
@@ -285,16 +335,39 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     p.combo += 1;
     if (p.combo > p.maxCombo) p.maxCombo = p.combo;
     p.correct += 1;
-    const ladder = this.state.config.damageLadder;
+    const cfg = this.state.config;
+    const ladder = cfg.damageLadder;
     const idx = Math.min(p.combo, ladder.length) - 1;
-    const damage = ladder[idx < 0 ? 0 : idx];
+    let damage = ladder[idx < 0 ? 0 : idx];
     const tier = Math.min(p.combo, 3) as HitTier;
     events.push({ type: 'correct', player, chosen, combo: p.combo, tier });
+    // 强化期间答对：普攻放大，并且不攒珠；用完最后一次后恢复原伤害。
+    const multiplier = boostMultiplier(cfg);
+    const boosted = p.boostLeft > 0 && multiplier > 1;
+    if (boosted) {
+      damage = Math.floor(damage * multiplier);
+      p.boostLeft -= 1;
+      events.push({ type: 'boost', player, questionsLeft: p.boostLeft, multiplier });
+    }
     this.applyAttack(player, foe, damage, tier, events);
-    p.charge = Math.min(p.charge + 1, this.state.config.superCharge);
-    if (p.charge >= this.state.config.superCharge) p.superReady = true;
-    events.push({ type: 'charge', player, charge: p.charge, ready: p.superReady });
+    if (!boosted) {
+      p.charge = Math.min(p.charge + 1, cfg.superCharge);
+      if (p.charge >= cfg.superCharge) p.superReady = true;
+      events.push({ type: 'charge', player, charge: p.charge, ready: p.superReady });
+    }
     if (foe.hp <= 0) this.applyKo(player, now, events);
+  }
+
+  /** 受击攒气：受击方累计受击次数，每达到间隔就给一颗珠（已满气不再重复给事件）。 */
+  private noteVictimHit(foe: PlayerState, events: BattleEvent[]): void {
+    foe.hitsTaken += 1;
+    const every = victimChargeEvery(this.state.config);
+    if (every <= 0) return;
+    if (foe.hitsTaken % every !== 0) return;
+    if (foe.superReady) return;
+    foe.charge = Math.min(foe.charge + 1, this.state.config.superCharge);
+    if (foe.charge >= this.state.config.superCharge) foe.superReady = true;
+    events.push({ type: 'charge', player: foe.id, charge: foe.charge, ready: foe.superReady });
   }
 
   private applyAttack(
@@ -318,6 +391,8 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
         hpAfter: 1,
         shieldsLeft: foe.shields,
       });
+      // 护盾挡下的致命一击同样算一次受击。
+      this.noteVictimHit(foe, events);
       return;
     }
     const before = foe.hp;
@@ -325,6 +400,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const actual = before - foe.hp;
     attacker.damageDealt += actual;
     events.push({ type: 'attack', from, to: foe.id, damage: actual, tier, hpAfter: foe.hp });
+    this.noteVictimHit(foe, events);
   }
 
   private onWrong(player: PlayerId, chosen: number, _now: number, events: BattleEvent[]): void {

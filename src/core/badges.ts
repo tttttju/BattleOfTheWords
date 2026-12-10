@@ -5,14 +5,18 @@ export interface PlayerBadge {
   cheer: string;
 }
 
-/** 根据单局实际表现颁发称号与鼓励文案（胜负双方皆有正向反馈）。 */
+/** 根据单局实际表现颁发称号与鼓励文案（胜负双方皆有正向反馈）。maxHp 传入满血值用于判定「完美胜利」。 */
 export function pickPlayerBadge(
   sum: PlayerSummary,
   isWinner: boolean,
   isDraw: boolean,
+  maxHp = 0,
 ): PlayerBadge {
   if (sum.answered >= 3 && sum.wrong === 0 && sum.timeouts === 0) {
     return { title: '零失误大师', cheer: '一题未错，太稳啦！' };
+  }
+  if (isWinner && !isDraw && maxHp > 0 && sum.hpLeft >= maxHp) {
+    return { title: '完美胜利', cheer: '一滴血没掉，赢得漂亮！' };
   }
   if (isWinner && !isDraw && sum.hpLeft > 0 && sum.hpLeft <= 200) {
     return { title: '绝地翻盘', cheer: '稳住关键一击！' };

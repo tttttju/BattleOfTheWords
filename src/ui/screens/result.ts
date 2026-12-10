@@ -130,7 +130,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   const sum = data.summary.players[id];
   const ch = characterFor(battle.chars[id]);
   const pose = isDraw ? ch.idle : isWinner ? ch.win : ch.portrait;
-  const badge = pickPlayerBadge(sum, isWinner, isDraw);
+  const badge = pickPlayerBadge(sum, isWinner, isDraw, battle.config.maxHp || 0);
   const name = playerLabel(id, battle);
   const missed = sum.missedWords || [];
   const missedChoices = sum.missedChoices || [];

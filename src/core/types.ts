@@ -44,6 +44,16 @@ export interface BattleConfig {
   shields: number; // 开局护盾数，默认 1：挡下一次会致死的普通攻击，保留 1 HP
   feedbackMs: number; // 作答后到下一题的间隔，默认 650
   mode: QuestionMode;
+  /** 受击攒气：每受到几次攻击给受击方 +1 珠。缺省或 0 表示关闭（老存档与旧测试保持原行为）。 */
+  victimChargeEvery?: number;
+  /** 红血阈值：自身血量 ≤ maxHp × 该比例时，大招改用 redSuperDamage。缺省表示关闭。 */
+  redHpRatio?: number;
+  /** 红血超必杀伤害，默认 400（仅对战）。 */
+  redSuperDamage?: number;
+  /** 强化普攻倍率；≤1 表示关闭强化（进阶规则开关关闭时用它关掉）。 */
+  boostMultiplier?: number;
+  /** 强化持续几次答对，默认 3。 */
+  boostQuestions?: number;
 }
 
 export const DEFAULT_CONFIG: BattleConfig = {
@@ -56,6 +66,11 @@ export const DEFAULT_CONFIG: BattleConfig = {
   shields: 1,
   feedbackMs: 650,
   mode: 'en2zh',
+  victimChargeEvery: 2,
+  redHpRatio: 0.25,
+  redSuperDamage: 400,
+  boostMultiplier: 1.5,
+  boostQuestions: 3,
 };
 
 /** 出题选择器：由界面按玩家的掌握度档案生成，引擎只读。 */
@@ -120,6 +135,9 @@ export interface PlayerState<Q extends BattleQuestion = BattleQuestion> {
   maxCombo: number;
   charge: number; // 大招充能 0..superCharge
   superReady: boolean; // charge 已满，等玩家点击释放
+  hitsTaken: number; // 本局累计受击次数，用于受击攒气
+  redSuperUsed: boolean; // 红血超必杀本局是否已用过（每局一次）
+  boostLeft: number; // 强化剩余次数，0 表示未强化
   shields: number;
   correct: number;
   wrong: number; // 不含超时
@@ -166,7 +184,8 @@ export type BattleEvent =
   | { type: 'guard'; player: PlayerId; from: PlayerId; hpAfter: number; shieldsLeft: number }
   | { type: 'heal'; player: PlayerId; amount: number; hpAfter: number }
   | { type: 'charge'; player: PlayerId; charge: number; ready: boolean }
-  | { type: 'super'; from: PlayerId; to: PlayerId; damage: number; hpAfter: number }
+  | { type: 'boost'; player: PlayerId; questionsLeft: number; multiplier: number }
+  | { type: 'super'; from: PlayerId; to: PlayerId; damage: number; hpAfter: number; enhanced?: boolean }
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'ko'; winner: PlayerId; loser: PlayerId };
@@ -239,8 +258,10 @@ export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
   answer(player: PlayerId, optionIndex: number, now: number): BattleEvent[];
   /** 首播完成时开放该题作答，忽略过期或重复回调。 */
   openQuestion(player: PlayerId, id: number, now: number): boolean;
-  /** 释放大招。superReady 为 false、已暂停或已结束时返回 []。 */
+  /** 释放大招。superReady 为 false、已暂停或已结束时返回 []。红血时伤害更高（每局一次）。 */
   releaseSuper(player: PlayerId, now: number): BattleEvent[];
+  /** 进阶规则：消耗全部珠子，接下来数次答对普攻增强。未开启强化、superReady 为 false 时返回 []。 */
+  releaseBoost(player: PlayerId, now: number): BattleEvent[];
   /** 每帧调用：处理超时、feedback 结束后发下一题。 */
   update(now: number): BattleEvent[];
   /** 暂停/继续：暂停期间计时冻结，继续时把各计时点顺延暂停时长。 */
@@ -317,6 +338,7 @@ export interface Settings {
   playMode?: PlayMode;
   coopTargetHits: number; // 合作局「击败需要几击」，1～18，默认 9
   fairPlay: boolean; // 公平出题开关，默认开
+  advancedRules: boolean; // 进阶规则：满气可换「强化」，默认关
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;

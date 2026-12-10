@@ -149,6 +149,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let p2Char: CharacterId = ctx.settings.chars.p2;
   let playMode: PlayMode = ctx.settings.playMode === 'coop' ? 'coop' : 'duel';
   let fairPlay = ctx.settings.fairPlay !== false;
+  let advancedRules = ctx.settings.advancedRules === true;
   let coopTargetHits = normalizeCoopTargetHits(ctx.settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
   let aiMode: AiDifficulty | null = playMode === 'coop' ? null : (ctx.settings.ai || null);
@@ -163,6 +164,9 @@ export const mountSetup: MountFn = (root, ctx) => {
       mode: mode,
       maxHp: maxHp,
       timePerQuestion: timePerQuestion,
+      // 进阶规则关闭时把强化倍率关掉（≤1 即不生效），其余新规则常开。
+      boostMultiplier: advancedRules ? (ctx.settings.config.boostMultiplier ?? 1.5) : 1,
+      boostQuestions: advancedRules ? (ctx.settings.config.boostQuestions ?? 3) : 0,
     };
     if (splitTime) {
       next.timePerQuestionByPlayer = { p1: p1Time, p2: p2Time };
@@ -226,6 +230,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
       playMode,
       fairPlay,
+      advancedRules,
       coopTargetHits,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
@@ -788,12 +793,20 @@ export const mountSetup: MountFn = (root, ctx) => {
     fairPlay ? '公平出题：开' : '公平出题：关',
   ) as HTMLButtonElement;
   const fairHint = h('div', { class: 'sc-fair-hint' }, '填上名字后才会生效');
+  const advancedToggle = h(
+    'button',
+    { class: 'sc-time-toggle sc-fair-toggle' + (advancedRules ? ' on' : ''), type: 'button' },
+    advancedRules ? '进阶规则：开' : '进阶规则：关',
+  ) as HTMLButtonElement;
   const syncFairUi = () => {
     const hide = Boolean(aiMode);
     fairToggle.hidden = hide;
     fairHint.hidden = hide || !!(nameP1.trim() || nameP2.trim());
     fairToggle.className = 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : '');
     fairToggle.textContent = fairPlay ? '公平出题：开' : '公平出题：关';
+    advancedToggle.hidden = playMode === 'coop';
+    advancedToggle.className = 'sc-time-toggle sc-fair-toggle' + (advancedRules ? ' on' : '');
+    advancedToggle.textContent = advancedRules ? '进阶规则：开' : '进阶规则：关';
   };
   onTap(fairToggle, () => {
     tap();
@@ -801,7 +814,12 @@ export const mountSetup: MountFn = (root, ctx) => {
     syncFairUi();
     persist();
   });
-  const timeTools = h('div', { class: 'sc-time-tools' }, fairToggle, splitToggle);
+  onTap(advancedToggle, () => {
+    tap();
+    advancedRules = !advancedRules;
+    syncFairUi();
+    persist();
+  });
   syncFairUi();
   const rulesRow = h('div', { class: 'sc-sec sc-rules-row' });
   const renderTime = () => {
@@ -971,9 +989,10 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-sec-title cn-strong' }, '每题时间'),
-        timeTools,
+        splitToggle,
       ),
       timeBody,
+      h('div', { class: 'sc-rule-toggles' }, fairToggle, advancedToggle),
       fairHint,
     ),
   );

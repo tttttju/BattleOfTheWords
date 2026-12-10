@@ -1043,6 +1043,18 @@
   font-size: 28px;
   color: var(--text-dim);
 }
+.sc-rule-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.sc-rule-toggles .sc-fair-toggle {
+  margin-right: 8px;
+  margin-top: 6px;
+}
+.sc-rule-toggles .sc-fair-toggle[hidden] {
+  display: none !important;
+}
 .sc-time-split {
   margin-bottom: 2px;
 }
