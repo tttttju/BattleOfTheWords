@@ -1,4 +1,5 @@
 import type { CoopState } from './coop';
+import { coopSmashReady } from './coop';
 import { getTimeLimit } from './engine';
 import type { AiDifficulty, BattleState } from './types';
 
@@ -76,9 +77,13 @@ export function createAiPlayer(
   };
 }
 
-/** 合作局的 AI 队友：只负责在 P2 一侧按时作答，血量、倒地、合击都交给引擎。 */
+/** 合作局的 AI 队友：按时作答，战意攒满后主动重击；血量、倒地、合击都交给引擎。 */
+export type CoopAiAction =
+  | { type: 'answer'; index: number }
+  | { type: 'smash' };
+
 export interface CoopAiPlayer {
-  step(state: CoopState, now: number): number | null;
+  step(state: CoopState, now: number): CoopAiAction | null;
 }
 
 export function createCoopAiPlayer(
@@ -91,11 +96,13 @@ export function createCoopAiPlayer(
   let plannedChoice = 0;
 
   return {
-    step(state: CoopState, now: number): number | null {
+    step(state: CoopState, now: number): CoopAiAction | null {
       if (state.status !== 'fighting') return null;
       const me = state.players.p2;
       // 倒地后不再接题，引擎也会把 question 清空，这里双重保险。
       if (me.phase !== 'answering' || !me.question) return null;
+      // 战意满格先放重击：留 500ms 让玩家看清是 AI 出的手，再继续答题。
+      if (coopSmashReady(me) && now - me.questionStartedAt >= 500) return { type: 'smash' };
       const q = me.question;
       if (plannedQid !== q.id) {
         plannedQid = q.id;
@@ -110,7 +117,7 @@ export function createCoopAiPlayer(
       }
       if (now - me.questionStartedAt >= plannedDelay) {
         plannedQid = -1;
-        return plannedChoice;
+        return { type: 'answer', index: plannedChoice };
       }
       return null;
     },

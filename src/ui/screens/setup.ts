@@ -1090,10 +1090,12 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-coop-info' },
       '答对打 1 击 · 合击再打 1 击',
       h('br'),
+      '连对 4 题攒满战意，可主动重击打 2 击',
+      h('br'),
       '答错、超时会被恶魔反击，血尽倒地'),
   );
   rulesRow.appendChild(coopInfo);
-  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！两人各答对一题，自动合击。');
+  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！各答对一题自动合击，连对 4 题点亮重击。');
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },

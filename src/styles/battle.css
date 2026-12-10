@@ -1461,6 +1461,35 @@
 }
 
 /* 合作局侧栏与题卡 */
+/* 合作局主动重击：沿用大招圆钮的位置，未满时暗淡显示战意，攒满亮起脉冲。 */
+.bt-coop-smash {
+  opacity: 0.34;
+  filter: grayscale(0.6);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+.bt-coop-smash.bt-coop-smash-on {
+  opacity: 0.6;
+  filter: grayscale(0.18);
+}
+.bt-coop-smash.bt-ready {
+  opacity: 1;
+  filter: none;
+}
+.bt-coop-smash.bt-passive {
+  pointer-events: none;
+}
+.bt-coop-smash .bt-super-main {
+  font-size: 36px;
+}
+.bt-coop-smash small {
+  font-size: 20px;
+}
+.bt-coop-smash-call {
+  font-size: 68px;
+  color: #ffe6a3;
+  text-shadow: 0 4px 0 #7c1f10, 0 0 26px rgba(255, 176, 58, 0.9);
+}
+
 .bt-coop-progress {
   padding: 4px 14px;
   border-radius: 999px;

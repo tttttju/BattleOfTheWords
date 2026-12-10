@@ -5,7 +5,7 @@ import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer, createCoopAiPlayer } from '../../core/ai';
 import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
-import { COOP_ENERGY_CELLS, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
+import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComboHintVisible, coopProgressLabel, coopSmashReady, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
@@ -35,7 +35,7 @@ interface PlayerUi {
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
   progress: HTMLElement; comboHint: HTMLElement | null;
-  superButton: HTMLButtonElement; boostButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
+  superButton: HTMLButtonElement; rageText: HTMLElement | null; boostButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
 
 function copyConfig(config: BattleConfig): BattleConfig {
@@ -150,12 +150,14 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
     prompt, comboHint ? comboHint : null, grid, feedback);
   const superKey = player === 'p1' ? 'W' : 'P';
+  // 合作局复用这颗圆钮做主动攻击「重击」：未满时暗淡显示战意进度，攒满亮起。
+  const rageText = isCoop ? h('small', null, `战意 0/${COOP_RAGE_MAX}`) : null;
   const superButton = h(
     'button',
-    { class: `bt-super-button bt-super-${player}`, type: 'button', disabled: true },
+    { class: `bt-super-button bt-super-${player}${isCoop ? ' bt-coop-smash' : ''}${isAiP2 ? ' bt-passive' : ''}`, type: 'button', disabled: true },
     h('span', { class: 'bt-super-ring', 'aria-hidden': 'true' }),
-    h('span', { class: 'bt-super-main' }, icon('bolt', 28), '大招'),
-    h('small', null, char.superZh),
+    h('span', { class: 'bt-super-main' }, icon('bolt', 28), isCoop ? '重击' : '大招'),
+    rageText || h('small', null, char.superZh),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
   // 进阶规则：满气时多一个「强化」按钮，把珠子换成接下来几次答对的额外伤害。
@@ -167,7 +169,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     boostMain,
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, boostKey) : null,
   ) as HTMLButtonElement;
-  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, boostButton };
+  return { panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
 }
 
 function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
@@ -217,7 +219,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
   const footer = h('div', { class: 'bt-rule' }, isCoop
-    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 双方各 1 能量自动合击再打 1 击 · 答错会被恶魔反击`
+    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 合击再打 1 击 · 连对 ${COOP_RAGE_MAX} 题可重击打 ${COOP_SMASH_HITS} 击 · 答错会被恶魔反击`
     : [
         `连对伤害 ${params.config.damageLadder.join(' → ')}`,
         `答错给对方回血 ${params.config.wrongHeal}`,
@@ -228,7 +230,8 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
   root.appendChild(p1.panel); root.appendChild(p2.panel);
-  if (!isCoop) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
+  root.appendChild(p1.superButton); root.appendChild(p2.superButton);
+  if (!isCoop) { root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
   root.appendChild(footer); root.appendChild(overlay);
   const makePlayer = (
     id: PlayerId,
@@ -239,7 +242,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
-    superButton: panel.superButton, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
+    superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
   return { root, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
 }
@@ -572,6 +575,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       view.panel.classList.toggle('bt-coop-done', st.phase === 'done');
       view.panel.classList.toggle('bt-coop-down', st.phase === 'down');
+      // 重击按钮：常显战意进度，满格且正在答题时才点亮可点。
+      const smashNow = coopSmashReady(st) && st.phase === 'answering' && coop!.state.status === 'fighting' && !paused;
+      if (view.rageText) view.rageText.textContent = smashNow ? `打 ${COOP_SMASH_HITS} 击` : `战意 ${Math.min(st.rage, COOP_RAGE_MAX)}/${COOP_RAGE_MAX}`;
+      view.superButton.disabled = !smashNow;
+      view.superButton.classList.toggle('bt-ready', smashNow);
+      view.superButton.classList.toggle('bt-coop-smash-on', !smashNow && st.rage > 0);
     });
     // 命中数字由 hit 事件按动画节奏推进；只有开局才从引擎状态初始化。
     if (coop.state.status === 'ready') setCoopCount(0);
@@ -598,9 +607,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (coopAttackSeq[player] === seq) ui.players[player].actor.classList.remove('bt-attacking');
     }, durationMs);
   };
+  // 主动重击：先蓄力喊招，两下重拳再由 hit 事件按节奏落。
+  const coopSmash = (e: Extract<CoopEvent, { type: 'smash' }>): void => {
+    const call = h('div', { class: 'bt-hit-call bt-coop-call bt-coop-smash-call display' }, '重击');
+    ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+    const actor = ui.players[e.player].actor;
+    replay(actor, 'bt-casting');
+    coopFx.schedule(() => actor.classList.remove('bt-casting'), 620);
+    replay(ui.root, 'bt-screen-shake-heavy');
+    ctx.audio.play('superStart');
+  };
   const coopHit = (e: Extract<CoopEvent, { type: 'hit' }>): void => {
     const now = performance.now();
-    const big = e.kind === 'combo';
+    const big = e.kind === 'combo' || e.kind === 'smash';
     const impactAt = Math.max(
       now + COOP_FIRST_LEAD_MS,
       coopNextImpactAt + (big ? COOP_GAP_COMBO_MS : COOP_GAP_NORMAL_MS),
@@ -610,10 +629,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     coopLastHitBig = big;
     const launchAt = Math.max(now, impactAt - COOP_FLIGHT_MS);
     const launch = (): void => {
-      if (big) {
+      if (e.kind === 'combo') {
         PLAYERS.forEach(p => { coopAttack(p, 560); projectile(p); });
         const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, '联手一击');
         ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+      } else if (e.kind === 'smash') {
+        coopAttack(e.from, 560); projectile(e.from);
       } else {
         coopAttack(e.from, 430); projectile(e.from);
       }
@@ -682,13 +703,18 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   // 狂暴：整局一次，恶魔泛红并给出剩余击数提示。
   const coopEnrage = (e: Extract<CoopEvent, { type: 'enrage' }>): void => {
-    ui.root.classList.add('bt-coop-enrage');
-    const banner = h('div', { class: 'bt-coop-enrage-call display' },
-      h('strong', null, '恶魔狂暴'),
-      h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 反击 ${e.damage}`));
-    ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
-    replay(ui.root, 'bt-screen-shake-heavy');
-    ctx.audio.play('chargeReady');
+    // 狂暴由「打进去的那一击」触发，横幅等这一击落地再出，否则会抢在弹道前面。
+    const now = performance.now();
+    const at = Math.max(0, coopNextImpactAt - now) + 140;
+    coopFx.schedule(() => {
+      ui.root.classList.add('bt-coop-enrage');
+      const banner = h('div', { class: 'bt-coop-enrage-call display' },
+        h('strong', null, '恶魔狂暴'),
+        h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 反击 ${e.damage}`));
+      ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
+      replay(ui.root, 'bt-screen-shake-heavy');
+      ctx.audio.play('chargeReady');
+    }, at);
   };
   // 倒地：该侧失去答题权，只剩队友继续。
   const coopPlayerDown = (player: PlayerId): void => {
@@ -755,7 +781,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }, wait);
       later(() => ui.overlay.appendChild(h('div', { class: 'bt-coop-end' },
         h('div', { class: 'display bt-coop-end-clear' }, '击败恶魔！'),
-        h('p', { class: 'cn-strong' }, `命中 ${e.hitsLanded} / ${e.targetHits} · 合击 ${e.comboStrikes} 次`),
+        h('p', { class: 'cn-strong' }, `命中 ${e.hitsLanded} / ${e.targetHits} · 合击 ${e.comboStrikes} 次${e.smashStrikes > 0 ? ` · 重击 ${e.smashStrikes} 次` : ''}`),
       )), wait + 850);
       later(() => {
         flushPlaytime();
@@ -901,6 +927,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
       case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true); break;
       case 'boost': boostState(e.player, e.questionsLeft, e.multiplier); break;
+      case 'smash': coopSmash(e); break;
       case 'hit': coopHit(e); break;
       case 'demonAttack': coopDemonStrike(e); break;
       case 'enrage': coopEnrage(e); break;
@@ -955,6 +982,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       events(result);
     }));
   });
+  const smash = (player: PlayerId): void => {
+    if (paused || koStarted || !fighting() || !coop) return;
+    events(coop.smash(player, performance.now()));
+    ctx.audio.play('select');
+  };
   const release = (player: PlayerId): void => {
     if (isCoop || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
     events(engine.releaseSuper(player, performance.now()));
@@ -988,7 +1020,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   PLAYERS.forEach((p) => {
     if (!(aiEnabled && p === 'p2')) {
       ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
-      unbinds.push(onTap(ui.players[p].superButton, () => release(p)));
+      unbinds.push(onTap(ui.players[p].superButton, () => (isCoop ? smash(p) : release(p))));
       const boostBtn = ui.players[p].boostButton;
       if (boostBtn) unbinds.push(onTap(boostBtn, () => releaseBoost(p)));
     }
@@ -1012,8 +1044,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const i1 = ['a', 's', 'd', 'f'].indexOf(key); const i2 = ['j', 'k', 'l', ';'].indexOf(key);
     if (i1 >= 0) answer('p1', i1);
     else if (!aiEnabled && i2 >= 0) answer('p2', i2);
-    else if (key === 'w') release('p1');
-    else if (!aiEnabled && key === 'p') release('p2');
+    else if (key === 'w') { if (isCoop) smash('p1'); else release('p1'); }
+    else if (!aiEnabled && key === 'p') { if (isCoop) smash('p2'); else release('p2'); }
     else if (key === 'q') releaseBoost('p1');
     else if (!aiEnabled && key === 'o') releaseBoost('p2');
   };
@@ -1034,8 +1066,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (disposed) return;
     events(updateEngine(now));
     if (coopAi && coop && !paused && !koStarted) {
-      const index = coopAi.step(coop.state, now);
-      if (index !== null) answer('p2', index);
+      const act = coopAi.step(coop.state, now);
+      if (act) {
+        if (act.type === 'smash') smash('p2');
+        else answer('p2', act.index);
+      }
     } else if (aiPlayer && !paused && !koStarted) {
       const act = aiPlayer.step(engine.state, now);
       if (act) {

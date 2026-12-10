@@ -36,17 +36,17 @@ describe('合作局 AI 队友', () => {
     const ai = createCoopAiPlayer('normal', () => 0);
     expect(ai.step(engine.state, 0)).toBeNull();
     expect(ai.step(engine.state, 1999)).toBeNull();
-    const index = ai.step(engine.state, 2000);
-    expect(index).not.toBeNull();
-    expect(index).toBe(engine.state.players.p2.question!.answerIndex);
+    const action = ai.step(engine.state, 2000);
+    expect(action).toEqual({ type: 'answer', index: engine.state.players.p2.question!.answerIndex });
   });
 
   it('命中率决定对错：rng 高值会故意答错', () => {
     const engine = makeEngine();
     engine.start(0);
     const ai = createCoopAiPlayer('normal', () => 0.99);
-    const index = ai.step(engine.state, 4000);
-    expect(index).not.toBeNull();
+    const action = ai.step(engine.state, 4000);
+    expect(action?.type).toBe('answer');
+    const index = action && action.type === 'answer' ? action.index : -1;
     expect(index).not.toBe(engine.state.players.p2.question!.answerIndex);
   });
 
@@ -57,9 +57,10 @@ describe('合作局 AI 队友', () => {
     let now = 0;
     for (let i = 0; i < 80 && engine.state.status === 'fighting'; i += 1) {
       now += 100;
-      const index = ai.step(engine.state, now);
-      if (index === null) continue;
-      engine.answer('p2', index, now);
+      const action = ai.step(engine.state, now);
+      if (!action) continue;
+      if (action.type === 'smash') engine.smash('p2', now);
+      else engine.answer('p2', action.index, now);
       engine.update(now + 1);
     }
     const summary = engine.summary();
@@ -98,6 +99,24 @@ describe('合作局 AI 队友', () => {
     const ai = createCoopAiPlayer('easy', () => 1);
     expect(ai.step(engine.state, 4399)).toBeNull();
     expect(ai.step(engine.state, 4400)).not.toBeNull();
+  });
+
+  it('攒满战意会先主动重击，再继续答题', () => {
+    const engine = makeEngine(20);
+    engine.start(0);
+    const ai = createCoopAiPlayer('hard', () => 0);
+    let now = 0;
+    let sawSmash = false;
+    for (let i = 0; i < 200 && engine.state.status === 'fighting' && !sawSmash; i += 1) {
+      now += 100;
+      const action = ai.step(engine.state, now);
+      if (!action) continue;
+      if (action.type === 'smash') { sawSmash = true; engine.smash('p2', now); }
+      else engine.answer('p2', action.index, now);
+      engine.update(now + 1);
+    }
+    expect(sawSmash).toBe(true);
+    expect(engine.summary().smashStrikes).toBe(1);
   });
 
   it('对局未开始或已结束时不出手', () => {

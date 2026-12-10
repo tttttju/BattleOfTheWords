@@ -254,6 +254,7 @@ export interface CoopSummary {
   targetHits: number; // 本局目标命中数（开局快照）
   hitsLanded: number; // 实际命中数，0..targetHits
   comboStrikes: number; // 合击次数
+  smashStrikes: number; // 主动重击次数
   durationMs: number; // 不含暂停时长
   players: Record<PlayerId, CoopPlayerSummary>;
 }

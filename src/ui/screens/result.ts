@@ -513,9 +513,10 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '击败恶魔！')
     : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '恶魔赢了');
   const remaining = Math.max(0, coop.targetHits - coop.hitsLanded);
+  const smash = coop.smashStrikes > 0 ? ` · 重击 ${coop.smashStrikes} 次` : '';
   const sub = cleared
-    ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次 · 一起通关！`
-    : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次`;
+    ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次${smash} · 一起通关！`
+    : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次${smash}`;
 
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
   const syncRestBanner = () => {

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   COOP_ENERGY_CELLS,
+  COOP_RAGE_MAX,
+  COOP_SMASH_HITS,
   COOP_TARGET_HITS_DEFAULT,
   COOP_TARGET_HITS_MAX,
   CoopEngine,
   coopComboHintVisible,
   coopProgressLabel,
+  coopSmashReady,
   createCoopBattle,
   createCoopChoiceBattle,
   normalizeCoopTargetHits,
@@ -333,6 +336,74 @@ describe('联手击败恶魔 · 界面对接口径', () => {
     expect(coopComboHintVisible('fighting', me, { phase: 'down', energy: 3 })).toBe(false);
     expect(coopComboHintVisible('ended', me, { phase: 'answering', energy: 1 })).toBe(false);
     expect(coopComboHintVisible('ready', me, { phase: 'answering', energy: 1 })).toBe(false);
+  });
+
+  it('主动重击：连对攒满战意，一次打 2 击且战意清零', () => {
+    const engine = makeEngine(30);
+    const all: CoopEvent[] = [];
+    all.push(...engine.start(0));
+    let now = 0;
+    for (let i = 0; i < COOP_RAGE_MAX; i += 1) {
+      now += 1000;
+      all.push(...answerCorrect(engine, 'p1', now));
+      all.push(...engine.update(now + 1));
+    }
+    expect(engine.state.players.p1.rage).toBe(COOP_RAGE_MAX);
+    expect(coopSmashReady(engine.state.players.p1)).toBe(true);
+
+    const beforeHits = engine.state.hitsLanded;
+    const smashEvents = engine.smash('p1', (now += 500));
+    expect(types(smashEvents)[0]).toBe('smash');
+    expect(hits(smashEvents)).toHaveLength(COOP_SMASH_HITS);
+    expect(hits(smashEvents).every(e => e.kind === 'smash' && e.from === 'p1')).toBe(true);
+    expect(engine.state.hitsLanded).toBe(beforeHits + COOP_SMASH_HITS);
+    expect(engine.state.players.p1.rage).toBe(0);
+    expect(engine.summary().smashStrikes).toBe(1);
+    // 重击不消耗题目，仍在答同一题
+    expect(engine.state.players.p1.phase).toBe('answering');
+  });
+
+  it('战意未满不能重击，答错会清空战意', () => {
+    const engine = makeEngine(30);
+    engine.start(0);
+    let now = 0;
+    now += 1000; answerCorrect(engine, 'p1', now); engine.update(now + 1);
+    now += 1000; answerCorrect(engine, 'p1', now); engine.update(now + 1);
+    expect(engine.state.players.p1.rage).toBe(2);
+    expect(engine.smash('p1', (now += 100))).toHaveLength(0);
+    now += 1000; answerWrong(engine, 'p1', now); engine.update(now + 1);
+    expect(engine.state.players.p1.rage).toBe(0);
+  });
+
+  it('重击打到达标立刻通关，不超出目标', () => {
+    const engine = makeEngine(3);
+    engine.start(0);
+    let now = 0;
+    // 先攒 4 格战意（目标 3，但重击前的普攻会先达标，所以这里换目标更高的局）
+    expect(engine.state.targetHits).toBe(3);
+    const wide = makeEngine(30);
+    wide.start(0);
+    now = 0;
+    for (let i = 0; i < COOP_RAGE_MAX; i += 1) {
+      now += 1000; answerCorrect(wide, 'p1', now); wide.update(now + 1);
+    }
+    wide.state.hitsLanded = 29; // 只差 1 击
+    const list = wide.smash('p1', (now += 500));
+    expect(wide.state.status).toBe('ended');
+    expect(wide.summary().outcome).toBe('cleared');
+    expect(wide.state.hitsLanded).toBe(30);
+    expect(types(list)).toContain('end');
+    expect(hits(list)).toHaveLength(1);
+  });
+
+  it('倒地的玩家不能再重击', () => {
+    const engine = makeEngine(30, { shields: 0, maxHp: 250 });
+    engine.start(0);
+    let now = 0;
+    now += 1000; answerWrong(engine, 'p1', now); engine.update(now + 1);
+    expect(engine.state.players.p1.phase).toBe('down');
+    engine.state.players.p1.rage = COOP_RAGE_MAX; // 战意满也不出手
+    expect(engine.smash('p1', (now += 500))).toHaveLength(0);
   });
 
   it('能量格数常量可用于 HUD 渲染', () => {
