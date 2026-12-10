@@ -10,6 +10,7 @@ import {
   saveSettings,
 } from '../src/core/storage';
 import { loadCustomCharacter, saveCustomCharacter } from '../src/core/custom-character';
+import { COOP_TARGET_HITS_DEFAULT } from '../src/core/coop';
 import { DEFAULT_CONFIG, type WordList } from '../src/core/types';
 
 function memoryStorage(): Storage {
@@ -81,12 +82,35 @@ describe('storage', () => {
     expect(s.muted).toBe(true);
     expect(s.bgm).toBe(true);
     expect(s.names).toEqual({ p1: '', p2: '' });
+    expect(s.coopTargetHits).toBe(COOP_TARGET_HITS_DEFAULT);
     expect(s.lastListId).toBeNull();
     expect(s.config.maxHp).toBe(1000);
     expect(s.config.timePerQuestion).toBe(DEFAULT_CONFIG.timePerQuestion);
     expect(s.config.damageLadder).toEqual(DEFAULT_CONFIG.damageLadder);
     expect(s.config.mode).toBe('en2zh');
     expect(s.chars).toEqual({ p1: 'blaze', p2: 'volt' });
+  });
+
+  it('validates and persists the co-op target hits', () => {
+    expect(loadSettings().coopTargetHits).toBe(COOP_TARGET_HITS_DEFAULT);
+    const cases: Array<[unknown, number]> = [
+      [undefined, COOP_TARGET_HITS_DEFAULT],
+      [null, COOP_TARGET_HITS_DEFAULT],
+      ['7', COOP_TARGET_HITS_DEFAULT],
+      [3.5, COOP_TARGET_HITS_DEFAULT],
+      [0, 1],
+      [-4, 1],
+      [19, 18],
+      [7, 7],
+    ];
+    for (const [value, expected] of cases) {
+      ls().setItem('wordarena.settings.v1', JSON.stringify({ coopTargetHits: value }));
+      expect(loadSettings().coopTargetHits).toBe(expected);
+    }
+    const settings = loadSettings();
+    settings.coopTargetHits = 7;
+    saveSettings(settings);
+    expect(loadSettings().coopTargetHits).toBe(7);
   });
 
   it('restores academy, sunset and both new partners after saving settings', () => {

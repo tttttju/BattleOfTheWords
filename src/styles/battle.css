@@ -965,6 +965,9 @@
   right: 500px;
   animation-name: bt-projectile-fly-reverse;
 }
+/* 合作局：弹道只飞到中央恶魔（x≈960），不再穿过它飞向队友。 */
+.bt-projectile.bt-coop-projectile { animation-name: bt-projectile-fly-coop; }
+.bt-projectile-p2.bt-coop-projectile { animation-name: bt-projectile-fly-coop-reverse; }
 .bt-projectile-p2 .bt-proj-svg {
   transform: scaleX(-1);
 }
@@ -1183,6 +1186,8 @@
 }
 @keyframes bt-projectile-fly { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(770px) scale(1.18); opacity: 0.15; } }
 @keyframes bt-projectile-fly-reverse { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(-770px) scale(1.18); opacity: 0.15; } }
+@keyframes bt-projectile-fly-coop { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(400px) scale(1.12); opacity: 0.18; } }
+@keyframes bt-projectile-fly-coop-reverse { from { transform: translateX(0) scale(0.65); opacity: 1; } to { transform: translateX(-400px) scale(1.12); opacity: 0.18; } }
 @keyframes bt-impact { 0% { opacity: 1; transform: scale(0.32) rotate(0deg); } 55% { opacity: 1; transform: scale(1.15) rotate(22deg); } 100% { opacity: 0; transform: scale(1.55) rotate(40deg); } }
 @keyframes bt-hit-recoil {
   0% { transform: scale(.96, 1.03); }
@@ -1252,86 +1257,152 @@
 
 .bt-projectile.bt-lotus { filter: drop-shadow(0 0 16px #ff4f5e); }
 
-/* ---------- 双人合作 · 联手破盾 ---------- */
-.bt-coop-shield {
-  position: relative;
-  width: 200px;
-  min-height: 148px;
-  border-radius: 22px;
+/* ---------- 双人合作 · 联手击败恶魔 ---------- */
+.bt-coop-center {
+  left: 810px;
+  width: 300px;
+}
+.bt-coop-count {
+  min-height: 66px;
+  padding: 0 20px;
+  border-radius: 20px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   color: #fff8e4;
-  background: linear-gradient(155deg, #4d6a8f 0%, #233150 100%);
-  border: 3px double #9fd4f4;
-  box-shadow: inset 0 1px 0 rgba(226, 242, 255, 0.55), 0 8px 20px rgba(8, 10, 26, 0.45);
-}
-.bt-coop-shield-icon { line-height: 0; margin-bottom: 2px; }
-.bt-coop-shield-num {
-  font-size: 44px;
-  line-height: 1;
-  text-shadow: 0 2px 0 #1c2a44;
-}
-.bt-coop-shield-label {
-  margin-top: 2px;
-  font-size: 28px;
+  background: linear-gradient(155deg, #5b3f8f 0%, #241a44 100%);
+  border: 3px double #f4d697;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.55), 0 8px 20px rgba(8, 10, 26, 0.45);
+  font-size: 32px;
   line-height: 1.1;
-  color: #bcd9ef;
-  letter-spacing: 0.1em;
+  white-space: nowrap;
 }
-.bt-coop-shield.bt-coop-shake { animation: bt-coop-shake 0.34s ease; }
-.bt-coop-shield.bt-coop-combo-hit { animation: bt-coop-combo-hit 0.55s ease; }
-.bt-coop-shield-num.bt-coop-num-hit { animation: bt-coop-num-hit 0.42s ease; }
-@keyframes bt-coop-shake {
-  0%, 100% { transform: translate(0, 0); }
-  30% { transform: translate(-5px, 2px); }
-  60% { transform: translate(5px, -2px); }
+.bt-coop-count strong {
+  margin: 0 4px;
+  font-size: 46px;
+  line-height: 1;
+  color: #ffd24d;
+  text-shadow: 0 2px 0 #3f280c;
 }
-@keyframes bt-coop-combo-hit {
+.bt-coop-count span { font-size: 32px; }
+.bt-coop-count.bt-coop-count-hit { animation: bt-coop-count-pop 0.38s ease; }
+@keyframes bt-coop-count-pop {
   0% { transform: scale(1); }
-  22% { transform: scale(1.14) rotate(-2deg); }
-  55% { transform: scale(0.96) rotate(1deg); }
+  35% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
-@keyframes bt-coop-num-hit {
-  0% { transform: scale(1); color: #fff8e4; }
-  35% { transform: scale(1.4); color: #ffd24d; }
-  100% { transform: scale(1); color: #fff8e4; }
+.bt-opening .bt-coop-count { animation: bt-vs-drop 0.55s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+/* 中央原创木偶恶魔：站姿 / 受击 / 坐倒三张内联 SVG */
+.bt-coop-demon {
+  position: absolute;
+  left: 760px;
+  bottom: 0;
+  width: 400px;
+  height: 460px;
+  z-index: 3;
+  pointer-events: none;
+}
+.bt-coop-demon-stage {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 400px;
+  height: 430px;
+  transform-origin: 50% 100%;
+}
+.bt-coop-demon-img {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 14px 18px rgba(6, 10, 24, 0.42));
+}
+.bt-coop-demon-idle {
+  z-index: 2;
+  animation: bt-coop-demon-breathe 2.6s ease-in-out infinite;
+}
+.bt-coop-demon-hitimg { z-index: 3; opacity: 0; }
+.bt-coop-demon-down { z-index: 4; opacity: 0; }
+.bt-coop-demon.bt-coop-demon-hit .bt-coop-demon-idle,
+.bt-coop-demon.bt-coop-demon-combo-hit .bt-coop-demon-idle { opacity: 0; }
+.bt-coop-demon.bt-coop-demon-hit .bt-coop-demon-hitimg,
+.bt-coop-demon.bt-coop-demon-combo-hit .bt-coop-demon-hitimg { opacity: 1; }
+.bt-coop-demon.bt-coop-demon-hit .bt-coop-demon-stage { animation: bt-coop-demon-recoil 0.42s ease; }
+.bt-coop-demon.bt-coop-demon-combo-hit .bt-coop-demon-stage { animation: bt-coop-demon-recoil-big 0.74s ease; }
+.bt-coop-demon.bt-coop-demon-defeated .bt-coop-demon-idle,
+.bt-coop-demon.bt-coop-demon-defeated .bt-coop-demon-hitimg { opacity: 0; }
+.bt-coop-demon.bt-coop-demon-defeated .bt-coop-demon-down { opacity: 1; }
+.bt-coop-demon.bt-coop-demon-defeated .bt-coop-demon-stage { animation: bt-coop-demon-defeat 0.9s ease-in both; }
+.bt-coop-demon.bt-coop-demon-leave { animation: bt-coop-demon-leave 1.2s ease-in both; }
+.bt-coop-demon.bt-coop-demon-gone { opacity: 0; }
+@keyframes bt-coop-demon-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes bt-coop-demon-recoil {
+  0% { transform: none; }
+  25% { transform: translate(9px, 3px) rotate(2deg); }
+  60% { transform: translate(-3px, 1px) rotate(-1deg); }
+  100% { transform: none; }
+}
+@keyframes bt-coop-demon-recoil-big {
+  0% { transform: none; }
+  18% { transform: translate(16px, 6px) rotate(3deg) scale(1.03); }
+  48% { transform: translate(-10px, 3px) rotate(-2deg) scale(0.98); }
+  100% { transform: none; }
+}
+@keyframes bt-coop-demon-defeat {
+  0% { transform: none; opacity: 1; }
+  35% { transform: translateY(30px) rotate(-5deg) scale(0.96); opacity: 1; }
+  100% { transform: translateY(48px) rotate(-9deg) scale(0.88); opacity: 0; }
+}
+@keyframes bt-coop-demon-leave {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translateX(620px) rotate(4deg); opacity: 0; }
+}
+.bt-coop-demon-light {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 400px;
+  height: 430px;
+  z-index: 5;
+  pointer-events: none;
+}
+.bt-coop-demon-light i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffe38f;
+  box-shadow: 0 0 12px #ffd24d;
+  opacity: 0;
+  animation: bt-coop-speck 0.9s ease-out both;
+}
+@keyframes bt-coop-speck {
+  0% { opacity: 0; transform: translateY(14px) scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-90px) scale(1.3); }
 }
 .bt-coop-burst {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 130px;
-  height: 130px;
-  margin: -65px 0 0 -65px;
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
   pointer-events: none;
-}
-.bt-coop-damage {
-  position: absolute;
-  top: -34px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ffd24d;
-  font-size: 40px;
-  font-weight: 800;
-  text-shadow: 0 2px 0 #3f280c;
-  animation: bt-coop-damage-rise 0.9s ease-out both;
-  pointer-events: none;
-}
-.bt-coop-damage-big {
-  font-size: 56px;
-  color: #ff8c6b;
-}
-@keyframes bt-coop-damage-rise {
-  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.8); }
-  20% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.1); }
-  to { opacity: 0; transform: translateX(-50%) translateY(-40px) scale(1); }
 }
 .bt-coop-call {
   left: 50%;
-  margin-left: -110px;
+  width: 340px;
+  margin-left: -170px;
+  text-align: center;
+  font-size: 58px;
   animation: bt-coop-call-in 0.9s ease both;
 }
 @keyframes bt-coop-call-in {
@@ -1339,6 +1410,17 @@
   30% { opacity: 1; transform: scale(1.2); }
   70% { opacity: 1; transform: scale(1); }
   to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-coop-demon-idle,
+  .bt-coop-demon.bt-coop-demon-hit .bt-coop-demon-stage,
+  .bt-coop-demon.bt-coop-demon-combo-hit .bt-coop-demon-stage,
+  .bt-coop-demon.bt-coop-demon-defeated .bt-coop-demon-stage,
+  .bt-coop-demon.bt-coop-demon-leave,
+  .bt-coop-count.bt-coop-count-hit {
+    animation: none !important;
+  }
+  .bt-coop-demon-light { display: none; }
 }
 
 /* 合作局侧栏与题卡 */

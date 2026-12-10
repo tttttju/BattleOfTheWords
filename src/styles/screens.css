@@ -2853,16 +2853,79 @@
   border-color: var(--filigree);
 }
 
-/* ---------- 双人合作 · 联手破盾（设置页 / 结算页） ---------- */
+/* ---------- 双人合作 · 联手击败恶魔（设置页 / 结算页） ---------- */
 .sc-sec-playmode .sc-chip-row { margin-top: 8px; }
+.sc-rule-coop {
+  flex: 1;
+  min-width: 0;
+  margin-right: 12px;
+}
+.sc-coop-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-card);
+}
+.sc-coop-target-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sc-coop-target-label {
+  font-size: 28px;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+}
+.sc-coop-target-range {
+  margin-top: 2px;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--text-dim);
+}
+.sc-coop-stepper {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.sc-coop-step {
+  width: 90px;
+  height: 90px;
+  min-width: 90px;
+  min-height: 90px;
+  padding: 0;
+  border-radius: 18px;
+  border: 2px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  font: 800 48px/1 var(--font-display);
+  touch-action: manipulation;
+}
+.sc-coop-step:disabled {
+  opacity: 0.35;
+}
+.sc-coop-target-num {
+  min-width: 64px;
+  padding: 0 2px;
+  text-align: center;
+  font-size: 52px;
+  line-height: 1;
+  color: var(--text);
+}
 .sc-coop-info {
-  padding: 10px 14px;
+  margin-top: 8px;
+  padding: 8px 12px;
   border-radius: 14px;
   border: 1px solid var(--line-strong);
   background: var(--surface-card);
   color: var(--text);
-  font-size: 26px;
-  line-height: 1.5;
+  font-size: 28px;
+  line-height: 1.45;
 }
 .sc-coop-hint {
   margin-top: 12px;
@@ -2871,7 +2934,7 @@
   border: 1px dashed var(--line-strong);
   background: var(--panel);
   color: var(--text);
-  font-size: 26px;
+  font-size: 28px;
   text-align: center;
 }
 .sc-score-card.sc-score-coop .sc-score-pose img { object-position: center bottom; }

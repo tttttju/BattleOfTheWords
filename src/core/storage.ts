@@ -1,5 +1,6 @@
 import { rosterNames } from './roster';
 import { SAMPLE_LISTS } from '../data/samples';
+import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from './coop';
 import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ChoicePack, type Settings, type WordList } from './types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
@@ -66,6 +67,7 @@ function defaultSettings(): Settings {
       feedbackMs: DEFAULT_CONFIG.feedbackMs,
       mode: DEFAULT_CONFIG.mode,
     },
+    coopTargetHits: COOP_TARGET_HITS_DEFAULT,
     lastListId: null,
     chars: { p1: 'blaze', p2: 'frost' },
     names: { p1: '', p2: '' },
@@ -214,6 +216,7 @@ export function loadSettings(): Settings {
       d.ai = p.ai;
     }
     if (p.playMode === 'duel' || p.playMode === 'coop') d.playMode = p.playMode;
+    d.coopTargetHits = normalizeCoopTargetHits(p.coopTargetHits);
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;

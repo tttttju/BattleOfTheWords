@@ -1,7 +1,11 @@
 // =====================================================================
-// 双人合作挑战 · 联手破盾（设计稿 docs/superpowers/specs/2026-12-08-coop-challenge-design.md）
-// 纯规则逻辑：维护中央护盾、双方剩余题量与能量。复用对战引擎的题库、
-// 反馈阶段与错题收集；不触碰对战的扣血、回血和击倒逻辑。
+// 双人合作挑战 · 联手击败恶魔
+// 设计稿 docs/superpowers/specs/2026-12-10-coop-demon-design.md
+// 纯规则逻辑：维护中央恶魔的目标命中数、双方剩余题量与能量。复用对战
+// 引擎的题库、反馈阶段与错题收集；不触碰对战的扣血、回血和击倒逻辑。
+//
+// 计数口径：答对一次普攻记 1 击；双方各攒 1 枚能量自动合击，再记 1 击。
+// 普攻先结算，若已达目标就立即结束，不再扣能量、不再追加合击。
 // =====================================================================
 
 import { ChoiceDeck } from './choice-questions';
@@ -22,12 +26,41 @@ import type {
 } from './types';
 import { other, PLAYERS } from './types';
 
-export const COOP_SHIELD = 12; // 护盾初始耐久（首轮试玩参数）
+export const COOP_TARGET_HITS_DEFAULT = 9; // 默认目标：双方各答对 3 题
+export const COOP_TARGET_HITS_MIN = 1;
+export const COOP_MAX_MULTIPLIER = 3; // 每人 6 题时上限 18：每人的题都答对并全部配上合击
 export const COOP_QUESTIONS_PER_PLAYER = 6; // 每人最多题量
-export const COOP_COMBO_EXTRA = 2; // 合击额外扣减耐久
-export const COOP_COMBO_ATTACK = 2; // 合击这一下对护盾的额外伤害（展示用）
+export const COOP_TARGET_HITS_MAX = COOP_QUESTIONS_PER_PLAYER * COOP_MAX_MULTIPLIER;
+
+/** 目标次数上限随每人题量变化（首版固定 6 题，上限 18）。 */
+export function coopTargetHitsMax(questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER): number {
+  const per = Number.isFinite(questionsPerPlayer) && questionsPerPlayer >= 1
+    ? Math.floor(questionsPerPlayer)
+    : COOP_QUESTIONS_PER_PLAYER;
+  return per * COOP_MAX_MULTIPLIER;
+}
+
+/**
+ * 统一校验：缺失、非数值、非整数回退默认 9（题量不足时回退到可达上限）；
+ * 有效整数越界钳制到 1～上限。旧存档、损坏存档、字符串和小数都从这里落回安全值。
+ */
+export function normalizeCoopTargetHits(
+  value: unknown,
+  questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
+): number {
+  const max = coopTargetHitsMax(questionsPerPlayer);
+  // 回退值也不能超过本题量下的理论上限：每人 1 题时最多只能打出 3 击。
+  const fallback = Math.min(COOP_TARGET_HITS_DEFAULT, max);
+  if (typeof value !== 'number' || !Number.isFinite(value) || Math.floor(value) !== value) {
+    return fallback;
+  }
+  if (value < COOP_TARGET_HITS_MIN) return COOP_TARGET_HITS_MIN;
+  if (value > max) return max;
+  return value;
+}
 
 export type CoopPhase = PlayerPhase | 'done';
+export type CoopHitKind = 'normal' | 'combo';
 
 export interface CoopPlayerState<Q extends BattleQuestion = BattleQuestion> {
   id: PlayerId;
@@ -52,7 +85,8 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
   outcome: CoopOutcome | null;
   startedAt: number;
   endedAt: number | null;
-  shield: number; // 剩余护盾耐久，最低 0
+  targetHits: number; // 本局目标命中数，1..coopTargetHitsMax()
+  hitsLanded: number; // 已命中次数，始终 0..targetHits
   comboStrikes: number;
   players: Record<PlayerId, CoopPlayerState<Q>>;
   config: BattleConfig;
@@ -60,7 +94,7 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
 
 /**
  * 合作事件序列，UI 按顺序播放动画/音效。典型顺序：
- *  答对：correct → shield →（双方能量 ≥ 1 时）combo →（护盾归零）end
+ *  答对：correct → hit(普通) →（双方能量 ≥ 1 且尚未达标）hit(合击) →（达标）end
  *  答错/超时/跳过：wrong / timeout / skip →（feedback 结束后）question 或 done
  */
 export type CoopEvent =
@@ -70,12 +104,26 @@ export type CoopEvent =
   | { type: 'wrong'; player: PlayerId; chosen: number; answerIndex: number }
   | { type: 'timeout'; player: PlayerId; answerIndex: number }
   | { type: 'skip'; player: PlayerId; answerIndex: number }
-  | { type: 'shield'; from: PlayerId; damage: number; shieldLeft: number }
-  | { type: 'combo'; by: PlayerId; partner: PlayerId; shieldLeft: number }
+  | {
+      type: 'hit';
+      from: PlayerId;
+      partner?: PlayerId;
+      kind: CoopHitKind; // normal 普攻；combo 双方能量配对后的合击
+      hitsLanded: number;
+      targetHits: number;
+      comboStrikes: number;
+    }
   | { type: 'done'; player: PlayerId }
   | { type: 'pause' }
   | { type: 'resume' }
-  | { type: 'end'; outcome: CoopOutcome; shieldLeft: number; comboStrikes: number };
+  | {
+      type: 'end';
+      outcome: CoopOutcome;
+      hitsLanded: number;
+      targetHits: number;
+      remaining: number;
+      comboStrikes: number;
+    };
 
 interface CoopDeck<Q extends BattleQuestion> {
   next(avoid: string | undefined, id: number): Q;
@@ -115,9 +163,15 @@ function questionKey(question: BattleQuestion | null): string | undefined {
   return question.mode === 'choice' ? question.entry.id : question.word.en;
 }
 
+function safeQuestionsPerPlayer(questions: number): number {
+  return Number.isFinite(questions) && questions >= 1
+    ? Math.floor(questions)
+    : COOP_QUESTIONS_PER_PLAYER;
+}
+
 /**
  * 侧栏题号：作答阶段显示当前题序，反馈阶段保持刚答完的那一题（题号 = 已答数），
- * 完成阶段显示「已完成」。已答数封顶在题量上限——第六题恰好破盾、答题者
+ * 完成阶段显示「已完成」。已答数封顶在题量上限——第六题恰好达标、答题者
  * 仍处于作答阶段结束时，也不会出现「题 7/6」。
  */
 export function coopProgressLabel(p: { phase: CoopPhase; answered: number }, perPlayer: number = COOP_QUESTIONS_PER_PLAYER): string {
@@ -128,7 +182,7 @@ export function coopProgressLabel(p: { phase: CoopPhase; answered: number }, per
 
 /**
  * 「答对就能合击」提示可见性：仅本局进行中（含暂停）、该玩家还有剩余题量、
- * 且队友已攒能量时显示。破盾等结算、题量用尽后的反馈期都不再亮提示。
+ * 且队友已攒能量时显示。达标结算、题量用尽后的反馈期都不再亮提示。
  */
 export function coopComboHintVisible(
   status: CoopState['status'],
@@ -149,19 +203,21 @@ export class CoopEngine<Q extends BattleQuestion> {
   constructor(
     private readonly decks: Record<PlayerId, CoopDeck<Q>>,
     config: BattleConfig,
-    shield: number = COOP_SHIELD,
+    targetHits: number = COOP_TARGET_HITS_DEFAULT,
     questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
   ) {
+    const perPlayer = safeQuestionsPerPlayer(questionsPerPlayer);
     this.state = {
       status: 'ready',
       outcome: null,
       startedAt: 0,
       endedAt: null,
-      shield: Math.max(1, shield),
+      targetHits: normalizeCoopTargetHits(targetHits, perPlayer),
+      hitsLanded: 0,
       comboStrikes: 0,
       players: {
-        p1: makeCoopPlayer<Q>('p1', questionsPerPlayer),
-        p2: makeCoopPlayer<Q>('p2', questionsPerPlayer),
+        p1: makeCoopPlayer<Q>('p1', perPlayer),
+        p2: makeCoopPlayer<Q>('p2', perPlayer),
       },
       config: copyConfig(config),
     };
@@ -192,8 +248,8 @@ export class CoopEngine<Q extends BattleQuestion> {
     const events: CoopEvent[] = [];
     if (optionIndex === q.answerIndex) this.onCorrect(player, optionIndex, now, events);
     else this.onMiss(player, 'wrong', optionIndex, events);
-    // 作答后一律转入反馈阶段：提前通关时破盾方也要停在刚答完的那题，
-    // 题号才不会指向一道从未发出的题（如 3+3 恰好破盾时的「题 4/6」）。
+    // 作答后一律转入反馈阶段：提前达标时命中方也要停在刚答完的那题，
+    // 题号才不会指向一道从未发出的题（如 3+3 恰好达标时的「题 4/6」）。
     p.phase = 'feedback';
     if (this.state.status === 'fighting') {
       p.feedbackUntil = now + this.state.config.feedbackMs;
@@ -210,7 +266,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     return true;
   }
 
-  /** 跳过：消耗 1 题，护盾与已攒能量维持当前值。 */
+  /** 跳过：消耗 1 题，命中数与已攒能量维持当前值。 */
   skip(player: PlayerId, now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
@@ -275,7 +331,8 @@ export class CoopEngine<Q extends BattleQuestion> {
     const durationMs = ended - this.state.startedAt - this.pausedTotal;
     return {
       outcome: this.state.outcome ?? 'outOfQuestions',
-      shieldLeft: this.state.shield,
+      targetHits: this.state.targetHits,
+      hitsLanded: this.state.hitsLanded,
       comboStrikes: this.state.comboStrikes,
       durationMs: durationMs < 0 ? 0 : durationMs,
       players: {
@@ -314,7 +371,10 @@ export class CoopEngine<Q extends BattleQuestion> {
     return { type: 'question', player, question: q };
   }
 
-  /** 一次状态更新内完成：扣题量、普通攻击、能量配对，最后统一判定通关（末击合击也计入结算，耐久最低为 0）。 */
+  /**
+   * 一次状态更新内完成：扣题量、登记普攻、能量配对，最后统一判定达标。
+   * 顺序固定：普攻先记；普攻已达标就不再扣能量、不再追加合击统计。
+   */
   private onCorrect(player: PlayerId, chosen: number, now: number, events: CoopEvent[]): void {
     const p = this.state.players[player];
     p.streak += 1;
@@ -324,20 +384,45 @@ export class CoopEngine<Q extends BattleQuestion> {
     p.questionsLeft -= 1;
     p.energy += 1;
     events.push({ type: 'correct', player, chosen, combo: p.streak });
-    this.state.shield = Math.max(0, this.state.shield - 1);
-    events.push({ type: 'shield', from: player, damage: 1, shieldLeft: this.state.shield });
+
+    this.registerHit(player, 'normal', events);
+    if (this.state.hitsLanded >= this.state.targetHits) {
+      this.finish('cleared', now, events);
+      return;
+    }
+
     const partner = this.state.players[other(player)];
     if (p.energy >= 1 && partner.energy >= 1) {
       p.energy -= 1;
       partner.energy -= 1;
       this.state.comboStrikes += 1;
-      this.state.shield = Math.max(0, this.state.shield - COOP_COMBO_EXTRA);
-      events.push({ type: 'combo', by: player, partner: partner.id, shieldLeft: this.state.shield });
+      this.registerHit(player, 'combo', events, partner.id);
+      if (this.state.hitsLanded >= this.state.targetHits) {
+        this.finish('cleared', now, events);
+      }
     }
-    if (this.state.shield <= 0) this.finish('cleared', now, events);
   }
 
-  /** 答错/超时/跳过共用：只消耗 1 题、记入复习清单，护盾与能量维持当前值。 */
+  /** 唯一命中入口：推进累计值并派发带来源、类型和当前计数的 hit 事件。 */
+  private registerHit(
+    from: PlayerId,
+    kind: CoopHitKind,
+    events: CoopEvent[],
+    partner?: PlayerId,
+  ): void {
+    this.state.hitsLanded += 1;
+    events.push({
+      type: 'hit',
+      from,
+      ...(partner ? { partner } : {}),
+      kind,
+      hitsLanded: this.state.hitsLanded,
+      targetHits: this.state.targetHits,
+      comboStrikes: this.state.comboStrikes,
+    });
+  }
+
+  /** 答错/超时/跳过共用：只消耗 1 题、记入复习清单，命中数与能量维持当前值。 */
   private onMiss(
     player: PlayerId,
     kind: 'wrong' | 'timeout' | 'skip',
@@ -389,13 +474,20 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.decks[player.id].markMissed(question);
   }
 
-  /** 结束只触发一次：护盾归零按通关，双方题量用尽按挑战结束。 */
+  /** 结束只触发一次：达标按通关，双方题量用尽仍未达标按挑战结束。 */
   private finish(outcome: CoopOutcome, now: number, events: CoopEvent[]): void {
     if (this.state.status === 'ended') return;
     this.state.status = 'ended';
     this.state.outcome = outcome;
     this.state.endedAt = now;
-    events.push({ type: 'end', outcome, shieldLeft: this.state.shield, comboStrikes: this.state.comboStrikes });
+    events.push({
+      type: 'end',
+      outcome,
+      hitsLanded: this.state.hitsLanded,
+      targetHits: this.state.targetHits,
+      remaining: Math.max(0, this.state.targetHits - this.state.hitsLanded),
+      comboStrikes: this.state.comboStrikes,
+    });
   }
 }
 
@@ -403,24 +495,28 @@ export function createCoopBattle(
   words: WordEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
-  shield: number = COOP_SHIELD,
+  targetHits: number = COOP_TARGET_HITS_DEFAULT,
   questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
 ): CoopEngine<Question> {
   const makeDeck = (): CoopDeck<Question> => {
     const deck = new QuestionDeck(words, config.mode, rng);
     return { next: (avoid, id) => deck.next(avoid, id), markMissed: question => deck.markMissed(question.word) };
   };
-  return new CoopEngine({ p1: makeDeck(), p2: makeDeck() }, config, shield, questionsPerPlayer);
+  return new CoopEngine({ p1: makeDeck(), p2: makeDeck() }, config, targetHits, questionsPerPlayer);
 }
 
 export function createCoopChoiceBattle(
   entries: readonly ChoiceEntry[],
   config: BattleConfig,
   rng: () => number = Math.random,
+  targetHits: number = COOP_TARGET_HITS_DEFAULT,
+  questionsPerPlayer: number = COOP_QUESTIONS_PER_PLAYER,
 ): CoopEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
   return new CoopEngine(
     { p1: new ChoiceDeck(snapshot, rng), p2: new ChoiceDeck(snapshot, rng) },
     { ...config, mode: 'en2zh' },
+    targetHits,
+    questionsPerPlayer,
   );
 }

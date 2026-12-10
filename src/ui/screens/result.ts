@@ -497,11 +497,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   ctx.audio.play(cleared ? 'victory' : 'tap');
 
   const headline = cleared
-    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '联手破盾！')
+    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '击败恶魔！')
     : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '挑战结束');
+  const remaining = Math.max(0, coop.targetHits - coop.hitsLanded);
   const sub = cleared
-    ? `合击 ${coop.comboStrikes} 次 · 一起通关！`
-    : `剩余护盾 ${coop.shieldLeft} · 合击 ${coop.comboStrikes} 次`;
+    ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次 · 一起通关！`
+    : `还差 ${remaining} 击 · 命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次`;
 
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
   const syncRestBanner = () => {

@@ -199,7 +199,7 @@ export const mountHome: MountFn = (root, ctx) => {
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-home-note' }, '双人合作破盾 · 单人 AI 陪练 · 离线可用 · 词表和角色保存在本机'),
+    h('div', { class: 'sc-home-note' }, '双人合作击败恶魔 · 单人 AI 陪练 · 离线可用 · 词表和角色保存在本机'),
   );
 
   return () => {

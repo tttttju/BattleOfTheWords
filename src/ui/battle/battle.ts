@@ -5,8 +5,9 @@ import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer } from '../../core/ai';
 import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
-import { COOP_COMBO_EXTRA, COOP_QUESTIONS_PER_PLAYER, COOP_SHIELD, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle } from '../../core/coop';
+import { COOP_QUESTIONS_PER_PLAYER, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
+import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
 import { recordPlaytime } from '../../core/playtime';
 import { mulberry32 } from '../../core/rng';
@@ -14,6 +15,9 @@ import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
 import { wordPic } from '../../data/word-pics';
+import demonIdleArt from '../../assets/coop/demon-idle.svg';
+import demonHitArt from '../../assets/coop/demon-hit.svg';
+import demonDownArt from '../../assets/coop/demon-down.svg';
 import { h, onTap } from '../common/dom';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
@@ -162,21 +166,36 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   const modeLabel = (isCoop ? '合作 · ' : '') + (params.choicePack
     ? SUBJECT_LABELS[params.choicePack.subject] + ' · ' + (params.choiceDifficulty ? CHOICE_DIFFICULTY_LABELS[params.choiceDifficulty] : '四选一')
     : modeText(params.config));
-  const center = h('div', { class: 'bt-center-hud' }, h('div', { class: 'bt-vs' }, h('span', { class: 'display' }, 'VS')), h('div', { class: 'bt-mode' }, modeLabel), pauseButton);
-  let shieldNum: HTMLElement | null = null;
-  let shieldWrap: HTMLElement | null = null;
+  const targetHits = normalizeCoopTargetHits(params.coopTargetHits);
+  let coopCount: HTMLElement | null = null;
+  let coopCountNum: HTMLElement | null = null;
+  let coopCountTotal: HTMLElement | null = null;
+  let coopDemon: HTMLElement | null = null;
+  const centerBadge = isCoop
+    ? (coopCount = h(
+        'div',
+        { class: 'bt-coop-count display', 'aria-live': 'polite' },
+        '命中 ',
+        (coopCountNum = h('strong', null, '0')),
+        ' / ',
+        (coopCountTotal = h('span', null, String(targetHits))),
+      ))
+    : h('div', { class: 'bt-vs' }, h('span', { class: 'display' }, 'VS'));
+  const center = h('div', { class: `bt-center-hud${isCoop ? ' bt-coop-center' : ''}` }, centerBadge, h('div', { class: 'bt-mode' }, modeLabel), pauseButton);
   if (isCoop) {
-    const vs = center.querySelector('.bt-vs') as HTMLElement;
-    vs.className = 'bt-coop-shield';
-    shieldNum = h('strong', { class: 'bt-coop-shield-num display' }, String(COOP_SHIELD));
-    vs.appendChild(h('div', { class: 'bt-coop-shield-icon' }, icon('shield', 46)));
-    vs.appendChild(shieldNum);
-    vs.appendChild(h('span', { class: 'bt-coop-shield-label cn-strong' }, '护盾耐久'));
-    shieldWrap = vs;
+    coopDemon = h('div', { class: 'bt-coop-demon', 'aria-hidden': 'true' },
+      h('div', { class: 'bt-coop-demon-stage' },
+        h('img', { class: 'bt-coop-demon-img bt-coop-demon-idle', src: demonIdleArt, alt: '', draggable: 'false' }),
+        h('img', { class: 'bt-coop-demon-img bt-coop-demon-hitimg', src: demonHitArt, alt: '', draggable: 'false' }),
+        h('img', { class: 'bt-coop-demon-img bt-coop-demon-down', src: demonDownArt, alt: '', draggable: 'false' }),
+      ),
+      h('div', { class: 'bt-coop-demon-light' }),
+    );
+    arena.appendChild(coopDemon);
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
   const footer = h('div', { class: 'bt-rule' }, isCoop
-    ? `护盾 ${COOP_SHIELD} · 答对破盾 −1 · 双方各 1 能量自动合击 −${COOP_COMBO_EXTRA} · 每人 ${COOP_QUESTIONS_PER_PLAYER} 题`
+    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 双方各 1 能量自动合击再打 1 击 · 每人 ${COOP_QUESTIONS_PER_PLAYER} 题`
     : `连对伤害 ${params.config.damageLadder.join(' → ')} · 答错给对方回血 ${params.config.wrongHeal} · 连对 ${params.config.superCharge} 题攒满大招`);
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
@@ -194,7 +213,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
-  return { root, arena, effects, overlay, pauseButton, shieldNum, shieldWrap, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
+  return { root, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
 }
 
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
@@ -212,11 +231,21 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const later = (fn: () => void, ms: number): number => {
     const id = window.setTimeout(() => { timers.delete(id); if (!disposed) fn(); }, ms); timers.add(id); return id;
   };
+  // 合作演出队列：暂停时冻结，恢复后按剩余时间继续；与引擎的暂停计时互不影响。
+  const coopFx = new CoopFxScheduler({
+    now: () => performance.now(),
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: id => window.clearTimeout(id),
+  });
+  let coopNextImpactAt = 0;
+  let coopLastImpactAt = 0;
+  let coopLastHitBig = false;
   try {
     if (isCoop) {
+      const targetHits = normalizeCoopTargetHits(params.coopTargetHits);
       coop = params.choicePack
-        ? createCoopChoiceBattle(params.choicePack.questions, params.config)
-        : createCoopBattle(params.words, params.config);
+        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits)
+        : createCoopBattle(params.words, params.config, Math.random, targetHits);
     } else {
       engine = params.choicePack
         ? createChoiceBattle(params.choicePack.questions, params.config)
@@ -382,8 +411,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
     view.options[chosen].classList.add('bt-correct'); (view.options[chosen].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
     ctx.audio.play('correct'); combo(player, streak);
-    const text = streak >= 4 ? `${streak} COMBO!` : tier === 3 ? 'TRIPLE!!' : tier === 2 ? 'DOUBLE!' : 'HIT!';
-    const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); ui.effects.appendChild(call); later(() => call.remove(), 900);
+    // 合作局的命中演出统一在中央（恶魔受击、计数、联手一击），不再叠玩家侧的 HIT! 大字。
+    if (!isCoop) {
+      const text = streak >= 4 ? `${streak} COMBO!` : tier === 3 ? 'TRIPLE!!' : tier === 2 ? 'DOUBLE!' : 'HIT!';
+      const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); ui.effects.appendChild(call); later(() => call.remove(), 900);
+    }
   };
   const wrong = (player: PlayerId, chosen: number, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
@@ -400,16 +432,25 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const projectile = (from: PlayerId): void => {
     const element = chars[from].element; const count = element === 'ice' ? 3 : 1;
     for (let i = 0; i < count; i += 1) {
-      const fx = h('div', { class: `bt-projectile bt-${element} bt-projectile-${from}` }, projectileSvg(element));
+      const fx = h('div', { class: `bt-projectile bt-${element} bt-projectile-${from}${isCoop ? ' bt-coop-projectile' : ''}` }, projectileSvg(element));
       if (count === 3) {
         fx.style.marginTop = `${(i - 1) * 34}px`;
         fx.style.animationDelay = `${i * 35}ms`;
       }
-      ui.effects.appendChild(fx); later(() => fx.remove(), 460);
+      ui.effects.appendChild(fx);
+      if (isCoop) coopFx.schedule(() => fx.remove(), 460);
+      else later(() => fx.remove(), 460);
     }
   };
-  // —— 合作局：护盾受击、合击、单侧完成与结算 ——
+  // —— 合作局：恶魔受击、合击、单侧完成与结算 ——
   const coopProgressText = (st: CoopPlayerState): string => coopProgressLabel(st, COOP_QUESTIONS_PER_PLAYER);
+  let shownCoopHits = 0;
+  const setCoopCount = (n: number): void => {
+    if (!coop) return;
+    shownCoopHits = Math.max(shownCoopHits, Math.min(n, coop.state.targetHits));
+    if (ui.coopCountNum) ui.coopCountNum.textContent = String(shownCoopHits);
+    if (ui.coopCountTotal) ui.coopCountTotal.textContent = String(coop.state.targetHits);
+  };
   const syncCoopHud = (): void => {
     if (!coop) return;
     PLAYERS.forEach(p => {
@@ -426,35 +467,73 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       view.panel.classList.toggle('bt-coop-done', st.phase === 'done');
     });
-    if (ui.shieldNum) ui.shieldNum.textContent = String(coop.state.shield);
+    // 命中数字由 hit 事件按动画节奏推进；只有开局才从引擎状态初始化。
+    if (coop.state.status === 'ready') setCoopCount(0);
   };
-  // 护盾数字只在事件派发时按规则状态写入一次；延迟动画只负责命中特效、飘字与音效，
-  // 避免普通攻击动画把已写入的最终耐久短暂「弹回」合击前的数值。
-  const coopImpact = (amount: number, big: boolean): void => {
-    if (ui.shieldNum) replay(ui.shieldNum, 'bt-coop-num-hit');
-    if (ui.shieldWrap) {
-      replay(ui.shieldWrap, big ? 'bt-coop-combo-hit' : 'bt-coop-shake');
-      const burst = h('div', { class: 'bt-coop-burst' }, impactBurstSvg('fire'));
-      ui.shieldWrap.appendChild(burst); later(() => burst.remove(), 520);
-      const num = h('div', { class: `bt-coop-damage${big ? ' bt-coop-damage-big' : ''}` }, `-${amount}`);
-      ui.shieldWrap.appendChild(num); later(() => num.remove(), 950);
-    }
-    replay(ui.root, big ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
-    ctx.audio.play(big ? 'hit3' : 'hit1');
+  const coopBurst = (): void => {
+    if (!ui.coopDemon) return;
+    const burst = h('div', { class: 'bt-coop-burst' }, impactBurstSvg('fire'));
+    ui.coopDemon.appendChild(burst); coopFx.schedule(() => burst.remove(), 560);
   };
-  const shieldHit = (from: PlayerId, damage: number, shieldLeft: number): void => {
-    if (ui.shieldNum) ui.shieldNum.textContent = String(shieldLeft);
-    replay(ui.players[from].actor, 'bt-attacking'); projectile(from);
-    later(() => coopImpact(damage, false), 250);
-    later(() => ui.players[from].actor.classList.remove('bt-attacking'), 430);
+  // 合作命中按事件顺序排队：弹道抵达中央恶魔的同一刻才触发计数、姿态和音效。
+  const COOP_FLIGHT_MS = 260; // 与 .bt-projectile 的 0.26s 飞行时间对齐
+  const COOP_FIRST_LEAD_MS = 280; // 第一击给弹道留 20ms 创建时间
+  const COOP_GAP_NORMAL_MS = 300; // 普通命中之间的最小间隔
+  const COOP_GAP_COMBO_MS = 380; // 合击演出更长，间隔更宽
+  const COOP_POSE_NORMAL_MS = 460; // 与 CSS 受击姿态时长对齐
+  const COOP_POSE_COMBO_MS = 760; // 与 CSS 合击姿态时长对齐
+  let coopDemonPoseSeq = 0;
+  const coopAttackSeq: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  const coopAttack = (player: PlayerId, durationMs: number): void => {
+    const seq = ++coopAttackSeq[player];
+    replay(ui.players[player].actor, 'bt-attacking');
+    coopFx.schedule(() => {
+      // 只清理自己这一次出招：普攻的旧回调不能截断同一角色接下来的合击动作。
+      if (coopAttackSeq[player] === seq) ui.players[player].actor.classList.remove('bt-attacking');
+    }, durationMs);
   };
-  const comboStrike = (_by: PlayerId, _partner: PlayerId, shieldLeft: number): void => {
-    if (ui.shieldNum) ui.shieldNum.textContent = String(shieldLeft);
-    PLAYERS.forEach(p => { replay(ui.players[p].actor, 'bt-attacking'); projectile(p); });
-    const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, '合击!');
-    ui.effects.appendChild(call); later(() => call.remove(), 900);
-    later(() => coopImpact(COOP_COMBO_EXTRA, true), 300);
-    PLAYERS.forEach(p => later(() => ui.players[p].actor.classList.remove('bt-attacking'), 520));
+  const coopHit = (e: Extract<CoopEvent, { type: 'hit' }>): void => {
+    const now = performance.now();
+    const big = e.kind === 'combo';
+    const impactAt = Math.max(
+      now + COOP_FIRST_LEAD_MS,
+      coopNextImpactAt + (big ? COOP_GAP_COMBO_MS : COOP_GAP_NORMAL_MS),
+    );
+    coopNextImpactAt = impactAt;
+    coopLastImpactAt = impactAt;
+    coopLastHitBig = big;
+    const launchAt = Math.max(now, impactAt - COOP_FLIGHT_MS);
+    const launch = (): void => {
+      if (big) {
+        PLAYERS.forEach(p => { coopAttack(p, 560); projectile(p); });
+        const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, '联手一击');
+        ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+      } else {
+        coopAttack(e.from, 430); projectile(e.from);
+      }
+    };
+    if (launchAt > now) coopFx.schedule(launch, launchAt - now);
+    else launch();
+    // 弹道抵达时统一收数：每个 hit 事件对应一次可辨认的受击。
+    coopFx.schedule(() => {
+      setCoopCount(e.hitsLanded);
+      if (ui.coopCount) replay(ui.coopCount, 'bt-coop-count-hit');
+      if (ui.coopDemon) {
+        const poseSeq = ++coopDemonPoseSeq;
+        ui.coopDemon.classList.remove('bt-coop-demon-hit', 'bt-coop-demon-combo-hit');
+        void ui.coopDemon.offsetWidth;
+        ui.coopDemon.classList.add(big ? 'bt-coop-demon-combo-hit' : 'bt-coop-demon-hit');
+        coopFx.schedule(() => {
+          // 只清理自己这一下的姿态：普攻的旧回调不能把后续合击姿态提前摘掉。
+          if (coopDemonPoseSeq === poseSeq) {
+            ui.coopDemon?.classList.remove('bt-coop-demon-hit', 'bt-coop-demon-combo-hit');
+          }
+        }, big ? COOP_POSE_COMBO_MS : COOP_POSE_NORMAL_MS);
+        coopBurst();
+      }
+      replay(ui.root, big ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
+      ctx.audio.play(big ? 'hit3' : 'hit1');
+    }, impactAt - now);
   };
   const skipFeedback = (player: PlayerId, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
@@ -475,19 +554,56 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     stopListening(); ctx.audio.stopBgm(); lock('p1', true); lock('p2', true);
     syncCoopHud();
     const cleared = e.outcome === 'cleared';
-    if (cleared) {
-      ctx.audio.play('victory');
-      PLAYERS.forEach(p => ui.players[p].actor.classList.add('bt-winner'));
-    }
-    const banner = h('div', { class: 'bt-coop-end' },
-      h('div', { class: `display ${cleared ? 'bt-coop-end-clear' : 'bt-coop-end-title'}` }, cleared ? '联手破盾！' : '挑战结束'),
-      h('p', { class: 'cn-strong' }, cleared ? `合击 ${e.comboStrikes} 次 · 默契满分` : `剩余护盾 ${e.shieldLeft} · 合击 ${e.comboStrikes} 次`),
+    const reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 最后一次命中（弹道抵达 + 完整受击姿态）播完后再让恶魔退场。
+    const now = performance.now();
+    const poseMs = coopLastHitBig ? COOP_POSE_COMBO_MS : COOP_POSE_NORMAL_MS;
+    const wait = Math.max(
+      300,
+      coopLastImpactAt > 0 ? coopLastImpactAt - now + poseMs + 20 : 0,
     );
-    later(() => ui.overlay.appendChild(banner), cleared ? 750 : 350);
-    later(() => {
-      flushPlaytime();
-      if (coop) ctx.go('result', { battle: params, coop: coop.summary() });
-    }, cleared ? 2500 : 2200);
+    // 确保数字最终落到引擎值（正常情况已由最后一次 hit 写入）。
+    later(() => setCoopCount(e.hitsLanded), wait);
+    if (cleared) {
+      later(() => {
+        if (ui.coopDemon) {
+          ui.coopDemon.classList.add('bt-coop-demon-defeated');
+          const light = ui.coopDemon.querySelector('.bt-coop-demon-light') as HTMLElement | null;
+          if (light) {
+            for (let i = 0; i < 18; i += 1) {
+              const speck = h('i');
+              speck.style.left = `${8 + ((i * 37) % 84)}%`;
+              speck.style.top = `${30 + ((i * 23) % 40)}%`;
+              speck.style.animationDelay = `${(i % 6) * 70}ms`;
+              light.appendChild(speck);
+            }
+          }
+        }
+        ctx.audio.play('victory');
+        PLAYERS.forEach(p => ui.players[p].actor.classList.add('bt-winner'));
+        // 减弱动态效果时不播放淡出动画：先让静态坐倒姿态停留一会儿，再在横幅出现前收起。
+        if (reducedMotion) later(() => ui.coopDemon?.classList.add('bt-coop-demon-gone'), 650);
+      }, wait);
+      later(() => ui.overlay.appendChild(h('div', { class: 'bt-coop-end' },
+        h('div', { class: 'display bt-coop-end-clear' }, '击败恶魔！'),
+        h('p', { class: 'cn-strong' }, `命中 ${e.hitsLanded} / ${e.targetHits} · 合击 ${e.comboStrikes} 次`),
+      )), wait + 850);
+      later(() => {
+        flushPlaytime();
+        if (coop) ctx.go('result', { battle: params, coop: coop.summary() });
+      }, wait + 2400);
+    } else {
+      later(() => { if (ui.coopDemon) ui.coopDemon.classList.add('bt-coop-demon-leave'); }, wait);
+      if (reducedMotion) later(() => ui.coopDemon?.classList.add('bt-coop-demon-gone'), wait + 650);
+      later(() => ui.overlay.appendChild(h('div', { class: 'bt-coop-end' },
+        h('div', { class: 'display bt-coop-end-title' }, '挑战结束'),
+        h('p', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 命中 ${e.hitsLanded} / ${e.targetHits} · 合击 ${e.comboStrikes} 次`),
+      )), wait + 700);
+      later(() => {
+        flushPlaytime();
+        if (coop) ctx.go('result', { battle: params, coop: coop.summary() });
+      }, wait + 2200);
+    }
   };
   const hitSequence = { p1: 0, p2: 0 };
   const normalHitMs = 340;
@@ -607,12 +723,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
       case 'super': charge(e.from, 0, false); superMove(e.from, e.to, e.damage, e.hpAfter); break;
-      case 'shield': shieldHit(e.from, e.damage, e.shieldLeft); break;
-      case 'combo': comboStrike(e.by, e.partner, e.shieldLeft); break;
+      case 'hit': coopHit(e); break;
       case 'done': donePlayer(e.player); break;
       case 'end': finishCoop(e); break;
-      case 'pause': stopListening(); paused = true; ctx.audio.stopBgm(); break;
-      case 'resume': paused = false; resumeListening(); ctx.audio.startBgm(); break;
+      case 'pause': stopListening(); paused = true; ctx.audio.stopBgm(); coopFx.pause(); break;
+      case 'resume': {
+        paused = false;
+        const pausedMs = coopFx.resume();
+        if (pausedMs > 0) {
+          if (coopNextImpactAt > 0) coopNextImpactAt += pausedMs;
+          if (coopLastImpactAt > 0) coopLastImpactAt += pausedMs;
+        }
+        resumeListening(); ctx.audio.startBgm(); break;
+      }
       case 'ko': { stopListening(); const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
     }
   };
@@ -730,7 +853,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   raf = requestAnimationFrame(frame);
 
   const countdown = h('div', { class: 'bt-countdown display' }); ui.overlay.appendChild(countdown); ui.root.classList.add('bt-opening');
-  const fightText = isCoop ? '一起打破护盾！' : 'FIGHT!';
+  const fightText = isCoop ? '一起击败恶魔！' : 'FIGHT!';
   const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === fightText ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
   later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount(fightText, 'fight'), 3300);
   later(() => { countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm(); events(coop ? coop.start(performance.now()) : engine.start(performance.now())); }, 3900);
@@ -790,7 +913,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }
   return () => {
-    disposed = true; stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
+    disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();
   };
 };

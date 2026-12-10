@@ -37,6 +37,13 @@ import {
   type CambridgeLevelId,
 } from '../../data/cambridge';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
+import {
+  COOP_QUESTIONS_PER_PLAYER,
+  COOP_TARGET_HITS_DEFAULT,
+  COOP_TARGET_HITS_MAX,
+  COOP_TARGET_HITS_MIN,
+  normalizeCoopTargetHits,
+} from '../../core/coop';
 import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
@@ -141,6 +148,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   let p1Char: CharacterId = ctx.settings.chars.p1;
   let p2Char: CharacterId = ctx.settings.chars.p2;
   let playMode: PlayMode = ctx.settings.playMode === 'coop' ? 'coop' : 'duel';
+  let coopTargetHits = normalizeCoopTargetHits(ctx.settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
   let aiMode: AiDifficulty | null = playMode === 'coop' ? null : (ctx.settings.ai || null);
   let nameP1 = ctx.settings.names.p1 || '';
@@ -216,6 +224,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       choiceDifficulties: Object.keys(choiceDifficulties).length ? choiceDifficulties : undefined,
       choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
       playMode,
+      coopTargetHits,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
       ai: aiMode,
@@ -820,7 +829,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   };
   syncAiUi();
 
-  // —— 玩法：双人对战 / 双人合作（联手破盾） ——
+  // —— 玩法：双人对战 / 双人合作（联手击败恶魔） ——
   const switchPlayMode = (v: PlayMode) => {
     if (playMode === v) return;
     if (v === 'coop') {
@@ -889,12 +898,41 @@ export const mountSetup: MountFn = (root, ctx) => {
     chipRow(HP_ITEMS, () => maxHp, (v) => { maxHp = v; }),
   );
   rulesRow.appendChild(hpCol);
+  const coopTargetNum = h('strong', { class: 'sc-coop-target-num display' }, String(coopTargetHits));
+  const coopMinus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '减少 1 击' }, '−') as HTMLButtonElement;
+  const coopPlus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '增加 1 击' }, '＋') as HTMLButtonElement;
+  const syncCoopTarget = () => {
+    coopTargetNum.textContent = String(coopTargetHits);
+    coopMinus.disabled = coopTargetHits <= COOP_TARGET_HITS_MIN;
+    coopPlus.disabled = coopTargetHits >= COOP_TARGET_HITS_MAX;
+  };
+  const stepCoopTarget = (delta: number) => {
+    const next = Math.max(COOP_TARGET_HITS_MIN, Math.min(COOP_TARGET_HITS_MAX, coopTargetHits + delta));
+    if (next === coopTargetHits) return;
+    tap();
+    coopTargetHits = next;
+    syncCoopTarget();
+    persist();
+  };
+  onTap(coopMinus, () => stepCoopTarget(-1));
+  onTap(coopPlus, () => stepCoopTarget(1));
+  syncCoopTarget();
   const coopInfo = h('div', { class: 'sc-rule-col sc-rule-coop' },
     h('div', { class: 'sc-sec-title cn-strong' }, '合作规则'),
-    h('div', { class: 'sc-coop-info' }, '护盾 12 耐久 · 每人 6 题', h('br'), '答对 −1 · 双方各 1 能量合击再 −2'),
+    h('div', { class: 'sc-coop-target' },
+      h('div', { class: 'sc-coop-target-copy' },
+        h('span', { class: 'sc-coop-target-label cn-strong' }, '击败需要几击'),
+        h('span', { class: 'sc-coop-target-range' }, `${COOP_TARGET_HITS_MIN}～${COOP_TARGET_HITS_MAX} 击`),
+      ),
+      h('div', { class: 'sc-coop-stepper' }, coopMinus, coopTargetNum, coopPlus),
+    ),
+    h('div', { class: 'sc-coop-info' },
+      `每人 ${COOP_QUESTIONS_PER_PLAYER} 题`,
+      h('br'),
+      '答对打 1 击 · 合击再打 1 击'),
   );
   rulesRow.appendChild(coopInfo);
-  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起打破护盾！两人各答对一题，自动合击。');
+  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！两人各答对一题，自动合击。');
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
@@ -1046,6 +1084,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       names: { p1: nameP1, p2: aiMode ? AI_PROFILES[aiMode].label : nameP2 },
       ai: aiMode,
       playMode,
+      coopTargetHits: playMode === 'coop' ? coopTargetHits : undefined,
     };
     ctx.go('battle', params);
   };

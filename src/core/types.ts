@@ -6,7 +6,7 @@ export type PlayerId = 'p1' | 'p2';
 export const PLAYERS: PlayerId[] = ['p1', 'p2'];
 export const other = (p: PlayerId): PlayerId => (p === 'p1' ? 'p2' : 'p1');
 
-/** 玩法：duel 双人对战（默认）；coop 双人合作「联手破盾」 */
+/** 玩法：duel 双人对战（默认）；coop 双人合作「联手击败恶魔」 */
 export type PlayMode = 'duel' | 'coop';
 
 /** 一个词条。en 可以是词组（hardly ever），zh 可以带分号（常常；时常）。 */
@@ -182,10 +182,10 @@ export interface BattleSummary {
 }
 
 // ---------------------------------------------------------------------
-// 双人合作（联手破盾）结果
+// 双人合作（联手击败恶魔）结果
 // ---------------------------------------------------------------------
 
-/** 团队结果：cleared 破盾通关；outOfQuestions 双方题量用尽 */
+/** 团队结果：cleared 达到目标命中；outOfQuestions 双方题量用尽仍未达标 */
 export type CoopOutcome = 'cleared' | 'outOfQuestions';
 
 export interface CoopPlayerSummary {
@@ -203,7 +203,8 @@ export interface CoopPlayerSummary {
 
 export interface CoopSummary {
   outcome: CoopOutcome;
-  shieldLeft: number; // 剩余护盾耐久
+  targetHits: number; // 本局目标命中数（开局快照）
+  hitsLanded: number; // 实际命中数，0..targetHits
   comboStrikes: number; // 合击次数
   durationMs: number; // 不含暂停时长
   players: Record<PlayerId, CoopPlayerSummary>;
@@ -255,6 +256,7 @@ export interface BattleParams {
   names: Record<PlayerId, string>; // 玩家名字，空串时界面显示「P1」「P2」
   ai?: AiDifficulty | null; // 非空时 P2 由 AI 陪练控制
   playMode?: PlayMode; // 缺省按 duel 处理
+  coopTargetHits?: number; // 合作局目标命中数（本局快照）；普通对战忽略
 }
 
 export interface DuelResultParams {
@@ -276,6 +278,7 @@ export interface Settings {
   choiceDifficulties?: Partial<Record<ChoiceSubject, ChoiceDifficulty>>;
   choicePackIds?: Partial<Record<ChoiceSubject, string>>;
   playMode?: PlayMode;
+  coopTargetHits: number; // 合作局「击败需要几击」，1～18，默认 9
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;
