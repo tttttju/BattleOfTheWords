@@ -215,7 +215,9 @@ export const mountSetup: MountFn = (root, ctx) => {
     matchupP1Sub.textContent = nameP1.trim() ? c1.nameZh + ' · ' + c1.nameEn : c1.nameEn;
     const p2Label = aiMode ? AI_PROFILES[aiMode].label : nameP2.trim() || c2.nameZh;
     matchupP2Name.textContent = p2Label;
-    matchupP2Sub.textContent = aiMode ? c2.nameZh + ' · 人机陪练' : nameP2.trim() ? c2.nameZh + ' · ' + c2.nameEn : c2.nameEn;
+    matchupP2Sub.textContent = aiMode
+      ? c2.nameZh + (playMode === 'coop' ? ' · AI 队友' : ' · 人机陪练')
+      : nameP2.trim() ? c2.nameZh + ' · ' + c2.nameEn : c2.nameEn;
     matchupP2Card.querySelector('.sc-vs-tag')!.textContent = aiMode ? 'AI' : 'P2';
     if (pulseSide) {
       const target = pulseSide === 'p1' ? matchupP1Card : matchupP2Card;
@@ -878,7 +880,9 @@ export const mountSetup: MountFn = (root, ctx) => {
       })(AI_ITEMS[i]);
     }
     name2.disabled = Boolean(aiMode);
-    name2.placeholder = aiMode ? AI_PROFILES[aiMode].label + '（自动对战）' : 'P2（可不填）';
+    name2.placeholder = aiMode
+      ? AI_PROFILES[aiMode].label + (playMode === 'coop' ? '（自动合作）' : '（自动对战）')
+      : 'P2（可不填）';
     syncFairUi();
   };
   syncAiUi();
@@ -889,7 +893,6 @@ export const mountSetup: MountFn = (root, ctx) => {
     if (v === 'coop') {
       savedDuelTime = timePerQuestion;
       if (timePerQuestion !== 0) timePerQuestion = 0; // 合作默认不限时
-      aiMode = null; // AI 陪练仅对战玩法提供
     } else if (savedDuelTime !== null) {
       timePerQuestion = savedDuelTime;
     }
@@ -905,7 +908,6 @@ export const mountSetup: MountFn = (root, ctx) => {
     hpCol.hidden = playMode === 'coop';
     coopInfo.hidden = playMode !== 'coop';
     coopHint.hidden = playMode !== 'coop';
-    aiSwitch.hidden = playMode === 'coop';
     matchupMid.textContent = playMode === 'coop' ? '联手' : 'VS';
     syncAiUi();
     renderTime();

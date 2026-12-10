@@ -3,7 +3,7 @@ import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
-import { createAiPlayer } from '../../core/ai';
+import { createAiPlayer, createCoopAiPlayer } from '../../core/ai';
 import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
 import { COOP_ENERGY_CELLS, CoopEngine, coopComboHintVisible, coopProgressLabel, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
@@ -977,8 +977,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), h('p', null, '喘口气，准备好就继续。'), h('div', { class: 'actions' }, goOn, again, home)));
     ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => { flushPlaytime(); ctx.go('battle', params); })); unbinds.push(onTap(home, () => { flushPlaytime(); ctx.go('home'); }));
   };
-  const aiEnabled = Boolean(params.ai) && !isCoop; // 合作局不设 AI，双人同答
-  const aiPlayer = aiEnabled ? createAiPlayer(params.ai!) : null;
+  // 合作局允许 P2 交给 AI 当队友（单人打恶魔）；对战局沿用原陪练。
+  const aiEnabled = Boolean(params.ai);
+  const aiPlayer = aiEnabled && !isCoop ? createAiPlayer(params.ai!) : null;
+  const coopAi = aiEnabled && isCoop ? createCoopAiPlayer(params.ai!) : null;
 
   PLAYERS.forEach((p) => {
     if (!(aiEnabled && p === 'p2')) {
@@ -1028,7 +1030,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const frame = (now: number): void => {
     if (disposed) return;
     events(updateEngine(now));
-    if (aiPlayer && !paused && !koStarted) {
+    if (coopAi && coop && !paused && !koStarted) {
+      const index = coopAi.step(coop.state, now);
+      if (index !== null) answer('p2', index);
+    } else if (aiPlayer && !paused && !koStarted) {
       const act = aiPlayer.step(engine.state, now);
       if (act) {
         if (act.type === 'super') release('p2');

@@ -1,3 +1,4 @@
+import type { CoopState } from './coop';
 import type { AiDifficulty, BattleState } from './types';
 
 export interface AiProfile {
@@ -68,6 +69,44 @@ export function createAiPlayer(
       if (now - p2.questionStartedAt >= plannedDelay) {
         plannedQid = -1;
         return { type: 'answer', index: plannedChoice };
+      }
+      return null;
+    },
+  };
+}
+
+/** 合作局的 AI 队友：只负责在 P2 一侧按时作答，血量、倒地、合击都交给引擎。 */
+export interface CoopAiPlayer {
+  step(state: CoopState, now: number): number | null;
+}
+
+export function createCoopAiPlayer(
+  difficulty: AiDifficulty,
+  rng: () => number = Math.random,
+): CoopAiPlayer {
+  const profile = AI_PROFILES[difficulty];
+  let plannedQid = -1;
+  let plannedDelay = 0;
+  let plannedChoice = 0;
+
+  return {
+    step(state: CoopState, now: number): number | null {
+      if (state.status !== 'fighting') return null;
+      const me = state.players.p2;
+      // 倒地后不再接题，引擎也会把 question 清空，这里双重保险。
+      if (me.phase !== 'answering' || !me.question) return null;
+      const q = me.question;
+      if (plannedQid !== q.id) {
+        plannedQid = q.id;
+        plannedDelay = profile.minMs + rng() * (profile.maxMs - profile.minMs);
+        const right = rng() < profile.accuracy;
+        plannedChoice = right
+          ? q.answerIndex
+          : (q.answerIndex + 1 + Math.floor(rng() * 3)) % 4;
+      }
+      if (now - me.questionStartedAt >= plannedDelay) {
+        plannedQid = -1;
+        return plannedChoice;
       }
       return null;
     },

@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { createCoopAiPlayer } from '../src/core/ai';
+import { CoopEngine, createCoopBattle } from '../src/core/coop';
+import { DEFAULT_CONFIG } from '../src/core/types';
+
+const WORDS = [
+  { en: 'apple', zh: '苹果' },
+  { en: 'banana', zh: '香蕉' },
+  { en: 'desk', zh: '书桌' },
+  { en: 'clock', zh: '时钟' },
+  { en: 'brother', zh: '哥哥' },
+  { en: 'chair', zh: '椅子' },
+  { en: 'garden', zh: '花园' },
+  { en: 'window', zh: '窗户' },
+  { en: 'pencil', zh: '铅笔' },
+  { en: 'kitchen', zh: '厨房' },
+  { en: 'mountain', zh: '山' },
+  { en: 'library', zh: '图书馆' },
+];
+
+type Engine = CoopEngine<any>;
+
+function makeEngine(target = 3): Engine {
+  return createCoopBattle(
+    WORDS,
+    { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0 },
+    Math.random,
+    target,
+  ) as Engine;
+}
+
+describe('合作局 AI 队友', () => {
+  it('按难度延时作答，未到点不动', () => {
+    const engine = makeEngine();
+    engine.start(0);
+    const ai = createCoopAiPlayer('normal', () => 0);
+    expect(ai.step(engine.state, 0)).toBeNull();
+    expect(ai.step(engine.state, 1999)).toBeNull();
+    const index = ai.step(engine.state, 2000);
+    expect(index).not.toBeNull();
+    expect(index).toBe(engine.state.players.p2.question!.answerIndex);
+  });
+
+  it('命中率决定对错：rng 高值会故意答错', () => {
+    const engine = makeEngine();
+    engine.start(0);
+    const ai = createCoopAiPlayer('normal', () => 0.99);
+    const index = ai.step(engine.state, 4000);
+    expect(index).not.toBeNull();
+    expect(index).not.toBe(engine.state.players.p2.question!.answerIndex);
+  });
+
+  it('一直答对能把恶魔打到目标击数', () => {
+    const engine = makeEngine(3);
+    engine.start(0);
+    const ai = createCoopAiPlayer('hard', () => 0);
+    let now = 0;
+    for (let i = 0; i < 80 && engine.state.status === 'fighting'; i += 1) {
+      now += 100;
+      const index = ai.step(engine.state, now);
+      if (index === null) continue;
+      engine.answer('p2', index, now);
+      engine.update(now + 1);
+    }
+    const summary = engine.summary();
+    expect(summary.outcome).toBe('cleared');
+    expect(summary.players.p2.correct).toBe(3);
+  });
+
+  it('自己的血被打空后不再作答', () => {
+    const engine = createCoopBattle(
+      WORDS,
+      { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0, maxHp: 500, shields: 0 },
+      Math.random,
+      9,
+    ) as Engine;
+    engine.start(0);
+    let now = 0;
+    for (let i = 0; i < 2; i += 1) {
+      const q = engine.state.players.p2.question!;
+      engine.answer('p2', (q.answerIndex + 1) % 4, (now += 100));
+      engine.update(now + 1);
+    }
+    expect(engine.state.players.p2.phase).toBe('down');
+    const ai = createCoopAiPlayer('hard', () => 0);
+    expect(ai.step(engine.state, now + 5000)).toBeNull();
+  });
+
+  it('对局未开始或已结束时不出手', () => {
+    const engine = makeEngine(1);
+    const ai = createCoopAiPlayer('hard', () => 0);
+    expect(ai.step(engine.state, 5000)).toBeNull();
+    engine.start(0);
+    engine.answer('p1', engine.state.players.p1.question!.answerIndex, 100);
+    expect(engine.state.status).toBe('ended');
+    expect(ai.step(engine.state, 9000)).toBeNull();
+  });
+});
