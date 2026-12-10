@@ -1092,7 +1092,9 @@ export const mountSetup: MountFn = (root, ctx) => {
       h('br'),
       '连对 4 题攒满战意，可主动重击打 2 击',
       h('br'),
-      '答错、超时会被恶魔反击，血尽倒地'),
+      '答错、超时会被恶魔反击；狂暴后每 10 秒偷袭一人',
+      h('br'),
+      '血尽倒地，两人都倒就输了'),
   );
   rulesRow.appendChild(coopInfo);
   const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！各答对一题自动合击，连对 4 题点亮重击。');

@@ -255,6 +255,7 @@ export interface CoopSummary {
   hitsLanded: number; // 实际命中数，0..targetHits
   comboStrikes: number; // 合击次数
   smashStrikes: number; // 主动重击次数
+  ambushes: number; // 恶魔主动偷袭次数
   durationMs: number; // 不含暂停时长
   players: Record<PlayerId, CoopPlayerSummary>;
 }

@@ -406,6 +406,72 @@ describe('联手击败恶魔 · 界面对接口径', () => {
     expect(engine.smash('p1', (now += 500))).toHaveLength(0);
   });
 
+  it('恶魔在狂暴前只反击、不主动偷袭', () => {
+    const engine = makeEngine(30);
+    engine.start(0);
+    const list = engine.update(30000);
+    expect(list.filter(e => e.type === 'ambush')).toHaveLength(0);
+  });
+
+  it('狂暴后每 10 秒偷袭一次，优先扑血多的一侧', () => {
+    const engine = makeEngine(30);
+    engine.start(0);
+    engine.state.enraged = true;
+    engine.state.ambushAt = 10000;
+    expect(engine.update(9999).filter(e => e.type === 'ambush')).toHaveLength(0);
+
+    const first = engine.update(10000).filter((e): e is Extract<CoopEvent, { type: 'ambush' }> => e.type === 'ambush');
+    expect(first).toHaveLength(1);
+    expect(first[0].target).toBe('p1'); // 血量相同，第一次打 P1
+    expect(first[0].damage).toBe(250);
+    expect(engine.state.players.p1.hp).toBe(1750);
+
+    const second = engine.update(20000).filter((e): e is Extract<CoopEvent, { type: 'ambush' }> => e.type === 'ambush');
+    expect(second).toHaveLength(1);
+    expect(second[0].target).toBe('p2'); // P1 血少，改打 P2
+    expect(engine.state.ambushes).toBe(2);
+  });
+
+  it('暂停会把偷袭计时一起顺延', () => {
+    const engine = makeEngine(30);
+    engine.start(0);
+    engine.state.enraged = true;
+    engine.state.ambushAt = 10000;
+    engine.pause(1000);
+    engine.resume(6000);
+    expect(engine.state.ambushAt).toBe(15000);
+    expect(engine.update(14000).filter(e => e.type === 'ambush')).toHaveLength(0);
+    expect(engine.update(15000).filter(e => e.type === 'ambush')).toHaveLength(1);
+  });
+
+  it('偷袭同样被护盾挡下，只留 1 血', () => {
+    const engine = makeEngine(30, { maxHp: 300, shields: 1 });
+    engine.start(0);
+    engine.state.players.p1.hp = 200;
+    engine.state.players.p2.hp = 200; // 血量相同，第一下打 P1
+    engine.state.enraged = true;
+    engine.state.ambushAt = 1000;
+    const list = engine.update(1000).filter((e): e is Extract<CoopEvent, { type: 'ambush' }> => e.type === 'ambush');
+    expect(list).toHaveLength(1);
+    expect(list[0].shielded).toBe(true);
+    expect(engine.state.players.p1.hp).toBe(1);
+    expect(engine.state.players.p1.shields).toBe(0);
+  });
+
+  it('偷袭打空两人血量时判失败', () => {
+    const engine = makeEngine(30, { maxHp: 250, shields: 0 });
+    engine.start(0);
+    engine.state.players.p1.phase = 'down';
+    engine.state.players.p1.question = null;
+    engine.state.enraged = true;
+    engine.state.ambushAt = 1000;
+    const list = engine.update(1000);
+    expect(list.map(e => e.type)).toContain('ambush');
+    expect(list.map(e => e.type)).toContain('playerDown');
+    expect(list.map(e => e.type)).toContain('end');
+    expect(engine.summary().outcome).toBe('defeated');
+  });
+
   it('能量格数常量可用于 HUD 渲染', () => {
     expect(COOP_ENERGY_CELLS).toBeGreaterThan(0);
   });

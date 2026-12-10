@@ -37,6 +37,8 @@ export const COOP_ENERGY_CELLS = 6;
 export const COOP_DEMON_DAMAGE_DEFAULT = 250; // 恶魔反击伤害：默认 8 下打倒一人（2000 血）
 export const COOP_ENRAGE_RATIO = 1 / 3; // 剩余击数 ≤ 目标的三分之一时进入狂暴
 export const COOP_ENRAGE_MULTIPLIER = 1.5;
+/** 恶魔主动偷袭：只在狂暴之后，每隔这么久扑向一人（按基础反击伤害，不放大）。 */
+export const COOP_AMBUSH_INTERVAL_MS = 10000;
 /** 主动攻击「重击」：连对攒满 4 格战意，自己点按钮打 2 击。 */
 export const COOP_RAGE_MAX = 4;
 export const COOP_SMASH_HITS = 2;
@@ -92,6 +94,8 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
   hitsLanded: number; // 已命中次数，始终 0..targetHits
   comboStrikes: number;
   smashStrikes: number; // 全队主动重击次数
+  ambushes: number; // 恶魔主动偷袭次数
+  ambushAt: number; // 下一次偷袭的到点时刻（ms）；0 表示尚未进入偷袭阶段
   enraged: boolean; // 恶魔是否已进入狂暴（整局一次）
   players: Record<PlayerId, CoopPlayerState<Q>>;
   config: BattleConfig;
@@ -121,6 +125,7 @@ export type CoopEvent =
       comboStrikes: number;
     }
   | { type: 'demonAttack'; target: PlayerId; damage: number; hpAfter: number; shielded: boolean; enraged: boolean }
+  | { type: 'ambush'; target: PlayerId; damage: number; hpAfter: number; shielded: boolean }
   | { type: 'playerDown'; player: PlayerId }
   | { type: 'enrage'; remaining: number; targetHits: number; damage: number }
   | { type: 'done'; player: PlayerId }
@@ -235,6 +240,8 @@ export class CoopEngine<Q extends BattleQuestion> {
       hitsLanded: 0,
       comboStrikes: 0,
       smashStrikes: 0,
+      ambushes: 0,
+      ambushAt: 0,
       enraged: false,
       players: {
         p1: makeCoopPlayer<Q>('p1', cfg),
@@ -352,6 +359,7 @@ export class CoopEngine<Q extends BattleQuestion> {
         this.advance(pid, now, events);
       }
     }
+    if (this.state.status === 'fighting') this.ambushDue(now, events);
     return events;
   }
 
@@ -374,6 +382,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       p.questionStartedAt += d;
       p.feedbackUntil += d;
     }
+    if (this.state.ambushAt > 0) this.state.ambushAt += d;
     this.state.status = 'fighting';
     return [{ type: 'resume' }];
   }
@@ -387,6 +396,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       hitsLanded: this.state.hitsLanded,
       comboStrikes: this.state.comboStrikes,
       smashStrikes: this.state.smashStrikes,
+      ambushes: this.state.ambushes,
       durationMs: durationMs < 0 ? 0 : durationMs,
       players: {
         p1: this.summarize(this.state.players.p1),
@@ -486,6 +496,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (remaining > Math.ceil(this.state.targetHits * COOP_ENRAGE_RATIO)) return;
     if (remaining <= 0) return; // 已达标，不再进入狂暴
     this.state.enraged = true;
+    this.state.ambushAt = this.lastNow + COOP_AMBUSH_INTERVAL_MS;
     events.push({
       type: 'enrage',
       remaining,
@@ -503,40 +514,86 @@ export class CoopEngine<Q extends BattleQuestion> {
   }
 
   /**
-   * 恶魔反击：答错、超时、跳过的唯一后果。护盾挡下致命一击留 1 血；
-   * 血量归零则倒地，双方都倒地就结束本局（defeated）。
+   * 恶魔反击：答错、超时、跳过的唯一后果。
+   * 护盾挡下致命一击留 1 血；血量归零则倒地，双方都倒地就结束本局（defeated）。
    */
   private demonStrike(player: PlayerId, now: number, events: CoopEvent[]): void {
-    const p = this.state.players[player];
-    if (p.phase === 'down') return;
     const damage = this.state.enraged ? this.enragedDamage() : demonDamage(this.state.config);
+    this.damagePlayer(player, damage, now, events, 'demonAttack');
+  }
+
+  /**
+   * 恶魔主动偷袭：只在狂暴后按固定间隔扑向一人，玩家无法阻止，只能靠护盾扛。
+   * 优先扑血量高的一侧，血量相同则左右轮流，避免集火把同一个人打穿。
+   */
+  private ambushDue(now: number, events: CoopEvent[]): void {
+    if (!this.state.enraged || this.state.ambushAt <= 0 || now < this.state.ambushAt) return;
+    this.state.ambushAt = now + COOP_AMBUSH_INTERVAL_MS;
+    const damage = demonDamage(this.state.config);
     if (damage <= 0) return;
+    const target = this.ambushTarget();
+    if (!target) return;
+    this.state.ambushes += 1;
+    this.damagePlayer(target, damage, now, events, 'ambush');
+  }
+
+  private ambushTarget(): PlayerId | null {
+    const live: PlayerId[] = [];
+    for (let i = 0; i < PLAYERS.length; i += 1) {
+      if (this.state.players[PLAYERS[i]].phase !== 'down') live.push(PLAYERS[i]);
+    }
+    if (live.length === 0) return null;
+    if (live.length === 1) return live[0];
+    const first = this.state.players[live[0]];
+    const second = this.state.players[live[1]];
+    if (first.hp === second.hp) return this.state.ambushes % 2 === 0 ? live[0] : live[1];
+    return first.hp > second.hp ? live[0] : live[1];
+  }
+
+  /** 扣血唯一入口：护盾挡致命一击、归零倒地、双方倒地收局。 */
+  private damagePlayer(
+    player: PlayerId,
+    damage: number,
+    now: number,
+    events: CoopEvent[],
+    kind: 'demonAttack' | 'ambush',
+  ): void {
+    const p = this.state.players[player];
+    if (p.phase === 'down' || damage <= 0) return;
 
     if (p.hp - damage <= 0 && p.shields > 0) {
       const actual = Math.max(0, p.hp - 1);
       p.hp = 1;
       p.shields -= 1;
-      events.push({
-        type: 'demonAttack',
-        target: player,
-        damage: actual,
-        hpAfter: 1,
-        shielded: true,
-        enraged: this.state.enraged,
-      });
+      if (kind === 'ambush') {
+        events.push({ type: 'ambush', target: player, damage: actual, hpAfter: 1, shielded: true });
+      } else {
+        events.push({
+          type: 'demonAttack',
+          target: player,
+          damage: actual,
+          hpAfter: 1,
+          shielded: true,
+          enraged: this.state.enraged,
+        });
+      }
       return;
     }
 
     const before = p.hp;
     p.hp = Math.max(0, p.hp - damage);
-    events.push({
-      type: 'demonAttack',
-      target: player,
-      damage: before - p.hp,
-      hpAfter: p.hp,
-      shielded: false,
-      enraged: this.state.enraged,
-    });
+    if (kind === 'ambush') {
+      events.push({ type: 'ambush', target: player, damage: before - p.hp, hpAfter: p.hp, shielded: false });
+    } else {
+      events.push({
+        type: 'demonAttack',
+        target: player,
+        damage: before - p.hp,
+        hpAfter: p.hp,
+        shielded: false,
+        enraged: this.state.enraged,
+      });
+    }
     if (p.hp > 0) return;
 
     p.phase = 'down';

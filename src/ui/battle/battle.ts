@@ -219,7 +219,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
   const footer = h('div', { class: 'bt-rule' }, isCoop
-    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 合击再打 1 击 · 连对 ${COOP_RAGE_MAX} 题可重击打 ${COOP_SMASH_HITS} 击 · 答错会被恶魔反击`
+    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 合击再打 1 击 · 连对 ${COOP_RAGE_MAX} 题可重击打 ${COOP_SMASH_HITS} 击 · 答错被反击 · 恶魔狂暴后会偷袭`
     : [
         `连对伤害 ${params.config.damageLadder.join(' → ')}`,
         `答错给对方回血 ${params.config.wrongHeal}`,
@@ -701,6 +701,41 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       ctx.audio.play(e.enraged ? 'hit3' : 'hit2');
     }, Math.max(0, impactAt - now));
   };
+  // 恶魔主动偷袭：狂暴后每隔一段时间扑向一人，玩家挡不住，只能靠护盾。
+  const coopAmbush = (e: Extract<CoopEvent, { type: 'ambush' }>): void => {
+    const target = e.target;
+    const now = performance.now();
+    const impactAt = Math.max(now + 360, coopNextImpactAt + COOP_GAP_NORMAL_MS);
+    coopNextImpactAt = impactAt;
+    coopLastImpactAt = impactAt;
+    coopLastHitBig = true; // 偷袭用重受击姿态，收尾要等它播完
+    if (ui.coopDemon) {
+      ui.coopDemon.style.setProperty('--strike-dir', target === 'p1' ? '-1' : '1');
+      ui.coopDemon.classList.remove('bt-coop-demon-ambush');
+      void ui.coopDemon.offsetWidth;
+      ui.coopDemon.classList.add('bt-coop-demon-ambush');
+      coopFx.schedule(() => ui.coopDemon?.classList.remove('bt-coop-demon-ambush'), 940);
+    }
+    // 起手先给目标一个红色警示，让「无法阻止」也看得懂。
+    const warn = h('div', { class: `bt-ambush-warn bt-ambush-${target}` }, h('span', { class: 'display' }, '偷袭'));
+    ui.effects.appendChild(warn); coopFx.schedule(() => warn.remove(), 620);
+    coopFx.schedule(() => {
+      if (e.shielded) {
+        shieldCount(target, coop ? coop.state.players[target].shields : 0, true);
+        const guardFx = h('div', { class: `bt-guard-burst bt-guard-${target}` }, h('span', { class: 'display' }, 'GUARD!'));
+        ui.effects.appendChild(guardFx); coopFx.schedule(() => guardFx.remove(), 860);
+      }
+      reactToHit(target, true, '#ff7a2f');
+      const spark = h('div', { class: `bt-impact bt-impact-${target} bt-impact-tier-3 bt-coop-claw` }, impactBurstSvg('fire'));
+      ui.effects.appendChild(spark); coopFx.schedule(() => spark.remove(), 560);
+      hp(target, e.hpAfter, false);
+      const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
+      ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
+      replay(ui.root, 'bt-screen-shake-heavy');
+      feedback(target, e.shielded ? '护盾挡下 · 剩 1 血' : `恶魔偷袭 −${e.damage} 血`, 'wrong');
+      ctx.audio.play('hit3');
+    }, Math.max(0, impactAt - now));
+  };
   // 狂暴：整局一次，恶魔泛红并给出剩余击数提示。
   const coopEnrage = (e: Extract<CoopEvent, { type: 'enrage' }>): void => {
     // 狂暴由「打进去的那一击」触发，横幅等这一击落地再出，否则会抢在弹道前面。
@@ -710,7 +745,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       ui.root.classList.add('bt-coop-enrage');
       const banner = h('div', { class: 'bt-coop-enrage-call display' },
         h('strong', null, '恶魔狂暴'),
-        h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 反击 ${e.damage}`));
+        h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · 反击 ${e.damage} · 每 10 秒偷袭`));
       ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
       replay(ui.root, 'bt-screen-shake-heavy');
       ctx.audio.play('chargeReady');
@@ -930,6 +965,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'smash': coopSmash(e); break;
       case 'hit': coopHit(e); break;
       case 'demonAttack': coopDemonStrike(e); break;
+      case 'ambush': coopAmbush(e); break;
       case 'enrage': coopEnrage(e); break;
       case 'playerDown': coopPlayerDown(e.player); break;
       case 'done': donePlayer(e.player); break;
