@@ -651,7 +651,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const coopDemonStrike = (e: Extract<CoopEvent, { type: 'demonAttack' }>): void => {
     const target = e.target;
     const now = performance.now();
-    const impactAt = Math.max(now + 220, coopNextImpactAt + COOP_GAP_NORMAL_MS);
+    const impactAt = Math.max(now + 300, coopNextImpactAt + COOP_GAP_NORMAL_MS); // 与扑击动画的峰值对齐
     coopNextImpactAt = impactAt;
     coopLastImpactAt = impactAt;
     coopLastHitBig = false;
@@ -660,7 +660,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       ui.coopDemon.classList.remove('bt-coop-demon-strike');
       void ui.coopDemon.offsetWidth;
       ui.coopDemon.classList.add('bt-coop-demon-strike');
-      coopFx.schedule(() => ui.coopDemon?.classList.remove('bt-coop-demon-strike'), 720);
+      coopFx.schedule(() => ui.coopDemon?.classList.remove('bt-coop-demon-strike'), 760);
     }
     coopFx.schedule(() => {
       if (e.shielded) {
@@ -669,6 +669,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         ui.effects.appendChild(guardFx); coopFx.schedule(() => guardFx.remove(), 860);
       }
       reactToHit(target, true, '#d2352c');
+      const claw = h('div', { class: `bt-impact bt-impact-${target} bt-impact-tier-3 bt-coop-claw` }, impactBurstSvg('fire'));
+      ui.effects.appendChild(claw); coopFx.schedule(() => claw.remove(), 560);
       hp(target, e.hpAfter, false);
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
       ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);

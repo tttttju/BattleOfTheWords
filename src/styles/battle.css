@@ -1550,9 +1550,14 @@
 }
 @keyframes bt-coop-demon-strike {
   0% { transform: translate(0, 0) scale(1); }
-  22% { transform: translate(calc(var(--strike-dir, -1) * 26px), 34px) scale(1.16); }
-  46% { transform: translate(calc(var(--strike-dir, -1) * -8px), 6px) scale(0.97); }
+  18% { transform: translate(calc(var(--strike-dir, -1) * -22px), 10px) scale(0.94); }
+  40% { transform: translate(calc(var(--strike-dir, -1) * 150px), 44px) scale(1.34); }
+  62% { transform: translate(calc(var(--strike-dir, -1) * 150px), 44px) scale(1.3); }
   100% { transform: translate(0, 0) scale(1); }
+}
+/* 反击落在玩家身上的暗红爪痕 */
+.bt-coop-claw {
+  filter: hue-rotate(-18deg) saturate(1.5) brightness(1.15) drop-shadow(0 0 16px rgba(226, 42, 52, 0.9));
 }
 
 /* 恶魔狂暴：整局一次，红色滤镜常驻到结束 */
