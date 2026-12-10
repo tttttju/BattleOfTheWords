@@ -86,6 +86,20 @@ describe('合作局 AI 队友', () => {
     expect(ai.step(engine.state, now + 5000)).toBeNull();
   });
 
+  it('开了答题时限时会在铃响前出手', () => {
+    const engine = createCoopBattle(
+      WORDS,
+      { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 5 },
+      Math.random,
+      9,
+    ) as Engine;
+    engine.start(0);
+    // rng 取 1 让 AI 抽到最慢的 5500ms，仍必须早于 5 秒时限
+    const ai = createCoopAiPlayer('easy', () => 1);
+    expect(ai.step(engine.state, 4399)).toBeNull();
+    expect(ai.step(engine.state, 4400)).not.toBeNull();
+  });
+
   it('对局未开始或已结束时不出手', () => {
     const engine = makeEngine(1);
     const ai = createCoopAiPlayer('hard', () => 0);

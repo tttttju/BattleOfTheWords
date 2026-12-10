@@ -62,15 +62,12 @@ describe('英语年级词表', () => {
     }
   });
 
-  it('一、二年级能命中现成的发音与词图，不出现整册全无素材', () => {
+  it('一、二年级能命中现成的发音与词图（缺词走设备语音）', () => {
     const words = ENGLISH_STUDY_GRADES.slice(0, 2).reduce<{ en: string; zh: string }[]>((all, grade) => all.concat(grade.list.words), []);
     const clipRate = words.filter(word => wordClip(word.en)).length / words.length;
     const picRate = words.filter(word => wordPic(word.en)).length / words.length;
     expect(clipRate).toBeGreaterThan(0.35);
     expect(picRate).toBeGreaterThan(0.1);
-    // 至少一整册的词全部有发音，保证低年级开箱可用
-    const fullClip = ENGLISH_STUDY_GRADES.slice(0, 2).some(grade => grade.list.words.every(word => wordClip(word.en)));
-    expect(fullClip).toBe(false); // 现状：素材未覆盖全，缺词走设备语音兜底
   });
 
   it('年级、册、主题三级的 id 都能反查回目录', () => {

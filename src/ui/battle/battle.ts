@@ -337,7 +337,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
 
   const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
   const hp = (player: PlayerId, value: number, delay = true): void => {
-    const view = ui.players[player]; const max = engine.state.players[player].maxHp || params.config.maxHp;
+    const view = ui.players[player]; const max = playerCore(player).maxHp || params.config.maxHp;
     const width = Math.max(0, Math.min(100, value / max * 100)); view.hpFill.style.width = `${width}%`; view.hpText.textContent = `${Math.max(0, value)} / ${max}`;
     view.hpFill.parentElement?.classList.toggle('bt-low', width > 0 && width <= 25);
     const settle = () => { view.hpTrail.style.width = `${width}%`; }; if (delay) later(settle, 350); else settle();
@@ -704,7 +704,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       inner.style.opacity = '.55';
     }
     lock(player, true);
-    feedback(player, '倒地 · 队友继续', 'timeout');
+    const partnerDown = coop ? coop.state.players[player === 'p1' ? 'p2' : 'p1'].phase === 'down' : false;
+    feedback(player, partnerDown ? '倒地了' : '倒地 · 队友继续', 'timeout');
   };
   const donePlayer = (player: PlayerId): void => {
     const view = ui.players[player];

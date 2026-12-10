@@ -1,4 +1,5 @@
 import type { CoopState } from './coop';
+import { getTimeLimit } from './engine';
 import type { AiDifficulty, BattleState } from './types';
 
 export interface AiProfile {
@@ -99,6 +100,9 @@ export function createCoopAiPlayer(
       if (plannedQid !== q.id) {
         plannedQid = q.id;
         plannedDelay = profile.minMs + rng() * (profile.maxMs - profile.minMs);
+        // 开了限时（含亲子时间差）时，AI 要在铃响前出手，留 600ms 余量。
+        const limitMs = getTimeLimit(state.config, 'p2') * 1000;
+        if (limitMs > 0) plannedDelay = Math.min(plannedDelay, Math.max(600, limitMs - 600));
         const right = rng() < profile.accuracy;
         plannedChoice = right
           ? q.answerIndex

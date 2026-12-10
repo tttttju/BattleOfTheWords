@@ -324,12 +324,15 @@ describe('联手击败恶魔 · 界面对接口径', () => {
   });
 
   it('合击提示：进行中、自己没倒地、队友有能量才显示', () => {
-    expect(coopComboHintVisible('fighting', { phase: 'answering' }, { energy: 1 })).toBe(true);
-    expect(coopComboHintVisible('paused', { phase: 'answering' }, { energy: 2 })).toBe(true);
-    expect(coopComboHintVisible('fighting', { phase: 'answering' }, { energy: 0 })).toBe(false);
-    expect(coopComboHintVisible('fighting', { phase: 'down' }, { energy: 1 })).toBe(false);
-    expect(coopComboHintVisible('ended', { phase: 'answering' }, { energy: 1 })).toBe(false);
-    expect(coopComboHintVisible('ready', { phase: 'answering' }, { energy: 1 })).toBe(false);
+    const me = { phase: 'answering' as const };
+    expect(coopComboHintVisible('fighting', me, { phase: 'answering', energy: 1 })).toBe(true);
+    expect(coopComboHintVisible('paused', me, { phase: 'answering', energy: 2 })).toBe(true);
+    expect(coopComboHintVisible('fighting', me, { phase: 'answering', energy: 0 })).toBe(false);
+    expect(coopComboHintVisible('fighting', { phase: 'down' }, { phase: 'answering', energy: 1 })).toBe(false);
+    // 队友倒地后他的能量用不掉，不能再提示合击
+    expect(coopComboHintVisible('fighting', me, { phase: 'down', energy: 3 })).toBe(false);
+    expect(coopComboHintVisible('ended', me, { phase: 'answering', energy: 1 })).toBe(false);
+    expect(coopComboHintVisible('ready', me, { phase: 'answering', energy: 1 })).toBe(false);
   });
 
   it('能量格数常量可用于 HUD 渲染', () => {

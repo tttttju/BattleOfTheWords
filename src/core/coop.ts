@@ -187,15 +187,16 @@ export function coopProgressLabel(p: { phase: CoopPhase; answered: number }): st
 }
 
 /**
- * 「答对就能合击」提示可见性：本局进行中（含暂停）、自己没倒地、队友已攒能量时显示。
+ * 「答对就能合击」提示可见性：本局进行中（含暂停）、自己没倒地、队友没倒地且已攒能量时显示。
+ * 倒地队友的能量用不掉，不能拿来提示。
  */
 export function coopComboHintVisible(
   status: CoopState['status'],
   self: { phase: CoopPhase },
-  partner: { energy: number },
+  partner: { phase: CoopPhase; energy: number },
 ): boolean {
   const live = status === 'fighting' || status === 'paused';
-  return live && self.phase !== 'down' && partner.energy >= 1;
+  return live && self.phase !== 'down' && partner.phase !== 'down' && partner.energy >= 1;
 }
 
 export class CoopEngine<Q extends BattleQuestion> {
