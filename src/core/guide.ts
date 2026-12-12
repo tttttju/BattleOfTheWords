@@ -1,0 +1,155 @@
+import type { ScreenName } from '../app';
+import { DEFAULT_CONFIG, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
+import { PLAY_LABELS, QUESTION_LABELS, REVIEW_MIN } from './modes';
+import { SKIP_COST } from './engine';
+import { GUARD_HP, GUARD_MS, HERO_TRAITS, trait } from './heroes';
+import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from './coop';
+import { createDragon, DRAGON_STAGES } from './dragon';
+import { FOREST, FOREST_ACCURACY } from './forest';
+import { TRIAL_STEPS } from './trial';
+import { readKey, writeKey } from './kv';
+
+export interface GuideCard {
+  name: string;
+  text: string;
+  art: CharacterId | 'dragon' | 'chest' | 'demon';
+}
+interface Lesson {
+  name: string;
+  title: string;
+  steps: string[];
+  cards: GuideCard[];
+}
+const short = createDragon('short');
+const long = createDragon('long');
+const config = DEFAULT_CONFIG;
+
+// 每篇的文案、演示数据一起参与更新提示。可配置的规则直接引用游戏数据。
+export const LESSONS = {
+  duel: {
+    name: '上手练习', title: '答对出招，攒满放大招',
+    steps: [
+      '左边是玩家一，右边是玩家二。各答各的题，先把对手血量打到零就赢！',
+      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。`,
+      `答对 ${config.superCharge} 题就能攒满能量。点亮起的「大招」，直接打掉 ${config.superDamage} 血！`,
+    ], cards: [],
+  },
+  setup: {
+    name: '选题开局', title: '选好题目，找个搭档',
+    steps: [
+      `大厅点「开始对战」。先选学科，再选词表或题包。可选${Object.values(SUBJECT_LABELS).join('、')}。`,
+      '点「选英雄」给两边选角色。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
+      '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「上次配置再玩」可以直接开局。',
+    ], cards: [
+      { name: '选玩法', text: Object.values(PLAY_LABELS).join('、') + '，都能换题。', art: 'frost' },
+      { name: '英语题型', text: Object.values(QUESTION_LABELS).join('、') + '。', art: 'sprout' },
+      { name: '第一次玩', text: '试试「动物」词表，时间选「不限时」。听力题可以点喇叭重听。', art: 'blaze' },
+    ],
+  },
+  advanced: {
+    name: '进阶技能', title: '满能量，三招选一招',
+    steps: [
+      '双人对战打开「进阶规则」，英雄会有不同本领。低年级题包可能只开放经典玩法。',
+      `想马上出手就点「爆发」。有把握连对？点「强化」，接下来 ${config.boostQuestions} 次普攻打出 ${config.boostMultiplier} 倍伤害。`,
+      `对手要放大招了？点「守护」，${GUARD_MS / 1000} 秒内最多挡下 ${GUARD_HP} 点伤害。出招后要重新攒能量。`,
+    ], cards: (Object.keys(HERO_TRAITS) as CharacterId[]).map(art => ({ name: '英雄天赋', text: trait(art), art })),
+  },
+  coop: {
+    name: PLAY_LABELS.coop, title: '一起打恶魔，合击多一击',
+    steps: [
+      '两人各答对一题，会自动追加一次合击。打满中间的目标击数就赢，双方都倒地就输了。',
+      `恶魔每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒主动出击，狂暴后只要 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒。答错、超时或跳过也会被反击。`,
+      `连对 ${COOP_RAGE_MAX} 题，下一题亮起时点「重击」，打出 ${COOP_SMASH_HITS} 击，还能打断恶魔蓄力！`,
+    ], cards: [],
+  },
+  dragon: {
+    name: PLAY_LABELS.dragon, title: '分工破盾，点亮巨龙核心',
+    steps: [
+      `短局全队共 ${short.left} 题，长局 ${long.left} 题。依次完成${DRAGON_STAGES.join('、')}。`,
+      '先完成自己那份，就继续答题支援。答对能回血、打断蓄力，还不扣题数。',
+      '盯住两人的血量和剩余题数！有人倒地，或剩下的题不够完成任务，就要重新挑战。',
+    ], cards: DRAGON_STAGES.map((name,i) => ({
+      name, art: 'dragon' as const,
+      text: i === 2 ? `合力答对 ${short.goals[i]} 题，长局要 ${long.goals[i]} 题。谁答都算！`
+        : `两人各答对 ${short.goals[i] / 2} 题。先完成的一方可以支援队友。`,
+    })),
+  },
+  forest: {
+    name: '星火远征', title: '一起闯关，收集星星',
+    steps: [
+      `点地图上亮起的关卡，再点「选题出发」。森林学院有 ${FOREST.length} 关，每关都可以换题。`,
+      `通关拿一星，解锁下一关。通关时全队正确率达到 ${FOREST_ACCURACY}% 再拿一星，完成挑战还能拿一星。`,
+      '点已通关的关卡可以补星。大家共用本机浏览器里的地图，换题和重试都不会丢星。',
+    ], cards: FOREST.map((stage,i): GuideCard => ({
+      name: (i+1) + ' · ' + stage.name, text: stage.goal + '。挑战星要' + stage.challenge + '。',
+      art: stage.kind === 'dragon' || stage.kind === 'chest' ? stage.kind : 'demon',
+    })),
+  },
+  review: {
+    name: '错题复习', title: '再练一遍，记得更牢',
+    steps: [
+      '对战结束点「错词再练」或「错题再练」。合作结束点「练本局错词」或「练本局错题」。',
+      `到期的英语词攒够 ${REVIEW_MIN} 个，大厅就会出现「今日复习」。点它就能开练。`,
+      '开战前给两人选不同的名字。以后用同一个名字回来，在「战绩」里看自己的学习进度。',
+    ], cards: [
+      { name: '专练错题', text: '想留到下次练？在结算页把错题保存下来，开局时再选。', art: 'nova' },
+      { name: '公平出题', text: '两个人水平不一样？双人对战打开「公平出题」，让需要巩固的一方多练旧题。', art: 'breeze' },
+    ],
+  },
+  teacher: {
+    name: '教师工具', title: '备好题，让全班试一试',
+    steps: [
+      '英语从大厅进「词表管理」。其他学科点「教师工具 → 题库管理」，建好后到对应学科选用。',
+      '点「双人试玩」，让甲乙体验不同玩法。换边后按原编号观察，试玩不计入战绩和掌握度。',
+      '用「现场观察」记下两人的想法。只保留最近一组，换组之前先点「导出记录」。',
+    ], cards: [
+      { name: '试玩顺序', text: TRIAL_STEPS.join(' → '), art: 'tide' },
+      { name: '教室设置', text: '教师工具里可以设护眼限时、调音效、关闭大厅动效。右上角可切换全屏。', art: 'luna' },
+    ],
+  },
+} satisfies Record<string, Lesson>;
+export type Topic = keyof typeof LESSONS;
+export const TOPICS = Object.keys(LESSONS) as Topic[];
+
+// 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
+export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
+  home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
+  result: 'review', lists: 'teacher', packs: 'teacher',
+};
+const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };
+export function guideFor(mode: PlayMode | 'dragon', advanced: boolean, level?: number): Topic {
+  if (mode === 'dragon') return 'dragon';
+  if (level !== undefined) return 'forest';
+  return advanced && mode === 'duel' ? 'advanced' : PLAY_GUIDE[mode];
+}
+
+const KEY = 'wordarena.guide.v1';
+type Versions = Partial<Record<Topic, string>>;
+function signature(lesson: Lesson): string {
+  const text = JSON.stringify(lesson);
+  let n = 0;
+  for (let i = 0; i < text.length; i++) n = (Math.imul(n, 31) + text.charCodeAt(i)) | 0;
+  return n.toString(36);
+}
+const current: Versions = {};
+for (const id of TOPICS) current[id] = signature(LESSONS[id]);
+
+function known(): Versions | null {
+  try {
+    const stored = JSON.parse(readKey(KEY) || 'null');
+    if (stored && typeof stored === 'object' && !Array.isArray(stored) &&
+      Object.keys(stored).length && Object.values(stored).every(v => typeof v === 'string')) return stored;
+  } catch { /* 损坏时作为首次打开 */ }
+  return null;
+}
+
+export function guideUpdates(): Topic[] {
+  const seen = known();
+  return seen ? TOPICS.filter(id => seen[id] !== current[id]) : [];
+}
+
+export function viewTopic(id: Topic) {
+  // 首次打开建立版本基线。后续只清除实际打开的篇目。
+  const seen = known() ?? current;
+  writeKey(KEY, JSON.stringify({ ...seen, [id]: current[id] }));
+}

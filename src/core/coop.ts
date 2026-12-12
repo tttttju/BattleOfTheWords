@@ -1,3 +1,4 @@
+import { CHEST_LIMIT, FOREST } from './forest';
 // =====================================================================
 // 双人合作挑战 · 联手击败恶魔
 // 设计稿 docs/superpowers/specs/2026-12-10-coop-demon-design.md
@@ -9,6 +10,7 @@
 // 立即结束，不再扣能量、不再追加合击。
 // =====================================================================
 
+import { createDragon, dragonStep, type Dragon } from './dragon';
 import { ChoiceDeck } from './choice-questions';
 import { getTimeLimit } from './engine';
 import { QuestionDeck } from './questions';
@@ -37,8 +39,9 @@ export const COOP_ENERGY_CELLS = 6;
 export const COOP_DEMON_DAMAGE_DEFAULT = 250; // 恶魔反击伤害：默认 8 下打倒一人（2000 血）
 export const COOP_ENRAGE_RATIO = 1 / 3; // 剩余击数 ≤ 目标的三分之一时进入狂暴
 export const COOP_ENRAGE_MULTIPLIER = 1.5;
-/** 恶魔主动偷袭：只在狂暴之后，每隔这么久扑向一人（按基础反击伤害，不放大）。 */
-export const COOP_AMBUSH_INTERVAL_MS = 10000;
+/** 恶魔主动偷袭：开局蓄力，狂暴加速（按基础反击伤害，不放大）。 */
+export const COOP_AMBUSH_INTERVAL_MS = 6000;
+export const COOP_ENRAGED_INTERVAL_MS = 4000;
 /** 主动攻击「重击」：连对攒满 4 格战意，自己点按钮打 2 击。 */
 export const COOP_RAGE_MAX = 4;
 export const COOP_SMASH_HITS = 2;
@@ -94,6 +97,8 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
   hitsLanded: number; // 已命中次数，始终 0..targetHits
   comboStrikes: number;
   smashStrikes: number; // 全队主动重击次数
+  dragon?: Dragon;
+  chestLeft?: number;
   ambushes: number; // 恶魔主动偷袭次数
   ambushAt: number; // 下一次偷袭的到点时刻（ms）；0 表示尚未进入偷袭阶段
   enraged: boolean; // 恶魔是否已进入狂暴（整局一次）
@@ -108,6 +113,9 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
  *  剩余击数进入目标三分之一：hit → enrage
  */
 export type CoopEvent =
+  | { type: 'assist'; player: PlayerId; target: PlayerId; amount: number; hpAfter: number }
+  | { type: 'stage'; stage: number }
+  | { type: 'heal'; player: PlayerId; amount: number; hpAfter: number }
   | { type: 'start' }
   | { type: 'question'; player: PlayerId; question: BattleQuestion }
   | { type: 'correct'; player: PlayerId; chosen: number; combo: number }
@@ -231,12 +239,15 @@ export class CoopEngine<Q extends BattleQuestion> {
     targetHits: number = COOP_TARGET_HITS_DEFAULT,
   ) {
     const cfg = copyConfig(config);
+    const dragon = cfg.dragon ? createDragon(cfg.dragon) : undefined;
     this.state = {
       status: 'ready',
       outcome: null,
       startedAt: 0,
       endedAt: null,
-      targetHits: normalizeCoopTargetHits(targetHits),
+      dragon,
+      chestLeft: cfg.forest !== undefined && FOREST[cfg.forest]?.kind === 'chest' ? CHEST_LIMIT : undefined,
+      targetHits: dragon?.target ?? normalizeCoopTargetHits(targetHits),
       hitsLanded: 0,
       comboStrikes: 0,
       smashStrikes: 0,
@@ -257,6 +268,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (this.state.status !== 'ready') return [];
     this.state.status = 'fighting';
     this.state.startedAt = now;
+    this.chargeAmbush(now);
     const events: CoopEvent[] = [{ type: 'start' }];
     events.push(this.dealQuestion('p1', now, undefined));
     events.push(this.dealQuestion('p2', now, questionKey(this.state.players.p1.question)));
@@ -277,12 +289,16 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (optionIndex === q.answerIndex) this.onCorrect(player, optionIndex, now, events);
     else this.onMiss(player, 'wrong', optionIndex, events);
     // 作答后一律转入反馈阶段：提前达标、或恶魔反击把双方都打倒时保持终局状态。
-    this.enterFeedback(player, now, this.state.config.feedbackMs);
+    this.enterFeedback(player, now, this.state.config.feedbackMs, events);
     return events;
   }
 
   /** 作答后进入反馈：仅在仍在进行、且没有被恶魔打倒时生效。 */
-  private enterFeedback(player: PlayerId, now: number, ms: number): void {
+  private enterFeedback(player: PlayerId, now: number, ms: number, events: CoopEvent[]): void {
+    if (this.state.chestLeft !== undefined) {
+      this.state.chestLeft--;
+      if (this.state.chestLeft === 0 && this.state.status === 'fighting') this.finish('defeated', now, events);
+    }
     if (this.state.status !== 'fighting') return;
     const p = this.state.players[player];
     if ((p.phase as CoopPhase) === 'down') return;
@@ -307,7 +323,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (p.phase !== 'answering' || !p.question) return [];
     const events: CoopEvent[] = [];
     this.onMiss(player, 'skip', -1, events);
-    this.enterFeedback(player, now, 450);
+    this.enterFeedback(player, now, 450, events);
     return events;
   }
 
@@ -319,9 +335,10 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
     const p = this.state.players[player];
-    if (p.phase !== 'answering' || !coopSmashReady(p)) return [];
+    if (this.state.dragon || p.phase !== 'answering' || !coopSmashReady(p)) return [];
     p.rage = 0;
     this.state.smashStrikes += 1;
+    this.chargeAmbush(now); // 重击打断蓄力
     const events: CoopEvent[] = [];
     events.push({
       type: 'smash',
@@ -353,7 +370,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       const limit = getTimeLimit(this.state.config, pid);
       if (p.phase === 'answering' && limit > 0 && now - p.questionStartedAt >= limit * 1000) {
         this.onMiss(pid, 'timeout', -1, events);
-        this.enterFeedback(pid, now, this.state.config.feedbackMs);
+        this.enterFeedback(pid, now, this.state.config.feedbackMs, events);
       }
       if (this.state.status === 'fighting' && p.phase === 'feedback' && now >= p.feedbackUntil) {
         this.advance(pid, now, events);
@@ -392,6 +409,9 @@ export class CoopEngine<Q extends BattleQuestion> {
     const durationMs = ended - this.state.startedAt - this.pausedTotal;
     return {
       outcome: this.state.outcome ?? 'defeated',
+      ...(this.state.dragon ? { dragon: {
+        assists: this.state.dragon.assists, left: this.state.dragon.left, stage: this.state.dragon.stage,
+      } } : {}),
       targetHits: this.state.targetHits,
       hitsLanded: this.state.hitsLanded,
       comboStrikes: this.state.comboStrikes,
@@ -446,11 +466,47 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (p.streak > p.maxCombo) p.maxCombo = p.streak;
     p.correct += 1;
     p.answered += 1;
+    events.push({ type: 'correct', player, chosen, combo: p.streak });
+    const dragon = this.state.dragon;
+    if (dragon) {
+      const step = dragonStep(dragon, player);
+      if (step === 'assist') {
+        const friend = this.state.players[other(player)];
+        const amount = Math.min(friend.maxHp - friend.hp, dragon.support[player] ? 120 : 240);
+        friend.hp += amount;
+        this.chargeAmbush(now);
+        events.push({ type: 'assist', player, target: friend.id, amount, hpAfter: friend.hp });
+        return;
+      }
+      if (step === 'finish') {
+        this.state.comboStrikes++;
+        this.registerHit(player, 'combo', events, other(player));
+        this.finish('cleared', now, events);
+      } else {
+        this.registerHit(player, 'normal', events);
+        if (step === 'next') {
+          if (dragon.stage === 2 && this.state.config.dragonHarmony) {
+            for (const id of PLAYERS) {
+              const ally = this.state.players[id];
+              const amount = Math.min(ally.maxHp - ally.hp, 150);
+              ally.hp += amount;
+              if (amount) events.push({ type: 'heal', player: id, amount, hpAfter: ally.hp });
+            }
+          }
+          events.push({ type: 'stage', stage: dragon.stage });
+        }
+      }
+      return;
+    }
     p.energy += 1;
     if (p.rage < COOP_RAGE_MAX) p.rage += 1;
-    events.push({ type: 'correct', player, chosen, combo: p.streak });
 
     this.registerHit(player, 'normal', events);
+    const level = this.state.config.forest;
+    if (level !== undefined && FOREST[level]?.kind === 'chain' && p.streak % 3 === 0 &&
+        this.state.hitsLanded < this.state.targetHits) {
+      this.registerHit(player, 'normal', events);
+    }
     if (this.state.hitsLanded >= this.state.targetHits) {
       this.finish('cleared', now, events);
       return;
@@ -486,7 +542,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       targetHits: this.state.targetHits,
       comboStrikes: this.state.comboStrikes,
     });
-    this.checkEnrage(events);
+    if (this.state.chestLeft === undefined) this.checkEnrage(events);
   }
 
   /** 剩余击数进入目标三分之一时进入狂暴，整局只触发一次。 */
@@ -496,7 +552,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (remaining > Math.ceil(this.state.targetHits * COOP_ENRAGE_RATIO)) return;
     if (remaining <= 0) return; // 已达标，不再进入狂暴
     this.state.enraged = true;
-    this.state.ambushAt = this.lastNow + COOP_AMBUSH_INTERVAL_MS;
+    this.state.ambushAt = Math.min(this.state.ambushAt, this.lastNow + COOP_ENRAGED_INTERVAL_MS);
     events.push({
       type: 'enrage',
       remaining,
@@ -522,13 +578,17 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.damagePlayer(player, damage, now, events, 'demonAttack');
   }
 
+  private chargeAmbush(now: number): void {
+    const interval = this.state.enraged ? COOP_ENRAGED_INTERVAL_MS : COOP_AMBUSH_INTERVAL_MS;
+    this.state.ambushAt = demonDamage(this.state.config) > 0 ? now + interval : 0;
+  }
+
   /**
-   * 恶魔主动偷袭：只在狂暴后按固定间隔扑向一人，玩家无法阻止，只能靠护盾扛。
    * 优先扑血量高的一侧，血量相同则左右轮流，避免集火把同一个人打穿。
    */
   private ambushDue(now: number, events: CoopEvent[]): void {
-    if (!this.state.enraged || this.state.ambushAt <= 0 || now < this.state.ambushAt) return;
-    this.state.ambushAt = now + COOP_AMBUSH_INTERVAL_MS;
+    if (this.state.ambushAt <= 0 || now < this.state.ambushAt) return;
+    this.chargeAmbush(now);
     const damage = demonDamage(this.state.config);
     if (damage <= 0) return;
     const target = this.ambushTarget();
@@ -599,7 +659,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     p.phase = 'down';
     p.question = null;
     events.push({ type: 'playerDown', player });
-    if (this.state.players[other(player)].phase === 'down') {
+    if (this.state.dragon || this.state.players[other(player)].phase === 'down') {
       this.finish('defeated', now, events);
     }
   }
@@ -627,7 +687,12 @@ export class CoopEngine<Q extends BattleQuestion> {
       events.push({ type: 'skip', player, answerIndex });
     }
     if (q) this.recordMiss(p, q);
+    const dragon = this.state.dragon;
+    if (dragon) dragon.left--;
     this.demonStrike(player, this.lastNow, events);
+    if (dragon && dragon.left < this.state.targetHits - this.state.hitsLanded) {
+      this.finish('defeated', this.lastNow, events);
+    }
   }
 
   /** feedback 结束：没倒地就一直续题；倒地的人不再接题。 */

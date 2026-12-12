@@ -1,0 +1,54 @@
+.sc-home-travel { display: flex; margin-top: 16px; }
+.sc-home-travel .btn { margin: 0 8px; min-height: 92px; min-width: 392px; background: var(--panel-solid); font-size: 36px; }
+.sc-home-travel .fr-open { color: #94ffda; border-color: #4fd3ba; }
+.fr-map { position: absolute; inset: 0; background: #0c2438 url('../ui/screens/forest.svg') center/cover; color: #fff; }
+.fr-head, .fr-info { position: absolute; display: flex; align-items: center; justify-content: space-between; }
+.fr-head { top: 32px; left: 72px; right: 72px; text-align: center; font-size: 68px; line-height: 1.25; text-shadow: 0 5px 0 #0a2241; }
+.fr-head small { display: block; font-size: 30px; letter-spacing: 6px; color: #b2ffe9; }
+.fr-head span, .fr-head .btn { width: 244px; background: #0e273e; border-radius: 32px; }
+.fr-head span { color: #ffdb75; font-size: 42px; padding: 14px 0; }
+.fr-node { position: absolute; width: 320px; display: flex; flex-direction: column; align-items: center; border: none; background: none; color: white; padding: 0; font-size: 38px; }
+.fr-medal { display: flex; align-items: center; justify-content: center; color: #a1ffe6; width: 178px; height: 178px; background: radial-gradient(circle at 45% 25%,#317f88,#122449); border-radius: 50%; border: 9px solid #92f1cc; box-shadow: 0 0 0 6px #103047, 0 12px 0 4px #071d2e; }
+.fr-medal img { width: 162px; height: 162px; object-fit: contain; }
+.fr-name { background: #0a233c; padding: 7px 24px; margin-top: -9px; border-radius: 24px; border: 4px solid #7accb6; }
+.fr-stars { color: #ffdf82; text-shadow: 0 3px 5px #061a31; }
+.fr-node[aria-pressed=true] .fr-medal { color: #ffebaa; border-color: #ffda70; box-shadow: 0 0 0 6px #704122, 0 0 64px 18px #fbe569ad; }
+.fr-node[aria-pressed=true] .fr-name { color: #18243c; background: #ffdc7c; border-color: #ffedb9; }
+.fr-node:disabled .fr-medal, .fr-node:disabled .fr-name { border-color: #7797ad; background: #223955; color: #d5e7fa; }
+.fr-node:disabled .fr-stars { color: #daeafa; font-size: 36px; }
+.fr-info { bottom: 48px; left: 110px; right: 110px; padding: 28px 56px; border: 3px solid #49788e; border-radius: 44px; background: #0c1e32f5; font-size: 36px; line-height: 1.55; }
+.fr-info strong { font-size: 46px; color: #9ffadc; }
+.fr-info .btn { min-width: 334px; min-height: 124px; font-size: 46px; }
+.fr-tasks { color: #daecf6; font-size: 32px; margin-top: 10px; }
+.fr-tasks span { margin-right: 46px; }
+.fr-tasks .earned { color: #ffda70; }
+.fr-setup { font-size: 36px; line-height: 96px; color: var(--gold); }
+.fr-result .sc-result-big { font-size: 94px; line-height: 1.18; }
+.fr-result .sc-result-sub { font-size: 30px; letter-spacing: 0; padding: 2px 28px; }
+.fr-award { margin-top: 4px; font-size: 30px; }
+.fr-award span { padding: 0 22px; }
+.fr-award .earned { color: var(--gold); }
+.bt-adventure .bt-super-main { font-size: 36px; }
+.bt-adventure .bt-super-button small, .bt-adventure .bt-super-key, .bt-adventure .bt-coop-combo-hint { font-size: 28px; }
+.fr-head .btn { padding: 0 16px; min-height: 94px; white-space: nowrap; font-size: 36px; }
+.fr-prep .sc-list-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fr-prep .sc-list-card { min-width: 0; }
+.fr-prep .sc-list-name { font-size: 36px; overflow-wrap: anywhere; }
+.fr-prep .sc-list-unit { min-width: 0; }
+.fr-prep .sc-list-count, .fr-prep .sc-tag { flex-shrink: 0; }
+.fr-prep .sc-list-meta, .fr-prep .sc-tag, .fr-prep .sc-sec-title, .fr-prep .sc-coop-hint { font-size: 28px; }
+.fr-prep .sc-setup-head .btn, .fr-prep .sc-subjects .chip, .fr-prep .sc-chip-row .chip,
+.fr-prep .sc-sec-mode .chip, .fr-prep .sc-time-toggle, .fr-prep .sc-cambridge-lv {
+  min-width: 90px; min-height: 90px; padding: 0 10px; font-size: 36px;
+}
+.fr-prep .sc-setup-left > .sc-chip-row .chip { padding: 0 5px; margin-right: 5px; }
+.fr-prep .sc-setup-right > * { flex-shrink: 0; }
+.fr-prep .sc-sec-mode .sc-chip-row { width: 100%; }
+.fr-prep .sc-sec-mode .chip { flex-grow: 1; }
+.bt-adventure .bt-resource-label { white-space: nowrap; }
+.bt-adventure .bt-coop-combo-hint { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; padding: 0; text-align: center; line-height: 32px; animation: none; border: 0; }
+.bt-adventure .bt-feedback:not(:empty) + .bt-coop-combo-hint { display: none; }
+.bt-adventure .bt-coop-smash:disabled { opacity: .82; background: #18243e; color: #f8f1db; }
+.bt-adventure .bt-combo { white-space: nowrap; padding: 4px 7px; }
+.bt-adventure .bt-char-copy small { max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-adventure .bt-coop-progress { padding: 4px 8px; }

@@ -26,11 +26,11 @@
 
 `extract-words.mjs` 写入 `pronunciation-work/`：
 
-- `manifest.json` — 141 个词条：词键、合并释义、所属词表、样词标记、多释义标记。
+- `manifest.json` — 当前内置音频的词键、合并释义、所属词表、样词标记、多释义标记。包含主题词表、研究与论证、一至五年级及剑桥分级词汇。
 - `prompts.json` — 逐词生成输入（正文只传目标词；多释义词把释义放进指令字段，生成前需先完成 `conflicts.csv` 评审）。
 - `conflicts.csv` — 同键多释义单独登记，由教学评审确定本期词义后再录制。
 - `production-record.csv` — 每词一行制作记录：词键、释义、输入参数已填好；生成批次、文件哈希、校听结论、返修原因由制作负责人回填。
-- `paths-baseline.json` — 升级前 127 + 14 个相对路径清单，供 `assets` 子命令核对。
+- `paths-baseline.json` — 内置音频相对路径清单，供 `assets` 子命令核对。
 - `sample-plan.md` — 十个样词的听辨重点与盲听入选条件。
 
 `blind-listen.mjs` 写入 `<样音目录>/blind/`：打乱后的 `t01.mp3…`、试听表 `blind-sheet.csv`、答案表 `answer-key.csv`（先收好，听完再对）。

@@ -1,3 +1,7 @@
+import { guideButton } from '../common/guide';
+import { REVIEW_MIN } from '../../core/modes';
+import { lastGame } from '../../core/last-game';
+import { readKey, writeKey } from '../../core/kv';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
 import type { MountFn } from '../../app';
 import { characterFor, type CharacterDef } from '../../characters';
@@ -103,28 +107,62 @@ export const mountHome: MountFn = (root, ctx) => {
 
   const startBtn = h('button', { class: 'btn btn-primary sc-home-start', type: 'button' }, icon('swords', 42), '开始对战');
   const listsBtn = h('button', { class: 'btn btn-ghost sc-home-lists', type: 'button' }, icon('book', 34), '词表管理');
-  onTap(startBtn, () => {
+  const coopBtn = h('button', {class:'btn',type:'button'},icon('shield',34),'双人合作');
+  const setup = (mode?: 'duel' | 'coop' | 'dragon') => {
     ctx.audio.play('tap');
+    const launch = () => ctx.go('setup', { mode });
     if (getPlaytimeStatus().locked) {
-      closePlaytime = openRestLockModal(root, ctx, {
-        onUnlocked: () => {
-          syncPlaytimeBtn();
-          ctx.go('setup');
-        },
-      });
-      return;
-    }
-    ctx.go('setup');
-  });
+      closePlaytime = openRestLockModal(root, ctx, { onUnlocked: launch });
+    } else launch();
+  };
+  onTap(startBtn, () => setup());
+  onTap(coopBtn, () => setup('coop'));
   onTap(listsBtn, () => {
     ctx.audio.play('tap');
     ctx.go('lists');
   });
 
+  const forestBtn = h('button', { class: 'btn fr-open', type: 'button' }, icon('sparkle', 38), '星火远征');
+  onTap(forestBtn, () => { ctx.audio.play('tap'); ctx.go('forest'); });
+  const replay = lastGame();
+  const replayBtn = h('button', { class:'btn sc-home-replay', type:'button' }, icon('replay',34), '上次配置再玩');
+  onTap(replayBtn, () => {
+    ctx.audio.play('tap');
+    ctx.go('setup', {replay});
+  });
+  const teacher = h('button', { class:'btn sc-teacher', type:'button' },icon('userPick',34),'教师工具');
+  const motionKey = 'wordarena.lobby-still';
+  root.classList.toggle('is-still', readKey(motionKey) === '1');
+  const openTeacher = () => {
+    ctx.audio.play('tap');
+    const tools = h('div', {class:'modal sc-teacher-box'}, h('h2',null,'教师工具'));
+    const mask = h('div', {class:'modal-mask'},tools);
+    const grid = h('div', {class:'sc-teacher-grid'});
+    const add = (name:string, symbol:IconName, fn:()=>void) => {
+      const b = h('button', {type:'button',class:'btn'}, icon(symbol,36), name);
+      onTap(b,()=>{ctx.audio.play('tap'); mask.remove(); fn();});
+      grid.appendChild(b);
+    };
+    add('双人试玩','swords',()=>ctx.go('trial'));
+    add('题库管理','book',()=>ctx.go('packs'));
+    add('护眼限时','clock',()=>{closePlaytime = openPlaytimeModal(root,ctx,syncPlaytimeBtn);});
+    add('错词与战绩','trophy',()=>{closeHistory = openHistoryModal(root,ctx);});
+    add('音效设置','music',()=>{closeSound = openSoundModal(root,ctx);});
+    add(root.classList.contains('is-still') ? '开启大厅动效' : '关闭大厅动效','sparkle',()=>{
+      writeKey(motionKey,root.classList.toggle('is-still') ? '1' : '0');
+    });
+    const close = h('button',{class:'btn btn-ghost',type:'button'},'返回大厅');
+    onTap(close,()=>mask.remove());
+    tools.appendChild(grid);
+    tools.appendChild(close);
+    root.appendChild(mask);
+  };
+  onTap(teacher, openTeacher);
+
   const reviewInfo = reviewStatus(ctx.settings);
   const reviewBtn = h('button', { class: 'btn sc-home-review', type: 'button' }) as HTMLButtonElement;
   const syncReviewBtn = () => {
-    if (reviewInfo.due.length >= 4) {
+    if (reviewInfo.due.length >= REVIEW_MIN) {
       reviewBtn.hidden = false;
       reviewBtn.disabled = false;
       reviewBtn.textContent = '今日复习 · ' + reviewInfo.due.length + ' 词';
@@ -138,7 +176,7 @@ export const mountHome: MountFn = (root, ctx) => {
   };
   syncReviewBtn();
   onTap(reviewBtn, () => {
-    if (reviewBtn.disabled || reviewInfo.due.length < 4) return;
+    if (reviewBtn.disabled || reviewInfo.due.length < REVIEW_MIN) return;
     ctx.audio.play('tap');
     const launch = () => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due));
     if (getPlaytimeStatus().locked) {
@@ -197,7 +235,26 @@ export const mountHome: MountFn = (root, ctx) => {
     return box;
   }
 
+  const sky = h('div', {class:'sc-sky', 'aria-hidden':'true'});
+  for (let i = 0; i < 18; i++) {
+    const light = h('i');
+    light.style.left = (3 + (i * 37) % 95) + '%';
+    light.style.top = (17 + (i * 67) % 65) + '%';
+    light.style.animationDelay = (-i * 0.83) + 's';
+    sky.appendChild(light);
+  }
+  root.appendChild(sky);
   root.appendChild(worldSwitch);
+  root.appendChild(guideButton(root, ctx, 'home', { actions: {
+    duel: { label: '去开局', run: () => setup('duel') },
+    setup: { label: '去选题', run: () => setup() },
+    advanced: { label: '去设规则', run: () => setup('duel') },
+    coop: { label: '去合作', run: () => setup('coop') },
+    dragon: { label: '挑战巨龙', run: () => setup('dragon') },
+    forest: { label: '去远征', run: () => ctx.go('forest') },
+    teacher: { label: '打开工具', run: openTeacher },
+    review: { label: '看战绩', run: () => { closeHistory = openHistoryModal(root, ctx); } },
+  } }));
   root.appendChild(h('div', { class: 'sc-home-tools' }, playtimeBtn, historyBtn, soundBtn, muteBtn, fsBtn));
   root.appendChild(makeShowcase('p1', p1, '准备出招！'));
   root.appendChild(makeShowcase('p2', p2, '来比一局！'));
@@ -228,12 +285,14 @@ export const mountHome: MountFn = (root, ctx) => {
         'WORD ARENA',
         h('span', { class: 'sc-slash' }, '✦'),
       ),
-      h('div', { class: 'sc-home-actions' }, startBtn, listsBtn),
+      h('div', { class: 'sc-home-actions' }, startBtn,
+        h('div', { class: 'sc-home-travel' }, forestBtn, replay ? replayBtn : null),
+        h('div',{class:'sc-home-secondary'},coopBtn,listsBtn,teacher)),
       reviewBtn,
     ),
   );
   root.appendChild(
-    h('div', { class: 'sc-home-note' }, '双人合作击败恶魔 · 单人 AI 陪练 · 离线可用 · 词表和角色保存在本机'),
+    h('div', { class: 'sc-home-note' }, '双人对战 · 云海巨龙 · AI 陪练 · 离线可玩'),
   );
 
   return () => {

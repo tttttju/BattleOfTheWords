@@ -406,14 +406,40 @@ describe('联手击败恶魔 · 界面对接口径', () => {
     expect(engine.smash('p1', (now += 500))).toHaveLength(0);
   });
 
-  it('恶魔在狂暴前只反击、不主动偷袭', () => {
+  it('开局六秒首次出击，卡帧不补打', () => {
     const engine = makeEngine(30);
-    engine.start(0);
-    const list = engine.update(30000);
-    expect(list.filter(e => e.type === 'ambush')).toHaveLength(0);
+    engine.start(100);
+    expect(engine.update(6099)).toEqual([]);
+    expect(types(engine.update(6100))).toEqual(['ambush']);
+    expect(types(engine.update(30000))).toEqual(['ambush']);
+    expect(engine.state.ambushAt).toBe(36000);
   });
 
-  it('狂暴后每 10 秒偷袭一次，优先扑血多的一侧', () => {
+  it('重击重置蓄力，进入狂暴不会推迟即将到来的攻击', () => {
+    const engine = makeEngine(9);
+    engine.start(0);
+    engine.state.players.p1.rage = COOP_RAGE_MAX;
+    engine.smash('p1', 5900);
+    expect(engine.update(6000)).toEqual([]);
+    expect(engine.state.ambushAt).toBe(11900);
+    for (const time of [9000, 9100]) {
+      answerCorrect(engine, 'p1', time);
+      answerCorrect(engine, 'p2', time);
+      engine.update(time);
+    }
+    expect(engine.state.enraged).toBe(true);
+    expect(types(engine.update(11900))).toEqual(['ambush']);
+    expect(engine.state.ambushAt).toBe(15900);
+  });
+
+  it('零伤害不开启蓄力', () => {
+    const engine = makeEngine(9, { demonDamage: 0 });
+    engine.start(0);
+    expect(engine.state.ambushAt).toBe(0);
+    expect(engine.update(30000)).toEqual([]);
+  });
+
+  it('狂暴后每 4 秒偷袭一次，优先扑血多的一侧', () => {
     const engine = makeEngine(30);
     engine.start(0);
     engine.state.enraged = true;
@@ -426,7 +452,7 @@ describe('联手击败恶魔 · 界面对接口径', () => {
     expect(first[0].damage).toBe(250);
     expect(engine.state.players.p1.hp).toBe(1750);
 
-    const second = engine.update(20000).filter((e): e is Extract<CoopEvent, { type: 'ambush' }> => e.type === 'ambush');
+    const second = engine.update(14000).filter((e): e is Extract<CoopEvent, { type: 'ambush' }> => e.type === 'ambush');
     expect(second).toHaveLength(1);
     expect(second[0].target).toBe('p2'); // P1 血少，改打 P2
     expect(engine.state.ambushes).toBe(2);

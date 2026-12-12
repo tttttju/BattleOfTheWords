@@ -1,3 +1,8 @@
+import { guideFor } from '../../core/guide';
+import { guideButton } from '../common/guide';
+import { PLAY_LABELS, QUESTION_LABELS } from '../../core/modes';
+import { expedition, FOREST, unlocked } from '../../core/forest';
+import { rememberGame } from '../../core/last-game';
 import { icon } from '../common/icons';
 import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
 import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
@@ -14,7 +19,7 @@ import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isB
 import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
 import type { StudyGrade, WordGrade } from '../../data/study-catalog';
 import { loadRoster, loadLists } from '../../core/storage';
-import { CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
+import { DEFAULT_CONFIG, CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
 import type {
   AiDifficulty,
   BattleParams,
@@ -27,6 +32,7 @@ import type {
   PlayMode,
   PlayerId,
   QuestionMode,
+  Settings,
   Subject,
   WordList,
 } from '../../core/types';
@@ -39,6 +45,7 @@ import {
 } from '../../data/cambridge';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
 import {
+  COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS,
   COOP_TARGET_HITS_DEFAULT,
   COOP_TARGET_HITS_MAX,
   COOP_TARGET_HITS_MIN,
@@ -47,23 +54,17 @@ import {
 import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
+import { trait } from '../../core/heroes';
+import { createDragon } from '../../core/dragon';
+
 type GradeFilter = 'all' | 'grade' | '小学' | 'cambridge' | '初中' | '高中' | 'mine';
 
-const MODE_ITEMS: { value: QuestionMode; label: string }[] = [
-  { value: 'en2zh', label: '看英文选中文' },
-  { value: 'zh2en', label: '看中文选英文' },
-  { value: 'pic2en', label: '看图选英文' },
-  { value: 'listen', label: '听英文选中文' },
-  { value: 'mixed', label: '混合' },
-];
+const MODE_ITEMS = (Object.keys(QUESTION_LABELS) as (keyof typeof QUESTION_LABELS)[]).map(value => ({ value, label: QUESTION_LABELS[value] }));
 
 const SUBJECTS: Subject[] = ['english', ...CHOICE_SUBJECTS];
 const DIFFICULTIES: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
 
-const PLAY_MODE_ITEMS: { value: PlayMode; label: string }[] = [
-  { value: 'duel', label: '双人对战' },
-  { value: 'coop', label: '双人合作' },
-];
+const PLAY_MODE_ITEMS = (Object.keys(PLAY_LABELS) as (keyof typeof PLAY_LABELS)[]).map(value => ({ value, label: PLAY_LABELS[value] }));
 
 const HP_ITEMS: { value: number; label: string }[] = [
   { value: 1200, label: '短局' },
@@ -98,8 +99,13 @@ function matchFilter(list: WordList, filter: GradeFilter): boolean {
   return list.grade === filter;
 }
 
-export const mountSetup: MountFn = (root, ctx) => {
+export const mountSetup: MountFn = (root, ctx, request) => {
+  const level = unlocked(request?.level) ? Number(request.level) : undefined;
+  const stage = level === undefined ? undefined : FOREST[level];
+  const settings: Settings = request?.replay ?? ctx.settings;
+  let replay = Boolean(request?.replay);
   root.classList.add('bg-stripes', 'sc-setup');
+  if (stage) root.classList.add('fr-prep');
 
   const lists = loadLists();
   const byId = new Map<string, WordList>(lists.map(list => [list.id, list] as const));
@@ -125,10 +131,10 @@ export const mountSetup: MountFn = (root, ctx) => {
     }
   }
   for (let i = 0; i < englishLists.length; i++) byId.set(englishLists[i].id, englishLists[i]);
-  const savedIds = ctx.settings.selectedListIds;
+  const savedIds = settings.selectedListIds;
   let multi = savedIds !== undefined;
   let selected: WordList[] = [];
-  for (const id of new Set(savedIds || [ctx.settings.lastListId])) {
+  for (const id of new Set(savedIds || [settings.lastListId])) {
     const list = id && byId.get(id);
     if (list) selected.push(list);
   }
@@ -155,43 +161,55 @@ export const mountSetup: MountFn = (root, ctx) => {
     if (cambridgeLevelById(parts[2])) cambridgeLevel = parts[2] as CambridgeLevelId;
   }
 
-  let mode: QuestionMode = ctx.settings.config.mode;
-  let subject: Subject = ctx.settings.subject || 'english';
-  let choiceDifficulties = { ...ctx.settings.choiceDifficulties };
-  let choicePackIds = { ...ctx.settings.choicePackIds };
+  let mode: QuestionMode = settings.config.mode;
+  let subject: Subject = settings.subject || 'english';
+  let choiceDifficulties = { ...settings.choiceDifficulties };
+  let choicePackIds = { ...settings.choicePackIds };
   const lastStudyGrade: Partial<Record<ChoiceSubject, StudyGrade>> = {};
   const lastStudyOtherId: Partial<Record<ChoiceSubject, string>> = {};
-  let maxHp = ctx.settings.config.maxHp;
+  let maxHp = settings.config.maxHp;
   if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = 2000; // 旧版存的血量档位，落到「标准」
-  let timePerQuestion = ctx.settings.config.timePerQuestion;
-  const savedSplit = ctx.settings.config.timePerQuestionByPlayer;
+  let timePerQuestion = settings.config.timePerQuestion;
+  const savedSplit = settings.config.timePerQuestionByPlayer;
   let splitTime = Boolean(
     savedSplit && (typeof savedSplit.p1 === 'number' || typeof savedSplit.p2 === 'number'),
   );
   let p1Time = savedSplit && typeof savedSplit.p1 === 'number' ? savedSplit.p1 : 15;
   let p2Time = savedSplit && typeof savedSplit.p2 === 'number' ? savedSplit.p2 : 5;
-  let p1Char: CharacterId = ctx.settings.chars.p1;
-  let p2Char: CharacterId = ctx.settings.chars.p2;
-  let playMode: PlayMode = ctx.settings.playMode === 'coop' ? 'coop' : 'duel';
-  let fairPlay = ctx.settings.fairPlay !== false;
-  let advancedRules = ctx.settings.advancedRules === true;
-  let coopTargetHits = normalizeCoopTargetHits(ctx.settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
+  let p1Char: CharacterId = settings.chars.p1;
+  let p2Char: CharacterId = settings.chars.p2;
+  const requestedMode = request?.mode ?? (request?.coop ? 'coop' : undefined);
+  const wantsCoop = requestedMode === 'coop' || requestedMode === 'dragon';
+  let playMode: PlayMode = stage || wantsCoop || (!requestedMode && settings.playMode === 'coop') ? 'coop' : 'duel';
+  let fairPlay = settings.fairPlay !== false;
+  let dragon = stage ? stage.kind === 'dragon' : requestedMode ? requestedMode === 'dragon' : playMode === 'coop' && Boolean(settings.dragonMode);
+  let dragonLength = settings.dragonMode ?? 'short';
+  const junior = () => subject === 'english'
+    ? selected.some(list => /^builtin-english-grade-[12](?:-|$)/.test(list.id))
+    : /-grade-[12]$/.test(studyForPack(currentPack(subject).id)?.grade.pack.id || '');
+  const advanced = () => playMode === 'duel' && advancedRules && !junior();
+  let advancedRules = settings.advancedRules === true;
+  let coopTargetHits = normalizeCoopTargetHits(settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
-  let aiMode: AiDifficulty | null = ctx.settings.ai || null;
-  let nameP1 = ctx.settings.names.p1 || '';
-  let nameP2 = ctx.settings.names.p2 || '';
+  if ((stage || wantsCoop) && settings.playMode !== 'coop') {
+    savedDuelTime = timePerQuestion;
+    timePerQuestion = 0;
+  }
+  let aiMode: AiDifficulty | null = settings.ai || null;
+  let nameP1 = settings.names.p1 || '';
+  let nameP2 = settings.names.p2 || '';
 
   let toastTimer = 0;
 
   const buildBattleConfig = () => {
     const next = {
-      ...ctx.settings.config,
+      ...settings.config,
       mode: mode,
       maxHp: maxHp,
       timePerQuestion: timePerQuestion,
       // 进阶规则关闭时把强化倍率关掉（≤1 即不生效），其余新规则常开。
-      boostMultiplier: advancedRules ? (ctx.settings.config.boostMultiplier ?? 1.5) : 1,
-      boostQuestions: advancedRules ? (ctx.settings.config.boostQuestions ?? 3) : 0,
+      boostMultiplier: advanced() ? DEFAULT_CONFIG.boostMultiplier : 1,
+      boostQuestions: advanced() ? DEFAULT_CONFIG.boostQuestions : 0,
     };
     if (splitTime) {
       next.timePerQuestionByPlayer = { p1: p1Time, p2: p2Time };
@@ -227,9 +245,14 @@ export const mountSetup: MountFn = (root, ctx) => {
     matchupMid,
     matchupP2Card,
   );
+  const traits = h('div', { class: 'sc-talents' });
   const syncMatchup = (pulseSide?: PlayerId) => {
     const c1 = characterFor(p1Char);
     const c2 = characterFor(p2Char);
+    traits.hidden = !advanced() && !dragon;
+    traits.textContent = dragon
+      ? (p1Char === 'chime' || p2Char === 'chime' ? '音 · 合力破盾后全队回 150 血' : '支援答对回 120 血 · 每两次支援回 240 血')
+      : c1.nameZh + ' · ' + trait(c1.id) + '　｜　' + c2.nameZh + ' · ' + trait(c2.id);
     matchupP1Img.src = c1.portrait;
     matchupP2Img.src = c2.portrait;
     matchupP1Card.style.setProperty('--vs-accent', c1.color);
@@ -251,20 +274,22 @@ export const mountSetup: MountFn = (root, ctx) => {
   };
 
   const persist = () => {
+    if (replay) return;
     ctx.updateSettings({
       subject,
       choiceDifficulties: Object.keys(choiceDifficulties).length ? choiceDifficulties : undefined,
       choicePackIds: Object.keys(choicePackIds).length ? choicePackIds : undefined,
-      playMode,
+      playMode: stage ? settings.playMode : playMode,
       fairPlay,
       advancedRules,
+      dragonMode: stage ? settings.dragonMode : dragon ? dragonLength : undefined,
       coopTargetHits,
       lastListId: selected.length ? selected[0].id : null,
       selectedListIds: multi ? selected.map(list => list.id) : undefined,
       ai: aiMode,
       chars: { p1: p1Char, p2: p2Char },
       names: { p1: nameP1, p2: nameP2 },
-      config: buildBattleConfig(),
+      config: stage ? { ...settings.config, mode } : buildBattleConfig(),
     });
     syncMatchup();
   };
@@ -309,7 +334,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   onTap(studyManage, () => {
     if (subject === 'english') return;
     tap();
-    ctx.go('packs', { subject });
+    ctx.go('packs', { subject, level });
   });
   const customHint = h('div', { class: 'sc-pack-custom-hint' });
   const packTitle = h('div', { class: 'sc-pack-heading cn-strong' });
@@ -343,6 +368,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     persist();
     renderPackChooser();
     renderPackLevels();
+    syncFairUi();
   }
   function studyPick(label: string, selected: boolean, select: () => void, count?: number): HTMLButtonElement {
     const button = h('button', { class: 'chip sc-study-pick' + (selected ? ' on' : ''), type: 'button', 'aria-pressed': String(selected) },
@@ -409,7 +435,7 @@ export const mountSetup: MountFn = (root, ctx) => {
     const manage = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理题包');
     onTap(manage, () => {
       tap();
-      ctx.go('packs', { subject: packSubject });
+      ctx.go('packs', { subject: packSubject, level });
     });
     packChooser.appendChild(manage);
   }
@@ -598,6 +624,8 @@ export const mountSetup: MountFn = (root, ctx) => {
           }))
         : [];
     syncPreview();
+    syncFairUi();
+    syncMatchup();
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
     summary.hidden = usesPack || !multi;
@@ -660,7 +688,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       const addBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '去添加词表');
       onTap(addBtn, () => {
         tap();
-        ctx.go('lists');
+        ctx.go('lists', { level });
       });
       grid.appendChild(
         h('div', { class: 'sc-empty' },
@@ -733,7 +761,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   const manageBtn = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理词表');
   onTap(manageBtn, () => {
     tap();
-    ctx.go('lists');
+    ctx.go('lists', { level });
   });
 
   const left = h('div', { class: 'panel sc-setup-left' },
@@ -818,7 +846,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       const customOn = !!uploaded && get() === slotId;
       customBtn.classList.toggle('on', customOn);
       customBtn.setAttribute('aria-pressed', String(customOn));
-      customBtn.textContent = customOn && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()}自定义`;
+      customBtn.textContent = customOn && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()}\n自定义`;
     };
     onTap(customBtn, () => {
       tap();
@@ -885,18 +913,19 @@ export const mountSetup: MountFn = (root, ctx) => {
   const fairHint = h('div', { class: 'sc-fair-hint' }, '填上名字后才会生效');
   const advancedToggle = h(
     'button',
-    { class: 'sc-time-toggle sc-fair-toggle' + (advancedRules ? ' on' : ''), type: 'button' },
+    { class: 'sc-time-toggle sc-fair-toggle sc-advanced' + (advancedRules ? ' on' : ''), type: 'button' },
     advancedRules ? '进阶规则：开' : '进阶规则：关',
   ) as HTMLButtonElement;
   const syncFairUi = () => {
     const hide = Boolean(aiMode);
-    fairToggle.hidden = hide;
-    fairHint.hidden = hide || !!(nameP1.trim() || nameP2.trim());
+    fairToggle.hidden = hide || playMode === 'coop';
+    fairHint.hidden = hide || playMode === 'coop' || !!(nameP1.trim() || nameP2.trim());
     fairToggle.className = 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : '');
     fairToggle.textContent = fairPlay ? '公平出题：开' : '公平出题：关';
+    advancedToggle.disabled = junior();
     advancedToggle.hidden = playMode === 'coop';
-    advancedToggle.className = 'sc-time-toggle sc-fair-toggle' + (advancedRules ? ' on' : '');
-    advancedToggle.textContent = advancedRules ? '进阶规则：开' : '进阶规则：关';
+    advancedToggle.className = 'sc-time-toggle sc-fair-toggle sc-advanced' + (advanced() ? ' on' : '');
+    advancedToggle.textContent = junior() ? '低年级 · 经典' : advancedRules ? '进阶规则：开' : '进阶规则：关';
   };
   onTap(fairToggle, () => {
     tap();
@@ -906,6 +935,7 @@ export const mountSetup: MountFn = (root, ctx) => {
   });
   onTap(advancedToggle, () => {
     tap();
+    if (junior()) return;
     advancedRules = !advancedRules;
     syncFairUi();
     persist();
@@ -954,7 +984,7 @@ export const mountSetup: MountFn = (root, ctx) => {
         const btn = h(
           'button',
           { class: 'sc-time-toggle sc-ai-btn' + (aiMode === item.value ? ' on' : ''), type: 'button' },
-          item.label,
+          item.label.replace('AI ', 'AI\n'),
         );
         onTap(btn, () => {
           tap();
@@ -974,8 +1004,10 @@ export const mountSetup: MountFn = (root, ctx) => {
   syncAiUi();
 
   // —— 玩法：双人对战 / 双人合作（联手击败恶魔） ——
-  const switchPlayMode = (v: PlayMode) => {
-    if (playMode === v) return;
+  const switchPlayMode = (choice: PlayMode | 'dragon') => {
+    dragon = choice === 'dragon';
+    const v = choice === 'duel' ? 'duel' : 'coop';
+    if (playMode === v) { syncPlayModeUi(); return; }
     if (v === 'coop') {
       savedDuelTime = timePerQuestion;
       if (timePerQuestion !== 0) timePerQuestion = 0; // 合作默认不限时
@@ -986,13 +1018,20 @@ export const mountSetup: MountFn = (root, ctx) => {
     persist();
     syncPlayModeUi();
   };
+  const pickHeroes = h('button', { type: 'button', class: 'btn sc-pick-heroes' }, '选英雄 ↓');
+  const backToRules = h('button', { type: 'button', class: 'btn sc-to-rules' }, '↑ 玩法');
   const playModeRow = h('div', { class: 'sc-sec sc-sec-playmode' },
     h('div', { class: 'sc-sec-title cn-strong' }, '玩法'),
-    chipRow(PLAY_MODE_ITEMS, () => playMode, switchPlayMode),
+    pickHeroes,
+    stage ? h('div', { class: 'fr-setup cn-strong' }, '森林学院 · ' + stage.name) : chipRow(PLAY_MODE_ITEMS, () => dragon ? 'dragon' : playMode, switchPlayMode),
   );
   const syncPlayModeUi = () => {
     hpCol.hidden = playMode === 'coop';
-    coopInfo.hidden = playMode !== 'coop';
+    coopInfo.hidden = !!stage || playMode !== 'coop' || dragon;
+    dragonInfo.hidden = !!stage || !dragon;
+    coopHint.textContent = stage ? stage.goal + '　★ ' + stage.challenge : dragon
+      ? '各答对 1 题聚能、2 题破盾 → 合力蓄力 → 各答对 1 题合击！有人倒地就得重来。'
+      : `一起击败恶魔！各答对一题自动合击，连对 ${COOP_RAGE_MAX} 题点亮重击。`;
     coopHint.hidden = playMode !== 'coop';
     matchupMid.textContent = playMode === 'coop' ? '联手' : 'VS';
     syncAiUi();
@@ -1090,14 +1129,26 @@ export const mountSetup: MountFn = (root, ctx) => {
     h('div', { class: 'sc-coop-info' },
       '答对打 1 击 · 合击再打 1 击',
       h('br'),
-      '连对 4 题攒满战意，可主动重击打 2 击',
+      `连对 ${COOP_RAGE_MAX} 题攒满战意，可主动重击打 ${COOP_SMASH_HITS} 击`,
       h('br'),
-      '答错、超时会被恶魔反击；狂暴后每 10 秒偷袭一人',
+      `答错会被反击 · 每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒偷袭，狂暴后 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒 · 重击打断`,
       h('br'),
       '血尽倒地，两人都倒就输了'),
   );
   rulesRow.appendChild(coopInfo);
-  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, '一起击败恶魔！各答对一题自动合击，连对 4 题点亮重击。');
+  const dragonDetail = h('div', { class: 'sc-dragon-detail' });
+  function showDragon(mode: 'short' | 'long') {
+    dragonLength = mode;
+    const d = createDragon(mode);
+    dragonDetail.textContent = '全队 ' + d.left + ' 题 · 蓄力需 ' + d.goals[2] + ' 题。支援答对可回血、打断巨龙，不扣题。';
+  }
+  showDragon(dragonLength);
+  const dragonInfo = h('div', { class: 'sc-rule-col sc-dragon' },
+    h('div', { class: 'sc-sec-title cn-strong' }, '巨龙挑战'),
+    chipRow<'short' | 'long'>([{ value: 'short', label: '短局' }, { value: 'long', label: '长局' }],
+      () => dragonLength, showDragon), dragonDetail);
+  rulesRow.appendChild(dragonInfo);
+  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, `一起击败恶魔！各答对一题自动合击，连对 ${COOP_RAGE_MAX} 题点亮重击。`);
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
@@ -1144,7 +1195,8 @@ export const mountSetup: MountFn = (root, ctx) => {
     modeSection,
     rulesRow,
     coopHint,
-    h('div', { class: 'sc-sec' },
+    h('div', { class: 'sc-sec sc-hero-pick' },
+      h('div', { class: 'sc-hero-summary' }, backToRules, traits),
       h('div', { class: 'sc-sec-head' },
         h('div', { class: 'sc-char-head-left' },
           h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
@@ -1170,6 +1222,11 @@ export const mountSetup: MountFn = (root, ctx) => {
     ),
   );
 
+  onTap(pickHeroes, () => {
+    const picker = right.querySelector('.sc-hero-pick') as HTMLElement;
+    right.scrollTop = picker.offsetTop - 10;
+  });
+  onTap(backToRules, () => { right.scrollTop = 0; });
   const setName = (side: PlayerId, name: string) => {
     if (side === 'p1') name1.value = nameP1 = name;
     else name2.value = nameP2 = name;
@@ -1199,11 +1256,16 @@ export const mountSetup: MountFn = (root, ctx) => {
     closePlaytime = openPlaytimeModal(root, ctx, syncPlaytimeBtn);
   });
 
+  const help = guideButton(root, ctx, 'setup', {
+    level, topic: () => !stage && playMode === 'duel' && !advanced() ? 'setup'
+      : guideFor(dragon ? 'dragon' : playMode, advanced(), level),
+  });
   const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
   const fightBtn = h('button', { class: 'btn btn-primary sc-fight-btn', type: 'button' }, '开战！');
   onTap(backBtn, () => {
     tap();
-    ctx.go('home');
+    if (stage) ctx.go('forest', { level });
+    else ctx.go('home');
   });
   const launchFight = () => {
     let choiceDifficulty: ChoiceDifficulty | undefined;
@@ -1218,7 +1280,7 @@ export const mountSetup: MountFn = (root, ctx) => {
       } else {
         choicePack = pack;
       }
-      if (studyGradesFor(packSubject).length) choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
+      choicePackIds = { ...choicePackIds, [packSubject]: pack.id };
       if (choicePack && !choicePack.questions.length) { showToast('这个难度还没有题目'); return; }
     }
     let battleWords = words;
@@ -1251,7 +1313,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       words: choicePack ? [] : battleWords,
       choicePack,
       choiceDifficulty,
-      config,
+      config: {
+        ...config,
+        ...(advanced() ? { heroes: { p1: p1Char, p2: p2Char } } : {}),
+        ...(dragon ? { dragon: dragonLength, dragonHarmony: p1Char === 'chime' || p2Char === 'chime' } : {}),
+      },
       chars: { p1: p1Char, p2: p2Char },
       names: battleNames,
       ai: aiMode,
@@ -1259,10 +1325,11 @@ export const mountSetup: MountFn = (root, ctx) => {
       coopTargetHits: playMode === 'coop' ? coopTargetHits : undefined,
       fairPlay: fairEnabled,
     };
+    if (level !== undefined) { ctx.go('battle', expedition(params, level)); return; }
+    if (!replay) rememberGame(ctx.settings);
     ctx.go('battle', params);
   };
-  onTap(fightBtn, () => {
-    tap();
+  const start = () => {
     if (getPlaytimeStatus().locked) {
       closePlaytime = openRestLockModal(root, ctx, {
         onUnlocked: () => {
@@ -1275,7 +1342,8 @@ export const mountSetup: MountFn = (root, ctx) => {
       return;
     }
     launchFight();
-  });
+  };
+  onTap(fightBtn, () => { tap(); start(); });
 
   pick1.insertBefore(icon('userPick'), pick1.firstChild);
   pick2.insertBefore(icon('userPick'), pick2.firstChild);
@@ -1288,10 +1356,25 @@ export const mountSetup: MountFn = (root, ctx) => {
   root.appendChild(left);
   root.appendChild(right);
   root.appendChild(
-    h('div', { class: 'sc-setup-foot' }, backBtn, h('div', { class: 'sc-player-tools' }, pick1, pick2, draw, playtimeBtn), fightBtn),
+    h('div', { class: 'sc-setup-foot' }, backBtn, help, h('div', { class: 'sc-player-tools' }, pick1, pick2, draw, playtimeBtn), fightBtn),
   );
 
+  let timer = 0;
+  if (replay) {
+    // 等挂载完成再切屏，避免覆盖战斗界面的卸载函数。
+    timer = window.setTimeout(() => {
+      const missing = subject === 'english'
+        ? (savedIds ?? [settings.lastListId]).some(id => !id || !byId.has(id))
+        : currentPack(subject).id !== settings.choicePackIds?.[subject];
+      const lostHero = characterFor(p1Char).id !== p1Char || characterFor(p2Char).id !== p2Char;
+      if (lostHero) showToast('自定义英雄已失效，请重新选角');
+      else if (missing) showToast('上次题库已失效，请重新选题');
+      else start();
+      replay = false;
+    }, 0);
+  }
   return () => {
+    window.clearTimeout(timer);
     stopPreview?.();
     if (closePlaytime) {
       closePlaytime();

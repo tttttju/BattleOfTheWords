@@ -17,7 +17,7 @@ function parse(raw: string): WordEntry[] {
     });
 }
 
-/** 一、二年级不新编词目，从已校验的剑桥词库按主题重组，发音与词图直接复用。 */
+/** 一、二年级从已校验的剑桥词库按主题重组。发音和词图按英文词键复用。 */
 function cambridgeWords(levelIndex: number, topicIndex: number): WordEntry[] {
   return CAMBRIDGE_LEVELS[levelIndex].topics[topicIndex].words.map((word) => ({ en: word.en, zh: word.zh }));
 }

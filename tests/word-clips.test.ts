@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CAMBRIDGE_LEVELS } from '../src/data/cambridge';
 import { SAMPLE_LISTS } from '../src/data/samples';
 import { wordClip } from '../src/audio/word-clips';
 
@@ -21,4 +22,13 @@ it('小学八个主题的每个词都有离线发音，同词共用一份音频'
   expect(words.every(word => Boolean(wordClip(word)))).toBe(true);
   expect(new Set(words.map(wordClip)).size).toBe(127);
   expect(wordClip(' APPLE ')).toBe(wordClip('apple'));
+});
+
+it('剑桥各级的每个主题都有完整离线发音', () => {
+  for (const level of CAMBRIDGE_LEVELS) {
+    for (const topic of level.topics) {
+      const missing = topic.words.filter(word => !wordClip(word.en)).map(word => word.en);
+      expect(missing, level.name + ' · ' + topic.name).toEqual([]);
+    }
+  }
 });

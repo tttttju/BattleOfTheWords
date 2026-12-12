@@ -37,7 +37,7 @@ function append(el: Node, children: Child[]) {
  * 返回解绑函数。
  */
 export function onTap(el: HTMLElement, handler: (e: PointerEvent) => void): () => void {
-  let last = 0;
+  let last = -Infinity;
   const fn = (e: PointerEvent) => {
     if (e.button !== undefined && e.button > 0) return;
     const t = performance.now();

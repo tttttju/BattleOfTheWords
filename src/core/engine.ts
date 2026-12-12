@@ -1,3 +1,4 @@
+import { absorb, createTalent, GUARD_HP, GUARD_MS, loseCombo, strikeBonus } from './heroes';
 import { QuestionDeck } from './questions';
 import { ChoiceDeck } from './choice-questions';
 import type {
@@ -28,6 +29,7 @@ function copyConfig(config: BattleConfig): BattleConfig {
       }
     : undefined;
   return {
+    ...(config.heroes ? { heroes: { ...config.heroes } } : {}),
     maxHp: config.maxHp,
     timePerQuestion: config.timePerQuestion,
     ...(copiedByPlayer && (copiedByPlayer.p1 !== undefined || copiedByPlayer.p2 !== undefined)
@@ -85,6 +87,7 @@ function makePlayer<Q extends BattleQuestion>(id: PlayerId, config: BattleConfig
     superReady: false,
     hitsTaken: 0,
     redSuperUsed: false,
+    ...(config.heroes ? { talent: createTalent(config.heroes[id]) } : {}),
     boostLeft: 0,
     shields: config.shields,
     correct: 0,
@@ -158,9 +161,9 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     this.lastNow = now;
     this.recordMiss(p, p.question);
     p.wrong += 1;
-    p.combo = 0;
     p.hp = Math.max(0, p.hp - SKIP_COST);
     const events: BattleEvent[] = [];
+    loseCombo(p, events);
     if (p.hp === 0) this.applyKo(other(player), now, events);
     else {
       p.phase = 'feedback';
@@ -209,18 +212,39 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const enhanced = !p.redSuperUsed && ratio > 0 && p.maxHp > 0 && p.hp <= p.maxHp * ratio;
     if (enhanced) p.redSuperUsed = true;
     const base = enhanced ? (cfg.redSuperDamage ?? cfg.superDamage) : cfg.superDamage;
-    p.charge = 0;
-    p.superReady = false;
+    this.spend(p);
+    const events: BattleEvent[] = [];
     const before = foe.hp;
-    foe.hp = Math.max(0, foe.hp - base);
+    const bonus = p.talent?.hero === 'chime' ? 50 : 0;
+    if (bonus) events.push({ type: 'talent', player, label: '音浪 +50' });
+    foe.hp = Math.max(0, foe.hp - absorb(foe, base + bonus, now, events));
     const actual = before - foe.hp;
     p.damageDealt += actual;
-    const events: BattleEvent[] = [
+    events.push(
       { type: 'super', from: player, to: foe.id, damage: actual, hpAfter: foe.hp, enhanced },
-    ];
+    );
     this.noteVictimHit(foe, events);
     if (foe.hp <= 0) this.applyKo(player, now, events);
     return events;
+  }
+
+  private spend(p: PlayerState) {
+    p.charge = Math.min(p.talent?.reserve ?? 0, this.state.config.superCharge - 1);
+    if (p.talent) p.talent.reserve = 0;
+    p.superReady = false;
+  }
+
+  releaseGuard(player: PlayerId, now: number): BattleEvent[] {
+    const p = this.state.players[player];
+    if (this.state.status !== 'fighting' || !p.superReady || !p.talent) return [];
+    this.lastNow = now;
+    this.spend(p);
+    p.talent.barrier = GUARD_HP;
+    p.talent.until = now + GUARD_MS;
+    return [
+      { type: 'charge', player, charge: p.charge, ready: false },
+      { type: 'talent', player, label: '守护 +' + GUARD_HP },
+    ];
   }
 
   releaseBoost(player: PlayerId, now: number): BattleEvent[] {
@@ -234,9 +258,12 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       ? Math.floor(cfg.boostQuestions)
       : 0;
     if (multiplier <= 1 || questions <= 0) return [];
-    p.charge = 0;
-    p.superReady = false;
+    this.spend(p);
     p.boostLeft = questions;
+    if (p.talent) return [
+      { type: 'charge', player, charge: p.charge, ready: false },
+      { type: 'boost', player, questionsLeft: questions, multiplier },
+    ];
     return [{ type: 'boost', player, questionsLeft: p.boostLeft, multiplier }];
   }
 
@@ -281,6 +308,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       const p = this.state.players[PLAYERS[i]];
       p.questionStartedAt += d;
       p.feedbackUntil += d;
+      if (p.talent && p.talent.until > this.pausedAt) p.talent.until += d;
     }
     this.state.status = 'fighting';
     return [{ type: 'resume' }];
@@ -344,14 +372,15 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     // 强化期间答对：普攻放大，并且不攒珠；用完最后一次后恢复原伤害。
     const multiplier = boostMultiplier(cfg);
     const boosted = p.boostLeft > 0 && multiplier > 1;
+    const bonus = strikeBonus(p, damage, boosted, events);
     if (boosted) {
       damage = Math.floor(damage * multiplier);
       p.boostLeft -= 1;
       events.push({ type: 'boost', player, questionsLeft: p.boostLeft, multiplier });
     }
-    this.applyAttack(player, foe, damage, tier, events);
+    this.applyAttack(player, foe, absorb(foe, damage + bonus.damage, now, events), tier, events);
     if (!boosted) {
-      p.charge = Math.min(p.charge + 1, cfg.superCharge);
+      p.charge = Math.min(p.charge + 1 + bonus.charge, cfg.superCharge);
       if (p.charge >= cfg.superCharge) p.superReady = true;
       events.push({ type: 'charge', player, charge: p.charge, ready: p.superReady });
     }
@@ -364,7 +393,13 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const every = victimChargeEvery(this.state.config);
     if (every <= 0) return;
     if (foe.hitsTaken % every !== 0) return;
-    if (foe.superReady) return;
+    if (foe.superReady) {
+      if (foe.talent?.hero === 'nova' && foe.talent.reserve < 2) {
+        foe.talent.reserve++;
+        events.push({ type: 'talent', player: foe.id, label: '星珠 +' + foe.talent.reserve });
+      }
+      return;
+    }
     foe.charge = Math.min(foe.charge + 1, this.state.config.superCharge);
     if (foe.charge >= this.state.config.superCharge) foe.superReady = true;
     events.push({ type: 'charge', player: foe.id, charge: foe.charge, ready: foe.superReady });
@@ -382,6 +417,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       const actual = foe.hp - 1;
       foe.hp = 1;
       foe.shields -= 1;
+      if (foe.talent?.hero === 'dune') foe.talent.counter = true;
       attacker.damageDealt += actual;
       events.push({ type: 'attack', from, to: foe.id, damage: actual, tier, hpAfter: 1 });
       events.push({
@@ -406,7 +442,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   private onWrong(player: PlayerId, chosen: number, _now: number, events: BattleEvent[]): void {
     const p = this.state.players[player];
     const q = p.question!;
-    p.combo = 0;
+    loseCombo(p, events);
     p.wrong += 1;
     this.recordMiss(p, q);
     events.push({ type: 'wrong', player, chosen, answerIndex: q.answerIndex });
@@ -416,7 +452,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   private onTimeout(player: PlayerId, now: number, events: BattleEvent[]): void {
     const p = this.state.players[player];
     const q = p.question;
-    p.combo = 0;
+    loseCombo(p, events);
     p.timeouts += 1;
     if (q) this.recordMiss(p, q);
     events.push({ type: 'timeout', player, answerIndex: q ? q.answerIndex : 0 });

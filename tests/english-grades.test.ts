@@ -62,11 +62,20 @@ describe('英语年级词表', () => {
     }
   });
 
-  it('一、二年级能命中现成的发音与词图（缺词走设备语音）', () => {
+  it('所有年级上下册的每个词都能播放内置离线发音', () => {
+    for (const grade of ENGLISH_STUDY_GRADES) {
+      for (const term of grade.terms) {
+        for (const topic of term.topics) {
+          const missing = topic.list.words.filter(word => !wordClip(word.en)).map(word => word.en);
+          expect(missing, topic.list.name).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('一、二年级可复用现成的词图', () => {
     const words = ENGLISH_STUDY_GRADES.slice(0, 2).reduce<{ en: string; zh: string }[]>((all, grade) => all.concat(grade.list.words), []);
-    const clipRate = words.filter(word => wordClip(word.en)).length / words.length;
     const picRate = words.filter(word => wordPic(word.en)).length / words.length;
-    expect(clipRate).toBeGreaterThan(0.35);
     expect(picRate).toBeGreaterThan(0.1);
   });
 

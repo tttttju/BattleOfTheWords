@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 制作流水线第一步（设计稿 §2/§3.1/§3.2/§3.5）：
-// 从两个资源目录提取 141 个词键，对照内置词表合并中文释义，
+// 从发音资源目录提取词键，对照内置词表合并中文释义，
 // 生成：manifest.json、prompts.json、conflicts.csv、production-record.csv、
 // paths-baseline.json（升级前相对路径清单，供 verify-release 校验）、sample-plan.md。
 //
@@ -8,11 +8,10 @@
 // 只读仓库资源，不联网；制作机密钥通过环境变量传给供应商工具，不在本脚本里出现。
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import ts from 'typescript';
-import { PROMPT_VERSION, buildManifest, buildPrompt, toCsv } from './lib.mjs';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import { PROMPT_VERSION, buildManifest, buildPrompt, normalizeKey, toCsv } from './lib.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -20,6 +19,7 @@ const repoRoot = path.resolve(__dirname, '..', '..');
 const AUDIO_DIRS = [
   { id: 'primary', rel: 'src/assets/voice/primary' },
   { id: 'inquiry', rel: 'src/assets/voice/inquiry' },
+  { id: 'builtin', rel: 'src/assets/voice/builtin' },
 ];
 
 // 设计稿 §2：样词在教室音箱上的听辨重点。
@@ -41,20 +41,36 @@ function argValue(flag, fallback) {
   return idx >= 0 && process.argv[idx + 1] ? process.argv[idx + 1] : fallback;
 }
 
-// src/data/samples.ts 是纯数据，用仓库自带的 typescript 转译后动态加载。
 async function loadSampleLists() {
-  const srcPath = path.join(repoRoot, 'src', 'data', 'samples.ts');
-  const js = ts.transpileModule(fs.readFileSync(srcPath, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2017 },
-  }).outputText;
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'word-arena-samples-'));
-  const file = path.join(dir, 'samples.mjs');
-  fs.writeFileSync(file, js, 'utf8');
+  const vite = await createServer({
+    root: repoRoot,
+    configFile: false,
+    server: { middlewareMode: true, ws: false },
+  });
   try {
-    const mod = await import(pathToFileURL(file).href);
-    return mod.SAMPLE_LISTS;
+    const { SAMPLE_LISTS } = await vite.ssrLoadModule('/src/data/samples.ts');
+    const { ENGLISH_STUDY_GRADES } = await vite.ssrLoadModule('/src/data/english-grades.ts');
+    const { CAMBRIDGE_LEVELS, cambridgeTopicToWordList } = await vite.ssrLoadModule('/src/data/cambridge.ts');
+    const sampleKeys = new Set(SAMPLE_LISTS.flatMap(list => list.words.map(word => normalizeKey(word.en))));
+    const gradeTopics = ENGLISH_STUDY_GRADES.flatMap(grade => grade.terms.flatMap(term => term.topics));
+    const gradeLists = gradeTopics.map(({ list }) => ({
+      ...list,
+      words: list.words.filter(word => !sampleKeys.has(normalizeKey(word.en))),
+    }));
+    const gradeKeys = new Set(gradeLists.flatMap(list => list.words.map(word => normalizeKey(word.en))));
+    const cambridgeLists = CAMBRIDGE_LEVELS.flatMap(level => level.topics.map(topic => {
+      const list = cambridgeTopicToWordList(level, topic, false);
+      return {
+        ...list,
+        words: list.words.filter(word => {
+          const key = normalizeKey(word.en);
+          return !sampleKeys.has(key) && !gradeKeys.has(key);
+        }),
+      };
+    }));
+    return [...SAMPLE_LISTS, ...gradeLists, ...cambridgeLists];
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    await vite.close();
   }
 }
 
@@ -72,9 +88,12 @@ fs.mkdirSync(outDir, { recursive: true });
 const sampleLists = await loadSampleLists();
 
 const keys = [];
+const counts = {};
 const fileOf = new Map(); // key -> 相对路径（相对仓库根）
 for (const dirInfo of AUDIO_DIRS) {
-  for (const stem of scanDir(path.join(repoRoot, dirInfo.rel))) {
+  const stems = scanDir(path.join(repoRoot, dirInfo.rel));
+  counts[dirInfo.id] = stems.length;
+  for (const stem of stems) {
     keys.push(stem);
     fileOf.set(stem, dirInfo.rel + '/' + stem + '.mp3');
   }
@@ -89,8 +108,9 @@ if (manifest.duplicates.length > 0) {
 const generatedAt = new Date().toISOString();
 const stats = {
   entries: manifest.entries.length,
-  primaryKeys: scanDir(path.join(repoRoot, AUDIO_DIRS[0].rel)).length,
-  inquiryKeys: scanDir(path.join(repoRoot, AUDIO_DIRS[1].rel)).length,
+  primaryKeys: counts.primary,
+  inquiryKeys: counts.inquiry,
+  builtinKeys: counts.builtin,
   sampleWords: manifest.entries.filter((entry) => entry.sample).length,
   conflicts: manifest.conflicts.length,
   uncovered: manifest.uncovered.length,
@@ -188,7 +208,7 @@ fs.writeFileSync(
 
 console.log(
   '词条 ' + stats.entries +
-    '（primary ' + stats.primaryKeys + ' + inquiry ' + stats.inquiryKeys + '），' +
+    '（primary ' + stats.primaryKeys + ' + inquiry ' + stats.inquiryKeys + ' + builtin ' + stats.builtinKeys + '），' +
     '样词 ' + stats.sampleWords + '，多释义待评审 ' + stats.conflicts +
     '，未收录待补释义 ' + stats.uncovered,
 );

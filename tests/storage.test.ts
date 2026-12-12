@@ -103,6 +103,13 @@ describe('storage', () => {
     expect(loadSettings().fairPlay).toBe(true);
   });
 
+  it('巨龙档位与快玩分开保存，异常档位回到快玩', () => {
+    saveSettings({ ...loadSettings(), playMode: 'coop', dragonMode: 'long', coopTargetHits: 50 });
+    expect(loadSettings()).toMatchObject({ dragonMode: 'long', coopTargetHits: 50 });
+    ls().setItem('wordarena.settings.v1', JSON.stringify({ playMode: 'coop', dragonMode: 'bad' }));
+    expect(loadSettings().dragonMode).toBeUndefined();
+  });
+
   it('validates and persists the co-op target hits', () => {
     expect(loadSettings().coopTargetHits).toBe(COOP_TARGET_HITS_DEFAULT);
     const cases: Array<[unknown, number]> = [

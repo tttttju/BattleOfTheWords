@@ -1299,6 +1299,18 @@
   left: 810px;
   width: 300px;
 }
+.bt-mode.bt-charging {
+  font-size: 28px;
+  line-height: 34px;
+  color: #ffdf92;
+  background: #411f38;
+  border-color: #ffbd65;
+}
+.bt-mode.bt-imminent {
+  background: #a31d32;
+  color: white;
+  box-shadow: 0 0 18px #ff593e;
+}
 .bt-coop-count {
   min-height: 66px;
   padding: 0 20px;

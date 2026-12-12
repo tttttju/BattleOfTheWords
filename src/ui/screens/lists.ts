@@ -436,7 +436,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     const lists = loadLists().filter((l) => matchesFilter(l, filter));
 
     const back = h('button', { type: 'button', class: 'btn btn-ghost ls-back' }, icon('arrowLeft'), '返回');
-    tap(back, () => ctx.go('home'));
+    tap(back, () => params?.level === undefined ? ctx.go('home') : ctx.go('setup', { level: params.level }));
 
     const chips = FILTERS.map((key) => {
       const chip = h('div', { class: 'chip' + (filter === key ? ' on' : ''), dataset: { filter: key } }, key);

@@ -1,0 +1,173 @@
+import type { AppContext, ScreenName } from '../../app';
+import { characterFor } from '../../characters';
+import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
+import { createPractice } from '../../core/guide-practice';
+import { getPlaytimeStatus } from '../../core/playtime';
+import dragon from '../battle/cloud-dragon.svg';
+import chest from '../battle/chest.svg';
+import demon from '../../assets/coop/demon-idle.webp';
+import { h, onTap } from './dom';
+import { icon } from './icons';
+
+function button(label: string, action: () => void, style = '') {
+  const b = h('button', { type: 'button', class: 'btn gd-btn ' + style }, label);
+  onTap(b, e => { e.preventDefault(); action(); });
+  b.addEventListener('click', event => { if (event.detail === 0) action(); });
+  return b;
+}
+
+function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
+  const coop = topic === 'coop';
+  const game = createPractice(topic);
+  function draw() {
+    const { side, ready, done, hint, question, progress, target, damage } = game.state();
+    box.textContent = '';
+    const hero = characterFor(side === 'p1' ? 'blaze' : 'frost');
+    const label = coop ? (done ? '合击成功！' : side === 'p1' ? '玩家一先答' : '换玩家二答') : done ? '大招成功！' : ready ? '能量满了！' : '试试这道题';
+    box.appendChild(h('div', { class: 'gd-meter' },
+      h('img', { alt: '', src: done ? hero.win : hero.idle }),
+      h('div', null, h('strong', null, label),
+        h('div', { class: 'gd-dots' }, coop ? '命中' : '能量',
+          Array.from({ length: target }, (_,i) => h('i', { class: i < progress ? 'on' : '' })),
+          progress + ' / ' + target))));
+    if (done) {
+      box.appendChild(h('div', { class: 'gd-finish' }, icon('trophy', 112),
+        h('strong', null, coop ? '两人答对，合击多一击！' : '打出 ' + damage + ' 点伤害！'),
+        button('再练一次', () => practice(box, ctx, topic))));
+    } else if (ready) {
+      box.appendChild(h('div', { class: 'gd-finish' }, '点一下，放出大招！',
+        button('大招', () => { game.release(); ctx.audio.play('correct'); draw(); box.focus(); }, 'gd-super btn-primary')));
+    } else if (question) {
+      const q = question;
+      const hintLine = h('div', { class: 'gd-hint', 'aria-live': 'polite' }, hint
+        ? q.prompt + ' 是「' + q.options[q.answerIndex] + '」，再点一次！'
+        : progress ? (coop ? '答对就能合击！' : '答对了！继续攒能量') : '点出它的中文意思');
+      box.appendChild(h('div', { class: 'gd-word display' }, q.prompt));
+      box.appendChild(h('div', { class: 'gd-answers' }, q.options.map((answer, i) =>
+        button(answer, () => {
+          game.answer(q.id, i);
+          ctx.audio.play(i === q.answerIndex ? 'correct' : 'tap');
+          draw();
+          box.focus();
+        }, hint && i === q.answerIndex ? 'btn-primary' : ''))));
+      box.appendChild(hintLine);
+    }
+  }
+  draw();
+}
+
+function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppContext) {
+  function show() {
+    box.textContent = '';
+    const { art, name, text } = cards[index];
+    const hero = art === 'dragon' || art === 'demon' || art === 'chest' ? null : characterFor(art);
+    const asset = hero?.idle ?? (art === 'dragon' ? dragon : art === 'demon' ? demon : chest);
+    const title = hero && name === '英雄天赋' ? hero.nameZh + ' · ' + name : name;
+    const move = (n: number) => { index = (index + n + cards.length) % cards.length; ctx.audio.play('tap'); show(); box.focus(); };
+    box.appendChild(h('div', { class: 'gd-example' },
+      h('img', { src: asset, alt: '' }),
+      h('strong', null, title),
+      h('div', { class: 'gd-detail' }, text),
+      h('div', { class: 'gd-cycle' }, button('上一个', () => move(-1)),
+        h('span', null, (index+1) + ' / ' + cards.length), button('下一个', () => move(1)))));
+  }
+  show();
+}
+
+interface GuideOptions {
+  topic?: () => Topic;
+  level?: number;
+  actions?: Record<Topic, { label: string; run: () => void }>;
+}
+
+export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenName, options: GuideOptions = {}) {
+  const home = screen === 'home';
+  const badge = h('span', { class: 'gd-badge' }, '有更新');
+  const entry = button(home ? '新手指引' : '玩法指引', () => {
+    if (root.querySelector('.gd-mask')) return;
+    ctx.audio.play('tap');
+    const first = options.topic?.() ?? (home ? guideUpdates()[0] : undefined) ?? SCREEN_GUIDE[screen];
+    open(first);
+  }, 'gd-open gd-' + screen);
+  entry.insertBefore(icon('book', 38), entry.firstChild);
+  if (home) {
+    badge.hidden = !guideUpdates().length;
+    entry.appendChild(badge);
+  }
+
+  function open(first: Topic) {
+    const menu = h('div', { class: 'gd-menu' });
+    const body = h('div', { class: 'gd-body' });
+    const title = h('div', { class: 'gd-heading cn-strong', 'aria-live': 'polite' });
+    const footer = h('div', { class: 'gd-foot' });
+    const close = button('关闭指引', dismiss);
+    const behind = Array.from(root.children).filter(el => !el.hasAttribute('inert'));
+    for (const el of behind) el.setAttribute('inert', '');
+    const mask = h('div', { class: 'modal-mask gd-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '新手指引' },
+      h('div', { class: 'gd-panel' },
+        h('div', { class: 'gd-sidebar' }, h('div', { class: 'gd-brand cn-strong' }, icon('book', 48), '新手指引'), menu),
+        h('div', { class: 'gd-main' }, h('div', { class: 'gd-head' }, title, close), body, footer)));
+    function dismiss() {
+      mask.remove();
+      for (const el of behind) el.removeAttribute('inert');
+      badge.hidden = !guideUpdates().length;
+      entry.focus();
+    }
+    mask.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); dismiss(); }
+      if (e.key === 'Tab') {
+        const items = mask.querySelectorAll('button');
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+        if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    function render(id: Topic) {
+      const lesson = LESSONS[id];
+      const next = TOPICS[TOPICS.indexOf(id)+1];
+      const changed = guideUpdates();
+      viewTopic(id);
+      menu.textContent = '';
+      const size = TOPICS.length <= 8 ? 8 : 7;
+      const offset = Math.floor(TOPICS.indexOf(id) / size) * size;
+      TOPICS.slice(offset, offset + size).forEach((key,i) => {
+        const b = button(LESSONS[key].name, () => { ctx.audio.play('tap'); render(key); }, 'gd-tab');
+        b.insertBefore(h('span', null, String(offset+i+1).padStart(2, '0')), b.firstChild);
+        b.setAttribute('aria-pressed', String(key === id));
+        if (changed.includes(key)) b.appendChild(h('i', { title: '有更新' }));
+        menu.appendChild(b);
+      });
+      if (TOPICS.length > size) {
+        const prev = button('上页', () => render(TOPICS[Math.max(0, offset - size)]));
+        const more = button('下页', () => render(TOPICS[offset + size] ?? id));
+        prev.disabled = offset === 0;
+        more.disabled = offset + size >= TOPICS.length;
+        menu.appendChild(h('div', { class: 'gd-pages' }, prev, more));
+      }
+      title.textContent = lesson.title;
+      const box = h('div', { class: 'gd-box', tabIndex: -1 });
+      body.textContent = '';
+      body.appendChild(h('div', { class: 'gd-steps' }, lesson.steps.map((s,i) =>
+        h('div', { class: 'gd-step' }, h('b', null, i+1), h('div', null, s)))));
+      body.appendChild(box);
+      const interactive = id === 'duel' || id === 'coop';
+      if (interactive) {
+        if (getPlaytimeStatus().locked) box.appendChild(h('div', { class: 'gd-finish' }, icon('clock', 96), '休息一下，明天再来练习吧！'));
+        else practice(box, ctx, id);
+      } else {
+        const level = id === 'forest' ? options.level ?? 0 : 0;
+        examples(box, lesson.cards, level, ctx);
+      }
+      footer.textContent = '';
+      footer.appendChild(h('span', null, interactive ? '练习不限时，不计战绩' : '点左边的目录，随时换一篇'));
+      if (next) footer.appendChild(button('下一篇', () => render(next)));
+      const action = options.actions?.[id];
+      footer.appendChild(button(action?.label ?? '我知道了', () => { dismiss(); action?.run(); }, 'btn-primary'));
+      close.focus();
+    }
+    root.appendChild(mask);
+    render(first);
+  }
+  return entry;
+}

@@ -19,6 +19,8 @@ export const AI_PROFILES: Record<AiDifficulty, AiProfile> = {
 
 export type AiAction =
   | { type: 'answer'; index: number }
+  | { type: 'guard' }
+  | { type: 'boost' }
   | { type: 'super' };
 
 export interface AiController {
@@ -51,6 +53,12 @@ export function createAiPlayer(
         }
         if (now >= superReadyAt) {
           superReadyAt = 0;
+          const foe = state.players.p1;
+          if (p2.talent && foe.hp > state.config.superDamage) {
+            if (foe.superReady && p2.hp <= p2.maxHp / 2 && now >= p2.talent.until) return { type: 'guard' };
+            if (p2.combo >= 3 && !p2.boostLeft && foe.hp > 900 && (state.config.boostMultiplier ?? 1) > 1
+              && (state.config.boostQuestions ?? 0) > 0) return { type: 'boost' };
+          }
           return { type: 'super' };
         }
         return null;

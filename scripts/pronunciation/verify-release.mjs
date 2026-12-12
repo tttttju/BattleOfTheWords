@@ -6,7 +6,7 @@
 //   node scripts/pronunciation/verify-release.mjs html record  记录构建产物 HTML 字节数
 //   node scripts/pronunciation/verify-release.mjs html diff    与上次记录对比字节差值
 //
-// assets 会核对 127 + 14 个相对路径与 baseline 完全一致，防止升级时漏文件或混入多余文件；
+// assets 会核对资源相对路径与 baseline 完全一致，防止升级时漏文件或混入多余文件；
 // 构建前跑一次 html record、构建后再跑一次 html diff，即设计稿要求的“构建前后记录 HTML 字节数与差值”。
 
 import { execFileSync } from 'node:child_process';
@@ -23,6 +23,7 @@ const htmlRecord = path.join(workDir, 'html-size.json');
 const AUDIO_DIRS = [
   { id: 'primary', rel: 'src/assets/voice/primary' },
   { id: 'inquiry', rel: 'src/assets/voice/inquiry' },
+  { id: 'builtin', rel: 'src/assets/voice/builtin' },
 ];
 
 // 单文件游戏的产物（copy-single.mjs 生成的两份拷贝都记录，docs/index.html 供 Pages）。

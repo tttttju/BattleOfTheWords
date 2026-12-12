@@ -3052,3 +3052,60 @@
   font-size: 28px;
   line-height: 1.5;
 }
+
+/* 星火学院 · 玩法与本局英雄 */
+.sc-sec-playmode .chip, .sc-rules-row .sc-dragon .chip,
+.sc-rule-toggles .sc-advanced {
+  font-size: 36px;
+  min-width: 100px;
+  min-height: 90px;
+  padding: 0 22px;
+}
+.sc-dragon { width: 380px; margin-right: 16px; }
+.sc-dragon-detail, .sc-talents {
+  color: var(--text);
+  font: 800 28px/1.36 var(--font-cn);
+  margin-top: 10px;
+}
+.sc-talents {
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  padding: 10px;
+  border-radius: 16px;
+}
+.sc-sec-playmode { position: relative; }
+.sc-sec-playmode .sc-pick-heroes { position: absolute; bottom: 14px; right: 4px; }
+.sc-hero-summary {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.sc-hero-summary .sc-talents { margin: 0 0 0 10px; flex: 1; }
+.sc-hero-pick .sc-sec-head { flex-direction: column; align-items: flex-start; }
+.sc-hero-pick .sc-char-tools { margin: 6px 0; width: 100%; }
+.sc-hero-pick .sc-time-toggle {
+  min-height: 90px;
+  min-width: 90px;
+  font-size: 36px;
+  padding: 0 9px;
+  line-height: 1.12;
+}
+.sc-hero-pick .sc-char-zh { font-size: 36px; }
+.sc-hero-pick .sc-char-en { display: none; }
+.sc-hero-pick .sc-char-bust { height: 52px; }
+.sc-hero-pick .sc-char-head-left .sc-sec-title { white-space: nowrap; }
+.sc-hero-pick .sc-player-lab { font-size: 28px; }
+.sc-hero-pick .sc-player-choice { margin-top: 6px; }
+.sc-hero-pick .sc-ai-switch { margin-left: auto; }
+.sc-hero-pick .sc-ai-btn, .sc-hero-pick .sc-custom-btn { max-width: 137px; }
+.sc-hero-pick .sc-ai-btn, .sc-hero-pick .sc-custom-btn {
+  white-space: pre-line;
+  width: 136px;
+  overflow: hidden;
+  height: 90px;
+  text-overflow: ellipsis;
+}
+.sc-hero-pick .sc-ai-btn:first-child { width: 108px; }
+.sc-hero-summary .sc-talents { min-height: 98px; display: flex; align-items: center; justify-content: center; }
+.sc-hero-summary .sc-talents[hidden] { display: none; }

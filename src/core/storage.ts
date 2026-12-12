@@ -192,8 +192,11 @@ function parseDifficulty(value: unknown): ChoiceDifficulty | undefined {
 }
 
 export function loadSettings(): Settings {
+  return parseSettings(readKey(KEY_SETTINGS));
+}
+
+export function parseSettings(raw: string | null): Settings {
   const d = defaultSettings();
-  const raw = readKey(KEY_SETTINGS);
   if (!raw) return d;
   try {
     const p = JSON.parse(raw);
@@ -224,6 +227,7 @@ export function loadSettings(): Settings {
       d.ai = p.ai;
     }
     if (p.playMode === 'duel' || p.playMode === 'coop') d.playMode = p.playMode;
+    if (d.playMode === 'coop' && (p.dragonMode === 'short' || p.dragonMode === 'long')) d.dragonMode = p.dragonMode;
     d.coopTargetHits = normalizeCoopTargetHits(p.coopTargetHits);
     d.fairPlay = typeof p.fairPlay === 'boolean' ? p.fairPlay : true;
     if (typeof p.advancedRules === 'boolean') d.advancedRules = p.advancedRules;

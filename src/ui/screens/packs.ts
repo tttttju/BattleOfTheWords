@@ -32,7 +32,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
 
   const goSetup = () => {
     ctx.updateSettings({ subject });
-    ctx.go('setup');
+    ctx.go('setup', { level: params?.level });
   };
 
   function head(title: string, count: string, actions: HTMLElement[]): HTMLElement {
@@ -86,7 +86,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
         ctx.audio.play('tap');
         const ids = { ...(ctx.settings.choicePackIds || {}), [subject]: pack.id };
         ctx.updateSettings({ subject, choicePackIds: ids });
-        ctx.go('setup');
+        ctx.go('setup', { level: params?.level });
       });
       const actions: HTMLElement[] = [useBtn];
       if (builtin) {

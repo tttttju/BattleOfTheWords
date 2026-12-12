@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 400">
+ <defs>
+  <radialGradient id="sea" cx=".36" cy=".23" r=".83"><stop stop-color="#a8fff0"/><stop offset=".54" stop-color="#3cc5ce"/><stop offset=".9" stop-color="#22658c"/><stop offset="1" stop-color="#203962"/></radialGradient>
+  <linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#ffffda"/><stop offset=".55" stop-color="#ffc45f"/><stop offset="1" stop-color="#d87036"/></linearGradient>
+  <linearGradient id="cloud" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#99bde5"/></linearGradient>
+  <g id="wing">
+   <path fill="#5467b6" d="M154 296Q75 240 34 278Q67 229 9 213Q18 139 112 168Q151 178 172 227Z"/>
+   <path fill="none" stroke="#93edff" d="M19 207Q80 175 147 248Q77 216 45 255"/>
+   <path fill="url(#gold)" d="M125 129Q69 82 94 16Q106 59 155 71L145 28Q194 69 169 115Z"/>
+   <path fill="url(#sea)" d="M134 138Q99 85 41 102Q67 163 125 164"/>
+   <path fill="#17628b" d="M106 143L67 116Q107 122 118 141"/>
+  </g>
+  <g id="face">
+   <ellipse cx="157" cy="167" rx="20" ry="28" fill="#121b39"/>
+   <circle cx="151" cy="156" r="8" fill="white" stroke="none"/>
+   <path fill="none" stroke="#f7ffed" stroke-width="12" d="M128 134Q156 114 178 138"/>
+   <ellipse cx="124" cy="199" rx="20" ry="10" fill="#ff9392" stroke="none"/>
+   <path fill="none" stroke="#ffdd8a" stroke-width="6" d="M170 220Q116 235 74 201T20 172Q8 199 37 193"/>
+  </g>
+  <g id="paw">
+   <path fill="url(#sea)" d="M133 276C56 297 104 389 160 356C191 337 150 314 133 276Z"/>
+   <path fill="url(#gold)" d="M114 339L102 359L126 351L132 369L147 347"/>
+  </g>
+ </defs>
+ <g stroke="#182b52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <use href="#wing"/><use href="#wing" transform="translate(440) scale(-1 1)"/>
+  <ellipse cx="220" cy="301" rx="112" ry="84" fill="url(#sea)"/>
+  <path fill="url(#cloud)" d="M113 205Q56 226 103 268Q84 312 154 306Q181 350 222 311Q277 349 301 294Q370 289 335 242Q360 211 306 202Z"/>
+  <path fill="url(#sea)" d="M87 173C87 34 350 27 353 175Q376 258 220 258Q67 258 87 173Z"/>
+  <path fill="none" stroke="#dffaf4" stroke-width="3" stroke-dasharray="7 8" d="M99 180C96 54 338 36 341 181"/>
+  <path fill="url(#gold)" d="M220 42L236 80L258 86L220 121L182 86L205 80Z"/>
+  <use href="#face"/><use href="#face" transform="translate(440) scale(-1 1)"/>
+  <ellipse cx="220" cy="219" rx="65" ry="37" fill="#ffedbe"/>
+  <path d="M202 201v5m36-5v5m-39 17q21 20 42 0" fill="none"/>
+  <use href="#paw"/><use href="#paw" transform="translate(440) scale(-1 1)"/>
+  <path fill="url(#gold)" d="M220 271L266 315L220 371L174 315Z"/>
+  <path fill="#8854d9" d="M220 292L243 316L220 344L197 316Z"/>
+  <path fill="white" stroke="none" d="M220 297L224 312L236 316L224 320L220 336L216 320L204 316L216 312Z"/>
+ </g>
+</svg>

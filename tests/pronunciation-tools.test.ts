@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { WordList } from '../src/core/types';
+import { CAMBRIDGE_LEVELS, cambridgeTopicToWordList } from '../src/data/cambridge';
+import { ENGLISH_GRADE_LISTS } from '../src/data/english-grades';
 import { SAMPLE_LISTS } from '../src/data/samples';
 import {
   PROMPT_VERSION,
@@ -19,13 +22,18 @@ const clips = import.meta.glob<string>('../src/assets/voice/*/*.mp3', {
   query: '?url',
 });
 const fileKeys = Object.keys(clips).map((p) => normalizeKey(p.slice(p.lastIndexOf('/') + 1, -4)));
-const manifest = buildManifest(SAMPLE_LISTS, fileKeys);
+const cambridgeLists: WordList[] = [];
+for (const level of CAMBRIDGE_LEVELS) {
+  for (const topic of level.topics) cambridgeLists.push(cambridgeTopicToWordList(level, topic, false));
+}
+const manifest = buildManifest([...SAMPLE_LISTS, ...ENGLISH_GRADE_LISTS, ...cambridgeLists], fileKeys);
 
 describe('发音升级词表提取（§3.1）', () => {
-  it('覆盖 141 个文件键且全局词键唯一', () => {
+  it('所有内置音频都有词表释义且全局词键唯一', () => {
     expect(manifest.duplicates).toEqual([]);
-    expect(manifest.entries).toHaveLength(141);
-    expect(new Set(manifest.entries.map((entry) => entry.key)).size).toBe(141);
+    expect(manifest.uncovered).toEqual([]);
+    expect(manifest.entries).toHaveLength(fileKeys.length);
+    expect(new Set(manifest.entries.map((entry) => entry.key)).size).toBe(fileKeys.length);
   });
 
   it('十个样词全部在册并带样词标记', () => {

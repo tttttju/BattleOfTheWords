@@ -1,3 +1,4 @@
+import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
 import { openRestLockModal } from '../common/playtime-modal';
@@ -513,20 +514,30 @@ export const mountResult: MountFn = (root, ctx, params) => {
 function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultParams): () => void {
   const coop = data.coop;
   const cleared = coop.outcome === 'cleared';
+  const level = data.battle.config.forest;
+  const award = level === undefined ? null : forestResult(level, coop);
+  const next = level !== undefined && award?.stars[0] && level + 1 < FOREST.length ? level + 1 : undefined;
   const isChoice = Boolean(data.battle.choicePack);
 
   ctx.audio.play(cleared ? 'victory' : 'tap');
 
   const headline = cleared
-    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '击败恶魔！')
-    : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '恶魔赢了');
+    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, coop.dragon ? '点亮巨龙核心！' : '击败恶魔！')
+    : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, coop.dragon ? '巨龙挑战未完成' : '恶魔赢了');
   const remaining = Math.max(0, coop.targetHits - coop.hitsLanded);
   const smash = coop.smashStrikes > 0 ? ` · 重击 ${coop.smashStrikes} 次` : '';
   const ambush = coop.ambushes > 0 ? ` · 被偷袭 ${coop.ambushes} 次` : '';
-  const sub = cleared
+  const sub = coop.dragon
+    ? (cleared ? '双星合击成功' : (coop.players.p1.down || coop.players.p2.down ? '队友倒地' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
+      + ' · 支援 ' + coop.dragon.assists + ' 次 · 剩 ' + coop.dragon.left + ' 题'
+    : cleared
     ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次${smash}${ambush} · 一起通关！`
     : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次${smash}${ambush}`;
 
+  if (award) {
+    root.classList.add('fr-result');
+    headline.textContent = award.stage.name + (cleared ? ' · 通关！' : ' · 再加油');
+  }
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
   const syncRestBanner = () => {
     const st = getPlaytimeStatus();
@@ -551,8 +562,8 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
 
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再挑战');
   const isChoicePack = Boolean(data.battle.choicePack);
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoicePack ? '换题包 / 换人' : '换词表 / 换人');
-  const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
+  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, next !== undefined ? '下一关' : isChoicePack ? '换题包 / 换人' : '换词表 / 换人');
+  const home = h('button', { class: 'btn btn-ghost', type: 'button' }, award ? '返回地图' : '回主页');
   const relaunch = () => {
     ctx.go('battle', { ...data.battle, defender: undefined, playMode: 'coop' }); // 重开沿用角色、题包和时限，重置本局进度
   };
@@ -573,11 +584,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
-    ctx.go('setup');
+    ctx.go('setup', { level: next ?? level });
   });
   onTap(home, () => {
     ctx.audio.play('tap');
-    ctx.go('home');
+    if (award) ctx.go('forest', { level: next ?? level });
+    else ctx.go('home');
   });
 
   root.appendChild(h('div', { class: 'sc-win-burst' }));
@@ -598,7 +610,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     h('div', { class: 'sc-result-head' },
       save ? h('div', { class: 'sc-save-review' }, save) : null,
       headline,
-      h('div', { class: 'sc-result-sub cn-strong' }, sub),
+      h('div', { class: 'sc-result-sub cn-strong' }, award && !cleared && award.stage.kind === 'chest'
+        ? '题数用完 · 还差 ' + remaining + ' 击' : sub),
+      award ? h('div', { class: 'fr-award cn-strong' },
+        ['通关', '正确率 ≥ ' + FOREST_ACCURACY + '%（' + award.correct + '/' + award.answered + '）', award.stage.challenge].map((label,i) =>
+          h('span', { class: award.stars[i] ? 'earned' : '' }, (award.stars[i] ? '★ ' : '☆ ') + label)),
+        award.saved ? null : '进度仅本次有效') : null,
       restBanner,
     ),
   );

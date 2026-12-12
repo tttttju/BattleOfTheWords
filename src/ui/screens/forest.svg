@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0a1c42"/><stop offset=".36" stop-color="#317a96"/><stop offset=".55" stop-color="#7ed8b5"/><stop offset="1" stop-color="#113a40"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#ffffce" stop-opacity=".63"/><stop offset="1" stop-color="#ddffe3" stop-opacity="0"/></radialGradient>
+  <pattern id="lights" width="203" height="143" patternUnits="userSpaceOnUse"><circle cx="89" cy="73" r="3" fill="#fffacc"/><circle cx="12" cy="40" r="2" fill="white"/><path d="M161 98l3 10 9 3-9 3-3 10-3-10-9-3 9-3Z" fill="#fff6b6"/></pattern>
+  <path id="tree" d="M0 0l56 120-26-10 52 93-34-10 65 114-101-24v57h-24v-57l-101 24 65-114-34 10 52-93-26 10Z"/>
+  <g id="grove"><use href="#tree"/><use href="#tree" transform="translate(135 86) scale(.75)"/><use href="#tree" transform="translate(262 -50) scale(1.2)"/></g>
+  <path id="trail" d="M240 490C427 490 406 280 600 280S775 490 960 490 1120 280 1320 280 1493 490 1680 490"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+ <circle cx="376" cy="190" r="240" fill="url(#halo)"/><circle cx="376" cy="190" r="71" fill="#fff7cd"/>
+ <path fill="#548f9a" d="M0 516L187 233 360 411 612 134 881 420 1080 248 1240 412 1500 183 1740 388 1920 237V680H0Z"/>
+ <path fill="#bcf5df" d="M612 134l-109 126 95-46 39 28 6-28 85 44ZM1500 183l-120 106 120-50 52 31-12-24 52 16Z"/>
+ <path fill="#245676" d="M0 385Q350 500 590 395T1170 434Q1400 555 1920 320V899H0Z"/>
+ <g fill="#16475b"><use href="#grove" x="70" y="177"/><use href="#grove" x="488" y="385"/><use href="#grove" x="870" y="365"/><use href="#grove" x="1364" y="354"/><use href="#grove" x="1630" y="211"/></g>
+ <path fill="#176465" d="M0 515Q490 774 924 540T1920 528V1080H0Z"/>
+ <path fill="#164555" d="M0 536Q450 430 1000 637T1920 500V1080H0Z"/>
+ <g fill="#0a2d40"><use href="#grove" x="80" y="494"/><use href="#grove" x="415" y="562"/><use href="#grove" x="1156" y="546"/><use href="#grove" x="1580" y="482"/></g>
+ <path fill="#0c2438" d="M0 648Q548 841 970 726T1920 707V1080H0Z"/>
+ <path fill="url(#lights)" opacity=".62" d="M0 0H1920V821H0Z"/>
+ <g fill="none" stroke-linecap="round"><use href="#trail" stroke="#113141" stroke-width="39"/><use href="#trail" stroke="#ffc777" stroke-width="10" stroke-dasharray="12 21"/></g>
+</svg>

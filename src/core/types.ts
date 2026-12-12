@@ -34,6 +34,11 @@ export interface WordList {
 export type QuestionMode = 'en2zh' | 'zh2en' | 'mixed' | 'listen' | 'pic2en';
 
 export interface BattleConfig {
+  // 本局快照，经典局不设置。
+  heroes?: Record<PlayerId, CharacterId>;
+  dragon?: 'short' | 'long';
+  dragonHarmony?: boolean;
+  forest?: number;
   maxHp: number; // 默认 2000（短 1200 / 标准 2000 / 长 3000）；满分选手标准局约 8～9 题打完
   timePerQuestion: number; // 秒，默认 10；0 = 不限时
   timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）
@@ -141,6 +146,7 @@ export interface PlayerState<Q extends BattleQuestion = BattleQuestion> {
   maxCombo: number;
   charge: number; // 大招充能 0..superCharge
   superReady: boolean; // charge 已满，等玩家点击释放
+  talent?: import('./heroes').Talent;
   hitsTaken: number; // 本局累计受击次数，用于受击攒气
   redSuperUsed: boolean; // 红血超必杀本局是否已用过（每局一次）
   boostLeft: number; // 强化剩余次数，0 表示未强化
@@ -181,6 +187,7 @@ export type HitTier = 1 | 2 | 3;
  *  下一题：question
  */
 export type BattleEvent =
+  | { type: 'talent'; player: PlayerId; label: string }
   | { type: 'start' }
   | { type: 'question'; player: PlayerId; question: BattleQuestion }
   | { type: 'correct'; player: PlayerId; chosen: number; combo: number; tier: HitTier }
@@ -250,6 +257,7 @@ export interface CoopPlayerSummary {
 }
 
 export interface CoopSummary {
+  dragon?: { assists: number; left: number; stage: number };
   outcome: CoopOutcome;
   targetHits: number; // 本局目标命中数（开局快照）
   hitsLanded: number; // 实际命中数，0..targetHits
@@ -271,6 +279,7 @@ export interface IBattleEngine<Q extends BattleQuestion = BattleQuestion> {
   /** 释放大招。superReady 为 false、已暂停或已结束时返回 []。红血时伤害更高（每局一次）。 */
   releaseSuper(player: PlayerId, now: number): BattleEvent[];
   /** 进阶规则：消耗全部珠子，接下来数次答对普攻增强。未开启强化、superReady 为 false 时返回 []。 */
+  releaseGuard(player: PlayerId, now: number): BattleEvent[];
   releaseBoost(player: PlayerId, now: number): BattleEvent[];
   /** 每帧调用：处理超时、feedback 结束后发下一题。 */
   update(now: number): BattleEvent[];
@@ -306,6 +315,7 @@ export interface PlayerProgress {
 export type BattleProgress = Record<PlayerId, PlayerProgress>;
 
 export interface BattleParams {
+  trial?: { started: number; step: number };
   defender?: { side: PlayerId; wins: number };
   listId: string;
   listName: string;
@@ -346,9 +356,10 @@ export interface Settings {
   choiceDifficulties?: Partial<Record<ChoiceSubject, ChoiceDifficulty>>;
   choicePackIds?: Partial<Record<ChoiceSubject, string>>;
   playMode?: PlayMode;
-  coopTargetHits: number; // 合作局「击败需要几击」，1～18，默认 9
+  dragonMode?: 'short' | 'long';
+  coopTargetHits: number; // 恶魔快玩 1～99 击，默认 9
   fairPlay: boolean; // 公平出题开关，默认开
-  advancedRules: boolean; // 进阶规则：满气可换「强化」，默认关
+  advancedRules: boolean; // 进阶规则：英雄被动与满气三选一，默认关
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   ai?: AiDifficulty | null;
