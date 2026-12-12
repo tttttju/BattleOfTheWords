@@ -1556,7 +1556,7 @@ export function createAudio(): IAudio {
         supported = false;
       }
     },
-    play: function (name: SfxName) {
+    play: function (name: SfxName, streak?: number) {
       if (!supported || !unlocked || !ctx || !sfxGain || !noiseBuf) return;
       try {
         if (ctx.state === 'suspended') resumeCtx();
@@ -1567,6 +1567,17 @@ export function createAudio(): IAudio {
         const custom = customBuffers[name];
         if (custom) {
           playDecodedBuffer(custom, sfxDest(), 1);
+          return;
+        }
+        // C 大调五声音阶，六连后停在高八度。保留自定义音效优先级。
+        if (name === 'correct' && streak && streak > 0) {
+          const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+          const freq = notes[Math.min(streak, notes.length) - 1];
+          const quiet = soundStyle === 'quiet';
+          playOsc(ctx, sfxDest(), {
+            type: quiet ? 'sine' : 'triangle', freq, t: ctx.currentTime + 0.006,
+            dur: 0.16, peak: quiet ? 0.1 : 0.21, attack: 0.006,
+          });
           return;
         }
         const bundled = bundledBuffers[name];

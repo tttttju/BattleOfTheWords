@@ -1,3 +1,4 @@
+import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
 import { openRestLockModal } from '../common/playtime-modal';
 import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
@@ -358,12 +359,19 @@ export const mountResult: MountFn = (root, ctx, params) => {
   }
   const winner = data.summary.winner;
   const isDraw = winner === null;
+  const star = isStarDuel(data.battle);
+  if (star && winner) {
+    root.classList.add('sc-star-result');
+    root.style.setProperty('--winner', characterFor(data.battle.chars[winner]).color);
+  }
 
   ctx.audio.play('victory');
 
   const headline = isDraw
     ? h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '平局')
-    : h('div', { class: 'sc-result-big display sc-result-victory' }, 'VICTORY');
+    : star
+      ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, icon('crown', 84), '擂台战报')
+      : h('div', { class: 'sc-result-big display sc-result-victory' }, 'VICTORY');
   const sub = isDraw
     ? '势均力敌，再来一局！'
     : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 守擂 ' + winningStreak(data.battle, winner) + ' 连胜' : ' 获胜！');

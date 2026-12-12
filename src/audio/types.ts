@@ -29,7 +29,7 @@ export type AudioSourceKind = 'custom' | 'bundled' | 'synth';
 export interface IAudio {
   /** 必须在一次用户点击里调用一次，解锁浏览器音频（自动播放限制）。可重复调用。 */
   unlock(): void;
-  play(name: SfxName): void;
+  play(name: SfxName, streak?: number): void;
   /** 战斗背景音乐：程序生成的鼓点循环（约 150 BPM）或自定义循环音频，可重复调用，不会叠两份。 */
   startBgm(): void;
   stopBgm(): void;

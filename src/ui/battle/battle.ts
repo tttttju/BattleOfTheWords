@@ -1,3 +1,4 @@
+import { isStarDuel } from './star-duel';
 import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT_MS } from './signature-effects';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
@@ -123,6 +124,11 @@ function makeActor(player: PlayerId, char: CharacterDef) {
   return { actor, idle, attack };
 }
 
+function moveName(params: BattleParams, char: CharacterDef): string {
+  if (!isStarDuel(params)) return char.superZh;
+  return char.id === 'blaze' ? '烈阳狮吼' : '极光冰川';
+}
+
 function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, isCoop: boolean) {
   const limit = getTimeLimit(params.config, player);
   const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
@@ -157,7 +163,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     { class: `bt-super-button bt-super-${player}${isCoop ? ' bt-coop-smash' : ''}${isAiP2 ? ' bt-passive' : ''}`, type: 'button', disabled: true },
     h('span', { class: 'bt-super-ring', 'aria-hidden': 'true' }),
     h('span', { class: 'bt-super-main' }, icon('bolt', 28), isCoop ? '重击' : '大招'),
-    rageText || h('small', null, char.superZh),
+    rageText || h('small', null, moveName(params, char)),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
   // 进阶规则：满气时多一个「强化」按钮，把珠子换成接下来几次答对的额外伤害。
@@ -175,6 +181,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
 function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   root.className = 'screen screen-battle bt-root';
+  if (isStarDuel(params)) root.classList.add('bt-star');
   root.style.setProperty('--p1', chars.p1.color); root.style.setProperty('--p1-glow', chars.p1.glow);
   root.style.setProperty('--p2', chars.p2.color); root.style.setProperty('--p2-glow', chars.p2.glow);
   const background = h('div', { class: 'bt-background' });
@@ -255,6 +262,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params, isCoop);
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
+  const star = root.classList.contains('bt-star');
+  if (star) PLAYERS.forEach(p => { ui.players[p].actor.dataset.hero = chars[p].id; });
   const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
   const painters = new Set<(now: number) => void>();
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
@@ -339,11 +348,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
 
   const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
-  const hp = (player: PlayerId, value: number, delay = true): void => {
+  // 大招比普攻晚落地，按引擎事件顺序防止旧血量覆盖新结果。
+  let hpOrder = 0;
+  const displayed = { p1: 0, p2: 0 };
+  const hp = (player: PlayerId, value: number, delay = true, order = ++hpOrder): void => {
+    if (star && order < displayed[player]) return;
+    displayed[player] = order;
     const view = ui.players[player]; const max = playerCore(player).maxHp || params.config.maxHp;
     const width = Math.max(0, Math.min(100, value / max * 100)); view.hpFill.style.width = `${width}%`; view.hpText.textContent = `${Math.max(0, value)} / ${max}`;
     view.hpFill.parentElement?.classList.toggle('bt-low', width > 0 && width <= 25);
-    const settle = () => { view.hpTrail.style.width = `${width}%`; }; if (delay) later(settle, 350); else settle();
+    const settle = () => {
+      if (!star || displayed[player] === order) view.hpTrail.style.width = `${width}%`;
+    };
+    if (delay) later(settle, star ? 180 : 350); else settle();
   };
   const combo = (player: PlayerId, value: number): void => {
     const el = ui.players[player].combo;
@@ -371,6 +388,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player];
     Array.prototype.slice.call(view.charge.children).forEach((cell: HTMLElement, i: number) => cell.classList.toggle('bt-on', i < value));
     view.charge.classList.toggle('bt-ready', ready); view.superButton.disabled = !ready; view.superButton.classList.toggle('bt-ready', ready);
+    if (star) view.actor.classList.toggle('bt-charged', ready);
     resetBoostButton(player, ready);
   };
   // 进阶规则：强化状态的可见提示，按钮在强化期间保持收起，答题反馈里显示剩余次数。
@@ -489,12 +507,20 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     } else {
       view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`;
     }
+    // 按实际字宽判断换行，避免宽字母和中英文混排被固定题板裁切。
+    if (star && !listening()) {
+      const prompt = view.prompt;
+      if (prompt.scrollHeight > prompt.clientHeight && !textChoice) prompt.classList.add('bt-wrap');
+      if (prompt.scrollHeight > prompt.clientHeight) prompt.classList.add('bt-dense');
+    }
     replay(view.prompt, 'bt-question-in');
     if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', (q.mode !== 'en2zh' && q.mode !== 'pic2en') || !canSpeak(q.word.en));
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
       b.className = `bt-option ${textChoice ? 'bt-option-choice-text' : textSize(q.options[i])}`;
-      (b.querySelector('.bt-option-copy') as HTMLElement).textContent = q.options[i];
+      const copy = b.querySelector('.bt-option-copy') as HTMLElement;
+      copy.textContent = q.options[i];
+      if (star && copy.scrollHeight > copy.clientHeight) b.classList.add('bt-two-lines');
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
     });
     if (view.speakButton) {
@@ -515,13 +541,34 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       openHeard(player, q);
     } else queueWord(player, q);
   };
+  const sendEnergy = (view: PlayerUi, chosen: number): void => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // 使用未缩放的舞台坐标。沿题板外缘上升，再飞向角色脚下。
+    const key = view.options[chosen];
+    const right = chosen % 2 === 1;
+    const x = view.panel.offsetLeft + (right ? view.panel.offsetWidth - 12 : 12);
+    const y = view.panel.offsetTop + view.panel.clientTop + key.offsetTop + key.offsetHeight / 2;
+    const orb = h('div', { class: 'bt-energy-flight', 'aria-hidden': 'true' });
+    orb.style.left = `${x}px`;
+    orb.style.top = `${y}px`;
+    orb.style.setProperty('--edge', right ? '-22px' : '22px');
+    orb.style.setProperty('--rise', `${view.panel.offsetTop - y}px`);
+    orb.style.setProperty('--dx', `${view.actor.offsetLeft + view.actor.offsetWidth / 2 - x}px`);
+    orb.style.setProperty('--dy', `${view.actor.offsetTop + view.actor.offsetHeight - y - 40}px`);
+    orb.style.color = getComputedStyle(view.actor).getPropertyValue('--spark');
+    root.appendChild(orb);
+    later(() => orb.remove(), 300);
+  };
   const correct = (player: PlayerId, chosen: number, streak: number, tier: HitTier): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
     view.options[chosen].classList.add('bt-correct'); (view.options[chosen].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
-    ctx.audio.play('correct'); combo(player, streak);
+    if (star) sendEnergy(view, chosen);
+    if (star && !listening()) ctx.audio.play('correct', streak);
+    else ctx.audio.play('correct');
+    combo(player, streak);
     // 合作局的命中演出统一在中央（恶魔受击、计数、联手一击），不再叠玩家侧的 HIT! 大字。
     if (!isCoop) {
-      const text = streak >= 4 ? `${streak} COMBO!` : tier === 3 ? 'TRIPLE!!' : tier === 2 ? 'DOUBLE!' : 'HIT!';
+      const text = star ? (streak > 1 ? `×${streak}` : 'HIT!') : streak >= 4 ? `${streak} COMBO!` : tier === 3 ? 'TRIPLE!!' : tier === 2 ? 'DOUBLE!' : 'HIT!';
       const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); ui.effects.appendChild(call); later(() => call.remove(), 900);
     }
   };
@@ -541,9 +588,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const element = chars[from].element; const count = element === 'ice' ? 3 : 1;
     for (let i = 0; i < count; i += 1) {
       const fx = h('div', { class: `bt-projectile bt-${element} bt-projectile-${from}${isCoop ? ' bt-coop-projectile' : ''}` }, projectileSvg(element));
+      if (star) fx.style.animationDelay = `${115 + i * 10}ms`;
       if (count === 3) {
         fx.style.marginTop = `${(i - 1) * 34}px`;
-        fx.style.animationDelay = `${i * 35}ms`;
+        if (!star) fx.style.animationDelay = `${i * 35}ms`;
       }
       ui.effects.appendChild(fx);
       if (isCoop) coopFx.schedule(() => fx.remove(), 460);
@@ -835,12 +883,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }, wait + 2200);
     }
   };
+  // 每侧独立切换姿态。中断只影响立绘，不撤回已经发出的攻击。
+  const attackSequence = { p1: 0, p2: 0 };
   const hitSequence = { p1: 0, p2: 0 };
   const normalHitMs = 340;
   const heavyHitMs = 720;
   const reactToHit = (player: PlayerId, heavy: boolean, color: string): void => {
     const actor = ui.players[player].actor;
+    if (star && koStarted) return;
     if (!heavy && actor.classList.contains('bt-super-hit')) return;
+    if (star) actor.classList.remove('bt-attacking', 'bt-casting');
     const sequence = ++hitSequence[player];
     actor.classList.remove('bt-hit', 'bt-super-hit');
     actor.style.setProperty('--hit-color', color);
@@ -849,8 +901,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (hitSequence[player] === sequence) actor.classList.remove('bt-hit', 'bt-super-hit');
     }, heavy ? heavyHitMs : normalHitMs);
   };
-  const impact = (player: PlayerId, amount: number, tier: HitTier, hpAfter: number, isSuper = false, element: ElementKind = 'fire'): void => {
-    hp(player, hpAfter);
+  const impact = (player: PlayerId, amount: number, tier: HitTier, hpAfter: number, order: number, isSuper: boolean, element: ElementKind): void => {
+    if (star && koStarted) return;
+    hp(player, hpAfter, true, order);
     const from = player === 'p1' ? 'p2' : 'p1';
     const color = signatureColor(signatures[from]);
     reactToHit(player, isSuper, color);
@@ -861,17 +914,26 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const number = h('div', { class: `bt-damage bt-damage-${player} bt-tier-${tier}${isSuper ? ' bt-super-damage' : ''}` }, `-${amount}`);
     if (isSuper) number.style.setProperty('--signature-color', color);
     ui.effects.appendChild(number); later(() => number.remove(), 1050);
-    if (tier === 3 || isSuper) replay(ui.root, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
+    if (tier === 3 || isSuper) replay(star ? ui.arena : ui.root, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
     ctx.audio.play(isSuper ? 'superHit' : tier === 3 ? 'hit3' : tier === 2 ? 'hit2' : 'hit1');
   };
   const attack = (from: PlayerId, to: PlayerId, amount: number, tier: HitTier, hpAfter: number): void => {
     const element = chars[from].element;
-    replay(ui.players[from].actor, 'bt-attacking'); projectile(from);
+    const actor = ui.players[from].actor;
+    const sequence = ++attackSequence[from];
+    if (!star || !actor.matches('.bt-hit, .bt-super-hit, .bt-casting')) {
+      replay(actor, 'bt-attacking');
+      later(() => {
+        if (attackSequence[from] === sequence) actor.classList.remove('bt-attacking');
+      }, 430);
+    }
+    projectile(from);
     if (hpAfter === 0) koDelay = 250 + normalHitMs;
-    later(() => impact(to, amount, tier, hpAfter, false, element), 250); later(() => ui.players[from].actor.classList.remove('bt-attacking'), 430);
+    const order = ++hpOrder;
+    later(() => impact(to, amount, tier, hpAfter, order, false, element), 250);
   };
   const guard = (player: PlayerId, left: number, hpAfter: number): void => {
-    const fx = h('div', { class: `bt-guard-burst bt-guard-${player}` }, h('span', { class: 'display' }, 'GUARD!'));
+    const fx = h('div', { class: `bt-guard-burst bt-guard-${player}` }, h('span', { class: 'display' }, star ? '护盾 · 剩 1 血' : 'GUARD!'));
     ui.effects.appendChild(fx); hp(player, hpAfter, false); shieldCount(player, left, true); ctx.audio.play('guard'); later(() => fx.remove(), 850);
   };
   const heal = (player: PlayerId, amount: number, hpAfter: number): void => {
@@ -882,20 +944,26 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number, enhanced = false): void => {
     const c = chars[from];
+    const order = ++hpOrder;
     const signature = signatures[from];
     const canvas = h('canvas', { class: `bt-signature bt-signature-${from}`, 'aria-hidden': 'true', dataset: { signature } });
     const cutin = h('div', { class: `bt-super-cutin bt-super-cutin-${from}` },
       h('img', { src: c.portrait, alt: '' }),
       h('div', { class: 'bt-super-copy' },
         h('span', null, from.toUpperCase() + ' · ' + c.nameZh),
-        h('strong', null, c.superZh),
+        h('strong', null, moveName(params, c)),
         enhanced ? h('em', { class: 'bt-super-tag' }, '红血超必杀') : null));
+    if (star) {
+      cutin.dataset.hero = c.id;
+      if (enhanced) cutin.classList.add('bt-comeback');
+    }
     cutin.style.setProperty('--signature-color', signatureColor(signature));
     ui.effects.appendChild(canvas);
     ui.overlay.appendChild(cutin);
     ui.root.classList.add('bt-super-active');
+    if (star) ui.players[from].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
     ui.players[from].actor.classList.add('bt-casting');
-    const paint = animateSignature(canvas, signature);
+    const paint = animateSignature(canvas, signature, star);
     painters.add(paint);
     ctx.audio.play('superStart');
     if (hpAfter === 0) koDelay = SUPER_HIT_MS + heavyHitMs;
@@ -905,18 +973,35 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }, 1020);
     later(() => {
       ui.players[from].actor.classList.remove('bt-casting');
-      impact(to, amount, 3, hpAfter, true, c.element);
+      impact(to, amount, 3, hpAfter, order, true, c.element);
     }, SUPER_HIT_MS);
     later(() => { painters.delete(paint); canvas.remove(); }, SUPER_END_MS);
   };
   const ko = (winner: PlayerId, loser: PlayerId): void => {
     if (koStarted) return; koStarted = true; ctx.audio.stopBgm(); ctx.audio.play('ko'); lock('p1', true); lock('p2', true);
     saveMastery(winner, true);
-    ui.players[winner].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
-    ui.players[loser].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
+    if (star) {
+      // 终局可能早于另一侧的命中回调。保留引擎已结算的伤害，结束未播完的演出。
+      painters.clear();
+      ui.effects.textContent = '';
+      ui.overlay.querySelectorAll('.bt-super-cutin').forEach(el => el.remove());
+      ui.root.classList.remove('bt-super-active');
+      ui.arena.classList.remove('bt-screen-shake', 'bt-screen-shake-heavy');
+      PLAYERS.forEach(p => hp(p, engine.state.players[p].hp, false));
+    }
+    PLAYERS.forEach(p => {
+      const view = ui.players[p];
+      view.actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
+      if (star) {
+        view.actor.classList.remove('bt-casting', 'bt-charged');
+        view.superButton.disabled = true;
+        view.superButton.classList.remove('bt-ready');
+      }
+    });
     ui.players[winner].actor.classList.add('bt-winner'); ui.players[loser].actor.classList.add('bt-loser');
     later(() => {
       ui.players[winner].actor.classList.add('bt-ko-pose'); ui.players[loser].actor.classList.add('bt-ko-pose');
+      if (star) return;
       const winnerInner = ui.players[winner].actor.firstElementChild as HTMLElement;
       const loserInner = ui.players[loser].actor.firstElementChild as HTMLElement;
       winnerInner.style.transition = 'transform .6s ease-out, filter .6s ease-out';
@@ -924,7 +1009,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       loserInner.style.transition = 'transform .6s cubic-bezier(.45,.05,.8,.45), filter .6s ease, opacity .6s ease';
       loserInner.style.animation = 'none'; loserInner.style.transform = 'translateY(92px) rotate(-70deg)'; loserInner.style.filter = 'brightness(.45)'; loserInner.style.opacity = '.48';
     }, 20);
-    ui.overlay.appendChild(h('div', { class: 'bt-ko display' }, 'K.O.'));
+    if (star) {
+      const banner = h('div', { class: 'bt-verdict cn-strong' },
+        h('span', null, winner.toUpperCase() + ' · ' + chars[winner].nameZh),
+        h('strong', null, '胜利！'));
+      banner.style.setProperty('--winner', chars[winner].color);
+      ui.overlay.appendChild(banner);
+    } else ui.overlay.appendChild(h('div', { class: 'bt-ko display' }, 'K.O.'));
     later(() => {
       const summary = engine.summary();
       flushPlaytime(summary.durationMs);
@@ -986,6 +1077,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const events = (list: ReadonlyArray<BattleEvent | CoopEvent>): void => { list.forEach(event); if (coop) syncCoopHud(); };
   const answer = (player: PlayerId, index: number): void => {
     if (ui.players[player].locked || paused || koStarted || !fighting()) return;
+    if (star) ui.players[player].options[index].style.animationDelay = '0ms';
     lock(player, true); ctx.audio.play('select');
     events(coop ? coop.answer(player, index, performance.now()) : engine.answer(player, index, performance.now()));
   };

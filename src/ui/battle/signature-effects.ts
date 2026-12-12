@@ -42,7 +42,7 @@ function orbit(c: Brush, x: number, y: number, rx: number, ry: number, color: st
   c.strokeStyle = color; c.lineWidth = width; c.stroke();
 }
 
-function disc(c: Brush, x: number, y: number, radius: number, color: string) {
+function disc(c: Brush, x: number, y: number, radius: number, color: string | CanvasGradient) {
   c.beginPath(); c.arc(x, y, radius, 0, tau); c.fillStyle = color; c.fill();
 }
 
@@ -612,7 +612,76 @@ export function signatureFor(character: CharacterDef): Signature {
 
 export function signatureColor(signature: Signature): string { return designs[signature].color; }
 
-export function animateSignature(canvas: HTMLCanvasElement, signature: Signature) {
+// 两侧采用同一局部坐标系。前半段在各自半场凝聚，最后 0.5 秒越过中线。
+const lion = sprite('M-41 -23L-38 -44L-17 -33Q0 -42 17 -33L38 -44L41 -23L32 5L28 28L0 43L-28 28L-32 5Z',
+  '#ef7f21', '#fff0a1', 'M-27 -17L-9 -10L-6 4 M27 -17L9 -10L6 4 M-13 19L0 13L13 19 M-8 27L8 27', 42);
+
+function starFinale(c: Brush, t: number, flame: boolean) {
+  const launch = phase(t, .8, .5);
+  const burst = phase(t, 1.3, .34);
+  const x = mix(267, target, launch * launch);
+  const y = 138 - 16 * Math.sin(launch * Math.PI);
+  const light = flame ? '#ffda6a' : '#b2ffff';
+  const color = flame ? '#ff6c23' : '#46afff';
+  c.save();
+  c.translate(x, y);
+  const glow = c.createRadialGradient(0, 0, 4, 0, 0, 104);
+  glow.addColorStop(0, light); glow.addColorStop(.5, color); glow.addColorStop(1, 'transparent');
+  c.save(); c.globalAlpha *= .55; disc(c, 0, 0, 104, glow); c.restore();
+  for (let i = -2; i <= 2; i++) {
+    const tail = 264 * launch;
+    c.beginPath();
+    c.moveTo(-tail, i * 26 + 12 * Math.sin(t * 17 + i));
+    c.quadraticCurveTo(-tail * .5, -i * 12, 0, i * 14);
+    c.lineWidth = 10 - 3 * Math.abs(i);
+    c.strokeStyle = i % 2 ? color : light;
+    c.stroke();
+  }
+  const r = 82 * (1 - phase(t, 0, .64)) + 48 + 126 * burst;
+  for (let i = 0; i < 18; i++) {
+    const a = i * tau / 18 + t * (flame ? 2 : -1.2);
+    const distance = r + 9 * Math.sin(i * 13 + t * 10);
+    const px = Math.cos(a) * distance;
+    const py = Math.sin(a) * distance * .7;
+    if (flame) disc(c, px, py, 2 + i % 3, light);
+    else star(c, px, py, .12 + (i % 3) * .05, a);
+  }
+  c.save();
+  c.globalAlpha *= 1 - burst;
+  const size = .24 + .76 * phase(t, .05, .55) + .3 * burst;
+  c.scale(size, size);
+  if (flame) {
+    for (let i = 0; i < 16; i++) {
+      c.rotate(tau / 16);
+      const tip = 72 + 9 * Math.sin(t * 18 + i);
+      c.beginPath(); c.moveTo(-15, -28); c.quadraticCurveTo(-22, -54, 6, -tip);
+      c.lineTo(16, -30); c.fillStyle = i % 2 ? color : light; c.fill();
+    }
+    lion(c, 0, 0);
+    for (const side of [-1, 1]) line(c, [[side * 21, -9], [side * 13, -5]], '#472429', 4);
+    line(c, [[-5, 6], [0, 10], [5, 6]], '#472429', 5);
+  } else {
+    for (let i = 0; i < 6; i++) {
+      const a = i * tau / 6 + .6 * t;
+      crystal(c, 38 * Math.cos(a), 38 * Math.sin(a), .88, a);
+    }
+    star(c, 0, 0, 1.05, t);
+  }
+  c.restore();
+  if (burst) {
+    orbit(c, 0, 0, burst * 135, burst * 85, light, 6 * (1 - burst));
+    for (let i = -3; i <= 3; i++) {
+      if (flame) line(c, [[0, 0], [i * 36 * burst, -90 * burst + i * i * 5]], light, 5);
+      else crystal(c, i * 20, 75 - 46 * burst, 1.3 * burst, -Math.PI / 2 + i * .22);
+    }
+  }
+  c.restore();
+}
+
+export function animateSignature(canvas: HTMLCanvasElement, signature: Signature, starDuel = false) {
+  const render: Painting = starDuel
+    ? (brush, t) => starFinale(brush, t, signature === 'fire')
+    : designs[signature].paint;
   canvas.width = 1440;
   canvas.height = 348;
   const c = canvas.getContext('2d');
@@ -622,14 +691,14 @@ export function animateSignature(canvas: HTMLCanvasElement, signature: Signature
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start = performance.now();
   if (reduced) {
-    designs[signature].paint(c, 1.32);
+    render(c, 1.32);
     return () => {};
   }
   const paint = (now: number) => {
     const t = Math.max(0, now - start) / 1000;
     c.clearRect(0, 0, 960, 232);
     c.globalAlpha = 1 - phase(t, SUPER_HIT_MS / 1000 + .06, .30);
-    designs[signature].paint(c, t);
+    render(c, t);
   };
   paint(start);
   return paint;
