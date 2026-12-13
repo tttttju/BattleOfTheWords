@@ -7,13 +7,13 @@ export function rosterButton(label: string, action: () => void): HTMLButtonEleme
   return button;
 }
 
-export function selectPlayer(root: HTMLElement, title: string, excluded: string, choose: (name: string) => void): void {
+export function selectPlayer(root: HTMLElement, title: string, excluded: string, choose: (name: string) => void, archives?: string[]): void {
   const grid = h('div', { class: 'sc-roster-grid' });
   const input = h('input', { class: 'sc-name-input', maxlength: 8, placeholder: '输入名字' });
   const panel = h('section', { class: 'panel sc-roster-panel', role: 'dialog', 'aria-label': title });
   const mask = h('div', { class: 'sc-roster-mask' }, panel);
   const done = (name: string) => {
-    if (!name || name === excluded) return;
+    if ((!name && !archives) || name === excluded) return;
     mask.remove();
     choose(name);
   };
@@ -21,10 +21,15 @@ export function selectPlayer(root: HTMLElement, title: string, excluded: string,
   const validate = () => { confirm.disabled = !input.value.trim() || input.value.trim() === excluded; };
   input.addEventListener('input', validate);
   validate();
+  let page = 0;
   const render = () => {
     grid.textContent = '';
-    for (const name of loadRoster()) {
-      const button = rosterButton(name, () => done(name));
+    const names = Array.from(new Set([...(archives ?? []), ...loadRoster()]));
+    const size = archives ? 9 : Math.max(names.length, 1);
+    const pages = Math.ceil(names.length / size);
+    page = Math.max(0, Math.min(pages - 1, page));
+    for (const name of names.slice(page * size, (page+1) * size)) {
+      const button = rosterButton(name || '共用档案', () => done(name));
       button.disabled = name === excluded;
       grid.appendChild(button);
     }
@@ -32,6 +37,13 @@ export function selectPlayer(root: HTMLElement, title: string, excluded: string,
     panel.appendChild(h('div', { class: 'sc-roster-head' }, h('h2', null, title),
       rosterButton('编辑名单', edit), rosterButton('关闭', () => mask.remove())));
     panel.appendChild(grid);
+    if (pages > 1) {
+      const prev = rosterButton('上页', () => { page--; render(); });
+      const next = rosterButton('下页', () => { page++; render(); });
+      prev.disabled = page === 0;
+      next.disabled = page === pages - 1;
+      panel.appendChild(h('div', { class: 'sc-roster-head' }, prev, (page+1) + ' / ' + pages, next));
+    }
     panel.appendChild(h('div', { class: 'sc-roster-head' }, input, confirm));
   };
   const edit = () => {

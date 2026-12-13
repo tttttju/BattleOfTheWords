@@ -7,7 +7,8 @@ import { HERO_TRAITS } from '../src/core/heroes';
 import { DEFAULT_CONFIG, type CharacterId, type PlayerId } from '../src/core/types';
 
 const words = ['one','two','three','four','five','six'].map((en,i) => ({en, zh: String(i)}));
-const config = { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0 };
+// 测试固定 2000 血，与对局档位（3000 / 5000 / 10000）解耦
+const config = { ...DEFAULT_CONFIG, maxHp: 2000, feedbackMs: 0, timePerQuestion: 0 };
 const heroes = Object.keys(HERO_TRAITS) as CharacterId[];
 function duel(p1: CharacterId, p2: CharacterId = 'sprout') {
   const e = createBattle(words, { ...config, heroes: { p1, p2 } }, mulberry32(4));

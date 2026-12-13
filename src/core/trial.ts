@@ -1,6 +1,6 @@
 import { readKey, writeKey } from './kv';
 import { HERO_TRAITS } from './heroes';
-import { DEFAULT_CONFIG, PLAYERS, type BattleParams, type BattleSummary, type CharacterId,
+import { DEFAULT_CONFIG, COOP_MAX_HP, PLAYERS, type BattleParams, type BattleSummary, type CharacterId,
   type CoopSummary, type PlayerId } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
 
@@ -79,7 +79,10 @@ export function trialBattle(group: Trial): BattleParams | null {
     names: { p1: participant(step, 'p1'), p2: participant(step, 'p2') },
     playMode: step === 3 ? 'coop' : 'duel',
     config: {
-      ...DEFAULT_CONFIG, mode: 'en2zh', maxHp: 2000, timePerQuestion: 10,
+      ...DEFAULT_CONFIG, mode: 'en2zh', timePerQuestion: 10,
+      // 对战局用标准档（5000 血 + 决胜时刻），巨龙局按合作血量。
+      maxHp: step === 3 ? COOP_MAX_HP : DEFAULT_CONFIG.maxHp,
+      suddenDeathSec: step === 3 ? 0 : DEFAULT_CONFIG.suddenDeathSec,
       boostMultiplier: advanced ? DEFAULT_CONFIG.boostMultiplier : 1, boostQuestions: advanced ? DEFAULT_CONFIG.boostQuestions : 0,
       ...(advanced ? { heroes: chars } : {}),
       ...(step === 3 ? { dragon: 'short' as const, dragonHarmony: chars.p1 === 'chime' || chars.p2 === 'chime' } : {}),

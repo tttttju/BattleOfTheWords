@@ -72,6 +72,8 @@ function defaultSettings(): Settings {
       redSuperDamage: DEFAULT_CONFIG.redSuperDamage,
       boostMultiplier: DEFAULT_CONFIG.boostMultiplier,
       boostQuestions: DEFAULT_CONFIG.boostQuestions,
+      suddenDeathSec: DEFAULT_CONFIG.suddenDeathSec,
+      suddenMultiplier: DEFAULT_CONFIG.suddenMultiplier,
     },
     coopTargetHits: COOP_TARGET_HITS_DEFAULT,
     fairPlay: true,
@@ -285,6 +287,12 @@ export function parseSettings(raw: string | null): Settings {
       }
       if (typeof c.boostQuestions === 'number' && c.boostQuestions >= 0 && c.boostQuestions <= 10) {
         d.config.boostQuestions = Math.floor(c.boostQuestions);
+      }
+      if (typeof c.suddenDeathSec === 'number' && c.suddenDeathSec >= 0 && c.suddenDeathSec <= 900) {
+        d.config.suddenDeathSec = Math.floor(c.suddenDeathSec);
+      }
+      if (typeof c.suddenMultiplier === 'number' && c.suddenMultiplier >= 1 && c.suddenMultiplier <= 4) {
+        d.config.suddenMultiplier = c.suddenMultiplier;
       }
     }
     return d;

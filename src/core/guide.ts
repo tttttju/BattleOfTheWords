@@ -1,5 +1,7 @@
+import { DAILY_GOAL, MASTERED_BOX } from './mastery';
+import { MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
 import type { ScreenName } from '../app';
-import { DEFAULT_CONFIG, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
+import { DEFAULT_CONFIG, HP_PRESETS, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
 import { PLAY_LABELS, QUESTION_LABELS, REVIEW_MIN } from './modes';
 import { SKIP_COST } from './engine';
 import { GUARD_HP, GUARD_MS, HERO_TRAITS, trait } from './heroes';
@@ -30,7 +32,7 @@ export const LESSONS = {
     name: '上手练习', title: '答对出招，攒满放大招',
     steps: [
       '左边是玩家一，右边是玩家二。各答各的题，先把对手血量打到零就赢！',
-      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。`,
+      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。`,
       `答对 ${config.superCharge} 题就能攒满能量。点亮起的「大招」，直接打掉 ${config.superDamage} 血！`,
     ], cards: [],
   },
@@ -42,6 +44,7 @@ export const LESSONS = {
       '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「上次配置再玩」可以直接开局。',
     ], cards: [
       { name: '选玩法', text: Object.values(PLAY_LABELS).join('、') + '，都能换题。', art: 'frost' },
+      { name: '对局长度', text: HP_PRESETS.map(p => p.name + '约 ' + p.minutes + ' 分钟').join('、') + '。', art: 'volt' },
       { name: '英语题型', text: Object.values(QUESTION_LABELS).join('、') + '。', art: 'sprout' },
       { name: '第一次玩', text: '试试「动物」词表，时间选「不限时」。听力题可以点喇叭重听。', art: 'blaze' },
     ],
@@ -92,6 +95,7 @@ export const LESSONS = {
       `到期的英语词攒够 ${REVIEW_MIN} 个，大厅就会出现「今日复习」。点它就能开练。`,
       '开战前给两人选不同的名字。以后用同一个名字回来，在「战绩」里看自己的学习进度。',
     ], cards: [
+      { name: '找回星火', text: '结算再练只热身。想修复自己的星火？回大厅点「每日修炼」，选自己的名字，答对错题。', art: 'blaze' },
       { name: '专练错题', text: '想留到下次练？在结算页把错题保存下来，开局时再选。', art: 'nova' },
       { name: '公平出题', text: '两个人水平不一样？双人对战打开「公平出题」，让需要巩固的一方多练旧题。', art: 'breeze' },
     ],
@@ -107,13 +111,34 @@ export const LESSONS = {
       { name: '教室设置', text: '教师工具里可以设护眼限时、调音效、关闭大厅动效。右上角可切换全屏。', art: 'luna' },
     ],
   },
+  collection: {
+    name: '收藏室', title: '和英雄一起升级',
+    steps: [
+      `正式对局结束，每答对一题给本局英雄加 1 点熟练度。每 ${XP_PER_LEVEL} 点升一级，最高 ${MAX_LEVEL} 级。输赢都算！`,
+      '在开局页选两个不同的名字，换边也能找回收藏。没填名字按左右座位分开记。AI 和试玩不计入。',
+      '大厅点「收藏室」，选玩家和英雄。点奖励能预览，解锁后自动展示。可换回原貌，战斗力始终一样。',
+    ], cards: [
+      { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
+      { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
+      { name: '本局收获', text: '结算时点英雄下方的等级，查看刚解锁的外观和奖杯。中途退出不会增加熟练度。', art: 'nova' },
+      { name: '我的徽章', text: '对战答对至少一题，结算称号变徽章！点「徽章」看第一次拿到它的日子。', art: 'volt' },
+    ],
+  },
+  daily: {
+    name: '每日修炼', title: '找回失落的星火',
+    steps: [
+      '大厅点「每日修炼」，点「换玩家」选名字。没写名字的玩家共用一张星图。',
+      `先复习，再练开局页选的新题。每天答对 ${DAILY_GOAL} 道不同的新题或到期题，得一枚星章。对局也算！`,
+      `点星星看进度。答错变暗，点「再试一次」答对就恢复。按时复习到 ${MASTERED_BOX} 档才点亮。提前答对不升档。`,
+    ], cards: [],
+  },
 } satisfies Record<string, Lesson>;
 export type Topic = keyof typeof LESSONS;
 export const TOPICS = Object.keys(LESSONS) as Topic[];
 
 // 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
 export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
-  home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
+  daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
   result: 'review', lists: 'teacher', packs: 'teacher',
 };
 const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };

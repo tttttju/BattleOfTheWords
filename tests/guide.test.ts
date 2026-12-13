@@ -1,6 +1,8 @@
+import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
+import { REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guideFor, guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
-import { createPractice } from '../src/core/guide-practice';
+import { createPractice, createStarPractice } from '../src/core/guide-practice';
 import { DEFAULT_CONFIG, SUBJECT_LABELS } from '../src/core/types';
 import { PLAY_LABELS, QUESTION_LABELS } from '../src/core/modes';
 import { GUARD_HP, GUARD_MS, HERO_TRAITS } from '../src/core/heroes';
@@ -17,12 +19,25 @@ describe('新手指引同步', () => {
     for (const id of Object.values(SCREEN_GUIDE)) expect(TOPICS).toContain(id);
     for (const id of TOPICS) {
       expect(LESSONS[id].steps).toHaveLength(3);
-      if (id !== 'duel' && id !== 'coop') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
+      if (id !== 'duel' && id !== 'coop' && id !== 'daily') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
     }
     const setup = JSON.stringify(LESSONS.setup);
     for (const name of [...Object.values(QUESTION_LABELS), ...Object.values(SUBJECT_LABELS), ...Object.values(PLAY_LABELS)]) {
       expect(setup).toContain(name);
     }
+  });
+
+  it('每日修炼跟随真实目标，指引纠正不写入正式档案', () => {
+    expect(SCREEN_GUIDE.daily).toBe('daily');
+    expect(LESSONS.daily.steps.join('')).toContain(DAILY_GOAL + ' 道不同');
+    expect(LESSONS.daily.steps.join('')).toContain(MASTERED_BOX + ' 档');
+    const before = readKey('wordarena.mastery.v1');
+    const { answer, q, item } = createStarPractice();
+    expect(answer((q.answerIndex + 1) % 4)).toBe('dim');
+    expect(answer(q.answerIndex)).toBe('warm');
+    expect(answer(q.answerIndex)).toBe('warm');
+    expect(item.r).toBe(1);
+    expect(readKey('wordarena.mastery.v1')).toBe(before);
   });
 
   it('英雄天赋、技能与合作数值跟随实际规则', () => {
@@ -36,6 +51,15 @@ describe('新手指引同步', () => {
     for (const ms of [COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS]) expect(coop).toContain(ms / 1000 + ' 秒');
     expect(coop).toContain(COOP_RAGE_MAX + ' 题');
     expect(coop).toContain(COOP_SMASH_HITS + ' 击');
+  });
+
+  it('收藏室指引覆盖成长、奖励和奖杯数量', () => {
+    const text = JSON.stringify(LESSONS.collection);
+    for (const r of REWARDS) expect(text).toContain(r.level + '级' + r.kind);
+    expect(text).toContain(XP_PER_LEVEL + ' 点升一级');
+    expect(text).toContain(MAX_LEVEL + ' 级');
+    expect(text).toContain(TROPHIES.length + ' 座奖杯');
+    expect(text).toContain('徽章');
   });
 
   it('每一关和每个巨龙阶段都有攻略', () => {

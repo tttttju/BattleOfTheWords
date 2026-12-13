@@ -39,7 +39,7 @@ export interface BattleConfig {
   dragon?: 'short' | 'long';
   dragonHarmony?: boolean;
   forest?: number;
-  maxHp: number; // 默认 2000（短 1200 / 标准 2000 / 长 3000）；满分选手标准局约 8～9 题打完
+  maxHp: number; // 默认 5000（短 3000 / 标准 5000 / 长 10000）；中等水平标准局约 22 题打完
   timePerQuestion: number; // 秒，默认 10；0 = 不限时
   timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）
   damageLadder: number[]; // 连对第 1 / 2 / 3+ 题的伤害，默认 [100, 150, 220]
@@ -59,6 +59,10 @@ export interface BattleConfig {
   boostMultiplier?: number;
   /** 强化持续几次答对，默认 3。 */
   boostQuestions?: number;
+  /** 决胜时刻：对局净用时达到该秒数后伤害翻倍、答错不再回血，每局一次。缺省或 0 表示关闭。 */
+  suddenDeathSec?: number;
+  /** 决胜时刻的伤害倍率，默认 2；≤1 视为关闭。 */
+  suddenMultiplier?: number;
   /** 合作局恶魔反击伤害；缺省 250，0 表示恶魔不还手。 */
   demonDamage?: number;
   /** 合作局恶魔狂暴倍率；缺省 1.5。 */
@@ -66,7 +70,7 @@ export interface BattleConfig {
 }
 
 export const DEFAULT_CONFIG: BattleConfig = {
-  maxHp: 2000,
+  maxHp: 5000,
   timePerQuestion: 10,
   damageLadder: [100, 150, 220],
   wrongHeal: 100,
@@ -80,9 +84,24 @@ export const DEFAULT_CONFIG: BattleConfig = {
   redSuperDamage: 400,
   boostMultiplier: 1.5,
   boostQuestions: 3,
+  suddenDeathSec: 120,
+  suddenMultiplier: 2,
   demonDamage: 250,
   demonEnrageMultiplier: 1.5,
 };
+
+/**
+ * 双人对战的三档对局长度：血量、开局页标签和对应的决胜时刻（秒）。
+ * 决胜时刻按档位错开，保证水平低的两人也能在一局内收尾。
+ */
+export const HP_PRESETS = [
+  { hp: 3000, name: '短局', minutes: 1, suddenDeathSec: 60 },
+  { hp: 5000, name: '标准', minutes: 2, suddenDeathSec: 120 },
+  { hp: 10000, name: '长局', minutes: 4, suddenDeathSec: 240 },
+] as const;
+
+/** 合作局与巨龙固定血量：恶魔反击与巨龙伤害都按这个血量设计。 */
+export const COOP_MAX_HP = 2000;
 
 /** 出题选择器：由界面按玩家的掌握度档案生成，引擎只读。 */
 export interface ItemSelector {
@@ -198,6 +217,7 @@ export type BattleEvent =
   | { type: 'heal'; player: PlayerId; amount: number; hpAfter: number }
   | { type: 'charge'; player: PlayerId; charge: number; ready: boolean }
   | { type: 'boost'; player: PlayerId; questionsLeft: number; multiplier: number }
+  | { type: 'sudden'; seconds: number; multiplier: number }
   | { type: 'super'; from: PlayerId; to: PlayerId; damage: number; hpAfter: number; enhanced?: boolean }
   | { type: 'pause' }
   | { type: 'resume' }

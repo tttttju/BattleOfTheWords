@@ -1,3 +1,4 @@
+import { openCollection } from './collection';
 import { guideButton } from '../common/guide';
 import { REVIEW_MIN } from '../../core/modes';
 import { lastGame } from '../../core/last-game';
@@ -124,6 +125,9 @@ export const mountHome: MountFn = (root, ctx) => {
 
   const forestBtn = h('button', { class: 'btn fr-open', type: 'button' }, icon('sparkle', 38), '星火远征');
   onTap(forestBtn, () => { ctx.audio.play('tap'); ctx.go('forest'); });
+  const daily = () => ctx.go('daily');
+  const dailyBtn = h('button', { class: 'btn dy-open', type: 'button' }, icon('moonStar', 38), '每日修炼');
+  onTap(dailyBtn, () => { ctx.audio.play('tap'); daily(); });
   const replay = lastGame();
   const replayBtn = h('button', { class:'btn sc-home-replay', type:'button' }, icon('replay',34), '上次配置再玩');
   onTap(replayBtn, () => {
@@ -245,6 +249,10 @@ export const mountHome: MountFn = (root, ctx) => {
   }
   root.appendChild(sky);
   root.appendChild(worldSwitch);
+  const collection = () => openCollection(root, ctx, ctx.settings);
+  const room = h('button', { class: 'btn cl-open', type: 'button' }, icon('trophy', 38), '收藏室');
+  onTap(room, collection);
+  root.appendChild(room);
   root.appendChild(guideButton(root, ctx, 'home', { actions: {
     duel: { label: '去开局', run: () => setup('duel') },
     setup: { label: '去选题', run: () => setup() },
@@ -252,6 +260,8 @@ export const mountHome: MountFn = (root, ctx) => {
     coop: { label: '去合作', run: () => setup('coop') },
     dragon: { label: '挑战巨龙', run: () => setup('dragon') },
     forest: { label: '去远征', run: () => ctx.go('forest') },
+    daily: { label: '去修炼', run: daily },
+    collection: { label: '去收藏室', run: collection },
     teacher: { label: '打开工具', run: openTeacher },
     review: { label: '看战绩', run: () => { closeHistory = openHistoryModal(root, ctx); } },
   } }));
@@ -286,7 +296,7 @@ export const mountHome: MountFn = (root, ctx) => {
         h('span', { class: 'sc-slash' }, '✦'),
       ),
       h('div', { class: 'sc-home-actions' }, startBtn,
-        h('div', { class: 'sc-home-travel' }, forestBtn, replay ? replayBtn : null),
+        h('div', { class: 'sc-home-travel' }, forestBtn, dailyBtn, replay ? replayBtn : null),
         h('div',{class:'sc-home-secondary'},coopBtn,listsBtn,teacher)),
       reviewBtn,
     ),

@@ -79,6 +79,12 @@ with sync_playwright() as pw:
             page.wait_for_selector('.fr-result')
             shot('result'+str(i+1))
             assert stored('forest')[i] == [True]*3, stored('forest')
+            assert page.locator('.cl-result').count() == 2
+            rows = stored('collection')
+            assert [r['key'] for r in rows] == ['p1','p2']
+            assert all('team' in row['trophies'] for row in rows)
+            if i == 4:
+                assert all('dragon' in row['trophies'] for row in rows)
             print('stage', i+1, 'ok', flush=True)
             if args.quick:
                 break

@@ -1,3 +1,4 @@
+import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
 import { mountTrial } from './ui/screens/trial';
 // 应用外壳（主控维护）：1920×1080 固定舞台等比缩放、界面切换、全局防误触。
@@ -12,7 +13,7 @@ import { mountPacks } from './ui/screens/packs';
 import { mountResult } from './ui/screens/result';
 import { mountBattle } from './ui/battle/battle';
 
-export type ScreenName = 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs';
+export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -29,6 +30,7 @@ export interface AppContext {
 export type MountFn = (root: HTMLElement, ctx: AppContext, params: any) => (() => void) | void;
 
 const SCREENS: Record<ScreenName, MountFn> = {
+  daily: mountDaily,
   forest: mountForest,
   trial: mountTrial,
   home: mountHome,

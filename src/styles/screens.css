@@ -998,14 +998,22 @@
   margin-bottom: 2px;
 }
 .sc-rules-row .chip {
-  min-height: 48px;
-  padding: 0 13px;
-  font-size: 24px;
+  min-width: 90px;
+  min-height: 90px;
+  padding: 0 10px;
+  font-size: 36px;
   margin-right: 6px;
-  margin-bottom: 2px;
+  margin-bottom: 6px;
 }
 .sc-rules-row.is-split .sc-rule-hp .chip {
   padding: 0 12px;
+}
+/* 亲子时间差的 P1/P2 子行同样按大屏规范放宽，覆盖紧凑行的缩小样式 */
+.sc-setup .sc-rules-row .sc-chip-row-compact .chip {
+  min-width: 90px;
+  min-height: 90px;
+  padding: 0 10px;
+  font-size: 36px;
 }
 
 .sc-time-toggle {

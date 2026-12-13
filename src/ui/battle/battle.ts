@@ -1,3 +1,5 @@
+import { appearanceLevel, collectionSettlement } from '../../core/collection';
+import { decorateHero } from '../common/appearance';
 import { GUARD_HP, GUARD_MS } from '../../core/heroes';
 import { guideFor } from '../../core/guide';
 import { guideButton } from '../common/guide';
@@ -289,20 +291,22 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   // 「再来一局」会展开上一局的参数对象；本局进度在开局时清掉，结束时重新写入。
   delete params.progress;
   const actions = actionCounts();
+  const settle = collectionSettlement(params);
   const complete = (summary: BattleSummary | CoopSummary) => {
     if (params.trial) {
       const saved = finishTrial(params, summary, actions);
       ctx.go('trial', { saved });
     } else if ('outcome' in summary) {
-      ctx.go('result', { battle: params, coop: summary });
+      ctx.go('result', { battle: params, coop: summary, collection: settle(summary) });
     } else {
       if (!params.choicePack) recordBattleHistory({ battle: params, summary });
-      ctx.go('result', { battle: params, summary });
+      ctx.go('result', { battle: params, summary, collection: settle(summary) });
     }
   };
   const isCoop = params.playMode === 'coop';
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params, isCoop);
+  PLAYERS.forEach(side => decorateHero(ui.players[side].actor, appearanceLevel(params, side)));
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   const dragon = params.config.dragon;
   const chest = forestStage(params)?.kind === 'chest';
@@ -338,6 +342,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     params.names,
     fairItems,
     Boolean(params.fairPlay),
+    params.choicePack?.questions,
   );
   const selectors = params.trial ? {} : selectorInfo.selectors;
   try {
@@ -1088,6 +1093,21 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       complete(summary);
     }, 2400);
   };
+  // 决胜时刻：一次性提示，不挡题目、不暂停，播完自动移除。
+  const showSudden = (multiplier: number): void => {
+    const banner = h('div', { class: 'bt-sudden cn-strong' },
+      h('strong', { class: 'bt-sudden-title' }, '决胜时刻！'),
+      h('span', { class: 'bt-sudden-sub' }, `伤害 ×${multiplier} · 答错不回血`));
+    ui.overlay.appendChild(banner);
+    ctx.audio.play('fight');
+    replay(banner, 'bt-sudden-in');
+    later(() => banner.remove(), 2000);
+    const rule = ui.root.querySelector('.bt-rule');
+    if (engine && rule) {
+      const cfg = engine.state.config;
+      rule.textContent = `决胜时刻　·　连对伤害 ${cfg.damageLadder.join(' → ')}　·　答错不再回血`;
+    }
+  };
   const event = (e: BattleEvent | CoopEvent): void => {
     if (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip') {
       const answered = playerQuestion(e.player);
@@ -1118,6 +1138,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
       case 'super': charge(e.from, engine.state.players[e.from].charge, false); superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true); break;
       case 'boost': boostState(e.player, e.questionsLeft, e.multiplier); break;
+      case 'sudden': showSudden(e.multiplier); break;
       case 'talent': {
         const badge = ui.skills[e.player].status;
         badge.dataset.flash = e.label;

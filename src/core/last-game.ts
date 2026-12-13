@@ -16,7 +16,7 @@ export function lastGame(): Settings | null {
     const item = JSON.parse(raw);
     const settings = parseSettings(raw);
     if (!item?.config || item.config.mode !== settings.config.mode ||
-        ![1200, 2000, 3000].includes(settings.config.maxHp) ||
+        ![3000, 5000, 10000].includes(settings.config.maxHp) ||
         ![0, 5, 8, 10, 15].includes(settings.config.timePerQuestion) ||
         !item.chars || item.chars.p1 !== settings.chars.p1 || item.chars.p2 !== settings.chars.p2) return null;
     if (settings.subject === 'english') {

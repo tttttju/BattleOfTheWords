@@ -67,7 +67,7 @@
 .gd-head, .gd-cycle { justify-content: space-between; }
 .gd-heading { font-size: 54px; color: #fff0c4; }
 .gd-body { display: grid; grid-template-columns: 618px 1fr; grid-gap: 36px; }
-.gd-steps { display: grid; grid-template-rows: repeat(3, 1fr); }
+.gd-steps { display: grid; grid-template-rows: repeat(3, auto); }
 .gd-step { font-size: 36px; line-height: 1.47; }
 .gd-step + .gd-step { border-top: 2px solid #8baedf38; }
 .gd-step b {
@@ -104,3 +104,4 @@
 .gd-tab::after { display: none; }
 .gd-word { text-transform: none; }
 .gd-box:focus { outline: none; }
+.gd-menu.gd-compact .gd-tab.btn { min-height: 90px; margin-bottom: 4px; }

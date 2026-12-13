@@ -14,7 +14,7 @@ import {
   normalizeCoopTargetHits,
   type CoopEvent,
 } from '../src/core/coop';
-import { DEFAULT_CONFIG, type BattleConfig, type ChoiceEntry, type PlayerId } from '../src/core/types';
+import { COOP_MAX_HP, DEFAULT_CONFIG, type BattleConfig, type ChoiceEntry, type PlayerId } from '../src/core/types';
 
 const WORDS = [
   { en: 'apple', zh: '苹果' },
@@ -40,7 +40,8 @@ type Engine = CoopEngine<any>;
 function makeEngine(target: number = COOP_TARGET_HITS_DEFAULT, overrides: Partial<BattleConfig> = {}): Engine {
   return createCoopBattle(
     WORDS,
-    { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0, ...overrides },
+    // 合作局固定 2000 血，与双人对战的档位解耦
+    { ...DEFAULT_CONFIG, maxHp: COOP_MAX_HP, feedbackMs: 0, timePerQuestion: 0, ...overrides },
     Math.random,
     target,
   ) as Engine;
@@ -162,7 +163,7 @@ describe('联手击败恶魔 · 目标击数', () => {
     }));
     const engine = createCoopChoiceBattle(
       entries,
-      { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0 },
+      { ...DEFAULT_CONFIG, maxHp: COOP_MAX_HP, feedbackMs: 0, timePerQuestion: 0 },
       Math.random,
       7,
     );
@@ -193,7 +194,7 @@ describe('联手击败恶魔 · 恶魔反击', () => {
     const strike = demonAttacks(ev)[0];
     expect(strike.target).toBe('p1');
     expect(strike.damage).toBe(250);
-    expect(strike.hpAfter).toBe(DEFAULT_CONFIG.maxHp - 250);
+    expect(strike.hpAfter).toBe(COOP_MAX_HP - 250);
     expect(strike.shielded).toBe(false);
     expect(engine.state.hitsLanded).toBe(1);
     expect(engine.state.players.p1.energy).toBe(1);
@@ -204,12 +205,12 @@ describe('联手击败恶魔 · 恶魔反击', () => {
     engine.start(0);
     const skipEvents = engine.skip('p1', 100);
     expect(types(skipEvents)).toEqual(['skip', 'demonAttack']);
-    expect(engine.state.players.p1.hp).toBe(DEFAULT_CONFIG.maxHp - 250);
+    expect(engine.state.players.p1.hp).toBe(COOP_MAX_HP - 250);
     engine.update(600); // 反馈结束，发下一题
     const timeoutEvents = engine.update(1700);
     expect(types(timeoutEvents)).toContain('timeout');
     expect(demonAttacks(timeoutEvents).filter(e => e.target === 'p1')).toHaveLength(1);
-    expect(engine.state.players.p1.hp).toBe(DEFAULT_CONFIG.maxHp - 500);
+    expect(engine.state.players.p1.hp).toBe(COOP_MAX_HP - 500);
   });
 
   it('护盾挡下致命反击只留 1 血，护盾消耗一次', () => {
@@ -251,7 +252,7 @@ describe('联手击败恶魔 · 恶魔反击', () => {
     engine.start(0);
     const ev = answerWrong(engine, 'p1', 100);
     expect(types(ev)).toEqual(['wrong']);
-    expect(engine.state.players.p1.hp).toBe(DEFAULT_CONFIG.maxHp);
+    expect(engine.state.players.p1.hp).toBe(COOP_MAX_HP);
   });
 });
 

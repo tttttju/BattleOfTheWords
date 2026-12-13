@@ -1,4 +1,5 @@
 import { readKey, writeKey } from './kv';
+import { COOP_MAX_HP } from './types';
 import type { BattleParams, CoopSummary } from './types';
 
 interface ForestStage {
@@ -52,7 +53,7 @@ export function expedition(params: BattleParams, index: number): BattleParams {
   return {
     ...params, playMode: 'coop', coopTargetHits: stage.target, fairPlay: false,
     config: {
-      ...params.config, forest: index, maxHp: 2000, demonDamage: stage.damage,
+      ...params.config, forest: index, maxHp: COOP_MAX_HP, suddenDeathSec: 0, demonDamage: stage.damage,
       dragon: dragon ? 'short' : undefined,
       dragonHarmony: dragon && (params.chars.p1 === 'chime' || params.chars.p2 === 'chime'),
     },

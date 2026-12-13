@@ -1,3 +1,5 @@
+import { resultCollection } from './collection';
+import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
@@ -354,7 +356,7 @@ function makeSave(
 
 export const mountResult: MountFn = (root, ctx, params) => {
   root.classList.add('bg-stripes', 'sc-result');
-  const data: ResultParams = params && (params.summary || (params as CoopResultParams).coop) && params.battle ? params : DEMO;
+  const data: ResultParams & { collection?: CollectionResult } = params && (params.summary || (params as CoopResultParams).coop) && params.battle ? params : DEMO;
   if ('coop' in data) {
     return mountCoopResult(root, ctx, data);
   }
@@ -491,6 +493,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     h('div', { class: 'sc-result-foot' }, reviewCount ? review : null, defend, again, setup, home),
   );
 
+  resultCollection(root, ctx, data.battle, data.collection);
   let raf1 = 0;
   let raf2 = 0;
   raf1 = window.requestAnimationFrame(() => {
@@ -511,7 +514,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
 };
 
 /** 合作局结算：团队结果、错题复习与再挑战。不计入个人对战胜率与擂主连胜。 */
-function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultParams): () => void {
+function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultParams & { collection?: CollectionResult }): () => void {
   const coop = data.coop;
   const cleared = coop.outcome === 'cleared';
   const level = data.battle.config.forest;
@@ -629,6 +632,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     h('div', { class: 'sc-result-foot' }, reviewCount ? review : null, again, setup, home),
   );
 
+  resultCollection(root, ctx, data.battle, data.collection);
   let raf1 = 0;
   let raf2 = 0;
   raf1 = window.requestAnimationFrame(() => {

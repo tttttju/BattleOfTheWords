@@ -67,11 +67,17 @@ with sync_playwright() as pw:
         page.get_by_text('大招成功！').wait_for()
         shot('complete')
         tap('再练一次')
-        for n in range(1,8):
+        for n in range(1,10):
             tap('下一篇')
             shot('topic'+str(n+1))
             layout()
-            if n == 3:
+            if n == 9:
+                tap('船')
+                assert page.locator('.gd-answers .btn-primary').text_content() == '桥'
+                tap('桥')
+                page.get_by_text('星火恢复了！').wait_for()
+                layout()
+            elif n == 3:
                 exercise(2)
                 page.get_by_text('合击成功！').wait_for()
             else:
@@ -79,7 +85,17 @@ with sync_playwright() as pw:
                 for _ in range(count-1):
                     tap('下一个')
                     layout()
-        tap('关闭指引')
+        tap('去修炼')
+        page.wait_for_selector('.dy-chart')
+        open_guide()
+        assert '每日修炼' in page.locator('.gd-tab[aria-pressed=true]').text_content()
+        tap('我知道了')
+        tap('回大厅')
+        open_guide()
+        tap('下页')
+        tap('去收藏室')
+        page.wait_for_selector('.cl-room')
+        tap('返回')
         assert page.evaluate("""()=>Object.keys(localStorage).every(k=>!k.match(/matches|mastery|last-game|trial|forest/))""")
         page.evaluate("""()=>{ const k='wordarena.guide.v1',v=JSON.parse(localStorage.getItem(k));
             v.coop='old';delete v.teacher;localStorage.setItem(k,JSON.stringify(v)); }""")

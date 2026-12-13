@@ -47,6 +47,8 @@ function copyConfig(config: BattleConfig): BattleConfig {
     ...(typeof config.redSuperDamage === 'number' ? { redSuperDamage: config.redSuperDamage } : {}),
     ...(typeof config.boostMultiplier === 'number' ? { boostMultiplier: config.boostMultiplier } : {}),
     ...(typeof config.boostQuestions === 'number' ? { boostQuestions: config.boostQuestions } : {}),
+    ...(typeof config.suddenDeathSec === 'number' ? { suddenDeathSec: config.suddenDeathSec } : {}),
+    ...(typeof config.suddenMultiplier === 'number' ? { suddenMultiplier: config.suddenMultiplier } : {}),
   };
 }
 
@@ -66,6 +68,18 @@ function redHpRatio(config: BattleConfig): number {
 function boostMultiplier(config: BattleConfig): number {
   const m = config.boostMultiplier;
   return typeof m === 'number' && Number.isFinite(m) && m > 1 ? m : 1;
+}
+
+/** 决胜时刻的起点（秒）；缺省或非法值表示关闭。 */
+function suddenDeathSec(config: BattleConfig): number {
+  const sec = config.suddenDeathSec;
+  return typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? sec : 0;
+}
+
+/** 决胜时刻的伤害倍率；缺省按 2 倍，≤1 视为关闭。 */
+function suddenMultiplier(config: BattleConfig): number {
+  const m = config.suddenMultiplier;
+  return typeof m === 'number' && Number.isFinite(m) ? m : 2;
 }
 
 export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
@@ -128,6 +142,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   private lastNow = 0;
   private pausedAt = 0;
   private pausedTotal = 0;
+  private suddenDone = false;
 
   constructor(private readonly decks: Record<PlayerId, BattleDeck<Q>>, config: BattleConfig) {
     const cfg = copyConfig(config);
@@ -271,6 +286,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
     const events: BattleEvent[] = [];
+    this.armSuddenDeath(now, events);
     for (let i = 0; i < PLAYERS.length; i++) {
       if (this.state.status !== 'fighting') break;
       const pid = PLAYERS[i];
@@ -289,6 +305,26 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       }
     }
     return events;
+  }
+
+  /** 决胜时刻：净用时到点后一次性翻倍伤害并关闭答错回血，每局只触发一次。 */
+  private armSuddenDeath(now: number, events: BattleEvent[]): boolean {
+    if (this.suddenDone) return false;
+    const sec = suddenDeathSec(this.state.config);
+    if (sec <= 0) return false;
+    const elapsed = now - this.state.startedAt - this.pausedTotal;
+    if (elapsed < sec * 1000) return false;
+    const multiplier = suddenMultiplier(this.state.config);
+    if (multiplier <= 1) return false;
+    this.suddenDone = true;
+    const cfg = this.state.config;
+    cfg.damageLadder = cfg.damageLadder.map(v => Math.round(v * multiplier));
+    cfg.superDamage = Math.round(cfg.superDamage * multiplier);
+    if (typeof cfg.redSuperDamage === 'number') cfg.redSuperDamage = Math.round(cfg.redSuperDamage * multiplier);
+    // 决胜阶段不再让答错的一方给对手回血，避免互相拖长。
+    cfg.wrongHeal = 0;
+    events.push({ type: 'sudden', seconds: sec, multiplier });
+    return true;
   }
 
   pause(now: number): BattleEvent[] {

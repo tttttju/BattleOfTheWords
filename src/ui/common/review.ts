@@ -1,5 +1,5 @@
 import {
-  choiceKey,
+  choiceKey, choiceArchiveKeys,
   dueWordEntries,
   loadMastery,
   reviewDoneToday,
@@ -46,17 +46,27 @@ export function buildBattleSelectors(
   names: Record<PlayerId, string>,
   items: readonly SelectableItem[],
   fair: boolean,
+  entries?: readonly ChoiceEntry[],
 ): BattleSelectors {
-  const base = (name: string): ItemSelector => ({
-    predict(key: string) {
-      const item = store.players[name]?.items[key];
-      return item ? boxAccuracy(item.b) : undefined;
-    },
-    isDue(key: string) {
-      const item = store.players[name]?.items[key];
-      return !!item && item.d <= Date.now();
-    },
-  });
+  const base = (name: string): ItemSelector => {
+    const profile = store.players[name];
+    const keys = new Map<string, string>();
+    if (entries && profile) {
+      const resolve = choiceArchiveKeys(profile);
+      for (const entry of entries) keys.set(choiceKey(entry.id), resolve(entry));
+    }
+    const find = (key: string) => profile?.items[keys.get(key) ?? key];
+    return {
+      predict(key) {
+        const item = find(key);
+        return item ? boxAccuracy(item.b) : undefined;
+      },
+      isDue(key) {
+        const item = find(key);
+        return !!item && item.d <= Date.now();
+      },
+    };
+  };
   const p1Name = names.p1 || '';
   const p2Name = names.p2 || '';
   const p1Base = base(p1Name);

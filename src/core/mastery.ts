@@ -9,6 +9,8 @@ import type {
 
 export const MASTERY_KEY = 'wordarena.mastery.v1';
 export const MASTERY_BOX_ACCURACY = [0.6, 0.75, 0.82, 0.88, 0.92, 0.96] as const;
+export const DAILY_GOAL = 3;
+export const MASTERED_BOX = MASTERY_BOX_ACCURACY.length - 1;
 const MAX_ITEMS = 1000;
 const MAX_PROFILES = 8;
 const MAX_DAYS = 60;
@@ -29,6 +31,8 @@ export interface MasteryItem {
 export interface MasteryProfile {
   items: Record<string, MasteryItem>;
   days: string[];
+  daily?: { day: string; keys: string[] };
+  stamps?: string[];
   reviewDoneDay: string | null;
   updatedAt: number;
 }
@@ -88,7 +92,7 @@ function addDays(ts: number, days: number): number {
 
 /** 答对后按新档位安排下次到期日（本地 0 点）。 */
 export function dueAfterCorrect(box: number, now = Date.now()): number {
-  const b = Math.max(0, Math.min(5, Math.floor(box)));
+  const b = Math.max(0, Math.min(MASTERED_BOX, Math.floor(box)));
   return addDays(startOfDay(now), BOX_DAYS[b]);
 }
 
@@ -99,7 +103,7 @@ export function isDue(item: MasteryItem | undefined, now = Date.now()): boolean 
 export function defaultMasteryStore(): MasteryStore {
   return {
     v: 1,
-    players: {},
+    players: Object.create(null),
     calib: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
     sessions: [],
   };
@@ -128,7 +132,7 @@ function cloneEntry(entry: ChoiceEntry): ChoiceEntry {
 
 function validItem(key: string, value: any): value is MasteryItem {
   if (!value || typeof value !== 'object') return false;
-  if (typeof value.b !== 'number' || !Number.isInteger(value.b) || value.b < 0 || value.b > 5) return false;
+  if (typeof value.b !== 'number' || !Number.isInteger(value.b) || value.b < 0 || value.b > MASTERED_BOX) return false;
   if (typeof value.d !== 'number' || !Number.isFinite(value.d)) return false;
   if (typeof value.r !== 'number' || !Number.isFinite(value.r) || value.r < 0) return false;
   if (typeof value.w !== 'number' || !Number.isFinite(value.w) || value.w < 0) return false;
@@ -147,8 +151,8 @@ function trimItems(profile: MasteryProfile): void {
   keys.sort((a, b) => {
     const ia = profile.items[a];
     const ib = profile.items[b];
-    const ma = ia.b === 5 ? 0 : 1;
-    const mb = ib.b === 5 ? 0 : 1;
+    const ma = ia.b === MASTERED_BOX ? 0 : 1;
+    const mb = ib.b === MASTERED_BOX ? 0 : 1;
     if (ma !== mb) return ma - mb;
     return ia.l - ib.l;
   });
@@ -215,6 +219,15 @@ export function loadMastery(): MasteryStore {
         if (Array.isArray(p.days)) {
           profile.days = p.days.filter((d: unknown) => typeof d === 'string').slice(-MAX_DAYS);
         }
+        if (Array.isArray(p.stamps)) {
+          profile.stamps = Array.from(new Set<string>(p.stamps.filter((d: unknown) =>
+            typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))));
+        }
+        if (typeof p.daily?.day === 'string' && Array.isArray(p.daily.keys)) {
+          const keys = new Set<string>(p.daily.keys.filter((k: unknown) =>
+            typeof k === 'string' && /^(w|c):./.test(k)));
+          profile.daily = { day: p.daily.day, keys: Array.from(keys).slice(0, DAILY_GOAL) };
+        }
         store.players[names[i]] = profile;
       }
     }
@@ -251,23 +264,29 @@ export function loadMastery(): MasteryStore {
 
 export function saveMastery(store: MasteryStore): void {
   trimStore(store);
-  if (writeKey(MASTERY_KEY, JSON.stringify(store))) return;
+  const complete = JSON.stringify(store);
+  if (writeKey(MASTERY_KEY, complete)) return;
   // 容量不足时按「最久没练」逐条删已掌握条目，删一条试写一次；
   // 全部删完仍写不下才退回内存副本，尽量不一次丢掉几个月的学习成果。
-  const mastered: { profile: MasteryProfile; key: string; l: number }[] = [];
+  const mastered: { profile: MasteryProfile; key: string; item: MasteryItem }[] = [];
   const names = Object.keys(store.players);
   for (let i = 0; i < names.length; i++) {
     const profile = store.players[names[i]];
     const keys = Object.keys(profile.items);
     for (let j = 0; j < keys.length; j++) {
       const item = profile.items[keys[j]];
-      if (item.b === 5) mastered.push({ profile, key: keys[j], l: item.l });
+      if (item.b === MASTERED_BOX) mastered.push({ profile, key: keys[j], item });
     }
   }
-  mastered.sort((a, b) => a.l - b.l);
+  mastered.sort((a, b) => a.item.l - b.item.l);
   for (let i = 0; i < mastered.length; i++) {
     delete mastered[i].profile.items[mastered[i].key];
     if (writeKey(MASTERY_KEY, JSON.stringify(store))) return;
+  }
+  // 所有尝试都失败时，恢复完整星图，避免把删减后的副本当成内存档案。
+  if (mastered.length) {
+    for (const { profile, key, item } of mastered) profile.items[key] = item;
+    writeKey(MASTERY_KEY, complete);
   }
 }
 
@@ -290,7 +309,7 @@ export function masteryStats(profile: MasteryProfile | undefined, now = Date.now
   const keys = Object.keys(profile.items);
   for (let i = 0; i < keys.length; i++) {
     const item = profile.items[keys[i]];
-    if (item.b >= 5) stats.mastered += 1;
+    if (item.b >= MASTERED_BOX) stats.mastered += 1;
     else if (item.b > 0) stats.learning += 1;
     if (item.d <= now) stats.due += 1;
   }
@@ -328,14 +347,81 @@ export function reviewDoneToday(store: MasteryStore, names: [string, string], no
   return true;
 }
 
+export function dailyProgress(profile?: MasteryProfile, now = Date.now()) {
+  const day = dayKey(now);
+  const earned = profile?.stamps?.includes(day) ?? false;
+  const count = earned ? DAILY_GOAL : profile?.daily?.day === day ? profile.daily.keys.length : 0;
+  return { count, earned, total: profile?.stamps?.length ?? 0 };
+}
+
+/** 旧档案也能判断上次失误。只有答错才会排到作答当天或更早。 */
+export function starState(item: MasteryItem): 'dim' | 'warm' | 'lit' {
+  if (item.b === 0 || (item.b < MASTERED_BOX && item.w > 0 && item.d <= item.l)) return 'dim';
+  return item.b >= MASTERED_BOX ? 'lit' : 'warm';
+}
+
+// 自建题包常从 q1 重新编号。保留旧键，同题换包沿用记录，重号异题另存。
+export function choiceArchiveKeys(profile?: MasteryProfile) {
+  const byText = new Map<string, string>();
+  const identity = (e: ChoiceEntry) => JSON.stringify([e.prompt.trim(), e.answer.trim()]);
+  if (profile) for (const key of Object.keys(profile.items)) {
+    const e = profile.items[key].e;
+    if (e) byText.set(identity(e), key);
+  }
+  return (entry: ChoiceEntry) => {
+    const key = choiceKey(entry.id);
+    const text = identity(entry);
+    return byText.get(text) ?? (profile?.items[key] ? choiceKey(text) : key);
+  };
+}
+
+function keyFor(profile: MasteryProfile | undefined, q: BattleQuestion) {
+  return q.mode === 'choice' ? choiceArchiveKeys(profile)(q.entry) : wordKey(q.word.en);
+}
+
+/** 正式局与单人修炼共用排程。练习不产生虚构的对局或公平出题校准样本。 */
+export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct: boolean, now: number, src?: string) {
+  const key = keyFor(profile, q);
+  let item = profile.items[key];
+  if (!item) {
+    item = { b: 0, d: 0, r: 0, w: 0, l: now,
+      ...(q.mode === 'choice' ? { e: cloneEntry(q.entry) }
+        : { en: q.word.en, zh: q.word.zh, src: q.word.src || src }) };
+    profile.items[key] = item;
+  }
+  const box = item.b;
+  const day = dayKey(now);
+  if (correct) {
+    item.r++;
+    if (isDue(item, now)) {
+      item.b = Math.min(MASTERED_BOX, box + 1);
+      item.d = dueAfterCorrect(item.b, now);
+      if (profile.daily?.day !== day) profile.daily = { day, keys: [] };
+      const keys = profile.daily.keys;
+      if (keys.length < DAILY_GOAL && !keys.includes(key)) keys.push(key);
+      if (keys.length === DAILY_GOAL && !profile.stamps?.includes(day)) {
+        if (!profile.stamps) profile.stamps = [];
+        profile.stamps.push(day);
+      }
+    }
+  } else {
+    item.b = Math.max(0, box - 2);
+    item.d = startOfDay(now);
+    item.w++;
+  }
+  item.l = now;
+  if (!profile.days.includes(day)) profile.days.push(day);
+  if (profile.days.length > MAX_DAYS) profile.days = profile.days.slice(-MAX_DAYS);
+  profile.updatedAt = now;
+  return { box, item, key };
+}
+
 interface Attempt {
-  player: PlayerId;
   name: string;
-  key: string;
+  question: BattleQuestion;
   correct: boolean;
-  due: boolean;
-  isNew: boolean;
-  item: MasteryItem;
+  at: number;
+  src?: string;
 }
 
 /**
@@ -364,7 +450,8 @@ export class MasterySession {
   record(player: PlayerId, question: BattleQuestion, correct: boolean, due: boolean, src?: string): void {
     if (!this.recordable[player]) return;
     const now = this.now();
-    const key = question.mode === 'choice' ? choiceKey(question.entry.id) : wordKey(question.word.en);
+    const name = this.names[player] || '';
+    const key = keyFor(this.store.players[name], question);
     this.answered[player] += 1;
     if (due) {
       this.dueAsked[player] += 1;
@@ -372,26 +459,8 @@ export class MasterySession {
     }
     const attemptId = player + '\u0000' + key;
     if (this.attempts.has(attemptId)) return;
-    const name = this.names[player] || '';
-    const profile = this.store.players[name];
-    const existing = profile ? profile.items[key] : undefined;
-    const item: MasteryItem = existing
-      ? { ...existing, ...(existing.e ? { e: cloneEntry(existing.e) } : {}) }
-      : question.mode === 'choice'
-        ? { b: 0, d: 0, r: 0, w: 0, l: now, e: cloneEntry(question.entry) }
-        : {
-            b: 0,
-            d: 0,
-            r: 0,
-            w: 0,
-            l: now,
-            en: question.word.en,
-            zh: question.word.zh,
-            ...(question.word.src ? { src: question.word.src } : src ? { src } : {}),
-          };
-    const isNew = !existing;
-    this.attempts.set(attemptId, { player, name, key, correct, due, isNew, item });
-    if (correct && isNew) this.fresh[player] += 1;
+    this.attempts.set(attemptId, { name, question, correct, at: now, src });
+    if (correct && !this.store.players[name]?.items[key]) this.fresh[player] += 1;
   }
 
   save(options: MasterySaveOptions): Record<PlayerId, { fresh: number; review: number; answered: number }> {
@@ -408,29 +477,9 @@ export class MasterySession {
     for (let i = 0; i < attempts.length; i++) {
       const a = attempts[i];
       const profile = ensureProfile(this.store, a.name, now);
-      let item = profile.items[a.key];
-      if (!item) {
-        item = { ...a.item, b: 0, d: 0, r: 0, w: 0, l: now };
-        if (item.e) item.e = cloneEntry(item.e);
-        profile.items[a.key] = item;
-      }
-      const box = Math.max(0, Math.min(5, Math.round(item.b)));
-      if (!calib[box]) calib[box] = [0, 0];
+      const { box } = applyAnswer(profile, a.question, a.correct, a.at, a.src);
       calib[box][1] += 1;
-      if (a.correct) {
-        item.b = Math.min(5, box + 1);
-        item.d = dueAfterCorrect(item.b, now);
-        item.r += 1;
-        calib[box][0] += 1;
-      } else {
-        item.b = Math.max(0, box - 2);
-        item.d = startOfDay(now);
-        item.w += 1;
-      }
-      item.l = now;
-      if (!profile.days.some(day => day === dayKey(now))) profile.days.push(dayKey(now));
-      if (profile.days.length > MAX_DAYS) profile.days = profile.days.slice(-MAX_DAYS);
-      profile.updatedAt = now;
+      if (a.correct) calib[box][0] += 1;
     }
     if (options.review) {
       const names = this.names.p1 === this.names.p2

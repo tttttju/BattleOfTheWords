@@ -7,6 +7,8 @@ import './styles/star-arena.css';
 import './styles/trial.css';
 import './styles/forest.css';
 import './styles/guide.css';
+import './styles/collection.css';
+import './styles/daily.css';
 import { startApp } from './app';
 
 startApp(document.getElementById('app')!);

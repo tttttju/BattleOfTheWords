@@ -1,3 +1,5 @@
+import { applyAnswer, defaultMasteryStore, ensureProfile, starState } from './mastery';
+import type { BattleQuestion } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
 import { createCoopBattle } from './coop';
 import { createBattle } from './engine';
@@ -7,7 +9,8 @@ import { DEFAULT_CONFIG, type PlayerId } from './types';
 // 练习中时间冻结，选错时给一次提示，选对才送入引擎。
 export function createPractice(mode: 'duel' | 'coop') {
   const words = SAMPLE_LISTS.find(list => list.id === 'builtin-animals')!.words.slice(0, 4);
-  const config = { ...DEFAULT_CONFIG, timePerQuestion: 0, feedbackMs: 0 };
+  // 练习没有时限，也不触发决胜时刻，避免停留过久后示范伤害翻倍。
+  const config = { ...DEFAULT_CONFIG, timePerQuestion: 0, feedbackMs: 0, suddenDeathSec: 0 };
   const duel = mode === 'duel' ? createBattle(words, config) : null;
   const coop = mode === 'coop' ? createCoopBattle(words, config, Math.random, 3) : null;
   const battle = duel ?? coop!;
@@ -47,4 +50,17 @@ export function createPractice(mode: 'duel' | 'coop') {
     done = true;
   }
   return { state, answer, release };
+}
+
+// 从一次模拟失误开始。调用真实的纠错规则，但只操作临时档案。
+export function createStarPractice() {
+  const profile = ensureProfile(defaultMasteryStore(), '');
+  const q: BattleQuestion = { id: 1, mode: 'en2zh', word: { en: 'bridge', zh: '桥' },
+    prompt: 'bridge', options: ['树', '桥', '船', '路'], answerIndex: 1 };
+  const { item } = applyAnswer(profile, q, false, Date.now());
+  function answer(index: number) {
+    if (starState(item) === 'dim') applyAnswer(profile, q, index === q.answerIndex, Date.now());
+    return starState(item);
+  }
+  return { q, answer, item };
 }

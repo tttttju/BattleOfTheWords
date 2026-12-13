@@ -1,0 +1,81 @@
+.sc-home-travel .btn { min-width: 262px; padding: 0 18px; letter-spacing: 0; }
+.sc-home-travel .dy-open { color: #ffdd87; border-color: #daa454; }
+.sc-home-travel .dy-open:last-child, .sc-home-travel .fr-open:nth-last-child(2) { min-width: 392px; }
+.academy .sc-home-travel .dy-open { color: #8d4800; }
+
+.dy-screen {
+  color: #eff6ff;
+  background: radial-gradient(ellipse at 80% 100%, #564287, transparent 62%),
+    radial-gradient(ellipse at 17% 0%, #154879, transparent 60%), #080e2e;
+  font-size: 32px;
+}
+.dy-sky, .dy-body { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dy-sky i { position: absolute; width: 4px; height: 4px; background: #cfefff; border-radius: 50%; box-shadow: 0 0 9px 2px #8dbeff; }
+.dy-sky i:nth-child(3n) { opacity: .45; }
+.dy-sky i:nth-child(5n) { transform: scale(1.55); }
+.dy-body { padding: 36px 66px; }
+.dy-body .btn {
+  font-size: 36px; padding: 0 26px; min-width: 100px; min-height: 94px;
+  color: #f0f7ff; border: 2px solid #688bbe; background: #203965; letter-spacing: 0;
+}
+.dy-head, .dy-row, .dy-info, .dy-pages, .dy-track, .dy-legend { display: flex; align-items: center; justify-content: space-between; }
+.dy-head { height: 108px; margin-bottom: 32px; }
+.dy-head h1 { font-size: 60px; margin: 0; position: absolute; left: 50%; transform: translateX(-50%); text-shadow: 0 5px #070f28; white-space: nowrap; }
+.dy-head strong { font-size: 40px; color: #ffe49f; }
+.dy-columns { display: grid; grid-template-columns: 570px 1fr; grid-gap: 34px; }
+.dy-card {
+  min-width: 0; height: 852px; border: 2px solid #7897c877; border-radius: 46px;
+  background: linear-gradient(153deg, #213867e8, #0b1839f7);
+  box-shadow: inset 0 2px 0 #c4e5ff24, 0 16px 34px #0308204d;
+}
+.dy-body h2 { font-size: 48px; margin: 0; line-height: 1.3; }
+.dy-log { padding: 36px; text-align: center; display: flex; flex-direction: column; align-items: stretch; }
+.dy-person, .dy-source, .dy-star span, .dy-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dy-person { font-size: 40px; max-width: 310px; }
+.dy-log .dy-row { border-bottom: 2px solid #7897c84d; padding-bottom: 26px; }
+.dy-medal {
+  margin: 50px auto 32px; width: 150px; height: 150px; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; color: #c7dfff; border: 6px double #95c5fe;
+  background: radial-gradient(circle at 35% 20%, #4779b2, #1d3263); box-shadow: 0 0 0 10px #adcfff1c, 0 0 60px #52caff44;
+}
+.dy-medal.earned { color: #6d3600; border-color: #fff0ab; background: linear-gradient(#fff8bc, #ffa622); box-shadow: 0 0 55px #ffce56a6; }
+.dy-score { color: #ffe196; margin: 18px 0; font-weight: bold; }
+.dy-track i { background: #081834; box-shadow: inset 0 1px 4px #050819; flex: 1; height: 20px; border-radius: 14px; margin: 0 5px; }
+.dy-track i.full { background: linear-gradient(#fff0ae, #ffb54c); box-shadow: 0 0 12px #ffcb6080; }
+.dy-hint, .dy-tip { font-size: 28px; color: #c6d6f1; }
+.dy-hint { margin-top: 18px; }
+.dy-source { margin-top: auto; margin-bottom: 20px; font-size: 30px; color: #a7f1ff; }
+.dy-body .btn.dy-go { min-height: 106px; font-size: 42px; color: #4e2906; background: linear-gradient(#ffe691, #ffb844); border-color: #ffedaf; box-shadow: 0 6px #b46721; }
+.dy-chart { padding: 32px; background: radial-gradient(ellipse at 40% 55%, #334f8f88, transparent 65%), #09132eaa; }
+.dy-pages span { margin: 0 22px; }
+.dy-field { height: 492px; position: relative; }
+.dy-line { position: absolute; height: 3px; transform-origin: left center; background: #779cdc6b; }
+.dy-line.lit { background: #ffe699; box-shadow: 0 0 13px #ffd967; }
+.dy-empty { position: absolute; width: 22px; height: 22px; margin: -11px; background: #425785; border: 3px solid #819cca; border-radius: 50%; }
+.dy-star { position: absolute; z-index: 1; margin: -50px 0 0 -119px; width: 238px; height: 145px; padding: 0; cursor: pointer; background: none; border: 0; color: #bdcce9; font: bold 36px/1.2 var(--font-cn); }
+.dy-star i { display: block; margin: 0 auto; width: 94px; height: 94px; border-radius: 50%; font: normal 78px/94px sans-serif; background: #162548; }
+.dy-star[aria-pressed=true] i { box-shadow: 0 0 0 4px currentColor, 0 0 0 12px #b5cdff21; }
+.dy-star span { display: block; color: white; margin-top: 8px; text-shadow: 0 3px 4px #061336; }
+.dy-chart .warm { color: #6aeaff; text-shadow: 0 0 24px #49beff; }
+.dy-chart .lit { color: #ffdc79; text-shadow: 0 0 28px #ffab22; }
+.dy-legend { justify-content: center; font-size: 30px; margin: 12px 0 20px; }
+.dy-legend span { margin: 0 32px; }
+.dy-welcome { position: absolute; top: 94px; left: 244px; width: 640px; height: 300px; text-align: center; padding: 20px; background: radial-gradient(ellipse, #152850 40%, transparent 72%); }
+.dy-welcome strong { display: block; font-size: 44px; margin: 16px 0; color: #ffe39e; }
+.dy-info { background: #0e1f44e6; border: 2px solid #799fea55; border-radius: 30px; padding: 16px 28px; height: 132px; font-size: 30px; }
+.dy-info strong { font-size: 36px; display: block; max-width: 790px; margin-bottom: 6px; }
+.dy-info span { color: #bddaff; }
+.dy-quiz { width: 1520px; margin: auto; padding: 32px 60px; text-align: center; }
+.dy-prompt { height: 184px; display: flex; justify-content: center; align-items: center; font-size: 54px; line-height: 1.1; font-weight: bold; word-break: break-word; }
+.dy-options { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 22px; }
+.dy-body .dy-option { font-size: 40px; line-height: 1.2; min-height: 142px; max-height: 150px; word-break: break-word; }
+.dy-body .dy-option:disabled { opacity: .72; filter: none; }
+.dy-body .dy-option.correct { background: #106252; border: 4px solid #74ffbf; opacity: 1; }
+.dy-body .dy-option.wrong { background: #7b304b; border: 4px solid #ff98a9; opacity: 1; }
+.dy-feedback { color: #ffe196; margin: 24px 0 8px; font-size: 40px; font-weight: bold; }
+.dy-tip { line-height: 1.22; min-height: 75px; }
+.dy-controls .dy-go { min-width: 360px; }
+.dy-screen .sc-roster-panel .btn, .dy-screen .sc-name-input { min-height: 92px; }
+.dy-screen .sc-roster-grid .btn { width: 350px; padding: 0 8px; font-size: 36px; letter-spacing: 0; }
+.dy-screen .sc-roster-head { justify-content: center; }
+.dy-option svg { flex-shrink: 0; }

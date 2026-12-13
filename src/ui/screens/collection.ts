@@ -1,0 +1,231 @@
+import type { AppContext } from '../../app';
+import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
+import {
+  MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL, levelOf, profileKey, profileKeys,
+  profileName, setOriginal, shelfFor, type CollectionResult, type Earned, type Reward,
+} from '../../core/collection';
+import { loadCustomCharacter } from '../../core/custom-character';
+import { loadMastery } from '../../core/mastery';
+import { loadRoster } from '../../core/storage';
+import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
+import { decorateHero } from '../common/appearance';
+import { h, onTap } from '../common/dom';
+import { icon } from '../common/icons';
+
+type Pair = Pick<BattleParams, 'names' | 'chars' | 'ai'>;
+type Tab = 'rewards' | 'cups' | 'badges';
+
+function button(text: string, run: () => void, css = '') {
+  const b = h('button', { type: 'button', class: 'cl-btn cn-strong ' + css }, text);
+  onTap(b, run);
+  return b;
+}
+
+export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1') {
+  if (root.querySelector('.cl-room')) return;
+  const ids: CharacterId[] = [...CHARACTER_IDS];
+  if (loadCustomCharacter('pet-p1')) ids.push('pet-p1');
+  if (loadCustomCharacter('pet-p2')) ids.push('pet-p2');
+  const groups: { label: string; ids: CharacterId[] }[] = [...CHARACTER_GROUPS];
+  const custom = ids.slice(CHARACTER_IDS.length);
+  if (custom.length) groups.push({ label: '自定义', ids: custom });
+  const seats = { p1: profileKey(pair,'p1'), p2: profileKey(pair,'p2') };
+  let key = seats[side];
+  let hero = pair.chars[side];
+  if (!ids.includes(hero)) hero = 'blaze';
+  let group = groups.findIndex(g => g.ids.includes(hero));
+  let preview: Reward | undefined;
+  let active: Tab = 'rewards';
+  let cup: { name: string; goal: string; earned?: Earned } | undefined;
+  let temporary = false;
+  const room = h('div', { class: 'cl-room', role: 'dialog', 'aria-modal': 'true', 'aria-label': '英雄收藏室' });
+  const head = h('div', { class: 'cl-head' });
+  const roster = h('section', { class: 'cl-roster cl-pane' });
+  const stand = h('section', { class: 'cl-stand' });
+  const rewards = h('section', { class: 'cl-rewards cl-pane' });
+  room.appendChild(head);
+  room.appendChild(h('div', { class: 'cl-body' }, roster, stand, rewards));
+  const behind = Array.from(root.children).filter(el => !el.hasAttribute('inert'));
+  behind.forEach(el => el.setAttribute('inert',''));
+  root.appendChild(room);
+
+  function choose(player: string) {
+    key = player;
+    if (player === seats.p1 || player === seats.p2) {
+      const selected = pair.chars[player === seats.p1 ? 'p1' : 'p2'];
+      if (ids.includes(selected)) hero = selected;
+    } else {
+      const shelf = shelfFor(key);
+      hero = ids.reduce((best,id) => (shelf.heroes[id]?.xp ?? 0) > (shelf.heroes[best]?.xp ?? 0) ? id : best, 'blaze' as CharacterId);
+    }
+    group = groups.findIndex(g => g.ids.includes(hero));
+    preview = undefined;
+    cup = undefined;
+    render();
+  }
+
+  function profiles() {
+    const choices = Array.from(new Set([seats.p1,seats.p2,'p1','p2', ...profileKeys(),
+      ...Object.keys(loadMastery().players).concat(loadRoster()).map(n => n.trim()).filter(Boolean).map(n => 'n:' + n)]));
+    let page = 0;
+    const panel = h('div', { class: 'cl-picker cl-pane' });
+    const mask = h('div', { class: 'modal-mask' }, panel);
+    function draw() {
+      panel.textContent = '';
+      const back = button('上一页', () => { page--; draw(); });
+      const next = button('下一页', () => { page++; draw(); });
+      back.disabled = page === 0;
+      next.disabled = (page + 1) * 12 >= choices.length;
+      panel.appendChild(h('div', { class: 'cl-line' }, h('strong', null, '查看谁的收藏？'), button('关闭', () => mask.remove())));
+      panel.appendChild(h('div', { class: 'cl-names' }, choices.slice(page*12, page*12+12).map(k =>
+        button(profileName(k), () => { mask.remove(); choose(k); }, key === k ? 'is-on' : ''))));
+      panel.appendChild(h('div', { class: 'cl-line' }, back, '只查看收藏，不换对战玩家', next));
+    }
+    draw();
+    room.appendChild(mask);
+  }
+
+  function render() {
+    const shelf = shelfFor(key);
+    const char = characterFor(hero);
+    const figure = shelf.heroes[hero];
+    const xp = figure?.xp ?? 0;
+    const level = levelOf(xp);
+    const last = level === MAX_LEVEL;
+    const original = figure?.original ?? false;
+    const earned = cup?.earned;
+    head.textContent = '';
+    const close = button('返回', () => {
+      room.remove();
+      behind.forEach(el => el.removeAttribute('inert'));
+    });
+    head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
+    const keys = Array.from(new Set([seats.p1, seats.p2, key]));
+    head.appendChild(h('div', { class: 'cl-users' }, keys.map(k =>
+      button(profileName(k), () => choose(k), k === key ? 'is-on' : '')), button('更多玩家', profiles)));
+    head.appendChild(close);
+
+    roster.textContent = '';
+    function turn(delta: number) {
+      group = (group + delta + groups.length) % groups.length;
+      select(groups[group].ids[0]);
+    }
+    function select(id: CharacterId) {
+      hero = id;
+      preview = undefined;
+      cup = undefined;
+      ctx.audio.play('tap');
+      render();
+    }
+    const previous = button('‹', () => turn(-1), 'cl-arrow');
+    const next = button('›', () => turn(1), 'cl-arrow');
+    previous.setAttribute('aria-label','上一组英雄');
+    next.setAttribute('aria-label','下一组英雄');
+    roster.appendChild(h('div', { class:'cl-line' }, previous,
+      h('strong', null, groups[group].label, ' · ', groups[group].ids.length), next));
+    roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {
+      const c = characterFor(id);
+      const b = button('', () => select(id), 'cl-hero' + (hero === id ? ' is-on' : ''));
+      b.appendChild(h('img', { src: c.portrait, alt: '' }));
+      b.appendChild(h('span', null, c.nameZh));
+      b.appendChild(h('b', null, String(levelOf(shelf.heroes[id]?.xp ?? 0))));
+      return b;
+    })));
+
+    stand.textContent = '';
+    const art = h('div', { class: 'cl-figure' },
+      h('img', { class: 'cl-model', src: preview?.id === 'jump' ? char.win : preview?.id === 'trail' ? char.attack : char.idle, alt: char.nameZh }));
+    decorateHero(art, preview?.level ?? (original ? 1 : level), preview);
+    const msg = preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
+    const caption = h('div', { class: 'cl-caption' }, temporary ? '本次有效 · 浏览器未保存' : msg);
+    const toggle = button(preview ? '结束预览' : original ? '穿上外观' : '换回原貌', () => {
+      if (preview) preview = undefined;
+      else if (level < REWARDS[1].level) preview = REWARDS[1];
+      else if (!setOriginal(key, hero, !original)) temporary = true;
+      render();
+    }, 'cl-equip');
+    if (!preview && level < REWARDS[1].level) {
+      toggle.textContent = '预览外观';
+    }
+    const display = h('div', { class: 'cl-display' }, h('div', { class: 'cl-floor' }), art);
+    stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh, h('span', null, level + ' 级')));
+    stand.appendChild(display);
+    if (cup) {
+      stand.appendChild(h('div', { class: 'cl-cup-info' }, h('strong', null, cup.name), h('div', null, cup.goal),
+        earned ? new Date(earned.at).toLocaleDateString('zh-CN') + ' · ' + earned.mode : '还没获得，试试吧！'));
+      stand.appendChild(button('返回展台', () => { cup = undefined; render(); }, 'cl-equip'));
+    } else {
+      stand.appendChild(caption);
+      stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '熟练度 ' + xp),
+        h('span', null, last ? '已满级' : '再答对 ' + (level*XP_PER_LEVEL-xp) + ' 题升级')));
+      stand.appendChild(h('div', { class: 'cl-track' }, h('i', { style: { width: (last ? 100 : xp % XP_PER_LEVEL / XP_PER_LEVEL * 100) + '%' } })));
+      stand.appendChild(toggle);
+    }
+
+    rewards.textContent = '';
+    function tab(value: Tab, label: string) {
+      return button(label, () => { active = value; preview = undefined; cup = undefined; render(); }, active === value ? 'is-on' : '');
+    }
+    function inspect(name: string, goal: string, record?: Earned) {
+      cup = { name, goal, earned: record };
+      if (record && ids.includes(record.hero)) {
+        hero = record.hero;
+        group = groups.findIndex(g => g.ids.includes(hero));
+      }
+      render();
+    }
+    rewards.appendChild(h('div', { class: 'cl-tabs' },
+      tab('rewards','等级奖励'), tab('cups','奖杯 ' + Object.keys(shelf.trophies).length + '/' + TROPHIES.length),
+      tab('badges','徽章 ' + shelf.badges.length)));
+    if (active === 'badges') {
+      rewards.appendChild(h('div', { class: 'cl-badges' }, shelf.badges.map(item => {
+        const badge = button(item.title, () => inspect(item.title, item.cheer, item), cup?.name === item.title ? 'is-on' : '');
+        badge.insertBefore(icon('sparkle', 52), badge.firstChild);
+        return badge;
+      })));
+      if (!shelf.badges.length) {
+        rewards.appendChild(h('div', { class: 'cl-empty' }, icon('sparkle', 104),
+          '打一局双人对战，答对至少一题，把结算称号收进来！'));
+      }
+    } else if (active === 'cups') {
+      TROPHIES.forEach(item => {
+        const record = shelf.trophies[item.id];
+        const b = button('', () => inspect(item.name, item.goal, record),
+          'cl-cup' + (record ? ' earned' : '') + (cup?.name === item.name ? ' is-on' : ''));
+        b.appendChild(icon('trophy', 54));
+        b.appendChild(h('div', null, item.name, h('small', null, item.goal)));
+        if (record) b.appendChild(icon('check', 40));
+        rewards.appendChild(b);
+      });
+    } else {
+      REWARDS.forEach(item => {
+        const b = button('', () => {
+          preview = item;
+          ctx.audio.play('tap');
+          render();
+        }, 'cl-reward' + (item.level <= level ? ' earned' : '') + (item === preview ? ' is-on' : ''));
+        b.appendChild(h('b', null, item.level + '级'));
+        b.appendChild(h('span', null, item.name));
+        b.appendChild(item.level <= level ? icon('check',40) : h('span', null, '预览'));
+        rewards.appendChild(b);
+      });
+    }
+  }
+  render();
+}
+
+export function resultCollection(root: HTMLElement, ctx: AppContext, battle: BattleParams, result?: CollectionResult) {
+  if (!result) return;
+  for (const side of ['p1','p2'] as const) {
+    const gain = result.players[side];
+    const pose = root.querySelector('.sc-score-' + side + ' .sc-score-pose');
+    if (!gain || !pose) continue;
+    const recent = gain.unlocks[gain.unlocks.length - 1];
+    const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side), 'cl-result');
+    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : recent ? '解锁' + recent.kind
+      : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));
+    btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室');
+    pose.classList.add('cl-gain');
+    pose.appendChild(btn);
+  }
+}

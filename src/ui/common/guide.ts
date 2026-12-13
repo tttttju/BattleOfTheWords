@@ -1,7 +1,7 @@
 import type { AppContext, ScreenName } from '../../app';
 import { characterFor } from '../../characters';
 import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
-import { createPractice } from '../../core/guide-practice';
+import { createPractice, createStarPractice } from '../../core/guide-practice';
 import { getPlaytimeStatus } from '../../core/playtime';
 import dragon from '../battle/cloud-dragon.svg';
 import chest from '../battle/chest.svg';
@@ -54,6 +54,29 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
     }
   }
   draw();
+}
+
+function starPractice(box: HTMLElement, ctx: AppContext) {
+  const { q, answer } = createStarPractice();
+  const hint = h('div', { class: 'gd-hint', 'aria-live': 'polite' }, '选出中文，找回这颗星火！');
+  const options = q.options.map((label, i) => button(label, () => {
+    if (answer(i) === 'dim') {
+      ctx.audio.play('tap');
+      options[q.answerIndex].classList.add('btn-primary');
+      hint.textContent = 'bridge 是「桥」，再试一次！';
+      return;
+    }
+    ctx.audio.play('correct');
+    box.textContent = '';
+    box.appendChild(h('div', { class: 'gd-finish' }, icon('sparkle', 112),
+      h('strong', null, '星火恢复了！'), '等到期再练，慢慢点亮它。',
+      button('再练一次', () => starPractice(box, ctx))));
+  }));
+  box.textContent = '';
+  box.appendChild(h('div', { class: 'gd-meter' }, icon('moonStar', 96), h('strong', null, '这颗星火变暗了')));
+  box.appendChild(h('div', { class: 'gd-word display' }, q.prompt));
+  box.appendChild(h('div', { class: 'gd-answers' }, options));
+  box.appendChild(hint);
 }
 
 function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppContext) {
@@ -129,7 +152,8 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       const changed = guideUpdates();
       viewTopic(id);
       menu.textContent = '';
-      const size = TOPICS.length <= 8 ? 8 : 7;
+      const size = TOPICS.length <= 9 ? 9 : 8;
+      menu.classList.toggle('gd-compact', TOPICS.length > 8);
       const offset = Math.floor(TOPICS.indexOf(id) / size) * size;
       TOPICS.slice(offset, offset + size).forEach((key,i) => {
         const b = button(LESSONS[key].name, () => { ctx.audio.play('tap'); render(key); }, 'gd-tab');
@@ -151,9 +175,10 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       body.appendChild(h('div', { class: 'gd-steps' }, lesson.steps.map((s,i) =>
         h('div', { class: 'gd-step' }, h('b', null, i+1), h('div', null, s)))));
       body.appendChild(box);
-      const interactive = id === 'duel' || id === 'coop';
+      const interactive = id === 'duel' || id === 'coop' || id === 'daily';
       if (interactive) {
         if (getPlaytimeStatus().locked) box.appendChild(h('div', { class: 'gd-finish' }, icon('clock', 96), '休息一下，明天再来练习吧！'));
+        else if (id === 'daily') starPractice(box, ctx);
         else practice(box, ctx, id);
       } else {
         const level = id === 'forest' ? options.level ?? 0 : 0;

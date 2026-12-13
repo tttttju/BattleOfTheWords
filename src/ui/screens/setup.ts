@@ -18,8 +18,9 @@ import { AI_PROFILES } from '../../core/ai';
 import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack, studyForPack, studyGradesFor } from '../../data/choice-packs';
 import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
 import type { StudyGrade, WordGrade } from '../../data/study-catalog';
-import { loadRoster, loadLists } from '../../core/storage';
-import { DEFAULT_CONFIG, CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, SUBJECT_LABELS } from '../../core/types';
+import { englishSelection, selectedPack } from '../../core/study';
+import { loadRoster } from '../../core/storage';
+import { DEFAULT_CONFIG, CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, COOP_MAX_HP, HP_PRESETS, SUBJECT_LABELS } from '../../core/types';
 import type {
   AiDifficulty,
   BattleParams,
@@ -40,7 +41,6 @@ import {
   CAMBRIDGE_LEVELS,
   cambridgeLevelById,
   cambridgeLevelToWordList,
-  cambridgeTopicToWordList,
   type CambridgeLevelId,
 } from '../../data/cambridge';
 import { mergeWordLists, validateForBattle } from '../../core/wordlist';
@@ -66,11 +66,13 @@ const DIFFICULTIES: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
 
 const PLAY_MODE_ITEMS = (Object.keys(PLAY_LABELS) as (keyof typeof PLAY_LABELS)[]).map(value => ({ value, label: PLAY_LABELS[value] }));
 
-const HP_ITEMS: { value: number; label: string }[] = [
-  { value: 1200, label: '短局' },
-  { value: 2000, label: '标准' },
-  { value: 3000, label: '长局' },
-];
+const HP_ITEMS: { value: number; label: string }[] = HP_PRESETS.map(p => ({ value: p.hp, label: `${p.name} · ${p.minutes} 分钟` }));
+
+/** 档位对应的决胜时刻（秒）；血量不在预设里时按标准档。 */
+function suddenDeathFor(hp: number): number {
+  const preset = HP_PRESETS.find(p => p.hp === hp) ?? HP_PRESETS[1];
+  return preset.suddenDeathSec;
+}
 
 /** 合作局击数预设：常用档位一键跳，精确调整交给步进器。 */
 const COOP_TARGET_PRESETS = [9, 18, 30, 50];
@@ -107,38 +109,10 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   root.classList.add('bg-stripes', 'sc-setup');
   if (stage) root.classList.add('fr-prep');
 
-  const lists = loadLists();
-  const byId = new Map<string, WordList>(lists.map(list => [list.id, list] as const));
-  for (let i = 0; i < CAMBRIDGE_LEVELS.length; i++) {
-    const lv = CAMBRIDGE_LEVELS[i];
-    for (const newOnly of [false, true]) {
-      const full = cambridgeLevelToWordList(lv, newOnly);
-      byId.set(full.id, full);
-      for (let j = 0; j < lv.topics.length; j++) {
-        const tl = cambridgeTopicToWordList(lv, lv.topics[j], newOnly);
-        byId.set(tl.id, tl);
-      }
-    }
-  }
-  const englishLists: WordList[] = [];
-  for (let i = 0; i < ENGLISH_STUDY_GRADES.length; i++) {
-    const grade = ENGLISH_STUDY_GRADES[i];
-    englishLists.push(grade.list);
-    for (let t = 0; t < grade.terms.length; t++) {
-      const term = grade.terms[t];
-      englishLists.push(term.list);
-      for (let j = 0; j < term.topics.length; j++) englishLists.push(term.topics[j].list);
-    }
-  }
-  for (let i = 0; i < englishLists.length; i++) byId.set(englishLists[i].id, englishLists[i]);
+  const { lists, byId, selected: initialLists } = englishSelection(settings);
   const savedIds = settings.selectedListIds;
   let multi = savedIds !== undefined;
-  let selected: WordList[] = [];
-  for (const id of new Set(savedIds || [settings.lastListId])) {
-    const list = id && byId.get(id);
-    if (list) selected.push(list);
-  }
-  if (!selected.length && !multi && lists.length) selected = [lists[0]];
+  let selected = initialLists;
 
   let filter: GradeFilter = 'all';
   let cambridgeLevel: CambridgeLevelId = 'starters';
@@ -168,7 +142,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const lastStudyGrade: Partial<Record<ChoiceSubject, StudyGrade>> = {};
   const lastStudyOtherId: Partial<Record<ChoiceSubject, string>> = {};
   let maxHp = settings.config.maxHp;
-  if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = 2000; // 旧版存的血量档位，落到「标准」
+  if (!HP_ITEMS.some((it) => it.value === maxHp)) maxHp = DEFAULT_CONFIG.maxHp; // 旧版存的血量档位，落到「标准」
   let timePerQuestion = settings.config.timePerQuestion;
   const savedSplit = settings.config.timePerQuestionByPlayer;
   let splitTime = Boolean(
@@ -206,6 +180,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       ...settings.config,
       mode: mode,
       maxHp: maxHp,
+      suddenDeathSec: suddenDeathFor(maxHp),
+      suddenMultiplier: DEFAULT_CONFIG.suddenMultiplier,
       timePerQuestion: timePerQuestion,
       // 进阶规则关闭时把强化倍率关掉（≤1 即不生效），其余新规则常开。
       boostMultiplier: advanced() ? DEFAULT_CONFIG.boostMultiplier : 1,
@@ -357,10 +333,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     return { value, button, skill, count };
   });
   function currentPack(packSubject: ChoiceSubject): ChoicePack {
-    const saved = choicePackIds[packSubject];
-    const pack = saved ? choicePackById(saved) : null;
-    if (pack?.subject === packSubject) return pack;
-    return studyGradesFor(packSubject)[0]?.terms[0].pack ?? CHOICE_PACKS[packSubject].pack;
+    return selectedPack(packSubject, choicePackIds[packSubject]);
   }
   function choosePack(pack: ChoicePack): void {
     tap();
@@ -1315,6 +1288,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       choiceDifficulty,
       config: {
         ...config,
+        // 合作局与巨龙固定 2000 血：恶魔反击和巨龙伤害都按这个血量设计，决胜时刻不适用。
+        ...(playMode === 'coop' ? { maxHp: COOP_MAX_HP, suddenDeathSec: 0 } : {}),
         ...(advanced() ? { heroes: { p1: p1Char, p2: p2Char } } : {}),
         ...(dragon ? { dragon: dragonLength, dragonHarmony: p1Char === 'chime' || p2Char === 'chime' } : {}),
       },

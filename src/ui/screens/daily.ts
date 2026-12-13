@@ -1,0 +1,211 @@
+import type { MountFn } from '../../app';
+import { dailySource } from '../../core/daily';
+import {
+  applyAnswer, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
+  MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem,
+} from '../../core/mastery';
+import { getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
+import type { BattleQuestion } from '../../core/types';
+import { h, onTap } from '../common/dom';
+import { guideButton } from '../common/guide';
+import { icon } from '../common/icons';
+import { openRestLockModal } from '../common/playtime-modal';
+import { selectPlayer } from './roster';
+
+const POINTS = [[142, 214], [381, 99], [640, 170], [900, 82], [981, 340], [675, 394], [397, 330]];
+const STATES = { dim: '待纠正', warm: '修炼中', lit: '已点亮' };
+const label = (item: MasteryItem) => item.e?.prompt ?? item.en ?? '';
+const schedule = (item: MasteryItem) => isDue(item) ? '现在可练' : dayKey(item.d).slice(5).replace('-', ' 月 ') + ' 日复习';
+
+function button(text: string, action: () => void, css = '') {
+  const el = h('button', { type: 'button', class: 'btn ' + css }, text);
+  onTap(el, () => { if (!el.disabled && el.isConnected) action(); });
+  return el;
+}
+
+export const mountDaily: MountFn = (root, ctx) => {
+  const source = dailySource(ctx.settings);
+  const store = loadMastery();
+  const seats = ctx.settings.names;
+  // 单人使用时，未设左侧名字且没有共用档案，优先回到最近练过的玩家。
+  const recent = Object.keys(store.players).sort((a,b) => store.players[b].updatedAt - store.players[a].updatedAt);
+  let name = seats.p1 || (store.players[''] ? '' : recent[0] || '');
+  let selected = '';
+  let page = 0;
+  let day = dayKey();
+  let started: number | undefined;
+  let inQuiz = false;
+  const sky = h('div', { class: 'dy-sky', 'aria-hidden': 'true' });
+  for (let i = 0; i < 95; i++) {
+    sky.appendChild(h('i', { style: { left: (i * 151 % 1919) + 'px', top: (i * i * 59 % 1077) + 'px' } }));
+  }
+  const body = h('div', { class: 'dy-body' });
+  root.classList.add('dy-screen');
+  root.appendChild(sky);
+  root.appendChild(body);
+
+  function flush() {
+    if (started === undefined) return;
+    recordPlaytime(performance.now() - started);
+    started = undefined;
+  }
+
+  function map() {
+    flush();
+    inQuiz = false;
+    day = dayKey();
+    const profile = store.players[name];
+    const progress = dailyProgress(profile);
+    const stats = masteryStats(profile);
+    const items = profile?.items ?? {};
+    const keys = Object.keys(items);
+    const next = source.next(profile);
+    const switchName = () => selectPlayer(root, '谁来修炼？', name, chosen => {
+      name = chosen;
+      page = 0;
+      selected = '';
+      map();
+    }, ['', seats.p1, seats.p2, ...Object.keys(store.players)]);
+    body.textContent = '';
+    const home = button('回大厅', () => ctx.go('home'));
+    const head = h('div', { class: 'dy-head' }, home, h('h1', { class: 'cn-strong' }, '每日修炼'),
+      guideButton(root, ctx, 'daily'));
+    const badge = h('div', { class: 'dy-medal' + (progress.earned ? ' earned' : '') }, icon('trophy', 86));
+    const progressLine = h('div', { class: 'dy-track' },
+      Array.from({ length: DAILY_GOAL }, (_, i) => h('i', { class: i < progress.count ? 'full' : '' })));
+    const left = h('section', { class: 'dy-card dy-log' },
+      h('div', { class: 'dy-row' }, h('strong', { class: 'dy-person' }, name || '共用档案'), button('换玩家', switchName)),
+      badge,
+      h('h2', { class: 'cn-strong' }, progress.earned ? '今日星章到手！' : '今日星章'),
+      h('div', { class: 'dy-score' }, '答对 ' + progress.count + ' / ' + DAILY_GOAL + '　·　累计 ' + progress.total + ' 枚'),
+      progressLine,
+      h('div', { class: 'dy-hint' }, '新题和到期题，每题每天算一次'),
+      h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道到期' :
+        next ? '新题 · ' + source.label : progress.earned ? '到期题已练完，明天见！' : '没有新题了，去开局页换一组吧'),
+      next ? button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go') :
+        button(progress.earned ? '回到大厅' : '去选题', () => ctx.go(progress.earned ? 'home' : 'setup'), 'dy-go'));
+    const chart = h('section', { class: 'dy-card dy-chart' });
+    const pages = Math.max(1, Math.ceil(keys.length / POINTS.length));
+    page = Math.min(pages - 1, page);
+    const slice = keys.slice(page * POINTS.length, (page+1) * POINTS.length);
+    if (!slice.includes(selected)) selected = slice.find(k => isDue(items[k])) ?? slice[0] ?? '';
+    const current = items[selected];
+    const turn = (n: number) => { page += n; map(); };
+    const prev = button('上页', () => turn(-1));
+    const more = button('下页', () => turn(1));
+    prev.disabled = !page;
+    more.disabled = page + 1 >= pages;
+    chart.appendChild(h('div', { class: 'dy-row' },
+      h('h2', { class: 'cn-strong' }, '知识星座'), h('span', null, '点亮 ' + stats.mastered + ' / ' + keys.length),
+      h('div', { class: 'dy-pages' }, prev, h('span', null, (page+1) + ' / ' + pages), more)));
+    const field = h('div', { class: 'dy-field' });
+    POINTS.forEach(([x,y], i) => {
+      const key = slice[i];
+      const item = items[key];
+      if (i) {
+        const [px,py] = POINTS[i-1];
+        const lit = item && starState(item) === 'lit' && starState(items[slice[i-1]]) === 'lit';
+        field.appendChild(h('i', { class: 'dy-line' + (lit ? ' lit' : ''), style: {
+          left: px + 'px', top: py + 'px', width: Math.hypot(y-py, x-px) + 'px',
+          transform: 'rotate(' + Math.atan2(y-py, x-px) + 'rad)',
+        } }));
+      }
+      const style = { left: x + 'px', top: y + 'px' };
+      if (!item) {
+        field.appendChild(h('i', { class: 'dy-empty', style }));
+        return;
+      }
+      const state = starState(item);
+      const star = h('button', { class: 'dy-star ' + state, type: 'button', style,
+        'aria-pressed': String(selected === key), 'aria-label': label(item) + ' · ' + STATES[state] },
+        h('i', null, state === 'lit' ? '★' : state === 'warm' ? '✦' : '☆'), h('span', null, label(item)));
+      onTap(star, () => { selected = key; ctx.audio.play('tap'); map(); });
+      field.appendChild(star);
+    });
+    if (!current) field.appendChild(h('div', { class: 'dy-welcome' }, icon('moonStar', 110),
+      h('strong', null, '第一颗星，等你来点亮'), '每练一道新题，星图就多一颗星'));
+    chart.appendChild(field);
+    chart.appendChild(h('div', { class: 'dy-legend' }, h('span', null, '☆ 待纠正'),
+      h('span', { class: 'warm' }, '✦ 修炼中'), h('span', { class: 'lit' }, '★ 已点亮')));
+    chart.appendChild(current ? h('div', { class: 'dy-info' },
+      h('div', null, h('strong', null, label(current)),
+        h('span', null, STATES[starState(current)] + ' · ' + current.b + ' / ' + MASTERED_BOX + ' 档　' + schedule(current))),
+      isDue(current) ? button('练这题', () => quiz(source.review(current))) : null)
+      : h('div', { class: 'dy-info' }, '答错了？再试一次就能找回星火。按时复习到 ' + MASTERED_BOX + ' 档，点亮星星！'));
+    body.appendChild(head);
+    body.appendChild(h('div', { class: 'dy-columns' }, left, chart));
+  }
+
+  function quiz(q: BattleQuestion) {
+    flush();
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, { onRest: map, onUnlocked: () => quiz(q) });
+      return;
+    }
+    inQuiz = true;
+    started = performance.now();
+    const score = h('strong', null);
+    function syncScore() {
+      score.textContent = '今日 ' + dailyProgress(store.players[name]).count + ' / ' + DAILY_GOAL;
+    }
+    syncScore();
+    const head = h('div', { class: 'dy-head' }, button('回星图', map),
+      h('h1', { class: 'cn-strong' }, (name || '共用档案') + ' · 每日修炼'), score);
+    const feedback = h('div', { class: 'dy-feedback', 'aria-live': 'polite' }, '点一下正确答案');
+    const controls = h('div', { class: 'dy-controls' });
+    const explanation = h('div', { class: 'dy-tip' });
+    const choices = q.options.map((option,i) => button(option, () => {
+      flush();
+      const now = Date.now();
+      const before = dailyProgress(store.players[name], now);
+      const correct = i === q.answerIndex;
+      choices.forEach(b => { b.disabled = true; });
+      choices[q.answerIndex].classList.add('correct');
+      if (!correct) {
+        choices[i].classList.add('wrong');
+        choices[q.answerIndex].insertBefore(icon('sparkle', 40), choices[q.answerIndex].firstChild);
+      }
+      ctx.audio.play(correct ? 'correct' : 'wrong');
+      const player = ensureProfile(store, name, now);
+      const { item, key } = applyAnswer(player, q, correct, now);
+      saveMastery(store);
+      selected = key;
+      page = Math.max(0, Math.floor(Object.keys(player.items).indexOf(key) / POINTS.length));
+      syncScore();
+      const won = !before.earned && dailyProgress(player, now).earned;
+      const next = source.next(player, now);
+      feedback.textContent = !correct ? '星火变暗了，看看带星星的答案！' : won ? '今日星章到手！' :
+        starState(item) === 'lit' ? '答对了，星星点亮！' : '答对了，星火在闪耀！';
+      explanation.textContent = q.mode === 'choice' && q.entry.explanation ? q.entry.explanation :
+        correct ? item.b + ' / ' + MASTERED_BOX + ' 档　·　' + schedule(item) : '再答对一次，找回这颗星火。';
+      fitQuestion();
+      controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item)), 'dy-go') :
+        next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
+    }, 'dy-option'));
+    body.textContent = '';
+    body.appendChild(head);
+    body.appendChild(h('section', { class: 'dy-card dy-quiz' },
+      h('div', { class: 'dy-prompt' }, h('span', null, q.prompt)), h('div', { class: 'dy-options' }, choices),
+      feedback, explanation, controls));
+    fitQuestion();
+
+    function fitQuestion() {
+      const prompt = body.querySelector<HTMLElement>('.dy-prompt span')!;
+      const resize = (el: HTMLElement, min: number, limit: number) => {
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        while (size > min && el.scrollHeight > limit) {
+          size -= 2;
+          el.style.fontSize = size + 'px';
+        }
+      };
+      resize(prompt, 28, 184);
+      for (const choice of choices) resize(choice, 36, 146);
+    }
+  }
+
+  map();
+  const clock = window.setInterval(() => {
+    if (!inQuiz && day !== dayKey() && !root.querySelector('[role=dialog]')) map();
+  }, 1000);
+  return () => { window.clearInterval(clock); flush(); };
+};
