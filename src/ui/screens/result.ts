@@ -1,3 +1,4 @@
+import { resultPose } from '../common/awakening';
 import { resultCollection } from './collection';
 import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
@@ -160,7 +161,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   const card = h('div', { class: 'panel sc-score-card sc-score-' + id + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
     isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, icon('crown', 30), 'WIN') : null,
     h('div', { class: 'sc-score-top' },
-      h('div', { class: 'sc-score-pose' }, img, h('span', { class: 'sc-cheer' }, badge.title)),
+      resultPose(battle, id, isWinner, img, h('span', { class: 'sc-cheer' }, badge.title)),
       h('div', { class: 'sc-score-meta' },
         h('div', { class: 'sc-score-who' },
           h('span', { class: 'sc-score-zh cn-strong' }, ch.nameZh),
@@ -204,7 +205,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
 
   const card = h('div', { class: 'panel sc-score-card sc-score-' + id + ' sc-score-coop' },
     h('div', { class: 'sc-score-top' },
-      h('div', { class: 'sc-score-pose' }, img),
+      resultPose(battle, id, data.coop.outcome === 'cleared', img),
       h('div', { class: 'sc-score-meta' },
         h('div', { class: 'sc-score-who' },
           h('span', { class: 'sc-score-zh cn-strong' }, ch.nameZh),
@@ -523,11 +524,13 @@ export const mountResult: MountFn = (root, ctx, params) => {
 /** 合作局结算：团队结果、错题复习与再挑战。不计入个人对战胜率与擂主连胜。 */
 function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultParams & { collection?: CollectionResult }): () => void {
   const coop = data.coop;
+  const solo = Boolean(data.battle.config.solo);
   const cleared = coop.outcome === 'cleared';
   const level = data.battle.config.forest;
-  const award = level === undefined ? null : forestResult(level, coop);
+  const award = level === undefined ? null : forestResult(level, coop, solo);
   const next = level !== undefined && award?.stars[0] && level + 1 < FOREST.length ? level + 1 : undefined;
   const isChoice = Boolean(data.battle.choicePack);
+  if (solo) root.classList.add('fr-solo');
 
   ctx.audio.play(cleared ? 'victory' : 'tap');
 
@@ -538,8 +541,15 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const smash = coop.smashStrikes > 0 ? ` · 重击 ${coop.smashStrikes} 次` : '';
   const ambush = coop.ambushes > 0 ? ` · 被偷袭 ${coop.ambushes} 次` : '';
   const sub = coop.dragon
-    ? (cleared ? '双星合击成功' : (coop.players.p1.down || coop.players.p2.down ? '队友倒地' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
-      + ' · 支援 ' + coop.dragon.assists + ' 次 · 剩 ' + coop.dragon.left + ' 题'
+    ? solo
+      ? (cleared ? '星火绝杀成功' : (coop.players.p1.down ? '倒地了' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
+        + ' · 剩 ' + coop.dragon.left + ' 题'
+      : (cleared ? '双星合击成功' : (coop.players.p1.down || coop.players.p2.down ? '队友倒地' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
+        + ' · 支援 ' + coop.dragon.assists + ' 次 · 剩 ' + coop.dragon.left + ' 题'
+    : solo
+    ? cleared
+      ? `命中 ${coop.hitsLanded} / ${coop.targetHits}${smash}${ambush} · 单人通关！`
+      : `还差 ${remaining} 击 · 倒地了${smash}${ambush}`
     : cleared
     ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次${smash}${ambush} · 一起通关！`
     : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次${smash}${ambush}`;
@@ -597,12 +607,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   onTap(setup, () => {
     ctx.audio.play('tap');
     track({ e: 'after', act: next !== undefined ? 'next' : 'setup' });
-    ctx.go('setup', { level: next ?? level });
+    ctx.go('setup', { level: next ?? level, solo });
   });
   onTap(home, () => {
     ctx.audio.play('tap');
     track({ e: 'after', act: 'home' });
-    if (award) ctx.go('forest', { level: next ?? level });
+    if (award) ctx.go('forest', { level: next ?? level, solo });
     else ctx.go('home');
   });
 
@@ -627,7 +637,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
       h('div', { class: 'sc-result-sub cn-strong' }, award && !cleared && award.stage.kind === 'chest'
         ? '题数用完 · 还差 ' + remaining + ' 击' : sub),
       award ? h('div', { class: 'fr-award cn-strong' },
-        ['通关', '正确率 ≥ ' + FOREST_ACCURACY + '%（' + award.correct + '/' + award.answered + '）', award.stage.challenge].map((label,i) =>
+        [award.stage.world && cleared ? '获得' + award.stage.world.prize : '通关', '正确率 ≥ ' + FOREST_ACCURACY + '%（' + award.correct + '/' + award.answered + '）', award.stage.challenge].map((label,i) =>
           h('span', { class: award.stars[i] ? 'earned' : '' }, (award.stars[i] ? '★ ' : '☆ ') + label)),
         award.saved ? null : '进度仅本次有效') : null,
       restBanner,
@@ -636,7 +646,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   root.appendChild(
     h('div', { class: 'sc-result-cols' },
       coopScoreCard('p1', data, coop.players.p1),
-      coopScoreCard('p2', data, coop.players.p2),
+      solo ? null : coopScoreCard('p2', data, coop.players.p2),
     ),
   );
   root.appendChild(

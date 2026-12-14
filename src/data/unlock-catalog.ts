@@ -6,7 +6,7 @@ export type TitleId =
   | 'sci-explorer' | 'all-rounder' | 'sharpshooter' | 'shield-miracle'
   | 'red-comeback' | 'flawless' | 'coop-hero' | 'dragon-slayer'
   | 'forest-star' | 'spark-collector';
-export type EffectId = 'default' | 'rainbow' | 'snow' | 'thunder' | 'sakura' | 'dragon';
+export type EffectId = 'pizza' | 'carrot' | 'fish' | 'melon' | 'bubble' | 'default' | 'rainbow' | 'snow' | 'thunder' | 'sakura' | 'dragon';
 export type FrameId = 'wood' | 'ice' | 'dragon' | 'gold';
 export type UnlockThemeId = Extract<ThemeId, 'aurora' | 'abyss' | 'scroll' | 'cosmos'>;
 export type AchievementCategory = 'subject' | 'battle' | 'coop' | 'growth';
@@ -146,6 +146,7 @@ export const UNLOCK_THEMES: readonly UnlockThemeDef[] = [
   },
 ];
 
+export const FUN_SHOTS = { pizza: '🍕', carrot: '🥕', fish: '🐟', melon: '🍉', bubble: '🫧', rainbow: '🌈' } as const;
 export const HIT_EFFECTS: readonly EffectDef[] = [
   { id: 'default', name: '星火原光', desc: '默认经典火花', cost: 0, colors: ['#ffe28a', '#ff9f43', '#ffffff'] },
   { id: 'rainbow', name: '彩虹星屑', desc: '七彩星光飞溅', cost: 35, colors: ['#ff6b81', '#ffd93d', '#6bc5ff'] },
@@ -153,6 +154,11 @@ export const HIT_EFFECTS: readonly EffectDef[] = [
   { id: 'thunder', name: '闪电雷纹', desc: '高能电弧迸发', cost: 45, colors: ['#fff066', '#69d2ff', '#ffffff'] },
   { id: 'sakura', name: '樱花飞瓣', desc: '漫天粉色花瓣', cost: 45, colors: ['#ffb8d1', '#ff7aa2', '#fff0f6'] },
   { id: 'dragon', name: '金龙星芒', desc: '炽金星辉爆发', cost: 65, colors: ['#ffd75e', '#ff8c42', '#70ffca'] },
+  { id: 'pizza', name: '飞天披萨', desc: FUN_SHOTS.pizza + ' 答对就发射', cost: 15, colors: ['#ffbb44', '#fff4b0', '#ffffff'] },
+  { id: 'carrot', name: '胡萝卜风暴', desc: FUN_SHOTS.carrot + ' 答对就发射', cost: 15, colors: ['#ff793a', '#fff4b0', '#ffffff'] },
+  { id: 'fish', name: '咸鱼飞弹', desc: FUN_SHOTS.fish + ' 答对就发射', cost: 15, colors: ['#69ccff', '#fff4b0', '#ffffff'] },
+  { id: 'melon', name: '西瓜炸弹', desc: FUN_SHOTS.melon + ' 答对就发射', cost: 15, colors: ['#ff5678', '#fff4b0', '#ffffff'] },
+  { id: 'bubble', name: '泡泡冲击', desc: FUN_SHOTS.bubble + ' 答对就发射', cost: 15, colors: ['#9deaff', '#fff4b0', '#ffffff'] },
 ];
 
 export const HUD_FRAMES: readonly FrameDef[] = [

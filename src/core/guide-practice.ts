@@ -1,7 +1,7 @@
 import { applyAnswer, defaultMasteryStore, ensureProfile, starState } from './mastery';
 import type { BattleQuestion } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
-import { createCoopBattle } from './coop';
+import { createCoopBattle, FUSION_COST, FUSION_HITS } from './coop';
 import { createBattle } from './engine';
 import { DEFAULT_CONFIG, type PlayerId } from './types';
 
@@ -24,7 +24,7 @@ export function createPractice(mode: 'duel' | 'coop') {
     const ready = !!duel?.state.players.p1.superReady;
     const player = battle.state.players[side];
     return {
-      side, ready, done, hint, damage,
+      side, ready, done, hint, damage, streak: duel?.state.players.p1.combo ?? 0,
       progress: coop ? coop.state.hitsLanded : duel!.state.players.p1.charge,
       target: coop ? coop.state.targetHits : config.superCharge,
       question: done || ready ? null : player.question,
@@ -63,4 +63,19 @@ export function createStarPractice() {
     return starState(item);
   }
   return { q, answer, item };
+}
+
+// 先用练习题攒够合体能量，孩子只需要试按两个手印。
+export function fusionPractice() {
+  const words = SAMPLE_LISTS.find(list => list.id === 'builtin-animals')!.words.slice(0, 4);
+  const game = createCoopBattle(words, { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0 },
+    Math.random, FUSION_COST * 3 + FUSION_HITS);
+  game.start(0);
+  for (let n = 0; n < FUSION_COST; n++) {
+    for (const side of ['p1', 'p2'] as const) {
+      game.answer(side, game.state.players[side].question!.answerIndex, 0);
+      game.update(0);
+    }
+  }
+  return game;
 }

@@ -9,6 +9,8 @@ import './styles/forest.css';
 import './styles/guide.css';
 import './styles/collection.css';
 import './styles/daily.css';
+import './styles/awakening.css';
+import './styles/festival.css';
 import { startApp } from './app';
 
 startApp(document.getElementById('app')!);

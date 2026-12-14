@@ -79,7 +79,11 @@ with sync_playwright() as pw:
                 layout()
             elif n == 3:
                 exercise(2)
-                page.get_by_text('合击成功！').wait_for()
+                page.get_by_text('合击成功！', exact=True).wait_for()
+                tap('✋ 右边')
+                tap('✋ 左边')
+                page.get_by_text('冰火双龙！', exact=False).wait_for()
+                layout()
             else:
                 count = int(page.locator('.gd-cycle span').text_content().split('/')[-1].strip())
                 for _ in range(count-1):

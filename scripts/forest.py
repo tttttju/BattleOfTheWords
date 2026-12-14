@@ -45,12 +45,14 @@ with sync_playwright() as pw:
         shot('home')
         tap('星火远征')
         shot('map')
-        assert page.locator('.fr-node:disabled').count() == 4
+        assert page.locator('.fr-node:disabled').count() == 11
         tap('选题出发')
         shot('setup')
         tap('返回')
         tap('选题出发')
-        for i, sequence in enumerate(['1212','121212','121212121','121212','1121212121212']):
+        routes = ['1212','121212','121212121','121212','1121212121212']
+        routes.extend('12' * (goal // 3) + '1' * (goal % 3) for goal in range(12, 25, 2))
+        for i, sequence in enumerate(routes):
             if i:
                 tap('下一关')
             if i == 1:
@@ -91,8 +93,11 @@ with sync_playwright() as pw:
         tap('返回地图')
         page.reload(wait_until='networkidle')
         tap('星火远征')
-        assert page.locator('.fr-node:disabled').count() == (3 if args.quick else 0)
+        assert page.locator('.fr-node:disabled').count() == (10 if args.quick else 0)
         shot('progress')
+        if not args.quick:
+            tap('上一页')
+            tap('上一页')
         page.locator('.fr-node').first.tap()
         tap('再闯一次')
         tap('返回')

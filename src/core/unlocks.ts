@@ -1,3 +1,4 @@
+import { canWear } from './festival';
 import {
   ACHIEVEMENTS,
   HIT_EFFECTS,
@@ -76,6 +77,7 @@ export interface UnlockProfile {
     pet?: PetId;
     title?: TitleId;
     effect: EffectId;
+    costume?: number;
     frame: FrameId;
   };
   daily: {
@@ -215,6 +217,7 @@ export function loadUnlockStore(now = Date.now()): UnlockStore {
           pet: typeof p.equipped?.pet === 'string' ? p.equipped.pet : undefined,
           title: typeof p.equipped?.title === 'string' ? p.equipped.title : undefined,
           effect: typeof p.equipped?.effect === 'string' ? p.equipped.effect : 'default',
+          costume: typeof p.equipped?.costume === 'number' && canWear(p.equipped.costume, num(c.totalCorrect)) ? p.equipped.costume : undefined,
           frame: typeof p.equipped?.frame === 'string' ? p.equipped.frame : 'wood',
         },
         daily:
@@ -450,7 +453,7 @@ export function settleUnlocks(
 
   for (let i = 0; i < PLAYERS.length; i++) {
     const side = PLAYERS[i];
-    if (side === 'p2' && battle.ai) continue;
+    if (side === 'p2' && (battle.ai || battle.config.solo)) continue;
     const key = profileKey(battle, side);
     const prof = getUnlockProfile(key, now, store);
     const gain = emptyGain();
@@ -648,13 +651,16 @@ export function buyUnlockItem(key: string, category: ShopCategory, id: string, n
 /** 装备/卸下宠物、头衔、命中特效或血条框 */
 export function equipUnlockItem(
   key: string,
-  slot: 'pet' | 'title' | 'effect' | 'frame',
+  slot: 'pet' | 'title' | 'effect' | 'frame' | 'costume',
   id: string | undefined,
   now = Date.now(),
 ): boolean {
   const store = loadUnlockStore(now);
   const prof = getUnlockProfile(key, now, store);
-  if (slot === 'pet') {
+  if (slot === 'costume') {
+    if (id !== undefined && !canWear(Number(id), prof.counters.totalCorrect)) return false;
+    prof.equipped.costume = id === undefined ? undefined : Number(id);
+  } else if (slot === 'pet') {
     if (id && !prof.pets.includes(id as PetId)) return false;
     prof.equipped.pet = id as PetId | undefined;
   } else if (slot === 'title') {

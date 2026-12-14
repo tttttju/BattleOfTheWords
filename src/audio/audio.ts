@@ -300,6 +300,7 @@ export function createAudio(): IAudio {
   let bgmEnabled = true;
   let bgmWanted = false;
   let bgmRunning = false;
+  let worldMelody: readonly number[] | undefined;
   let bgmLayer: BgmLayer = 'normal';
   let bgmDucked = false;
   let bgmTimer = 0;
@@ -662,7 +663,7 @@ export function createAudio(): IAudio {
     const inBar = step % STEPS_PER_BAR;
     const bar = Math.floor(step / STEPS_PER_BAR) % BARS;
     if (soundStyle === 'playful') {
-      const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 880, 783.99];
+      const melody = worldMelody ?? [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 880, 783.99];
       if (inBar === 0 || inBar === 8) kick(t);
       if (inBar % 4 === 0 && ctx) {
         const idx = (bar * 2 + (inBar >> 2)) % melody.length;
@@ -686,6 +687,12 @@ export function createAudio(): IAudio {
         trackBgm(v, t + 0.16);
       }
       return;
+    }
+    if (worldMelody && ctx && inBar % 4 === 0) {
+      const v = voice(ctx);
+      const note = worldMelody[(bar * 4 + inBar / 4) % worldMelody.length];
+      playOsc(ctx, bgmDest(), { type: 'triangle', freq: note, t, dur: .18, peak: .12, attack: .01 }, v);
+      trackBgm(v, t + .22);
     }
     if (inBar % 4 === 0) kick(t);
     if (inBar === 4 || inBar === 12) snare(t);
@@ -1680,7 +1687,8 @@ export function createAudio(): IAudio {
         runBgm();
       }
     },
-    setBgmLayer: function (layer: BgmLayer) {
+    setBgmLayer: function (layer: BgmLayer, melody?: readonly number[]) {
+      worldMelody = melody;
       bgmLayer = layer;
     },
     getBgmLayer: function (): BgmLayer {

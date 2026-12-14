@@ -53,6 +53,15 @@ describe('森林学院', () => {
       }
       expect(forestResult(index,e.summary())?.stars).toEqual([true,true,true]);
     }
+    for (let index = 5; index < FOREST.length; index++) {
+      const stage = FOREST[index];
+      expect(stage.world?.prize).toBeTruthy();
+      const p = expedition(base, index);
+      const e = createCoopChoiceBattle(custom, p.config, Math.random, p.coopTargetHits);
+      e.start(0);
+      play(e, '12'.repeat(Math.floor(stage.target / 3)) + '1'.repeat(stage.target % 3));
+      expect(forestResult(index, e.summary())?.stars).toEqual([true,true,true]);
+    }
     expect(base.config.forest).toBeUndefined();
     expect(forestProgress().every(row => row.every(Boolean))).toBe(true);
   });
@@ -97,5 +106,49 @@ describe('森林学院', () => {
     expect(e.summary().outcome).toBe('defeated');
     expect(forestResult(3,e.summary())?.answered).toBe(10);
     expect(unlocked(4)).toBe(false);
+  });
+
+  it('单人闯关可一路三星通关十二关，并与双人共用星级存档', () => {
+    for (let index = 0; index < FOREST.length; index++) {
+      const p = expedition(base, index, true);
+      expect(p.config.solo).toBe(true);
+      expect(p.ai).toBeNull();
+      const e = createCoopChoiceBattle(custom, p.config, Math.random, p.coopTargetHits);
+      e.start(0);
+      expect(e.state.players.p2.phase).toBe('done');
+      expect(e.answer('p2', 0, 10)).toEqual([]);
+      expect(e.skip('p2', 10)).toEqual([]);
+      expect(e.smash('p2', 10)).toEqual([]);
+      while (e.state.status === 'fighting') {
+        if (!e.state.dragon && e.state.players.p1.rage >= 4) {
+          e.smash('p1', 10);
+        }
+        if (e.state.status !== 'fighting') break;
+        const q = e.state.players.p1.question!;
+        e.answer('p1', q.answerIndex, 10);
+        e.update(10);
+      }
+      expect(e.summary().players.p2.answered).toBe(0);
+      expect(forestResult(index, e.summary(), true)?.stars).toEqual([true, true, true]);
+    }
+    expect(forestProgress().every(row => row.every(Boolean))).toBe(true);
+  });
+
+  it('单人宝箱限制 8 题，单人倒地立即结束挑战', () => {
+    writeKey(key, JSON.stringify(FOREST.slice(0, 3).map(() => [true, false, false])));
+    const chestParams = expedition(base, 3, true);
+    const chestEngine = createCoopBattle(words, chestParams.config, Math.random, chestParams.coopTargetHits);
+    chestEngine.start(0);
+    expect(chestEngine.state.chestLeft).toBe(8);
+    play(chestEngine, 'xxxxxxxx');
+    expect(chestEngine.state.chestLeft).toBe(0);
+    expect(chestEngine.summary().outcome).toBe('defeated');
+
+    const soloParams = expedition(base, 2, true);
+    const soloEngine = createCoopBattle(words, { ...soloParams.config, shields: 0, maxHp: 280 }, Math.random, soloParams.coopTargetHits);
+    soloEngine.start(0);
+    play(soloEngine, 'x');
+    expect(soloEngine.state.players.p1.phase).toBe('down');
+    expect(soloEngine.summary().outcome).toBe('defeated');
   });
 });

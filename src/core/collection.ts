@@ -119,7 +119,7 @@ export function collectionSettlement(battle: BattleParams) {
     const players: CollectionResult['players'] = {};
     let changed = false;
     for (const side of PLAYERS) {
-      if (side === 'p2' && battle.ai) continue;
+      if (side === 'p2' && (battle.ai || battle.config.solo)) continue;
       const stats = summary.players[side];
       const hero = battle.chars[side];
       const shelf = shelfFor(profileKey(battle, side), shelves);

@@ -41,7 +41,7 @@ export interface IAudio {
   /** 切换内置合成音效风格（街机热血 / 童趣柔和 / 安静专注）。 */
   setStyle(style: SoundStyle): void;
   /** 分层背景音乐：普通 / 紧张（红血、决胜时刻、狂暴）/ 首领合作。 */
-  setBgmLayer(layer: BgmLayer): void;
+  setBgmLayer(layer: BgmLayer, melody?: readonly number[]): void;
   getBgmLayer(): BgmLayer;
   /** 听力避让：朗读英语单词时平滑压低背景音乐音量，结束后恢复。 */
   setBgmDuck(ducked: boolean): void;

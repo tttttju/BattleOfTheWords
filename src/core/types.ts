@@ -39,6 +39,7 @@ export interface BattleConfig {
   dragon?: 'short' | 'long';
   dragonHarmony?: boolean;
   forest?: number;
+  solo?: boolean;
   maxHp: number; // 默认 5000（短 3000 / 标准 5000 / 长 10000）；中等水平标准局约 22 题打完
   timePerQuestion: number; // 秒，默认 10；0 = 不限时
   timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）

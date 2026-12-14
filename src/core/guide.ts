@@ -1,3 +1,6 @@
+import { PARTY_EVERY, COSTUME_STEP, type World } from './festival';
+import { FUSION_COST, FUSION_HITS } from './coop';
+import { AWAKEN, GROWTH } from './awakening';
 import { DAILY_GOAL, MASTERED_BOX } from './mastery';
 import { MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
 import type { ScreenName } from '../app';
@@ -12,6 +15,7 @@ import { TRIAL_STEPS } from './trial';
 import { readKey, writeKey } from './kv';
 
 export interface GuideCard {
+  world?: World;
   name: string;
   text: string;
   art: CharacterId | 'dragon' | 'chest' | 'demon';
@@ -31,7 +35,7 @@ export const LESSONS = {
   duel: {
     name: '上手练习', title: '答对出招，攒满放大招',
     steps: [
-      '左边是玩家一，右边是玩家二。各答各的题，先把对手血量打到零就赢！',
+      `左一右二，各答各的，先打空对手血条就赢！连对 ${AWAKEN.ring} 题亮环、${AWAKEN.glow} 题发光、${AWAKEN.wings} 题展翼、${AWAKEN.guardian} 题召唤幻兽！`,
       `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。`,
       `答对 ${config.superCharge} 题就能攒满能量。点亮起的「大招」，直接打掉 ${config.superDamage} 血！`,
     ], cards: [],
@@ -43,6 +47,7 @@ export const LESSONS = {
       '点「选英雄」给两边选角色。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
       '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「一个人打 / 两个人打」会自动沿用上次题库和角色。',
     ], cards: [
+      { name: '欢乐模式', text: `对局中点暂停，打开「欢乐模式」再继续。两边每答对 ${PARTY_EVERY} 题，随机出现一次惊喜！只在本局生效。`, art: 'sprout' },
       { name: '选玩法', text: Object.values(PLAY_LABELS).join('、') + '，都能换题。', art: 'frost' },
       { name: '对局长度', text: HP_PRESETS.map(p => p.name + '约 ' + p.minutes + ' 分钟').join('、') + '。', art: 'volt' },
       { name: '英语题型', text: Object.values(QUESTION_LABELS).join('、') + '。', art: 'sprout' },
@@ -60,7 +65,7 @@ export const LESSONS = {
   coop: {
     name: PLAY_LABELS.coop, title: '一起打恶魔，合击多一击',
     steps: [
-      '两人各答对一题，会自动追加一次合击。打满中间的目标击数就赢，双方都倒地就输了。',
+      `各答对一题自动合击，打满目标就赢，双方倒地就输。双人打恶魔时，合击 ${FUSION_COST} 次后各点一次手印，合体再打 ${FUSION_HITS} 击！`,
       `恶魔每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒主动出击，狂暴后只要 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒。答错、超时或跳过也会被反击。`,
       `连对 ${COOP_RAGE_MAX} 题，下一题亮起时点「重击」，打出 ${COOP_SMASH_HITS} 击，还能打断恶魔蓄力！`,
     ], cards: [],
@@ -78,13 +83,14 @@ export const LESSONS = {
     })),
   },
   forest: {
-    name: '星火远征', title: '一起闯关，收集星星',
+    name: '星火远征', title: '单人或双人闯关，收集星星',
     steps: [
-      `点地图上亮起的关卡，再点「选题出发」。森林学院有 ${FOREST.length} 关，每关都可以换题。`,
-      `通关拿一星，解锁下一关。通关时全队正确率达到 ${FOREST_ACCURACY}% 再拿一星，完成挑战还能拿一星。`,
-      '点已通关的关卡可以补星。大家共用本机浏览器里的地图，换题和重试都不会丢星。',
+      `点「下一页」看新世界。选亮起的关卡，可切换「双人合作」或「单人闯关」，点「选题出发」。共 ${FOREST.length} 关，每关都可以换题。`,
+      `通关拿一星，解锁下一关。通关时正确率达到 ${FOREST_ACCURACY}% 再拿一星，完成挑战还能拿一星。`,
+      '点已通关的关卡可以补星。单人与双人共用本机浏览器里的地图，换题和重试都不会丢星。',
     ], cards: FOREST.map((stage,i): GuideCard => ({
-      name: (i+1) + ' · ' + stage.name, text: stage.goal + '。挑战星要' + stage.challenge + '。',
+      world: stage.world, name: (i+1) + ' · ' + stage.name,
+      text: `双人：${stage.goal}（★ ${stage.challenge}）。单人：${stage.solo.goal}（★ ${stage.solo.challenge}）。`,
       art: stage.kind === 'dragon' || stage.kind === 'chest' ? stage.kind : 'demon',
     })),
   },
@@ -121,6 +127,8 @@ export const LESSONS = {
       { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
       { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
       { name: '本局收获', text: '结算时点英雄下方的等级，查看刚解锁的外观和奖杯。中途退出不会增加熟练度。', art: 'nova' },
+      { name: '星灵成长', text: `首局结束孵出小火狐！点「星灵」换伙伴。累计答对 ${GROWTH.slice(1).map(s => s.goal).join('、')} 题，你的星灵一起进化。`, art: 'sprout' },
+      { name: '装扮工坊', text: `点「工坊」穿上恐龙睡衣，每答对 ${COSTUME_STEP} 题再解锁一套。往下看，用星火换披萨、泡泡等命中特效！`, art: 'blaze' },
       { name: '我的徽章', text: '对战答对至少一题，结算称号变徽章！收藏室还能领养星灵伙伴、开星火宝箱集 36 张图鉴和换擂台皮肤。', art: 'volt' },
     ],
   },

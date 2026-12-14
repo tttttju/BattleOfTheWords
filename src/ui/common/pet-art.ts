@@ -1,3 +1,4 @@
+import { growthStage } from '../../core/awakening';
 import type { PetId } from '../../data/unlock-catalog';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -9,7 +10,7 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
 }
 
 /** 生成 6 只原创跟班星灵矢量 SVG（轻量、零图片体积） */
-export function petSvg(id: PetId, size = 84): SVGSVGElement {
+export function petSvg(id: PetId, size = 84, correct = 0): SVGSVGElement {
   const s = svgEl('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'ul-pet-svg', 'aria-hidden': 'true' }) as SVGSVGElement;
   const add = (tag: string, attrs: Record<string, string | number>) => s.appendChild(svgEl(tag, attrs));
 
@@ -71,6 +72,12 @@ export function petSvg(id: PetId, size = 84): SVGSVGElement {
     add('circle', { cx: 46, cy: 49, r: 3, fill: '#3b1d4a' });
     add('circle', { cx: 54, cy: 49, r: 3, fill: '#3b1d4a' });
   }
+  const stage = growthStage(correct);
+  if (stage >= 1) add('path', { d: 'M25 71 Q50 83 75 71 L68 82 L78 94 L55 88 Q32 90 25 71', fill: '#ff5077', stroke: '#862959', 'stroke-width': 2 });
+  if (stage >= 2) {
+    for (const x of [12, 88]) add('path', { transform: 'translate(' + x + ' 42)', d: 'M0 -16 L4 -4 12 0 4 4 0 16 -4 4 -12 0 -4 -4Z', fill: '#86fff7', stroke: '#4562c8', 'stroke-width': 2 });
+  }
+  if (stage >= 3) add('path', { d: 'M33 21 L28 5 43 12 50 1 57 12 72 5 67 21Z', fill: '#ffe566', stroke: '#b66a19', 'stroke-width': 2 });
   return s;
 }
 

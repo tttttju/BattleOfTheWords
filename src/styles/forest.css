@@ -52,3 +52,30 @@
 .bt-adventure .bt-combo { white-space: nowrap; padding: 4px 7px; }
 .bt-adventure .bt-char-copy small { max-width: 112px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-adventure .bt-coop-progress { padding: 4px 8px; }
+
+/* 星火远征 · 单人闯关切换与布局 */
+.fr-info-copy { min-width: 0; flex: 1; padding-right: 24px; }
+.fr-info-actions { display: flex; align-items: center; flex-shrink: 0; }
+.fr-mode-switch { display: flex; padding: 8px; margin-right: 20px; border-radius: 28px; background: #081829; border: 2px solid #356077; }
+.fr-mode-btn { min-width: 172px; min-height: 92px; padding: 0 20px; border: 2px solid transparent; border-radius: 22px; background: transparent; color: #bfe4f2; font-size: 36px; cursor: pointer; white-space: nowrap; }
+.fr-mode-btn + .fr-mode-btn { margin-left: 10px; }
+.fr-mode-btn.on { background: #ffdc7c; color: #16243b; border-color: #ffefb8; box-shadow: 0 6px 0 #8a5b1e; }
+.fr-setup-row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.fr-setup-row .sc-chip-row { flex-shrink: 0; margin-left: 16px; }
+.fr-solo .fr-p2-only { display: none !important; }
+.fr-solo .sc-matchup { justify-content: center; }
+.fr-solo .sc-vs-p1 { flex: 0 1 560px; }
+.fr-solo .sc-result-cols { justify-content: center; }
+.fr-solo .sc-score-card { flex: 0 1 820px; }
+.bt-solo .bt-hud-p2,
+.bt-solo .bt-actor.bt-p2,
+.bt-solo .bt-floor-p2,
+.bt-solo .bt-panel-p2,
+.bt-solo .bt-super-p2,
+.bt-solo .bt-charge-label,
+.bt-solo .bt-coop-energy { display: none; }
+.bt-solo .bt-actor.bt-p1 { left: 360px; }
+.bt-solo .bt-floor-p1 { left: 260px; }
+.bt-solo .bt-coop-demon { left: 1080px; }
+.bt-solo .bt-panel-p1 { left: 400px; width: 1120px; }
+.bt-solo .bt-super-p1 { left: 160px; }

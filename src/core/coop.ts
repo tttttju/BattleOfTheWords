@@ -1,4 +1,4 @@
-import { CHEST_LIMIT, FOREST } from './forest';
+import { CHEST_LIMIT, FOREST, SOLO_CHEST_LIMIT } from './forest';
 // =====================================================================
 // 双人合作挑战 · 联手击败恶魔
 // 设计稿 docs/superpowers/specs/2026-12-10-coop-demon-design.md
@@ -65,7 +65,9 @@ export function normalizeCoopTargetHits(value: unknown): number {
 }
 
 export type CoopPhase = PlayerPhase | 'done' | 'down';
-export type CoopHitKind = 'normal' | 'combo' | 'smash';
+export const FUSION_COST = 2;
+export const FUSION_HITS = 2;
+export type CoopHitKind = 'normal' | 'combo' | 'smash' | 'fusion';
 
 export interface CoopPlayerState<Q extends BattleQuestion = BattleQuestion> {
   id: PlayerId;
@@ -95,6 +97,8 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
   endedAt: number | null;
   targetHits: number; // 本局目标命中数，1..COOP_TARGET_HITS_MAX
   hitsLanded: number; // 已命中次数，始终 0..targetHits
+  fusionCharge: number;
+  hand: PlayerId | null;
   comboStrikes: number;
   smashStrikes: number; // 全队主动重击次数
   dragon?: Dragon;
@@ -239,16 +243,20 @@ export class CoopEngine<Q extends BattleQuestion> {
     targetHits: number = COOP_TARGET_HITS_DEFAULT,
   ) {
     const cfg = copyConfig(config);
-    const dragon = cfg.dragon ? createDragon(cfg.dragon) : undefined;
+    const solo = Boolean(cfg.solo);
+    const dragon = cfg.dragon ? createDragon(cfg.dragon, solo) : undefined;
     this.state = {
       status: 'ready',
       outcome: null,
       startedAt: 0,
       endedAt: null,
       dragon,
-      chestLeft: cfg.forest !== undefined && FOREST[cfg.forest]?.kind === 'chest' ? CHEST_LIMIT : undefined,
+      chestLeft: cfg.forest !== undefined && FOREST[cfg.forest]?.kind === 'chest'
+        ? (solo ? SOLO_CHEST_LIMIT : CHEST_LIMIT)
+        : undefined,
       targetHits: dragon?.target ?? normalizeCoopTargetHits(targetHits),
       hitsLanded: 0,
+      fusionCharge: 0, hand: null,
       comboStrikes: 0,
       smashStrikes: 0,
       ambushes: 0,
@@ -262,7 +270,15 @@ export class CoopEngine<Q extends BattleQuestion> {
     };
   }
 
-  /** 开局：两人各发一题。返回 [start, question(p1), question(p2)] */
+  private isSolo(): boolean {
+    return Boolean(this.state.config.solo);
+  }
+
+  private activePlayers(): readonly PlayerId[] {
+    return this.isSolo() ? ['p1'] : PLAYERS;
+  }
+
+  /** 开局：双人各发一题，单人只给 P1 发题。 */
   start(now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'ready') return [];
@@ -271,7 +287,11 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.chargeAmbush(now);
     const events: CoopEvent[] = [{ type: 'start' }];
     events.push(this.dealQuestion('p1', now, undefined));
-    events.push(this.dealQuestion('p2', now, questionKey(this.state.players.p1.question)));
+    if (this.isSolo()) {
+      this.state.players.p2.phase = 'done';
+    } else {
+      events.push(this.dealQuestion('p2', now, questionKey(this.state.players.p1.question)));
+    }
     return events;
   }
 
@@ -279,6 +299,7 @@ export class CoopEngine<Q extends BattleQuestion> {
   answer(player: PlayerId, optionIndex: number, now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
+    if (this.isSolo() && player === 'p2') return [];
     const p = this.state.players[player];
     if (p.phase !== 'answering') return [];
     if (optionIndex < 0 || optionIndex > 3) return [];
@@ -319,6 +340,7 @@ export class CoopEngine<Q extends BattleQuestion> {
   skip(player: PlayerId, now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
+    if (this.isSolo() && player === 'p2') return [];
     const p = this.state.players[player];
     if (p.phase !== 'answering' || !p.question) return [];
     const events: CoopEvent[] = [];
@@ -334,6 +356,7 @@ export class CoopEngine<Q extends BattleQuestion> {
   smash(player: PlayerId, now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
+    if (this.isSolo() && player === 'p2') return [];
     const p = this.state.players[player];
     if (this.state.dragon || p.phase !== 'answering' || !coopSmashReady(p)) return [];
     p.rage = 0;
@@ -358,14 +381,39 @@ export class CoopEngine<Q extends BattleQuestion> {
     return events;
   }
 
+  fusionReady(): boolean {
+    const s = this.state;
+    return !this.isSolo() && s.status === 'fighting' && !s.dragon && s.config.forest === undefined &&
+      s.fusionCharge >= FUSION_COST && PLAYERS.every(id => s.players[id].phase !== 'down');
+  }
+
+  joinHands(side: PlayerId, now: number): CoopEvent[] {
+    const s = this.state;
+    if (!this.fusionReady() || s.hand === side) return [];
+    if (!s.hand) {
+      s.hand = side;
+      return [];
+    }
+    this.lastNow = now;
+    s.hand = null;
+    s.fusionCharge = 0;
+    const events: CoopEvent[] = [];
+    for (let i = 0; i < FUSION_HITS && s.hitsLanded < s.targetHits; i++) {
+      this.registerHit(side, 'fusion', events, other(side));
+    }
+    if (s.hitsLanded === s.targetHits) this.finish('cleared', now, events);
+    return events;
+  }
+
   /** 每帧调用：处理超时、feedback 结束后发下一题或标记完成。 */
   update(now: number): CoopEvent[] {
     this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
     const events: CoopEvent[] = [];
-    for (let i = 0; i < PLAYERS.length; i++) {
+    const active = this.activePlayers();
+    for (let i = 0; i < active.length; i++) {
       if (this.state.status !== 'fighting') break;
-      const pid = PLAYERS[i];
+      const pid = active[i];
       const p = this.state.players[pid];
       const limit = getTimeLimit(this.state.config, pid);
       if (p.phase === 'answering' && limit > 0 && now - p.questionStartedAt >= limit * 1000) {
@@ -469,7 +517,8 @@ export class CoopEngine<Q extends BattleQuestion> {
     events.push({ type: 'correct', player, chosen, combo: p.streak });
     const dragon = this.state.dragon;
     if (dragon) {
-      const step = dragonStep(dragon, player);
+      const solo = this.isSolo();
+      const step = dragonStep(dragon, player, solo);
       if (step === 'assist') {
         const friend = this.state.players[other(player)];
         const amount = Math.min(friend.maxHp - friend.hp, dragon.support[player] ? 120 : 240);
@@ -479,14 +528,18 @@ export class CoopEngine<Q extends BattleQuestion> {
         return;
       }
       if (step === 'finish') {
-        this.state.comboStrikes++;
-        this.registerHit(player, 'combo', events, other(player));
+        if (solo) {
+          this.registerHit(player, 'smash', events);
+        } else {
+          this.state.comboStrikes++;
+          this.registerHit(player, 'combo', events, other(player));
+        }
         this.finish('cleared', now, events);
       } else {
         this.registerHit(player, 'normal', events);
         if (step === 'next') {
           if (dragon.stage === 2 && this.state.config.dragonHarmony) {
-            for (const id of PLAYERS) {
+            for (const id of this.activePlayers()) {
               const ally = this.state.players[id];
               const amount = Math.min(ally.maxHp - ally.hp, 150);
               ally.hp += amount;
@@ -511,6 +564,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       this.finish('cleared', now, events);
       return;
     }
+    if (this.isSolo()) return;
 
     // 倒地的人不再参与合击，但仍可以为队友攒能量（他答不了题，能量停在原地）。
     const partner = this.state.players[other(player)];
@@ -518,6 +572,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       p.energy -= 1;
       partner.energy -= 1;
       this.state.comboStrikes += 1;
+      if (level === undefined) this.state.fusionCharge = Math.min(FUSION_COST, this.state.fusionCharge + 1);
       this.registerHit(player, 'combo', events, partner.id);
       if (this.state.hitsLanded >= this.state.targetHits) {
         this.finish('cleared', now, events);
@@ -552,7 +607,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (remaining > Math.ceil(this.state.targetHits * COOP_ENRAGE_RATIO)) return;
     if (remaining <= 0) return; // 已达标，不再进入狂暴
     this.state.enraged = true;
-    this.state.ambushAt = Math.min(this.state.ambushAt, this.lastNow + COOP_ENRAGED_INTERVAL_MS);
+    this.state.ambushAt = Math.min(this.state.ambushAt, this.lastNow + this.ambushInterval());
     events.push({
       type: 'enrage',
       remaining,
@@ -578,9 +633,13 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.damagePlayer(player, damage, now, events, 'demonAttack');
   }
 
+  private ambushInterval(): number {
+    const base = this.state.enraged ? COOP_ENRAGED_INTERVAL_MS : COOP_AMBUSH_INTERVAL_MS;
+    return this.isSolo() ? Math.round(base * 1.5) : base;
+  }
+
   private chargeAmbush(now: number): void {
-    const interval = this.state.enraged ? COOP_ENRAGED_INTERVAL_MS : COOP_AMBUSH_INTERVAL_MS;
-    this.state.ambushAt = demonDamage(this.state.config) > 0 ? now + interval : 0;
+    this.state.ambushAt = demonDamage(this.state.config) > 0 ? now + this.ambushInterval() : 0;
   }
 
   /**
@@ -599,8 +658,9 @@ export class CoopEngine<Q extends BattleQuestion> {
 
   private ambushTarget(): PlayerId | null {
     const live: PlayerId[] = [];
-    for (let i = 0; i < PLAYERS.length; i += 1) {
-      if (this.state.players[PLAYERS[i]].phase !== 'down') live.push(PLAYERS[i]);
+    const active = this.activePlayers();
+    for (let i = 0; i < active.length; i += 1) {
+      if (this.state.players[active[i]].phase !== 'down') live.push(active[i]);
     }
     if (live.length === 0) return null;
     if (live.length === 1) return live[0];
@@ -659,7 +719,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     p.phase = 'down';
     p.question = null;
     events.push({ type: 'playerDown', player });
-    if (this.state.dragon || this.state.players[other(player)].phase === 'down') {
+    if (this.isSolo() || this.state.dragon || this.state.players[other(player)].phase === 'down') {
       this.finish('defeated', now, events);
     }
   }
@@ -699,7 +759,8 @@ export class CoopEngine<Q extends BattleQuestion> {
   private advance(player: PlayerId, now: number, events: CoopEvent[]): void {
     const p = this.state.players[player];
     if (p.phase === 'down') return;
-    events.push(this.dealQuestion(player, now, questionKey(this.state.players[other(player)].question)));
+    const avoid = this.isSolo() ? questionKey(p.question) : questionKey(this.state.players[other(player)].question);
+    events.push(this.dealQuestion(player, now, avoid));
   }
 
   private recordMiss(player: CoopPlayerState<Q>, question: Q): void {

@@ -1,3 +1,4 @@
+import { costume } from '../common/festival';
 import type { AppContext } from '../../app';
 import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
 import {
@@ -150,6 +151,8 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     stand.textContent = '';
     const art = h('div', { class: 'cl-figure' },
       h('img', { class: 'cl-model', src: preview?.id === 'jump' ? char.win : preview?.id === 'trail' ? char.attack : char.idle, alt: char.nameZh }));
+    const suit = costume(prof.equipped.costume);
+    if (suit) art.appendChild(suit);
     decorateHero(art, preview?.level ?? (original ? 1 : level), preview);
     const msg = preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
     const caption = h('div', { class: 'cl-caption' }, temporary ? '本次有效 · 浏览器未保存' : msg);
@@ -165,7 +168,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const display = h('div', { class: 'cl-display' }, h('div', { class: 'cl-floor' }), art);
     if (prof.equipped.pet) {
       const petDef = PETS.find(p => p.id === prof.equipped.pet);
-      display.appendChild(h('div', { class: 'ul-stand-pet', title: petDef?.name || '' }, petSvg(prof.equipped.pet, 92)));
+      display.appendChild(h('div', { class: 'ul-stand-pet', title: petDef?.name || '' }, petSvg(prof.equipped.pet, 92, prof.counters.totalCorrect)));
     }
     const eqTitle = prof.equipped.title ? TITLES.find(t => t.id === prof.equipped.title)?.name : undefined;
     stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh, h('span', null, level + ' 级'),

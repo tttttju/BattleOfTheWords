@@ -69,7 +69,10 @@ describe('新手指引同步', () => {
       expect(card.name).toContain(stage.name);
       expect(card.text).toContain(stage.goal);
       expect(card.text).toContain(stage.challenge);
+      expect(card.text).toContain(stage.solo.goal);
+      expect(card.text).toContain(stage.solo.challenge);
     });
+    expect(LESSONS.forest.steps.join('')).toContain('单人闯关');
     expect(LESSONS.forest.steps.join('')).toContain(FOREST_ACCURACY + '%');
     expect(LESSONS.dragon.cards.map(c => c.name)).toEqual(DRAGON_STAGES);
     for (const mode of ['short','long'] as const) expect(LESSONS.dragon.steps[0]).toContain(createDragon(mode).left + ' 题');

@@ -1,3 +1,5 @@
+import { COSTUMES, COSTUME_STEP, canWear } from '../../core/festival';
+import { GROWTH, growthStage } from '../../core/awakening';
 import type { AppContext } from '../../app';
 import {
   SHARDS_PER_SYNTH,
@@ -47,6 +49,10 @@ export function renderPetsTab(
 ): void {
   const prof = getUnlockProfile(key);
   const grid = h('div', { class: 'ul-grid' });
+  const correct = prof.counters.totalCorrect;
+  const stage = growthStage(correct);
+  const next = GROWTH[stage + 1];
+  const progress = next ? '再答对' + (next.goal - correct) + '题进化' : '已满级';
   for (let i = 0; i < PETS.length; i++) {
     const pet = PETS[i];
     const owned = prof.pets.includes(pet.id);
@@ -78,7 +84,7 @@ export function renderPetsTab(
       h(
         'div',
         { class: 'ul-card' + (owned ? ' is-owned' : '') + (equipped ? ' is-eq' : '') },
-        h('div', { class: 'ul-card-top' }, petSvg(pet.id, 66), h('div', { class: 'ul-card-info' }, h('strong', null, pet.name), h('small', null, pet.goal))),
+        h('div', { class: 'ul-card-top' }, petSvg(pet.id, 82, owned ? correct : 0), h('div', { class: 'ul-card-info' }, h('strong', null, pet.name), owned ? h('div', { class: 'sp-progress' }, GROWTH[stage].name + ' · ' + progress) : h('small', null, pet.goal))),
         action,
       ),
     );
@@ -96,6 +102,20 @@ export function renderWorkshopTab(
 ): void {
   const prof = getUnlockProfile(key);
   const wrap = h('div', { class: 'ul-scroll' });
+
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '英雄装扮 · 累计答对 ' + prof.counters.totalCorrect + ' 题'));
+  const wardrobe = h('div', { class: 'ft-wardrobe' });
+  COSTUMES.forEach(([name, icon], i) => {
+    const worn = prof.equipped.costume === i;
+    const open = canWear(i, prof.counters.totalCorrect);
+    const label = open ? (worn ? '脱下' : '穿上') : '还差' + (i * COSTUME_STEP - prof.counters.totalCorrect) + '题';
+    wardrobe.appendChild(makeBtn(icon + ' ' + name + ' · ' + label, () => {
+      equipUnlockItem(key, 'costume', worn ? undefined : String(i));
+      ctx.audio.play('tap');
+      rerender();
+    }, worn ? 'ft-worn' : '', !open));
+  });
+  wrap.appendChild(wardrobe);
 
   // 1. 学科限定主题
   wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '擂台主题（4 套限定）'));

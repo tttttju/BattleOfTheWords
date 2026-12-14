@@ -1,7 +1,10 @@
+import { bossArt } from './festival';
+import { FUSION_HITS } from '../../core/coop';
+import { prepareAura, showAura } from './awakening';
 import type { AppContext, ScreenName } from '../../app';
 import { characterFor } from '../../characters';
 import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
-import { createPractice, createStarPractice } from '../../core/guide-practice';
+import { fusionPractice, createPractice, createStarPractice } from '../../core/guide-practice';
 import { getPlaytimeStatus } from '../../core/playtime';
 import dragon from '../battle/cloud-dragon.svg';
 import chest from '../battle/chest.svg';
@@ -20,19 +23,38 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
   const coop = topic === 'coop';
   const game = createPractice(topic);
   function draw() {
-    const { side, ready, done, hint, question, progress, target, damage } = game.state();
+    const { side, ready, done, hint, streak, question, progress, target, damage } = game.state();
     box.textContent = '';
     const hero = characterFor(side === 'p1' ? 'blaze' : 'frost');
     const label = coop ? (done ? '合击成功！' : side === 'p1' ? '玩家一先答' : '换玩家二答') : done ? '大招成功！' : ready ? '能量满了！' : '试试这道题';
-    box.appendChild(h('div', { class: 'gd-meter' },
-      h('img', { alt: '', src: done ? hero.win : hero.idle }),
+    const model = h('div', { class: 'sp-demo' }, h('img', { alt: '', src: done ? hero.win : hero.idle }));
+    if (!coop) {
+      prepareAura(model, hero.color);
+      showAura(model, streak);
+    }
+    box.appendChild(h('div', { class: 'gd-meter' }, model,
       h('div', null, h('strong', null, label),
         h('div', { class: 'gd-dots' }, coop ? '命中' : '能量',
           Array.from({ length: target }, (_,i) => h('i', { class: i < progress ? 'on' : '' })),
           progress + ' / ' + target))));
-    if (done) {
+    if (done && coop) {
+      const pair = fusionPractice();
+      const message = h('strong', null, '合击成功！试试各点一次手印');
+      const row = h('div', { class: 'ft-practice' });
+      for (const id of ['p1','p2'] as const) {
+        const hand = button(id === 'p1' ? '✋ 左边' : '✋ 右边', () => {
+          pair.joinHands(id, 0);
+          hand.disabled = true;
+          const win = pair.state.outcome === 'cleared';
+          message.textContent = win ? '冰火双龙！再打 ' + FUSION_HITS + ' 击！' : '等另一只手！';
+          ctx.audio.play(win ? 'victory' : 'tap');
+        });
+        row.appendChild(hand);
+      }
+      box.appendChild(h('div', { class: 'gd-finish' }, message, row, button('再练一次', () => practice(box, ctx, topic))));
+    } else if (done) {
       box.appendChild(h('div', { class: 'gd-finish' }, icon('trophy', 112),
-        h('strong', null, coop ? '两人答对，合击多一击！' : '打出 ' + damage + ' 点伤害！'),
+        h('strong', null, '打出 ' + damage + ' 点伤害！'),
         button('再练一次', () => practice(box, ctx, topic))));
     } else if (ready) {
       box.appendChild(h('div', { class: 'gd-finish' }, '点一下，放出大招！',
@@ -84,7 +106,8 @@ function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppC
     box.textContent = '';
     const { art, name, text } = cards[index];
     const hero = art === 'dragon' || art === 'demon' || art === 'chest' ? null : characterFor(art);
-    const asset = hero?.idle ?? (art === 'dragon' ? dragon : art === 'demon' ? demon : chest);
+    const world = cards[index].world;
+    const asset = world ? bossArt(world) : hero?.idle ?? (art === 'dragon' ? dragon : art === 'demon' ? demon : chest);
     const title = hero && name === '英雄天赋' ? hero.nameZh + ' · ' + name : name;
     const move = (n: number) => { index = (index + n + cards.length) % cards.length; ctx.audio.play('tap'); show(); box.focus(); };
     box.appendChild(h('div', { class: 'gd-example' },

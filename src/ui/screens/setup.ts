@@ -1,7 +1,7 @@
 import { guideFor } from '../../core/guide';
 import { guideButton } from '../common/guide';
 import { PLAY_LABELS, QUESTION_LABELS } from '../../core/modes';
-import { expedition, FOREST, unlocked } from '../../core/forest';
+import { expedition, FOREST, stageView, unlocked } from '../../core/forest';
 import { rememberGame } from '../../core/last-game';
 import { icon } from '../common/icons';
 import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
@@ -104,10 +104,12 @@ function matchFilter(list: WordList, filter: GradeFilter): boolean {
 export const mountSetup: MountFn = (root, ctx, request) => {
   const level = unlocked(request?.level) ? Number(request.level) : undefined;
   const stage = level === undefined ? undefined : FOREST[level];
+  let solo = Boolean(stage && request?.solo);
   const settings: Settings = request?.replay ?? ctx.settings;
   let replay = Boolean(request?.replay);
   root.classList.add('bg-stripes', 'sc-setup');
   if (stage) root.classList.add('fr-prep');
+  if (solo) root.classList.add('fr-solo');
 
   const { lists, byId, selected: initialLists } = englishSelection(settings);
   const savedIds = settings.selectedListIds;
@@ -227,8 +229,12 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     const c2 = characterFor(p2Char);
     traits.hidden = !advanced() && !dragon;
     traits.textContent = dragon
-      ? (p1Char === 'chime' || p2Char === 'chime' ? '音 · 合力破盾后全队回 150 血' : '支援答对回 120 血 · 每两次支援回 240 血')
+      ? solo
+        ? (p1Char === 'chime' ? '音 · 破盾后回 150 血' : '依次完成聚能、破盾、蓄力、绝杀')
+        : (p1Char === 'chime' || p2Char === 'chime' ? '音 · 合力破盾后全队回 150 血' : '支援答对回 120 血 · 每两次支援回 240 血')
       : c1.nameZh + ' · ' + trait(c1.id) + '　｜　' + c2.nameZh + ' · ' + trait(c2.id);
+    matchupMid.hidden = solo;
+    matchupP2Card.hidden = solo;
     matchupP1Img.src = c1.portrait;
     matchupP2Img.src = c2.portrait;
     matchupP1Card.style.setProperty('--vs-accent', c1.color);
@@ -917,10 +923,12 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const rulesRow = h('div', { class: 'sc-sec sc-rules-row' });
   const renderTime = () => {
     timeBody.innerHTML = '';
+    const canSplit = !solo;
+    splitToggle.hidden = !canSplit;
     splitToggle.className = 'sc-time-toggle' + (splitTime ? ' on' : '');
     splitToggle.textContent = splitTime ? '亲子时间差：开' : '亲子时间差';
-    rulesRow.classList.toggle('is-split', splitTime);
-    if (!splitTime) {
+    rulesRow.classList.toggle('is-split', canSplit && splitTime);
+    if (!canSplit || !splitTime) {
       timeBody.appendChild(chipRow(TIME_ITEMS, () => timePerQuestion, (v) => { timePerQuestion = v; }));
       return;
     }
@@ -996,13 +1004,27 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const playModeRow = h('div', { class: 'sc-sec sc-sec-playmode' },
     h('div', { class: 'sc-sec-title cn-strong' }, '玩法'),
     pickHeroes,
-    stage ? h('div', { class: 'fr-setup cn-strong' }, '森林学院 · ' + stage.name) : chipRow(PLAY_MODE_ITEMS, () => dragon ? 'dragon' : playMode, switchPlayMode),
+    stage
+      ? h('div', { class: 'fr-setup-row' },
+          h('div', { class: 'fr-setup cn-strong' }, '星火远征 · ' + stage.name),
+          chipRow<'coop' | 'solo'>(
+            [{ value: 'coop', label: '双人' }, { value: 'solo', label: '单人' }],
+            () => (solo ? 'solo' : 'coop'),
+            (v) => {
+              solo = v === 'solo';
+              syncPlayModeUi();
+            },
+          ),
+        )
+      : chipRow(PLAY_MODE_ITEMS, () => dragon ? 'dragon' : playMode, switchPlayMode),
   );
   const syncPlayModeUi = () => {
+    root.classList.toggle('fr-solo', solo);
+    const view = level !== undefined ? stageView(level, solo) : undefined;
     hpCol.hidden = playMode === 'coop';
     coopInfo.hidden = !!stage || playMode !== 'coop' || dragon;
     dragonInfo.hidden = !!stage || !dragon;
-    coopHint.textContent = stage ? stage.goal + '　★ ' + stage.challenge : dragon
+    coopHint.textContent = view ? view.goal + '　★ ' + view.challenge : dragon
       ? '各答对 1 题聚能、2 题破盾 → 合力蓄力 → 各答对 1 题合击！有人倒地就得重来。'
       : `一起击败恶魔！各答对一题自动合击，连对 ${COOP_RAGE_MAX} 题点亮重击。`;
     coopHint.hidden = playMode !== 'coop';
@@ -1175,13 +1197,13 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           h('div', { class: 'sc-sec-title cn-strong' }, '选角色'),
           groupSwitch,
         ),
-        h('div', { class: 'sc-char-tools' }, p1Picker.customBtn, p2Picker.customBtn, aiSwitch),
+        h('div', { class: 'sc-char-tools' }, p1Picker.customBtn, h('span', { class: 'fr-p2-only' }, p2Picker.customBtn, aiSwitch)),
       ),
       h('div', { class: 'sc-player-choice' },
         h('div', { class: 'sc-player-lab sc-p1' }, 'P1'),
         p1Picker.row,
       ),
-      h('div', { class: 'sc-player-choice' },
+      h('div', { class: 'sc-player-choice fr-p2-only' },
         h('div', { class: 'sc-player-lab sc-p2' }, 'P2'),
         p2Picker.row,
       ),
@@ -1190,7 +1212,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       h('div', { class: 'sc-sec-title cn-strong' }, '玩家名字'),
       h('div', { class: 'sc-name-row' },
         h('div', { class: 'sc-name-col' }, name1),
-        h('div', { class: 'sc-name-col' }, name2),
+        h('div', { class: 'sc-name-col fr-p2-only' }, name2),
       ),
     ),
   );
@@ -1237,7 +1259,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const fightBtn = h('button', { class: 'btn btn-primary sc-fight-btn', type: 'button' }, '开战！');
   onTap(backBtn, () => {
     tap();
-    if (stage) ctx.go('forest', { level });
+    if (stage) ctx.go('forest', { level, solo });
     else ctx.go('home');
   });
   const launchFight = () => {
@@ -1300,7 +1322,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       coopTargetHits: playMode === 'coop' ? coopTargetHits : undefined,
       fairPlay: fairEnabled,
     };
-    if (level !== undefined) { ctx.go('battle', expedition(params, level)); return; }
+    if (level !== undefined) { ctx.go('battle', expedition(params, level, solo)); return; }
     if (!replay) rememberGame(ctx.settings);
     ctx.go('battle', params);
   };
@@ -1320,6 +1342,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   };
   onTap(fightBtn, () => { tap(); start(); });
 
+  pick2.classList.add('fr-p2-only');
+  draw.classList.add('fr-p2-only');
   pick1.insertBefore(icon('userPick'), pick1.firstChild);
   pick2.insertBefore(icon('userPick'), pick2.firstChild);
   draw.insertBefore(icon('dice'), draw.firstChild);
