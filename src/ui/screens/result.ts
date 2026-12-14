@@ -3,6 +3,7 @@ import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
+import { track } from '../../core/metrics';
 import { openRestLockModal } from '../common/playtime-modal';
 import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
 import { nextChallenge, winningStreak } from '../../core/roster';
@@ -433,10 +434,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const save = saved.button;
   const added = saved.added;
   onTap(review, () => {
+    track({ e: 'after', act: 'review' });
     openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
   });
   onTap(again, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: 'rematch' });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onUnlocked: () => {
@@ -452,10 +455,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: 'setup' });
     ctx.go('setup');
   });
   onTap(home, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: 'home' });
     ctx.go('home');
   });
 
@@ -560,6 +565,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
   onTap(review, () => {
+    track({ e: 'after', act: 'review' });
     openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
   });
 
@@ -572,6 +578,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   };
   onTap(again, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: 'rematch' });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onUnlocked: () => {
@@ -587,10 +594,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: next !== undefined ? 'next' : 'setup' });
     ctx.go('setup', { level: next ?? level });
   });
   onTap(home, () => {
     ctx.audio.play('tap');
+    track({ e: 'after', act: 'home' });
     if (award) ctx.go('forest', { level: next ?? level });
     else ctx.go('home');
   });

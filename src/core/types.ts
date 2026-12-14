@@ -355,6 +355,7 @@ export interface BattleParams {
   weak?: PlayerId | null; // 公平局开局时较弱的一方
   progress?: BattleProgress; // 本局结算用的学习进度
   review?: boolean; // 今日复习局：结束后标记复习完成
+  quick?: boolean; // 首页一键快速开局
 }
 
 export interface DuelResultParams {

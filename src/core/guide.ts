@@ -37,11 +37,11 @@ export const LESSONS = {
     ], cards: [],
   },
   setup: {
-    name: '选题开局', title: '选好题目，找个搭档',
+    name: '选题开局', title: '一点开打，也能自由选题',
     steps: [
-      `大厅点「开始对战」。先选学科，再选词表或题包。可选${Object.values(SUBJECT_LABELS).join('、')}。`,
+      `大厅点「一个人打」或「两个人打」直接开局。想换学科或词表，点右上角「家长 → 完整开局设置」，可选${Object.values(SUBJECT_LABELS).join('、')}。`,
       '点「选英雄」给两边选角色。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
-      '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「上次配置再玩」可以直接开局。',
+      '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「一个人打 / 两个人打」会自动沿用上次题库和角色。',
     ], cards: [
       { name: '选玩法', text: Object.values(PLAY_LABELS).join('、') + '，都能换题。', art: 'frost' },
       { name: '对局长度', text: HP_PRESETS.map(p => p.name + '约 ' + p.minutes + ' 分钟').join('、') + '。', art: 'volt' },
@@ -101,14 +101,14 @@ export const LESSONS = {
     ],
   },
   teacher: {
-    name: '教师工具', title: '备好题，让全班试一试',
+    name: '家长与工具', title: '换题、看进度、导出存档',
     steps: [
-      '英语从大厅进「词表管理」。其他学科点「教师工具 → 题库管理」，建好后到对应学科选用。',
-      '点「双人试玩」，让甲乙体验不同玩法。换边后按原编号观察，试玩不计入战绩和掌握度。',
-      '用「现场观察」记下两人的想法。只保留最近一组，换组之前先点「导出记录」。',
+      '大厅右上角点「家长」，算对一题进入家长中心。可进「完整开局设置」「词表管理」「题库管理」。',
+      '在「档案备份与迁移」点「存档到文件」可保存全部进度，换设备后点「从文件导入」即可恢复。',
+      '在「看进度」可查看战绩与学习进度，或导出匿名试玩数据；双人试玩收在页面最下方。',
     ], cards: [
       { name: '试玩顺序', text: TRIAL_STEPS.join(' → '), art: 'tide' },
-      { name: '教室设置', text: '教师工具里可以设护眼限时、调音效、关闭大厅动效。右上角可切换全屏。', art: 'luna' },
+      { name: '护眼与声音', text: '家长中心里可设护眼限时、调音效、关闭大厅动效。右上角可静音和全屏。', art: 'luna' },
     ],
   },
   collection: {
@@ -139,7 +139,7 @@ export const TOPICS = Object.keys(LESSONS) as Topic[];
 // 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
 export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
   daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
-  result: 'review', lists: 'teacher', packs: 'teacher',
+  result: 'review', lists: 'teacher', packs: 'teacher', parent: 'teacher',
 };
 const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };
 export function guideFor(mode: PlayMode | 'dragon', advanced: boolean, level?: number): Topic {

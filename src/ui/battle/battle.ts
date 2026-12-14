@@ -21,6 +21,8 @@ import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComb
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
+import { requestPersist } from '../../core/backup';
+import { track } from '../../core/metrics';
 import { choiceKey, loadMastery, MasterySession, wordKey } from '../../core/mastery';
 import { recordPlaytime } from '../../core/playtime';
 import { mulberry32 } from '../../core/rng';
@@ -292,7 +294,29 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   delete params.progress;
   const actions = actionCounts();
   const settle = collectionSettlement(params);
+  const metricMode = params.config.dragon ? 'dragon' : (params.playMode || 'duel');
+  const metricSubject = params.choicePack ? params.choicePack.subject : 'english';
+  let metricEnded = false;
+  if (!params.trial) {
+    track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick) });
+  }
   const complete = (summary: BattleSummary | CoopSummary) => {
+    metricEnded = true;
+    void requestPersist();
+    if (!params.trial) {
+      const p1 = summary.players.p1;
+      const p2 = summary.players.p2;
+      const missed = (p1.missedWords.length + p2.missedWords.length) +
+        ((p1.missedChoices?.length || 0) + (p2.missedChoices?.length || 0));
+      track({
+        e: 'end',
+        mode: metricMode,
+        ms: summary.durationMs,
+        done: true,
+        acc: [p1.accuracy, p2.accuracy],
+        missed,
+      });
+    }
     if (params.trial) {
       const saved = finishTrial(params, summary, actions);
       ctx.go('trial', { saved });
@@ -1364,7 +1388,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const fightText = isCoop ? chest ? '一起开宝箱！' : dragon ? '唤醒云海巨龙！' : '一起击败恶魔！' : 'FIGHT!';
   const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === fightText ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
   later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount(fightText, 'fight'), 3300);
-  later(() => { countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm(); events(coop ? coop.start(performance.now()) : engine.start(performance.now())); }, 3900);
+  later(() => {
+    countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm();
+    events(coop ? coop.start(performance.now()) : engine.start(performance.now()));
+    if (!params.trial) track({ e: 'first-q' });
+  }, 3900);
 
   const auto = !params.trial && !isCoop && /(^|&)demo=auto(?:&|$)/.test(location.hash.split('?')[1] || '');
   if (auto) {
@@ -1421,6 +1449,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }
   return () => {
+    if (!metricEnded && !params.trial) {
+      const ms = coop ? coop.summary().durationMs : (engine ? engine.summary().durationMs : 0);
+      track({ e: 'end', mode: metricMode, ms, done: false, acc: [0, 0], missed: 0 });
+    }
     saveMastery(null, false);
     disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();

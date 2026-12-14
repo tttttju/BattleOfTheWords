@@ -7,9 +7,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && node scripts/lint-repo.mjs && vite build && node scripts/copy-single.mjs",
+    "build:lite": "tsc --noEmit && node scripts/lint-repo.mjs && vite build --mode lite && node scripts/copy-single.mjs --lite",
     "lint": "node scripts/lint-repo.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {

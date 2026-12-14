@@ -1,4 +1,5 @@
 import { readKey, writeKey } from './kv';
+import { track } from './metrics';
 import type {
   BattleQuestion,
   ChoiceEntry,
@@ -33,6 +34,8 @@ export interface MasteryProfile {
   days: string[];
   daily?: { day: string; keys: string[] };
   stamps?: string[];
+  /** 按本地日期 YYYY-MM-DD 聚合：[答题数, 答对数, 新掌握数]（最多保留 MAX_DAYS 天） */
+  agg?: Record<string, [number, number, number]>;
   reviewDoneDay: string | null;
   updatedAt: number;
 }
@@ -228,6 +231,30 @@ export function loadMastery(): MasteryStore {
             typeof k === 'string' && /^(w|c):./.test(k)));
           profile.daily = { day: p.daily.day, keys: Array.from(keys).slice(0, DAILY_GOAL) };
         }
+        if (p.agg && typeof p.agg === 'object' && !Array.isArray(p.agg)) {
+          const aggKeys = Object.keys(p.agg)
+            .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
+            .sort()
+            .slice(-MAX_DAYS);
+          const agg: Record<string, [number, number, number]> = {};
+          for (let j = 0; j < aggKeys.length; j++) {
+            const row = p.agg[aggKeys[j]];
+            if (
+              Array.isArray(row) &&
+              row.length >= 3 &&
+              typeof row[0] === 'number' &&
+              typeof row[1] === 'number' &&
+              typeof row[2] === 'number'
+            ) {
+              agg[aggKeys[j]] = [
+                Math.max(0, Math.floor(row[0])),
+                Math.max(0, Math.floor(row[1])),
+                Math.max(0, Math.floor(row[2])),
+              ];
+            }
+          }
+          if (Object.keys(agg).length) profile.agg = agg;
+        }
         store.players[names[i]] = profile;
       }
     }
@@ -402,6 +429,7 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
       if (keys.length === DAILY_GOAL && !profile.stamps?.includes(day)) {
         if (!profile.stamps) profile.stamps = [];
         profile.stamps.push(day);
+        track({ e: 'daily-stamp' }, now);
       }
     }
   } else {
@@ -410,6 +438,20 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
     item.w++;
   }
   item.l = now;
+  const newlyMastered = correct && box < MASTERED_BOX && item.b === MASTERED_BOX;
+  if (!profile.agg) profile.agg = {};
+  const row = profile.agg[day] || [0, 0, 0];
+  row[0] += 1;
+  if (correct) row[1] += 1;
+  if (newlyMastered) row[2] += 1;
+  profile.agg[day] = row;
+  const aggKeys = Object.keys(profile.agg);
+  if (aggKeys.length > MAX_DAYS) {
+    aggKeys.sort();
+    for (let i = 0; i < aggKeys.length - MAX_DAYS; i++) {
+      delete profile.agg[aggKeys[i]];
+    }
+  }
   if (!profile.days.includes(day)) profile.days.push(day);
   if (profile.days.length > MAX_DAYS) profile.days = profile.days.slice(-MAX_DAYS);
   profile.updatedAt = now;

@@ -5,6 +5,7 @@ import { mountTrial } from './ui/screens/trial';
 import type { Settings } from './core/types';
 import type { IAudio } from './audio/types';
 import { loadSettings, saveSettings } from './core/storage';
+import { track } from './core/metrics';
 import { createAudio } from './audio/audio';
 import { mountHome } from './ui/screens/home';
 import { mountSetup } from './ui/screens/setup';
@@ -12,8 +13,9 @@ import { mountLists } from './ui/screens/lists';
 import { mountPacks } from './ui/screens/packs';
 import { mountResult } from './ui/screens/result';
 import { mountBattle } from './ui/battle/battle';
+import { mountParent } from './ui/screens/parent';
 
-export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs';
+export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -39,6 +41,7 @@ const SCREENS: Record<ScreenName, MountFn> = {
   result: mountResult,
   battle: mountBattle,
   packs: mountPacks,
+  parent: mountParent,
 };
 
 export const STAGE_W = 1920;
@@ -88,6 +91,7 @@ export function startApp(host: HTMLElement): AppContext {
   // 第一次点击时解锁音频
   const unlock = () => audio.unlock();
   document.addEventListener('pointerdown', unlock, { capture: true });
+  track({ e: 'open' });
 
   let unmount: (() => void) | void = undefined;
 
@@ -105,6 +109,7 @@ export function startApp(host: HTMLElement): AppContext {
       root.className = `screen screen-${screen}`;
       stage.appendChild(root);
       unmount = SCREENS[screen](root, ctx, params);
+      if (screen === 'home') track({ e: 'home' });
     },
     audio,
     get settings() {

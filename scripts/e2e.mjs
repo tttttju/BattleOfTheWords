@@ -1,0 +1,327 @@
+// 单词擂台端到端离线回归（F08）：零第三方依赖，使用 Node 原生 CDP 驱动无头 Chromium。
+// 覆盖：断网打开单文件 → 孩子首页快速开局 → 答题 → 家长验证 → 本周战报 → 试玩数据导出 → 存档与清空后导入恢复 → 精简版验证。
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+function findChromium() {
+  if (process.env.CHROMIUM_PATH && existsSync(process.env.CHROMIUM_PATH)) {
+    return process.env.CHROMIUM_PATH;
+  }
+  const cacheDir = join(homedir(), '.cache', 'ms-playwright');
+  if (existsSync(cacheDir)) {
+    const dirs = readdirSync(cacheDir)
+      .filter((d) => d.startsWith('chromium-') || d.startsWith('chromium_headless_shell-'))
+      .sort()
+      .reverse();
+    for (const d of dirs) {
+      const candidates = [
+        join(cacheDir, d, 'chrome-linux64', 'chrome'),
+        join(cacheDir, d, 'chrome-linux', 'chrome'),
+        join(cacheDir, d, 'chrome-headless-shell-linux64', 'chrome-headless-shell'),
+      ];
+      for (const c of candidates) {
+        if (existsSync(c)) return c;
+      }
+    }
+  }
+  for (const bin of ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome']) {
+    if (existsSync(bin)) return bin;
+  }
+  throw new Error('未找到 Chromium 可执行文件，请设置 CHROMIUM_PATH 环境变量');
+}
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = new Map();
+  }
+  async connect() {
+    await new Promise((ok, fail) => {
+      this.ws.addEventListener('open', ok, { once: true });
+      this.ws.addEventListener('error', fail, { once: true });
+    });
+    this.ws.addEventListener('message', (ev) => {
+      const msg = JSON.parse(String(ev.data));
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve: res, reject: rej } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message || JSON.stringify(msg.error)));
+        else res(msg.result);
+      } else if (msg.method) {
+        const list = this.listeners.get(msg.method);
+        if (list) list.forEach((fn) => fn(msg.params));
+      }
+    });
+  }
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+  send(method, params = {}) {
+    const id = this.nextId++;
+    return new Promise((res, rej) => {
+      this.pending.set(id, { resolve: res, reject: rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expr) {
+    const res = await this.send('Runtime.evaluate', {
+      expression: expr,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error('页面脚本异常: ' + (res.exceptionDetails.text || JSON.stringify(res.exceptionDetails)));
+    }
+    return res.result ? res.result.value : undefined;
+  }
+  close() {
+    try {
+      this.ws.close();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(cdp, expr, timeoutMs = 10000, desc = expr) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const v = await cdp.eval(expr);
+    if (v) return v;
+    await sleep(100);
+  }
+  throw new Error(`等待超时 (${timeoutMs}ms): ${desc}`);
+}
+
+async function tapSelector(cdp, selector) {
+  const ok = await cdp.eval(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) return false;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
+    return true;
+  })()`);
+  assert.equal(ok, true, `未找到可点元素: ${selector}`);
+}
+
+async function tapButtonByText(cdp, text) {
+  const ok = await cdp.eval(`(() => {
+    const btns = Array.from(document.querySelectorAll('button'));
+    const el = btns.find((b) => !b.hidden && !b.disabled && b.textContent && b.textContent.includes(${JSON.stringify(text)}));
+    if (!el) return false;
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
+    return true;
+  })()`);
+  assert.equal(ok, true, `未找到按钮: ${text}`);
+}
+
+async function launchBrowser(chromePath, userDataDir) {
+  const proc = spawn(
+    chromePath,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--remote-debugging-port=0',
+      '--window-size=1280,720',
+      `--user-data-dir=${userDataDir}`,
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  let stderr = '';
+  const wsBrowserUrl = await new Promise((res, rej) => {
+    const timer = setTimeout(() => rej(new Error('启动 Chromium 超时: ' + stderr)), 15000);
+    proc.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+      if (m) {
+        clearTimeout(timer);
+        res(m[1]);
+      }
+    });
+    proc.on('exit', (code) => {
+      clearTimeout(timer);
+      rej(new Error(`Chromium 提前退出 (${code}): ${stderr}`));
+    });
+  });
+  const port = new URL(wsBrowserUrl).port;
+  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
+  assert.ok(pageTarget && pageTarget.webSocketDebuggerUrl, '未获取到页面调试地址');
+  return { proc, pageWsUrl: pageTarget.webSocketDebuggerUrl };
+}
+
+function solveArithmetic(prompt) {
+  const m3 = String(prompt).match(/(\d+)\s*[×x*]\s*(\d+)\s*\+\s*(\d+)/);
+  if (m3) return Number(m3[1]) * Number(m3[2]) + Number(m3[3]);
+  const m = String(prompt).match(/(\d+)\s*([+\-×x*÷/])\s*(\d+)/);
+  assert.ok(m, `无法解析家长算术题: ${prompt}`);
+  const a = Number(m[1]);
+  const b = Number(m[3]);
+  const op = m[2];
+  if (op === '+') return a + b;
+  if (op === '-') return a - b;
+  if (op === '×' || op === 'x' || op === '*') return a * b;
+  return Math.floor(a / b);
+}
+
+async function main() {
+  const fullHtml = resolve('dist', '单词擂台.html');
+  const liteHtml = resolve('dist', '单词擂台-精简版.html');
+  assert.ok(existsSync(fullHtml), '缺少 dist/单词擂台.html，请先运行 npm run build');
+
+  const chromePath = findChromium();
+  const profileDir = mkdtempSync(join(tmpdir(), 'word-arena-e2e-'));
+  let proc = null;
+  let cdp = null;
+
+  try {
+    const launched = await launchBrowser(chromePath, profileDir);
+    proc = launched.proc;
+    cdp = new CdpClient(launched.pageWsUrl);
+    await cdp.connect();
+
+    const errors = [];
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: true,
+      latency: 0,
+      downloadThroughput: 0,
+      uploadThroughput: 0,
+    });
+    cdp.on('Runtime.exceptionThrown', (ev) => {
+      errors.push(ev.exceptionDetails?.text || 'Runtime exception');
+    });
+
+    // 1. 断网打开完整版单文件
+    console.log('[1/6] 断网打开 dist/单词擂台.html ...');
+    await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '首页主按钮');
+
+    const homeStats = await cdp.eval(`(() => {
+      const solo = document.querySelector('.sc-home-solo');
+      const duo = document.querySelector('.sc-home-duo');
+      const parent = document.querySelector('.sc-parent-entry');
+      const visibleBtns = Array.from(document.querySelectorAll('.sc-home-actions button')).filter((b) => !b.hidden).length;
+      return {
+        hasSolo: Boolean(solo),
+        hasDuo: Boolean(duo),
+        hasParent: Boolean(parent),
+        soloW: solo ? solo.offsetWidth : 0,
+        soloH: solo ? solo.offsetHeight : 0,
+        actionBtns: visibleBtns,
+      };
+    })()`);
+    assert.equal(homeStats.hasSolo, true);
+    assert.equal(homeStats.hasDuo, true);
+    assert.equal(homeStats.hasParent, true);
+    assert.ok(homeStats.soloW >= 360 && homeStats.soloH >= 180, '主按钮尺寸不足');
+    assert.ok(homeStats.actionBtns <= 10, `首页主区按钮过多: ${homeStats.actionBtns}`);
+
+    // 2. 点击「一个人打」直达战斗，等待首题出现并作答
+    console.log('[2/6] 首页一键快速开局 → 首题出现 → 答题 ...');
+    const t0 = Date.now();
+    await tapSelector(cdp, '.sc-home-solo');
+    await waitFor(
+      cdp,
+      "document.querySelectorAll('.bt-panel-p1 .bt-option').length === 4 && !document.querySelector('.bt-panel-p1 .bt-option').disabled && document.querySelector('.bt-panel-p1 .bt-prompt')?.textContent?.trim() !== '准备迎战'",
+      9000,
+      '首题出现',
+    );
+    const startMs = Date.now() - t0;
+    console.log(`      首题出现耗时 ${startMs}ms（含开场倒计时）`);
+    await tapSelector(cdp, '.bt-panel-p1 .bt-option');
+    await sleep(300);
+
+    // 验证本机匿名度量已写入 open/home/start/first-q
+    const metricKinds = await cdp.eval("JSON.parse(localStorage.getItem('wordarena.metrics.v1') || '[]').map(x => x.e)");
+    assert.ok(metricKinds.includes('home') && metricKinds.includes('start') && metricKinds.includes('first-q'), '度量事件缺失: ' + JSON.stringify(metricKinds));
+
+    // 3. 回到首页 → 点击「家长」→ 通过算术验证进入家长中心
+    console.log('[3/6] 家长算术验证 → 进入家长中心 ...');
+    await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-parent-entry'))", 8000, '回到首页');
+    await tapSelector(cdp, '.sc-parent-entry');
+    const qText = await waitFor(cdp, "document.querySelector('.sc-pt-gate-q')?.textContent?.trim()", 5000, '家长算术题');
+    const ans = solveArithmetic(qText);
+    await tapButtonByText(cdp, String(ans));
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-parent'))", 5000, '家长中心');
+
+    // 4. 打开本周战报 & 导出匿名试玩数据
+    console.log('[4/6] 本周战报与匿名试玩数据导出 ...');
+    await tapButtonByText(cdp, '本周战报');
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-wk-modal'))", 5000, '本周战报弹窗');
+    await tapButtonByText(cdp, '关闭');
+    await sleep(150);
+
+    await tapButtonByText(cdp, '导出试玩数据');
+    const metricsJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '试玩数据文本');
+    const parsedMetrics = JSON.parse(metricsJson);
+    assert.equal(parsedMetrics.kind, 'metrics');
+    assert.ok(parsedMetrics.summary.startSamples >= 1);
+    await tapButtonByText(cdp, '关闭');
+    await sleep(150);
+
+    // 5. 档案导出 → 清空 localStorage → 导入并恢复
+    console.log('[5/6] 档案导出与清空后导入恢复 ...');
+    await cdp.eval("localStorage.setItem('wordarena.forest.v1', JSON.stringify({ stars: [3, 2, 1] }))");
+    await tapButtonByText(cdp, '存档到文件');
+    const backupJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '存档 JSON');
+    const parsedBackup = JSON.parse(backupJson);
+    assert.equal(parsedBackup.kind, 'backup');
+    assert.ok(parsedBackup.keys['wordarena.forest.v1']);
+    await tapButtonByText(cdp, '关闭');
+    await sleep(150);
+
+    await cdp.eval('localStorage.clear()');
+    assert.equal(await cdp.eval("localStorage.getItem('wordarena.forest.v1')"), null);
+
+    await tapButtonByText(cdp, '从文件导入');
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-parent-textarea'))", 5000, '导入文本框');
+    await cdp.eval(`(() => {
+      const ta = document.querySelector('.sc-parent-textarea');
+      ta.value = ${JSON.stringify(backupJson)};
+    })()`);
+    await tapButtonByText(cdp, '检查并导入');
+    await waitFor(cdp, "!document.querySelector('.sc-parent-confirm').hidden", 5000, '确认覆盖按钮');
+    await tapButtonByText(cdp, '确认覆盖并刷新');
+    await sleep(200);
+    const restored = await cdp.eval("localStorage.getItem('wordarena.forest.v1')");
+    assert.equal(restored, JSON.stringify({ stars: [3, 2, 1] }));
+
+    // 6. 精简版单文件离线打开验证
+    if (existsSync(liteHtml)) {
+      console.log('[6/6] 断网打开 dist/单词擂台-精简版.html ...');
+      await cdp.send('Page.navigate', { url: pathToFileURL(liteHtml).href });
+      await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 8000, '精简版首页');
+    } else {
+      console.log('[6/6] 跳过精简版（未生成 dist/单词擂台-精简版.html）');
+    }
+
+    assert.deepEqual(errors, [], '页面出现未捕获异常: ' + errors.join('; '));
+    console.log('E2E 回归全部通过（0 未捕获异常）！');
+  } finally {
+    if (cdp) cdp.close();
+    if (proc) proc.kill('SIGKILL');
+    rmSync(profileDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error('E2E 失败:', err);
+  process.exit(1);
+});

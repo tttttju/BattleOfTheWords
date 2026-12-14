@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { CHOICE_PACKS } from '../src/data/choice-packs';
+import type { ChoicePack, ChoiceSubject } from '../src/core/types';
+
+const MAX_PROMPT_LEN = 48;
+const MAX_OPTION_LEN = 20;
+
+function allBuiltinChoicePacks(): ChoicePack[] {
+  const out: ChoicePack[] = [];
+  const subjects = Object.keys(CHOICE_PACKS) as ChoiceSubject[];
+  for (let i = 0; i < subjects.length; i++) {
+    const entry = CHOICE_PACKS[subjects[i]];
+    out.push(entry.pack);
+    if (entry.additionalPacks) {
+      for (let j = 0; j < entry.additionalPacks.length; j++) {
+        out.push(entry.additionalPacks[j]);
+      }
+    }
+  }
+  return out;
+}
+
+describe('多学科题库自动校验（F07）', () => {
+  const packs = allBuiltinChoicePacks();
+
+  it('科学内置题库达到 ≥ 200 题且覆盖全部难度档位', () => {
+    const sciencePacks = packs.filter((p) => p.subject === 'science');
+    const total = sciencePacks.reduce((sum, p) => sum + p.questions.length, 0);
+    expect(total).toBeGreaterThanOrEqual(200);
+    for (const p of sciencePacks) {
+      const diffs = new Set(p.questions.map((q) => q.difficulty));
+      expect(diffs.has('basic'), p.name).toBe(true);
+      expect(diffs.has('intermediate'), p.name).toBe(true);
+      expect(diffs.has('challenge'), p.name).toBe(true);
+    }
+  });
+
+  it('语文内置题库达到 ≥ 1,500 题', () => {
+    const chinesePacks = packs.filter((p) => p.subject === 'chinese');
+    const total = chinesePacks.reduce((sum, p) => sum + p.questions.length, 0);
+    expect(total).toBeGreaterThanOrEqual(1500);
+  });
+
+  it('全部内置四选一题包：ID 唯一、四选项不重复、长度适合大屏', () => {
+    const packIds = new Set<string>();
+    for (const pack of packs) {
+      expect(packIds.has(pack.id), `重复题包 ID: ${pack.id}`).toBe(false);
+      packIds.add(pack.id);
+      expect(pack.questions.length, pack.name).toBeGreaterThanOrEqual(4);
+
+      const qIds = new Set<string>();
+      for (const q of pack.questions) {
+        expect(qIds.has(q.id), `${pack.id} 重复题号 ${q.id}`).toBe(false);
+        qIds.add(q.id);
+
+        const prompt = q.prompt.trim();
+        const answer = q.answer.trim();
+        expect(prompt.length, `${pack.id}#${q.id} 题干为空`).toBeGreaterThan(0);
+        expect(prompt.length, `${pack.id}#${q.id} 题干过长: ${prompt}`).toBeLessThanOrEqual(MAX_PROMPT_LEN);
+        expect(answer.length, `${pack.id}#${q.id} 答案为空`).toBeGreaterThan(0);
+        expect(q.distractors, `${pack.id}#${q.id} 干扰项数量不为 3`).toHaveLength(3);
+
+        const opts = [answer, ...q.distractors.map((d) => d.trim())];
+        expect(new Set(opts).size, `${pack.id}#${q.id} 选项存在重复: ${opts.join('/')}`).toBe(4);
+        for (const opt of opts) {
+          expect(opt.length, `${pack.id}#${q.id} 选项为空`).toBeGreaterThan(0);
+          expect(opt.length, `${pack.id}#${q.id} 选项过长: ${opt}`).toBeLessThanOrEqual(MAX_OPTION_LEN);
+        }
+      }
+    }
+  });
+});

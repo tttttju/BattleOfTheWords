@@ -71,6 +71,37 @@ function buildParentGate(
   return box;
 }
 
+/** 通用家长算术验证弹窗 */
+export function openParentGateModal(
+  root: HTMLElement,
+  ctx: AppContext,
+  titleText: string,
+  subtitleText: string,
+  onPassed: () => void,
+): () => void {
+  removeExisting(root);
+  const mask = h('div', { class: 'modal-mask sc-pt-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': titleText });
+  const modal = h('div', { class: 'modal sc-pt-modal' });
+  const close = () => {
+    if (mask.parentNode) mask.parentNode.removeChild(mask);
+  };
+  modal.appendChild(
+    buildParentGate(
+      ctx,
+      titleText,
+      subtitleText,
+      () => {
+        close();
+        onPassed();
+      },
+      close,
+    ),
+  );
+  mask.appendChild(modal);
+  root.appendChild(mask);
+  return close;
+}
+
 /** 家长护眼限时设置弹窗 */
 export function openPlaytimeModal(
   root: HTMLElement,

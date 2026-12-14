@@ -1,0 +1,159 @@
+import type { MountFn } from '../../app';
+import { IS_LITE_BUILD } from '../../audio/word-clips';
+import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/backup';
+import { readKey, writeKey } from '../../core/kv';
+import {
+  formatDateTime,
+  openBackupExportModal,
+  openBackupImportModal,
+  openMetricsExportModal,
+} from '../common/backup-modals';
+import { h, onTap } from '../common/dom';
+import { openHistoryModal } from '../common/history-modal';
+import { icon, type IconName } from '../common/icons';
+import { openPlaytimeModal } from '../common/playtime-modal';
+import { openSoundModal } from '../common/sound-modal';
+import { openWeeklyModal } from '../common/weekly-modal';
+
+const MOTION_KEY = 'wordarena.lobby-still';
+
+export const mountParent: MountFn = (root, ctx) => {
+  root.classList.add('bg-stripes', 'sc-parent');
+  let closeModal: (() => void) | null = null;
+  let toastTimer = 0;
+
+  const toast = h('div', { class: 'sc-parent-toast', hidden: 'true' }, '');
+  const showToast = (msg: string) => {
+    toast.textContent = msg;
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 3200);
+  };
+
+  const replaceModal = (next: () => void) => {
+    if (closeModal) closeModal();
+    closeModal = next;
+  };
+
+  // 顶栏
+  const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, icon('arrowLeft', 32), '返回大厅');
+  onTap(backBtn, () => {
+    ctx.audio.play('tap');
+    ctx.go('home');
+  });
+
+  const persistBtn = h('button', { class: 'btn btn-ghost sc-parent-persist', type: 'button' }, '检查存储保护…');
+  const renderPersist = (st: PersistState) => {
+    persistBtn.classList.remove('is-ok', 'is-warn');
+    if (st === 'granted') {
+      persistBtn.textContent = '已防清理';
+      persistBtn.classList.add('is-ok');
+    } else if (st === 'denied') {
+      persistBtn.textContent = '可能被浏览器清理 · 点此申请保护';
+      persistBtn.classList.add('is-warn');
+    } else {
+      persistBtn.textContent = '浏览器不支持防清理 · 建议定期存档';
+    }
+  };
+  void checkPersisted().then(renderPersist);
+  onTap(persistBtn, () => {
+    ctx.audio.play('tap');
+    void requestPersist().then((st) => {
+      renderPersist(st);
+      if (st === 'granted') showToast('已开启浏览器防清理保护');
+      else showToast('当前浏览器未授予防清理权限，建议每两周导出一次存档');
+    });
+  });
+
+  const header = h(
+    'div',
+    { class: 'sc-parent-head' },
+    backBtn,
+    h('h1', { class: 'sc-parent-title cn-strong' }, '家长中心'),
+    persistBtn,
+  );
+
+  // 分组卡片构造器
+  const makeGroup = (title: string, note?: HTMLElement) => {
+    const body = h('div', { class: 'sc-parent-grid' });
+    const card = h(
+      'section',
+      { class: 'sc-parent-card' },
+      h('div', { class: 'sc-parent-card-head' }, h('h2', { class: 'cn-strong' }, title), note || null),
+      body,
+    );
+    const add = (label: string, symbol: IconName, fn: () => void, primary = false) => {
+      const btn = h(
+        'button',
+        { class: primary ? 'btn btn-primary sc-parent-btn' : 'btn sc-parent-btn', type: 'button' },
+        icon(symbol, 34),
+        h('span', null, label),
+      );
+      onTap(btn, () => {
+        ctx.audio.play('tap');
+        fn();
+      });
+      body.appendChild(btn);
+      return btn;
+    };
+    return { card, add };
+  };
+
+  // 1. 学什么
+  const gLearn = makeGroup('学什么');
+  gLearn.add('完整开局设置', 'swords', () => ctx.go('setup'), true);
+  gLearn.add('词表管理', 'book', () => ctx.go('lists'));
+  gLearn.add('题库管理', 'book', () => ctx.go('packs'));
+
+  // 2. 看进度
+  const gProgress = makeGroup('看进度');
+  gProgress.add('本周战报', 'moonStar', () => replaceModal(openWeeklyModal(root, ctx)), true);
+  gProgress.add('战绩与进度', 'trophy', () => replaceModal(openHistoryModal(root, ctx)));
+  gProgress.add('导出试玩数据', 'sparkle', () => replaceModal(openMetricsExportModal(root, ctx)));
+
+  // 3. 管时间与声音
+  const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '这是精简版，发音使用本机语音') : undefined;
+  const gControl = makeGroup('管时间与声音', liteNote);
+  gControl.add('护眼限时', 'clock', () => replaceModal(openPlaytimeModal(root, ctx, undefined, true)));
+  gControl.add('音效设置', 'music', () => replaceModal(openSoundModal(root, ctx)));
+  const motionBtn = gControl.add(
+    readKey(MOTION_KEY) === '1' ? '开启大厅动效' : '关闭大厅动效',
+    'sparkle',
+    () => {
+      const nextStill = readKey(MOTION_KEY) !== '1';
+      writeKey(MOTION_KEY, nextStill ? '1' : '0');
+      const span = motionBtn.querySelector('span');
+      if (span) span.textContent = nextStill ? '开启大厅动效' : '关闭大厅动效';
+      showToast(nextStill ? '已关闭大厅动效' : '已开启大厅动效');
+    },
+  );
+
+  // 4. 档案迁移
+  const backupMeta = h('span', { class: 'sc-parent-meta dim' }, '');
+  const syncBackupMeta = () => {
+    const ts = lastBackupAt();
+    backupMeta.textContent = ts ? '上次存档：' + formatDateTime(ts) : '尚未导出过存档';
+  };
+  syncBackupMeta();
+  const gBackup = makeGroup('档案备份与迁移', backupMeta);
+  gBackup.add('存档到文件', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)), true);
+  gBackup.add('从文件导入', 'replay', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
+
+  // 5. 教师工具（收在最后）
+  const gTeacher = makeGroup('其他（教师工具）');
+  gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
+
+  root.appendChild(header);
+  root.appendChild(h('div', { class: 'sc-parent-body' }, gLearn.card, gProgress.card, gControl.card, gBackup.card, gTeacher.card));
+  root.appendChild(toast);
+
+  return () => {
+    window.clearTimeout(toastTimer);
+    if (closeModal) {
+      closeModal();
+      closeModal = null;
+    }
+  };
+};

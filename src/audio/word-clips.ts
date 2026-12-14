@@ -7,6 +7,8 @@ for (const path of Object.keys(clips)) {
   byWord.set(name, clips[path]);
 }
 
+export const IS_LITE_BUILD = false;
+
 export function wordClip(word: string): string | undefined {
   return byWord.get(word.trim().toLowerCase());
 }
