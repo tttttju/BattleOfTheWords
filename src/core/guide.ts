@@ -108,7 +108,7 @@ export const LESSONS = {
       '在「看进度」可查看战绩与学习进度，或导出匿名试玩数据；双人试玩收在页面最下方。',
     ], cards: [
       { name: '试玩顺序', text: TRIAL_STEPS.join(' → '), art: 'tide' },
-      { name: '护眼与声音', text: '家长中心里可设护眼限时、调音效、关闭大厅动效。右上角可静音和全屏。', art: 'luna' },
+      { name: '护眼与声音', text: '家长中心里可设护眼限时、调音效、开低特效省电模式或关闭大厅动效。右上角可静音和全屏。', art: 'luna' },
     ],
   },
   collection: {

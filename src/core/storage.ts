@@ -83,6 +83,7 @@ function defaultSettings(): Settings {
     names: { p1: '', p2: '' },
     theme: 'night',
     soundStyle: 'arcade',
+    lowFx: false,
     ai: null,
     muted: false,
     bgm: true,
@@ -225,6 +226,7 @@ export function parseSettings(raw: string | null): Settings {
     if (p.soundStyle === 'arcade' || p.soundStyle === 'playful' || p.soundStyle === 'quiet') {
       d.soundStyle = p.soundStyle;
     }
+    if (typeof p.lowFx === 'boolean') d.lowFx = p.lowFx;
     if (p.ai === 'easy' || p.ai === 'normal' || p.ai === 'hard' || p.ai === null) {
       d.ai = p.ai;
     }

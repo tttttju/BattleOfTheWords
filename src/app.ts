@@ -83,6 +83,7 @@ export function startApp(host: HTMLElement): AppContext {
     html.setAttribute('data-theme', theme);
     html.classList.toggle('academy', theme === 'academy');
     html.classList.toggle('sunset', theme === 'sunset');
+    html.classList.toggle('low-fx', Boolean(settings.lowFx));
   }
   const audio = createAudio();
   audio.setMuted(settings.muted);

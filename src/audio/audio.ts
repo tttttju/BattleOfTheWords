@@ -7,7 +7,7 @@ import {
   resolveAudioSource,
   saveCustomClip,
 } from './store';
-import type { AudioSlot, AudioSourceKind, IAudio, SfxName, SoundStyle } from './types';
+import type { AudioSlot, AudioSourceKind, BgmLayer, IAudio, SfxName, SoundStyle } from './types';
 
 const bundledFiles = import.meta.glob<string>('../assets/sfx/*.{mp3,ogg,wav,m4a}', {
   eager: true,
@@ -300,6 +300,8 @@ export function createAudio(): IAudio {
   let bgmEnabled = true;
   let bgmWanted = false;
   let bgmRunning = false;
+  let bgmLayer: BgmLayer = 'normal';
+  let bgmDucked = false;
   let bgmTimer = 0;
   let bgmGen = 0;
   let nextNoteTime = 0;
@@ -373,6 +375,22 @@ export function createAudio(): IAudio {
 
   function sfxDest(): AudioNode {
     return sfxGain as AudioNode;
+  }
+
+  function effectiveBgmGain(): number {
+    return bgmDucked ? BGM_GAIN * 0.22 : BGM_GAIN;
+  }
+
+  function applyBgmDuckNow(fadeSec: number): void {
+    if (!ctx || !bgmGain || !bgmRunning) return;
+    try {
+      const now = ctx.currentTime;
+      const cur = readGain(bgmGain, effectiveBgmGain());
+      const target = effectiveBgmGain();
+      bgmGain.gain.cancelScheduledValues(now);
+      bgmGain.gain.setValueAtTime(Math.max(0.0001, cur), now);
+      bgmGain.gain.linearRampToValueAtTime(Math.max(0.0001, target), now + fadeSec);
+    } catch (_e) {}
   }
 
   function bgmDest(): AudioNode {
@@ -680,6 +698,31 @@ export function createAudio(): IAudio {
       if (bar === 0) stab(t, [220, 261.63, 329.63]); // Am
       else stab(t, [146.83, 174.61, 220]); // Dm
     }
+    // 分层音乐叠加：首领战增加深沉脉冲，紧张层（红血/决胜/狂暴）增加高频驱动琶音
+    if (bgmLayer === 'boss' && ctx && (inBar === 0 || inBar === 6 || inBar === 10)) {
+      const bossNotes = [82.41, 98.0, 110.0, 98.0];
+      const v = voice(ctx);
+      playOsc(
+        ctx,
+        bgmDest(),
+        { type: 'sawtooth', freq: bossNotes[bar % bossNotes.length], t: t, dur: 0.14, peak: 0.14, attack: 0.006, filter: { type: 'lowpass', freq: 320 } },
+        v,
+      );
+      trackBgm(v, t + 0.18);
+    } else if (bgmLayer === 'intense' && ctx) {
+      if (inBar % 2 === 1) hat(t, false);
+      if (inBar % 4 === 0) {
+        const arp = [659.25, 783.99, 880.0, 1046.5];
+        const v = voice(ctx);
+        playOsc(
+          ctx,
+          bgmDest(),
+          { type: 'triangle', freq: arp[(bar + (inBar >> 2)) % arp.length], t: t, dur: 0.11, peak: 0.12, attack: 0.004 },
+          v,
+        );
+        trackBgm(v, t + 0.15);
+      }
+    }
   }
 
   function schedulerTick(): void {
@@ -703,7 +746,7 @@ export function createAudio(): IAudio {
     try {
       const now = ctx.currentTime;
       bgmGain.gain.cancelScheduledValues(now);
-      bgmGain.gain.setValueAtTime(BGM_GAIN, now);
+      bgmGain.gain.setValueAtTime(effectiveBgmGain(), now);
     } catch (_e) {}
     if (bufferBgm) {
       try {
@@ -1636,6 +1679,21 @@ export function createAudio(): IAudio {
       } else if (bgmWanted && bgmEnabled && unlocked) {
         runBgm();
       }
+    },
+    setBgmLayer: function (layer: BgmLayer) {
+      bgmLayer = layer;
+    },
+    getBgmLayer: function (): BgmLayer {
+      return bgmLayer;
+    },
+    setBgmDuck: function (ducked: boolean) {
+      const next = !!ducked;
+      if (bgmDucked === next) return;
+      bgmDucked = next;
+      applyBgmDuckNow(next ? 0.08 : 0.22);
+    },
+    isBgmDucked: function (): boolean {
+      return bgmDucked;
     },
     setCustomAudio: async function (slot: AudioSlot, data: ArrayBuffer | null, label?: string) {
       if (data === null) {

@@ -507,6 +507,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   let speechError = false;
   const stopListening = () => {
     speech.remove();
+    ctx.audio.setBgmDuck(false);
     PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
   };
   const openHeard = (p: PlayerId, q: Question) => {
@@ -517,6 +518,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     speech.add({
       id: q.id, word: q.word.en, replay: repeat,
       start() {
+        ctx.audio.setBgmDuck(true);
         view.panel.classList.add('bt-reading');
         view.prompt.textContent = '';
         view.prompt.appendChild(document.createTextNode(p.toUpperCase() + ' 请听'));
@@ -525,6 +527,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         );
       },
       finish(ok) {
+        ctx.audio.setBgmDuck(false);
         view.panel.classList.remove('bt-reading');
         if (!fighting() || playerQuestion(p)?.id !== q.id) return;
         if (!ok) { handleSpeechError(p, q, repeat); return; }
@@ -839,6 +842,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       replay(ui.root, 'bt-screen-shake');
       if (e.shielded) feedback(target, `护盾挡下 · 剩 1 血`, 'wrong');
       else feedback(target, `${boss}反击 −${e.damage} 血`, 'wrong');
+      if (e.enraged) ctx.audio.setBgmLayer('intense');
       ctx.audio.play(e.enraged ? 'hit3' : 'hit2');
     }, Math.max(0, impactAt - now));
   };
@@ -1119,6 +1123,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   // 决胜时刻：一次性提示，不挡题目、不暂停，播完自动移除。
   const showSudden = (multiplier: number): void => {
+    ctx.audio.setBgmLayer('intense');
     const banner = h('div', { class: 'bt-sudden cn-strong' },
       h('strong', { class: 'bt-sudden-title' }, '决胜时刻！'),
       h('span', { class: 'bt-sudden-sub' }, `伤害 ×${multiplier} · 答错不回血`));
@@ -1389,7 +1394,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === fightText ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
   later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount(fightText, 'fight'), 3300);
   later(() => {
-    countdown.remove(); ui.root.classList.remove('bt-opening'); ctx.audio.startBgm();
+    countdown.remove(); ui.root.classList.remove('bt-opening');
+    ctx.audio.setBgmLayer(isCoop ? 'boss' : 'normal');
+    ctx.audio.startBgm();
     events(coop ? coop.start(performance.now()) : engine.start(performance.now()));
     if (!params.trial) track({ e: 'first-q' });
   }, 3900);
@@ -1455,6 +1462,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     saveMastery(null, false);
     disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
-    unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown); ctx.audio.stopBgm();
+    unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown);
+    ctx.audio.setBgmDuck(false); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();
   };
 };

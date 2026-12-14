@@ -383,6 +383,7 @@ export interface Settings {
   advancedRules: boolean; // 进阶规则：英雄被动与满气三选一，默认关
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
+  lowFx?: boolean; // 低特效省电模式，适合老平板和电视投屏
   ai?: AiDifficulty | null;
   config: BattleConfig;
   lastListId: string | null;

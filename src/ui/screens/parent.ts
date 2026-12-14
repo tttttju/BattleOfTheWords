@@ -129,6 +129,17 @@ export const mountParent: MountFn = (root, ctx) => {
       showToast(nextStill ? '已关闭大厅动效' : '已开启大厅动效');
     },
   );
+  const lowFxBtn = gControl.add(
+    ctx.settings.lowFx ? '关闭低特效模式' : '开启低特效模式',
+    'shield',
+    () => {
+      const nextLow = !ctx.settings.lowFx;
+      ctx.updateSettings({ lowFx: nextLow });
+      const span = lowFxBtn.querySelector('span');
+      if (span) span.textContent = nextLow ? '关闭低特效模式' : '开启低特效模式';
+      showToast(nextLow ? '已开启低特效省电模式（老平板更流畅）' : '已恢复标准特效');
+    },
+  );
 
   // 4. 档案迁移
   const backupMeta = h('span', { class: 'sc-parent-meta dim' }, '');

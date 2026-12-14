@@ -516,3 +516,22 @@ select {
     animation: none !important;
   }
 }
+
+/* ---------- 低特效省电模式（D02） ---------- */
+html.low-fx .sc-sky,
+html.low-fx .sc-halo-spin,
+html.low-fx .sc-confetti,
+html.low-fx .bt-hit-burst {
+  display: none !important;
+}
+html.low-fx .sc-home-char,
+html.low-fx .sc-halo-ring,
+html.low-fx .bt-character-image,
+html.low-fx .bt-panel-glow {
+  animation: none !important;
+  filter: none !important;
+}
+html.low-fx .bt-arena-shake {
+  animation: none !important;
+  transform: none !important;
+}

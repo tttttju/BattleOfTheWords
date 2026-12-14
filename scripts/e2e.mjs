@@ -232,8 +232,8 @@ async function main() {
     assert.ok(homeStats.soloW >= 360 && homeStats.soloH >= 180, '主按钮尺寸不足');
     assert.ok(homeStats.actionBtns <= 10, `首页主区按钮过多: ${homeStats.actionBtns}`);
 
-    // 2. 点击「一个人打」直达战斗，等待首题出现并作答
-    console.log('[2/6] 首页一键快速开局 → 首题出现 → 答题 ...');
+    // 2. 点击「一个人打」直达战斗，等待首题出现并作答，同时采样 1 秒帧率
+    console.log('[2/6] 首页一键快速开局 → 首题出现 → 答题与帧率采样 ...');
     const t0 = Date.now();
     await tapSelector(cdp, '.sc-home-solo');
     await waitFor(
@@ -243,7 +243,12 @@ async function main() {
       '首题出现',
     );
     const startMs = Date.now() - t0;
-    console.log(`      首题出现耗时 ${startMs}ms（含开场倒计时）`);
+    const fps = await cdp.eval(`new Promise(res => {
+      let frames = 0; const s = performance.now();
+      const step = (now) => { frames++; if (now - s >= 800) res(Math.round(frames * 1000 / (now - s))); else requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    })`);
+    console.log(`      首题出现耗时 ${startMs}ms（含开场倒计时），对局采样帧率 ${fps} FPS`);
     await tapSelector(cdp, '.bt-panel-p1 .bt-option');
     await sleep(300);
 
@@ -261,8 +266,14 @@ async function main() {
     await tapButtonByText(cdp, String(ans));
     await waitFor(cdp, "Boolean(document.querySelector('.sc-parent'))", 5000, '家长中心');
 
-    // 4. 打开本周战报 & 导出匿名试玩数据
-    console.log('[4/6] 本周战报与匿名试玩数据导出 ...');
+    // 4. 打开本周战报、匿名试玩数据导出、低特效模式切换
+    console.log('[4/6] 本周战报、匿名试玩数据导出与低特效模式 ...');
+    await tapButtonByText(cdp, '开启低特效模式');
+    assert.equal(await cdp.eval("document.documentElement.classList.contains('low-fx')"), true, '低特效模式未生效');
+    await sleep(300);
+    await tapButtonByText(cdp, '关闭低特效模式');
+    assert.equal(await cdp.eval("document.documentElement.classList.contains('low-fx')"), false, '关闭低特效模式未生效');
+
     await tapButtonByText(cdp, '本周战报');
     await waitFor(cdp, "Boolean(document.querySelector('.sc-wk-modal'))", 5000, '本周战报弹窗');
     await tapButtonByText(cdp, '关闭');

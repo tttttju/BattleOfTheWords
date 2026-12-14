@@ -22,6 +22,8 @@ export type SfxName =
 
 export type SoundStyle = 'arcade' | 'playful' | 'quiet';
 
+export type BgmLayer = 'normal' | 'intense' | 'boss';
+
 export type AudioSlot = SfxName | 'bgm';
 
 export type AudioSourceKind = 'custom' | 'bundled' | 'synth';
@@ -38,6 +40,12 @@ export interface IAudio {
   setBgmEnabled(enabled: boolean): void;
   /** 切换内置合成音效风格（街机热血 / 童趣柔和 / 安静专注）。 */
   setStyle(style: SoundStyle): void;
+  /** 分层背景音乐：普通 / 紧张（红血、决胜时刻、狂暴）/ 首领合作。 */
+  setBgmLayer(layer: BgmLayer): void;
+  getBgmLayer(): BgmLayer;
+  /** 听力避让：朗读英语单词时平滑压低背景音乐音量，结束后恢复。 */
+  setBgmDuck(ducked: boolean): void;
+  isBgmDucked(): boolean;
   /** 写入或清除用户自定义音频（slot 传入 null 表示恢复默认）。 */
   setCustomAudio(slot: AudioSlot, data: ArrayBuffer | null, label?: string): Promise<void>;
   /** 清除全部用户自定义音频。 */
