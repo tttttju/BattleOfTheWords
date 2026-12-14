@@ -121,7 +121,7 @@ export const LESSONS = {
       { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
       { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
       { name: '本局收获', text: '结算时点英雄下方的等级，查看刚解锁的外观和奖杯。中途退出不会增加熟练度。', art: 'nova' },
-      { name: '我的徽章', text: '对战答对至少一题，结算称号变徽章！点「徽章」看第一次拿到它的日子。', art: 'volt' },
+      { name: '我的徽章', text: '对战答对至少一题，结算称号变徽章！收藏室还能领养星灵伙伴、开星火宝箱集 36 张图鉴和换擂台皮肤。', art: 'volt' },
     ],
   },
   daily: {

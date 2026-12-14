@@ -3,6 +3,7 @@ import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
+import { renderResultUnlocks } from '../common/unlock-modals';
 import { track } from '../../core/metrics';
 import { openRestLockModal } from '../common/playtime-modal';
 import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
@@ -499,6 +500,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   );
 
   resultCollection(root, ctx, data.battle, data.collection);
+  renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;
   raf1 = window.requestAnimationFrame(() => {
@@ -642,6 +644,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   );
 
   resultCollection(root, ctx, data.battle, data.collection);
+  renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;
   raf1 = window.requestAnimationFrame(() => {

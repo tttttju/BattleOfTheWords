@@ -1,0 +1,694 @@
+import {
+  ACHIEVEMENTS,
+  HIT_EFFECTS,
+  HUD_FRAMES,
+  PETS,
+  STICKERS,
+  STREAK_MILESTONES,
+  TITLES,
+  UNLOCK_THEMES,
+  type EffectId,
+  type FrameId,
+  type PetId,
+  type StickerDef,
+  type StickerGroup,
+  type TitleId,
+  type UnlockThemeId,
+} from '../data/unlock-catalog';
+import { profileKey } from './collection';
+import { forestProgress } from './forest';
+import { readKey, writeKey } from './kv';
+import { dayKey } from './mastery';
+import {
+  PLAYERS,
+  type BattleParams,
+  type BattleSummary,
+  type CoopSummary,
+  type PlayerId,
+  type Subject,
+} from './types';
+
+export const UNLOCKS_KEY = 'wordarena.unlocks.v1';
+export const CHEST_EVERY_CORRECT = 10;
+export const SHARDS_PER_SYNTH = 3;
+
+export interface DailyTask {
+  id: 'correct8' | 'streak3' | 'play1';
+  label: string;
+  goal: number;
+  progress: number;
+  claimed: boolean;
+}
+
+export interface UnlockCounters {
+  totalCorrect: number;
+  bySubject: Record<Subject, number>;
+  games: number;
+  bestStreak: number;
+  perfectGames: number;
+  flawlessGames: number;
+  comebackWins: number;
+  shieldWins: number;
+  coopWins: number;
+  dragonWins: number;
+  noDownCoopWins: number;
+  dailyStamps: number;
+  chestRemainder: number; // 距离下一个每 10 题宝箱已累计答对数
+}
+
+export interface UnlockProfile {
+  sparks: number;
+  shards: number;
+  chests: number;
+  counters: UnlockCounters;
+  loginDays: string[];
+  streakDays: number;
+  streakClaimed: number[];
+  pets: PetId[];
+  titles: TitleId[];
+  themes: UnlockThemeId[];
+  effects: EffectId[];
+  frames: FrameId[];
+  achievements: string[];
+  stickers: string[];
+  completedGroups: StickerGroup[];
+  equipped: {
+    pet?: PetId;
+    title?: TitleId;
+    effect: EffectId;
+    frame: FrameId;
+  };
+  daily: {
+    day: string;
+    tasks: DailyTask[];
+    bonusClaimed: boolean;
+  };
+}
+
+export interface UnlockStore {
+  v: 1;
+  profiles: Record<string, UnlockProfile>;
+}
+
+export interface PlayerUnlockGain {
+  sparksGained: number;
+  chestsGained: number;
+  newAchievements: string[];
+  newPets: PetId[];
+  newTitles: TitleId[];
+  newThemes: UnlockThemeId[];
+  completedTasks: string[];
+}
+
+export interface UnlockSettlement {
+  players: Partial<Record<PlayerId, PlayerUnlockGain>>;
+}
+
+function defaultDaily(day: string): UnlockProfile['daily'] {
+  return {
+    day,
+    tasks: [
+      { id: 'correct8', label: '任意学科答对 8 题', goal: 8, progress: 0, claimed: false },
+      { id: 'streak3', label: '单局达成 3 连击', goal: 3, progress: 0, claimed: false },
+      { id: 'play1', label: '完成 1 局正式对局', goal: 1, progress: 0, claimed: false },
+    ],
+    bonusClaimed: false,
+  };
+}
+
+export function defaultUnlockProfile(now = Date.now()): UnlockProfile {
+  return {
+    sparks: 0,
+    shards: 0,
+    chests: 0,
+    counters: {
+      totalCorrect: 0,
+      bySubject: { english: 0, math: 0, chinese: 0, science: 0 },
+      games: 0,
+      bestStreak: 0,
+      perfectGames: 0,
+      flawlessGames: 0,
+      comebackWins: 0,
+      shieldWins: 0,
+      coopWins: 0,
+      dragonWins: 0,
+      noDownCoopWins: 0,
+      dailyStamps: 0,
+      chestRemainder: 0,
+    },
+    loginDays: [],
+    streakDays: 0,
+    streakClaimed: [],
+    pets: [],
+    titles: [],
+    themes: [],
+    effects: ['default'],
+    frames: ['wood'],
+    achievements: [],
+    stickers: [],
+    completedGroups: [],
+    equipped: { effect: 'default', frame: 'wood' },
+    daily: defaultDaily(dayKey(now)),
+  };
+}
+
+function uniq<T>(arr: unknown): T[] {
+  if (!Array.isArray(arr)) return [];
+  return Array.from(new Set(arr)) as T[];
+}
+
+function num(x: unknown, fallback = 0): number {
+  return typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : fallback;
+}
+
+export function loadUnlockStore(now = Date.now()): UnlockStore {
+  const raw = readKey(UNLOCKS_KEY);
+  if (!raw) return { v: 1, profiles: {} };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.profiles || typeof parsed.profiles !== 'object') {
+      return { v: 1, profiles: {} };
+    }
+    const profiles: Record<string, UnlockProfile> = {};
+    for (const key of Object.keys(parsed.profiles)) {
+      const p = parsed.profiles[key];
+      if (!p || typeof p !== 'object') continue;
+      const base = defaultUnlockProfile(now);
+      const c = p.counters && typeof p.counters === 'object' ? p.counters : {};
+      const bySub = c.bySubject && typeof c.bySubject === 'object' ? c.bySubject : {};
+      const prof: UnlockProfile = {
+        sparks: num(p.sparks),
+        shards: num(p.shards),
+        chests: num(p.chests),
+        counters: {
+          totalCorrect: num(c.totalCorrect),
+          bySubject: {
+            english: num(bySub.english),
+            math: num(bySub.math),
+            chinese: num(bySub.chinese),
+            science: num(bySub.science),
+          },
+          games: num(c.games),
+          bestStreak: num(c.bestStreak),
+          perfectGames: num(c.perfectGames),
+          flawlessGames: num(c.flawlessGames),
+          comebackWins: num(c.comebackWins),
+          shieldWins: num(c.shieldWins),
+          coopWins: num(c.coopWins),
+          dragonWins: num(c.dragonWins),
+          noDownCoopWins: num(c.noDownCoopWins),
+          dailyStamps: num(c.dailyStamps),
+          chestRemainder: num(c.chestRemainder),
+        },
+        loginDays: uniq<string>(p.loginDays).slice(-60),
+        streakDays: num(p.streakDays),
+        streakClaimed: uniq<number>(p.streakClaimed),
+        pets: uniq<PetId>(p.pets),
+        titles: uniq<TitleId>(p.titles),
+        themes: uniq<UnlockThemeId>(p.themes),
+        effects: Array.from(new Set<EffectId>(['default', ...uniq<EffectId>(p.effects)])),
+        frames: Array.from(new Set<FrameId>(['wood', ...uniq<FrameId>(p.frames)])),
+        achievements: uniq<string>(p.achievements),
+        stickers: uniq<string>(p.stickers),
+        completedGroups: uniq<StickerGroup>(p.completedGroups),
+        equipped: {
+          pet: typeof p.equipped?.pet === 'string' ? p.equipped.pet : undefined,
+          title: typeof p.equipped?.title === 'string' ? p.equipped.title : undefined,
+          effect: typeof p.equipped?.effect === 'string' ? p.equipped.effect : 'default',
+          frame: typeof p.equipped?.frame === 'string' ? p.equipped.frame : 'wood',
+        },
+        daily:
+          p.daily && typeof p.daily.day === 'string' && Array.isArray(p.daily.tasks)
+            ? p.daily
+            : base.daily,
+      };
+      profiles[key] = prof;
+    }
+    return { v: 1, profiles };
+  } catch {
+    return { v: 1, profiles: {} };
+  }
+}
+
+export function saveUnlockStore(store: UnlockStore): boolean {
+  return writeKey(UNLOCKS_KEY, JSON.stringify(store));
+}
+
+export function getUnlockProfile(key: string, now = Date.now(), store = loadUnlockStore(now)): UnlockProfile {
+  if (!store.profiles[key]) store.profiles[key] = defaultUnlockProfile(now);
+  const prof = store.profiles[key];
+  const today = dayKey(now);
+  if (prof.daily.day !== today) {
+    prof.daily = defaultDaily(today);
+  }
+  return prof;
+}
+
+function addUnique<T>(arr: T[], id: T): boolean {
+  if (arr.includes(id)) return false;
+  arr.push(id);
+  return true;
+}
+
+function forestStarsCount(): number {
+  return forestProgress().reduce((sum, s) => sum + s.filter(Boolean).length, 0);
+}
+
+/** 根据当前档案计数自动评估所有成就、宠物、头衔与主题解锁 */
+function evaluateUnlocks(prof: UnlockProfile, gain: PlayerUnlockGain): void {
+  const c = prof.counters;
+  const fStars = forestStarsCount();
+  const all4 =
+    c.bySubject.english >= 10 &&
+    c.bySubject.math >= 10 &&
+    c.bySubject.chinese >= 10 &&
+    c.bySubject.science >= 10;
+
+  // 1. 宠物自动解锁
+  const grantPet = (id: PetId, ok: boolean) => {
+    if (ok && addUnique(prof.pets, id)) {
+      gain.newPets.push(id);
+      if (!prof.equipped.pet) prof.equipped.pet = id;
+    }
+  };
+  grantPet('fire-fox', c.games >= 1);
+  grantPet('cloud-cat', prof.loginDays.length >= 3);
+  grantPet('gear-owl', c.bySubject.math >= 50);
+  grantPet('ink-rabbit', c.bySubject.chinese >= 50);
+  grantPet('star-dragon', c.dragonWins >= 1);
+  grantPet('rainbow-moth', c.dailyStamps >= 7);
+
+  // 2. 头衔自动解锁
+  const grantTitle = (id: TitleId, ok: boolean) => {
+    if (ok && addUnique(prof.titles, id)) {
+      gain.newTitles.push(id);
+      if (!prof.equipped.title) prof.equipped.title = id;
+    }
+  };
+  grantTitle('rookie', c.games >= 1);
+  grantTitle('streak-wind', c.bestStreak >= 5);
+  grantTitle('en-ace', c.bySubject.english >= 40);
+  grantTitle('math-flash', c.bySubject.math >= 40);
+  grantTitle('zh-scholar', c.bySubject.chinese >= 40);
+  grantTitle('sci-explorer', c.bySubject.science >= 30);
+  grantTitle('all-rounder', all4);
+  grantTitle('sharpshooter', c.perfectGames >= 1);
+  grantTitle('shield-miracle', c.shieldWins >= 1);
+  grantTitle('red-comeback', c.comebackWins >= 1);
+  grantTitle('flawless', c.flawlessGames >= 1);
+  grantTitle('coop-hero', c.coopWins >= 3);
+  grantTitle('dragon-slayer', c.dragonWins >= 1);
+  grantTitle('forest-star', fStars >= 10);
+  grantTitle('spark-collector', prof.stickers.length >= 15);
+
+  // 3. 学科主题自动解锁
+  const grantTheme = (id: UnlockThemeId, ok: boolean) => {
+    if (ok && addUnique(prof.themes, id)) gain.newThemes.push(id);
+  };
+  grantTheme('aurora', c.totalCorrect >= 30);
+  grantTheme('abyss', c.bySubject.science >= 30);
+  grantTheme('scroll', c.bySubject.chinese >= 30);
+  grantTheme('cosmos', c.bySubject.math >= 30);
+
+  // 4. 24 座成就判定
+  const checks: Record<string, boolean> = {
+    'sub-en-20': c.bySubject.english >= 20,
+    'sub-en-100': c.bySubject.english >= 100,
+    'sub-math-50': c.bySubject.math >= 50,
+    'sub-zh-50': c.bySubject.chinese >= 50,
+    'sub-sci-30': c.bySubject.science >= 30,
+    'sub-all4': all4,
+    'bt-first': c.games >= 1,
+    'bt-streak-5': c.bestStreak >= 5,
+    'bt-streak-10': c.bestStreak >= 10,
+    'bt-perfect': c.perfectGames >= 1,
+    'bt-flawless': c.flawlessGames >= 1,
+    'bt-comeback': c.comebackWins >= 1 || c.shieldWins >= 1,
+    'co-first': c.coopWins >= 1,
+    'co-3wins': c.coopWins >= 3,
+    'co-dragon': c.dragonWins >= 1,
+    'co-nodown': c.noDownCoopWins >= 1,
+    'co-forest-5': fStars >= 5,
+    'co-forest-15': fStars >= 15,
+    'gr-day-3': prof.loginDays.length >= 3,
+    'gr-day-7': prof.loginDays.length >= 7,
+    'gr-total-50': c.totalCorrect >= 50,
+    'gr-total-200': c.totalCorrect >= 200,
+    'gr-stickers-10': prof.stickers.length >= 10,
+    'gr-stickers-36': prof.stickers.length >= STICKERS.length,
+  };
+  for (let i = 0; i < ACHIEVEMENTS.length; i++) {
+    const a = ACHIEVEMENTS[i];
+    if (checks[a.id] && addUnique(prof.achievements, a.id)) {
+      prof.sparks += a.sparks;
+      gain.sparksGained += a.sparks;
+      if (a.chest) {
+        prof.chests += 1;
+        gain.chestsGained += 1;
+      }
+      gain.newAchievements.push(a.id);
+    }
+  }
+}
+
+function emptyGain(): PlayerUnlockGain {
+  return {
+    sparksGained: 0,
+    chestsGained: 0,
+    newAchievements: [],
+    newPets: [],
+    newTitles: [],
+    newThemes: [],
+    completedTasks: [],
+  };
+}
+
+/** 每日打卡记录与连续天数计算 */
+export function recordUnlockLogin(key: string, now = Date.now()): {
+  isNewDay: boolean;
+  streakDays: number;
+  gain: PlayerUnlockGain;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  const today = dayKey(now);
+  const gain = emptyGain();
+  let isNewDay = false;
+
+  if (!prof.loginDays.includes(today)) {
+    isNewDay = true;
+    const yesterday = dayKey(now - 86400000);
+    prof.streakDays = prof.loginDays.includes(yesterday) ? prof.streakDays + 1 : 1;
+    prof.loginDays.push(today);
+    if (prof.loginDays.length > 60) prof.loginDays = prof.loginDays.slice(-60);
+  }
+  evaluateUnlocks(prof, gain);
+  saveUnlockStore(store);
+  return { isNewDay, streakDays: prof.streakDays, gain };
+}
+
+/** 领取 7 日打卡阶梯奖励 */
+export function claimStreakReward(key: string, day: number, now = Date.now()): boolean {
+  const milestone = STREAK_MILESTONES.find((m) => m.day === day);
+  if (!milestone) return false;
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  if (prof.streakDays < day || prof.streakClaimed.includes(day)) return false;
+  prof.streakClaimed.push(day);
+  prof.sparks += milestone.sparks;
+  if (milestone.chest) prof.chests += 1;
+  saveUnlockStore(store);
+  return true;
+}
+
+/** 领取每日任务奖励；3 个全完成额外赠 1 个星火宝箱 */
+export function claimDailyTask(key: string, taskId: DailyTask['id'], now = Date.now()): {
+  ok: boolean;
+  sparks: number;
+  bonusChest: boolean;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  const task = prof.daily.tasks.find((t) => t.id === taskId);
+  if (!task || task.claimed || task.progress < task.goal) {
+    return { ok: false, sparks: 0, bonusChest: false };
+  }
+  task.claimed = true;
+  prof.sparks += 15;
+  let bonusChest = false;
+  if (!prof.daily.bonusClaimed && prof.daily.tasks.every((t) => t.claimed)) {
+    prof.daily.bonusClaimed = true;
+    prof.chests += 1;
+    bonusChest = true;
+  }
+  saveUnlockStore(store);
+  return { ok: true, sparks: 15, bonusChest };
+}
+
+/** 每日修炼拿星章时，同步赠 1 个星火宝箱并计数 */
+export function recordDailyStampUnlock(key: string, now = Date.now()): void {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  prof.counters.dailyStamps += 1;
+  prof.chests += 1;
+  prof.sparks += 15;
+  evaluateUnlocks(prof, emptyGain());
+  saveUnlockStore(store);
+}
+
+/** 对局结束统一结算：星火、每 10 题宝箱、每日任务进度、24 成就与自动解锁 */
+export function settleUnlocks(
+  battle: BattleParams,
+  summary: BattleSummary | CoopSummary,
+  now = Date.now(),
+): UnlockSettlement {
+  if (battle.trial) return { players: {} };
+  const store = loadUnlockStore(now);
+  const isCoop = 'outcome' in summary;
+  const subject: Subject = battle.choicePack ? battle.choicePack.subject : 'english';
+  const result: UnlockSettlement = { players: {} };
+
+  for (let i = 0; i < PLAYERS.length; i++) {
+    const side = PLAYERS[i];
+    if (side === 'p2' && battle.ai) continue;
+    const key = profileKey(battle, side);
+    const prof = getUnlockProfile(key, now, store);
+    const gain = emptyGain();
+    const stat = summary.players[side];
+
+    // 每日打卡保底
+    const today = dayKey(now);
+    if (!prof.loginDays.includes(today)) {
+      const yesterday = dayKey(now - 86400000);
+      prof.streakDays = prof.loginDays.includes(yesterday) ? prof.streakDays + 1 : 1;
+      prof.loginDays.push(today);
+    }
+
+    const correct = stat.correct;
+    const baseSparks = correct * 2 + 5;
+    prof.sparks += baseSparks;
+    gain.sparksGained += baseSparks;
+
+    // 计数更新
+    const c = prof.counters;
+    c.games += 1;
+    c.totalCorrect += correct;
+    c.bySubject[subject] += correct;
+    if (stat.maxCombo > c.bestStreak) c.bestStreak = stat.maxCombo;
+    if (stat.answered >= 5 && stat.wrong === 0 && stat.timeouts === 0) {
+      c.perfectGames += 1;
+    }
+
+    // 每累计答对 10 题自动送 1 个星火宝箱
+    const totalForChest = c.chestRemainder + correct;
+    const earnedChests = Math.floor(totalForChest / CHEST_EVERY_CORRECT);
+    c.chestRemainder = totalForChest % CHEST_EVERY_CORRECT;
+    if (earnedChests > 0) {
+      prof.chests += earnedChests;
+      gain.chestsGained += earnedChests;
+    }
+
+    if (isCoop) {
+      const coop = summary as CoopSummary;
+      if (coop.outcome === 'cleared') {
+        c.coopWins += 1;
+        if (coop.dragon) c.dragonWins += 1;
+        if (!coop.players.p1.down && !coop.players.p2.down) c.noDownCoopWins += 1;
+      }
+    } else {
+      const duel = summary as BattleSummary;
+      if (duel.winner === side) {
+        if (stat.hpLeft >= battle.config.maxHp) c.flawlessGames += 1;
+        if (stat.hpLeft <= battle.config.maxHp * 0.25) c.comebackWins += 1;
+        if (stat.hpLeft === 1) c.shieldWins += 1;
+      }
+    }
+
+    // 推进每日 3 任务
+    for (let j = 0; j < prof.daily.tasks.length; j++) {
+      const t = prof.daily.tasks[j];
+      const wasDone = t.progress >= t.goal;
+      if (t.id === 'correct8') t.progress = Math.min(t.goal, t.progress + correct);
+      else if (t.id === 'streak3') t.progress = Math.min(t.goal, Math.max(t.progress, stat.maxCombo));
+      else if (t.id === 'play1') t.progress = Math.min(t.goal, t.progress + 1);
+      if (!wasDone && t.progress >= t.goal) gain.completedTasks.push(t.label);
+    }
+
+    evaluateUnlocks(prof, gain);
+    result.players[side] = gain;
+  }
+
+  saveUnlockStore(store);
+  return result;
+}
+
+/** 开启 1 个星火宝箱，抽 1 张百兽星图鉴贴纸（重复转碎片，集满一组奖 60 星火） */
+export function openChest(key: string, rand: () => number = Math.random, now = Date.now()): {
+  ok: boolean;
+  sticker?: StickerDef;
+  isDuplicate?: boolean;
+  groupBonus?: StickerGroup;
+  gain?: PlayerUnlockGain;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  if (prof.chests <= 0) return { ok: false };
+  prof.chests -= 1;
+
+  // 按稀有度权重抽取：普通 60%，稀有 28%，闪卡 12%
+  const r = rand();
+  const tier = r < 0.6 ? 'common' : r < 0.88 ? 'rare' : 'foil';
+  const pool = STICKERS.filter((s) => s.rarity === tier);
+  const picked = pool[Math.floor(rand() * pool.length)] || STICKERS[0];
+
+  const isDuplicate = prof.stickers.includes(picked.id);
+  let groupBonus: StickerGroup | undefined;
+  const gain = emptyGain();
+
+  if (isDuplicate) {
+    prof.shards += 1;
+  } else {
+    prof.stickers.push(picked.id);
+    // 检查该系列 6 张是否全部集齐
+    const groupStickers = STICKERS.filter((s) => s.group === picked.group);
+    if (!prof.completedGroups.includes(picked.group) && groupStickers.every((s) => prof.stickers.includes(s.id))) {
+      prof.completedGroups.push(picked.group);
+      prof.sparks += 60;
+      gain.sparksGained += 60;
+      groupBonus = picked.group;
+    }
+  }
+
+  evaluateUnlocks(prof, gain);
+  saveUnlockStore(store);
+  return { ok: true, sticker: picked, isDuplicate, groupBonus, gain };
+}
+
+/** 满 3 碎片保底合成 1 张尚未拥有的新贴纸 */
+export function synthesizeSticker(key: string, rand: () => number = Math.random, now = Date.now()): {
+  ok: boolean;
+  reason?: string;
+  sticker?: StickerDef;
+  groupBonus?: StickerGroup;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  if (prof.shards < SHARDS_PER_SYNTH) return { ok: false, reason: '碎片不足 3 个' };
+  const missing = STICKERS.filter((s) => !prof.stickers.includes(s.id));
+  if (!missing.length) return { ok: false, reason: '已集齐全部 36 张图鉴！' };
+
+  prof.shards -= SHARDS_PER_SYNTH;
+  const picked = missing[Math.floor(rand() * missing.length)] || missing[0];
+  prof.stickers.push(picked.id);
+  let groupBonus: StickerGroup | undefined;
+  const groupStickers = STICKERS.filter((s) => s.group === picked.group);
+  if (!prof.completedGroups.includes(picked.group) && groupStickers.every((s) => prof.stickers.includes(s.id))) {
+    prof.completedGroups.push(picked.group);
+    prof.sparks += 60;
+    groupBonus = picked.group;
+  }
+  evaluateUnlocks(prof, emptyGain());
+  saveUnlockStore(store);
+  return { ok: true, sticker: picked, groupBonus };
+}
+
+export type ShopCategory = 'pet' | 'title' | 'theme' | 'effect' | 'frame';
+
+/** 用星火购买解锁装扮 */
+export function buyUnlockItem(key: string, category: ShopCategory, id: string, now = Date.now()): {
+  ok: boolean;
+  reason?: string;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+
+  let cost = 0;
+  let owned = false;
+  if (category === 'pet') {
+    const def = PETS.find((x) => x.id === id);
+    if (!def || def.cost <= 0) return { ok: false, reason: '该伙伴只能通过成就解锁' };
+    cost = def.cost;
+    owned = prof.pets.includes(def.id);
+  } else if (category === 'title') {
+    const def = TITLES.find((x) => x.id === id);
+    if (!def || def.cost <= 0) return { ok: false, reason: '该头衔只能通过成就解锁' };
+    cost = def.cost;
+    owned = prof.titles.includes(def.id);
+  } else if (category === 'theme') {
+    const def = UNLOCK_THEMES.find((x) => x.id === id);
+    if (!def) return { ok: false, reason: '主题不存在' };
+    cost = def.cost;
+    owned = prof.themes.includes(def.id);
+  } else if (category === 'effect') {
+    const def = HIT_EFFECTS.find((x) => x.id === id);
+    if (!def) return { ok: false, reason: '特效不存在' };
+    cost = def.cost;
+    owned = prof.effects.includes(def.id);
+  } else if (category === 'frame') {
+    const def = HUD_FRAMES.find((x) => x.id === id);
+    if (!def) return { ok: false, reason: '边框不存在' };
+    cost = def.cost;
+    owned = prof.frames.includes(def.id);
+  }
+
+  if (owned) return { ok: false, reason: '已经拥有' };
+  if (prof.sparks < cost) return { ok: false, reason: `星火不足（需要 ${cost}）` };
+  prof.sparks -= cost;
+
+  if (category === 'pet') prof.pets.push(id as PetId);
+  else if (category === 'title') prof.titles.push(id as TitleId);
+  else if (category === 'theme') prof.themes.push(id as UnlockThemeId);
+  else if (category === 'effect') prof.effects.push(id as EffectId);
+  else if (category === 'frame') prof.frames.push(id as FrameId);
+
+  saveUnlockStore(store);
+  return { ok: true };
+}
+
+/** 装备/卸下宠物、头衔、命中特效或血条框 */
+export function equipUnlockItem(
+  key: string,
+  slot: 'pet' | 'title' | 'effect' | 'frame',
+  id: string | undefined,
+  now = Date.now(),
+): boolean {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  if (slot === 'pet') {
+    if (id && !prof.pets.includes(id as PetId)) return false;
+    prof.equipped.pet = id as PetId | undefined;
+  } else if (slot === 'title') {
+    if (id && !prof.titles.includes(id as TitleId)) return false;
+    prof.equipped.title = id as TitleId | undefined;
+  } else if (slot === 'effect') {
+    if (!id || !prof.effects.includes(id as EffectId)) return false;
+    prof.equipped.effect = id as EffectId;
+  } else if (slot === 'frame') {
+    if (!id || !prof.frames.includes(id as FrameId)) return false;
+    prof.equipped.frame = id as FrameId;
+  }
+  saveUnlockStore(store);
+  return true;
+}
+
+/** 判断某主题是否已对当前玩家解锁（基础 3 套始终开放） */
+export function isThemeUnlocked(theme: string, key: string, now = Date.now()): boolean {
+  if (theme === 'night' || theme === 'academy' || theme === 'sunset') return true;
+  const prof = getUnlockProfile(key, now);
+  return prof.themes.includes(theme as UnlockThemeId);
+}
+
+/** 查询当前待处理红点总数（未开宝箱 + 可领每日任务 + 可领打卡奖励） */
+export function pendingUnlockBadgeCount(key: string, now = Date.now()): number {
+  const prof = getUnlockProfile(key, now);
+  let n = prof.chests;
+  for (let i = 0; i < prof.daily.tasks.length; i++) {
+    const t = prof.daily.tasks[i];
+    if (!t.claimed && t.progress >= t.goal) n++;
+  }
+  for (let i = 0; i < STREAK_MILESTONES.length; i++) {
+    const m = STREAK_MILESTONES[i];
+    if (prof.streakDays >= m.day && !prof.streakClaimed.includes(m.day)) n++;
+  }
+  return n;
+}

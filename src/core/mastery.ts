@@ -1,5 +1,6 @@
 import { readKey, writeKey } from './kv';
 import { track } from './metrics';
+import { recordDailyStampUnlock } from './unlocks';
 import type {
   BattleQuestion,
   ChoiceEntry,
@@ -430,6 +431,7 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
         if (!profile.stamps) profile.stamps = [];
         profile.stamps.push(day);
         track({ e: 'daily-stamp' }, now);
+        recordDailyStampUnlock('p1', now);
       }
     }
   } else {

@@ -535,3 +535,468 @@ html.low-fx .bt-arena-shake {
   animation: none !important;
   transform: none !important;
 }
+html.low-fx .ul-home-pet,
+html.low-fx .ul-bt-pet,
+html.low-fx .ul-chest-box.is-ready {
+  animation: none !important;
+}
+
+/* ---------- 学科限定主题（U2：零新图纯 CSS 渐变） ---------- */
+:root[data-theme='aurora'] {
+  --world: radial-gradient(circle at 20% 20%, rgba(94, 242, 192, 0.36), transparent 46%),
+    radial-gradient(circle at 80% 18%, rgba(74, 168, 255, 0.34), transparent 50%),
+    linear-gradient(160deg, #071936 0%, #0f3854 52%, #134e6f 100%);
+  --bg-top: #071936;
+  --bg-bot: #134e6f;
+}
+:root[data-theme='abyss'] {
+  --world: radial-gradient(circle at 50% 10%, rgba(86, 224, 232, 0.28), transparent 48%),
+    radial-gradient(circle at 18% 80%, rgba(16, 128, 160, 0.32), transparent 52%),
+    linear-gradient(170deg, #04122c 0%, #072f4f 55%, #0a4d68 100%);
+  --bg-top: #04122c;
+  --bg-bot: #0a4d68;
+}
+:root[data-theme='scroll'] {
+  --world: radial-gradient(circle at 75% 20%, rgba(255, 244, 214, 0.55), transparent 50%),
+    linear-gradient(160deg, #efe4cc 0%, #dfd0b2 55%, #c7b89c 100%);
+  --bg-top: #efe4cc;
+  --bg-bot: #c7b89c;
+}
+:root[data-theme='cosmos'] {
+  --world: radial-gradient(circle at 22% 24%, rgba(255, 107, 157, 0.32), transparent 45%),
+    radial-gradient(circle at 78% 30%, rgba(124, 92, 255, 0.36), transparent 48%),
+    linear-gradient(160deg, #120824 0%, #24124a 55%, #37185e 100%);
+  --bg-top: #120824;
+  --bg-bot: #37185e;
+}
+
+/* ---------- 血条边框皮肤（U2） ---------- */
+.hud-frame-ice {
+  box-shadow: 0 0 0 3px rgba(130, 230, 255, 0.8), 0 0 22px rgba(96, 210, 255, 0.45) !important;
+  border-color: #9beeff !important;
+}
+.hud-frame-dragon {
+  box-shadow: 0 0 0 3px rgba(255, 118, 72, 0.85), 0 0 24px rgba(255, 174, 66, 0.45) !important;
+  border-color: #ffb15e !important;
+}
+.hud-frame-gold {
+  box-shadow: 0 0 0 3px rgba(255, 224, 112, 0.92), 0 0 26px rgba(255, 214, 90, 0.5) !important;
+  border-color: #ffe382 !important;
+}
+
+/* ---------- 解锁系统通用样式（U1～U3） ---------- */
+@keyframes ul-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes ul-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-5deg) scale(1.04); }
+  75% { transform: rotate(5deg) scale(1.04); }
+}
+
+.ul-banner {
+  position: fixed;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  padding: 18px 38px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2d2154, #52348c);
+  border: 3px solid #ffe082;
+  color: #fff8db;
+  font-size: 34px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.ul-banner.is-out {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-16px);
+}
+
+.ul-quest-entry {
+  position: relative;
+  min-width: 120px;
+  min-height: 90px;
+  font-size: 36px;
+}
+.ul-badge-num {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #ff4d4f;
+  color: #fff;
+  font-style: normal;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 30px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.ul-badge-num[hidden] {
+  display: none;
+}
+
+.ul-home-pet {
+  position: absolute;
+  top: -12px;
+  right: 12px;
+  z-index: 4;
+  animation: ul-bob 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.ul-home-title {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 224, 130, 0.22);
+  border: 1px solid rgba(255, 224, 130, 0.65);
+  color: #ffe89a;
+  font-style: normal;
+  font-size: 22px;
+}
+.ul-bt-pet {
+  position: absolute;
+  top: 8px;
+  right: -12px;
+  z-index: 6;
+  animation: ul-bob 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.ul-bt-title {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(255, 215, 95, 0.24);
+  border: 1px solid rgba(255, 215, 95, 0.7);
+  color: #ffe799;
+  font-size: 22px;
+}
+
+/* 收藏室扩展页签与网格 */
+.ul-head-sparks {
+  background: rgba(255, 215, 100, 0.2) !important;
+  border-color: rgba(255, 215, 100, 0.65) !important;
+  color: #fff2be !important;
+}
+.ul-stand-pet {
+  position: absolute;
+  top: 24px;
+  right: 26px;
+  z-index: 5;
+  animation: ul-bob 2.5s ease-in-out infinite;
+}
+.ul-title-pill {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 218, 110, 0.22);
+  border: 1px solid rgba(255, 218, 110, 0.6);
+  color: #ffe699;
+  font-style: normal;
+  font-size: 26px;
+}
+.ul-tabs-wrap {
+  flex-wrap: wrap;
+}
+.ul-tabs-wrap .cl-btn {
+  min-height: 64px;
+  font-size: 28px;
+  padding: 0 16px;
+  margin: 4px;
+}
+.ul-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.ul-group-title {
+  font-size: 30px;
+  color: #ffe49c;
+  margin: 14px 0 8px;
+}
+.ul-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -6px;
+}
+.ul-card {
+  width: calc(50% - 12px);
+  margin: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.ul-card.is-owned {
+  border-color: rgba(130, 235, 180, 0.45);
+  background: rgba(110, 230, 170, 0.08);
+}
+.ul-card.is-eq {
+  border-color: #ffe082;
+  background: rgba(255, 224, 130, 0.14);
+}
+.ul-card-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.ul-card-info {
+  flex: 1;
+  margin-left: 10px;
+}
+.ul-card-info strong {
+  display: block;
+  font-size: 28px;
+  color: #fff;
+}
+.ul-card-info small {
+  display: block;
+  font-size: 22px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 4px;
+}
+.ul-swatch {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+.ul-mini-btn {
+  min-height: 62px !important;
+  font-size: 28px !important;
+  padding: 0 18px !important;
+  margin-top: 8px;
+}
+.ul-reward-tag {
+  font-size: 24px;
+  color: #ffe082;
+  margin-top: 6px;
+}
+.ul-sticker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -6px 10px;
+}
+.ul-sticker-bar .cl-btn {
+  margin: 6px;
+}
+.ul-sticker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -5px;
+}
+.ul-sticker-cell {
+  width: calc(33.33% - 10px);
+  min-height: 98px;
+  margin: 5px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 16, 32, 0.65);
+  color: rgba(255, 255, 255, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.ul-sticker-cell.is-owned {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ul-sticker-cell.is-owned.is-rare {
+  border-color: #6bc5ff;
+}
+.ul-sticker-cell.is-owned.is-foil {
+  border-color: #ffe082;
+  background: linear-gradient(145deg, rgba(255, 215, 95, 0.2), rgba(167, 139, 250, 0.2));
+}
+.ul-st-em {
+  font-size: 38px;
+  line-height: 1.1;
+}
+.ul-st-nm {
+  font-size: 22px;
+  margin-top: 6px;
+}
+
+/* 宝箱 & 每日任务弹窗 */
+.ul-chest-modal,
+.ul-quest-modal {
+  width: 1180px;
+  max-width: 94%;
+  padding: 34px 40px;
+}
+.ul-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.ul-head-row h2 {
+  margin: 0;
+  font-size: 44px;
+}
+.ul-pill {
+  font-size: 28px;
+  color: #ffe599;
+}
+.ul-chest-stage {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+.ul-chest-box {
+  text-align: center;
+}
+.ul-chest-box.is-ready {
+  animation: ul-wiggle 1.4s ease-in-out infinite;
+}
+.ul-chest-tip {
+  font-size: 30px;
+  margin-top: 16px;
+  color: #fff2cc;
+}
+.ul-sticker-reveal {
+  width: 760px;
+  max-width: 100%;
+  padding: 28px 34px;
+  border-radius: 24px;
+  text-align: center;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  background: rgba(18, 26, 52, 0.9);
+}
+.ul-sticker-reveal.is-rare {
+  border-color: #6bc5ff;
+}
+.ul-sticker-reveal.is-foil {
+  border-color: #ffe082;
+  background: linear-gradient(145deg, rgba(64, 42, 110, 0.92), rgba(34, 24, 68, 0.95));
+}
+.ul-sticker-tag {
+  font-size: 26px;
+  color: #ffe082;
+}
+.ul-sticker-emoji {
+  font-size: 92px;
+  margin: 12px 0;
+}
+.ul-sticker-name {
+  font-size: 42px;
+  color: #fff;
+}
+.ul-sticker-fact {
+  font-size: 28px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 14px 0;
+}
+.ul-sticker-note {
+  font-size: 26px;
+  color: #8bf5b5;
+}
+.ul-sec {
+  margin-bottom: 20px;
+}
+.ul-sec h3 {
+  margin: 0 0 12px;
+  font-size: 32px;
+  color: #ffe49c;
+}
+.ul-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 10px;
+}
+.ul-task-row.is-done {
+  opacity: 0.72;
+}
+.ul-task-name {
+  font-size: 30px;
+}
+.ul-claim-btn {
+  min-width: 190px;
+  min-height: 76px;
+  font-size: 30px;
+}
+.ul-streak-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -6px;
+}
+.ul-streak-btn {
+  width: calc(25% - 12px);
+  min-height: 108px;
+  margin: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+.ul-streak-btn small {
+  margin-top: 6px;
+  font-size: 22px;
+  opacity: 0.85;
+}
+.ul-foot-row {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin: -8px;
+}
+.ul-act-btn {
+  min-height: 90px;
+  font-size: 36px;
+  padding: 0 30px;
+  margin: 8px;
+}
+
+/* 结算页星火收获条 */
+.ul-result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+}
+.ul-result-chips {
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: rgba(255, 215, 95, 0.16);
+  border: 2px solid rgba(255, 215, 95, 0.55);
+  color: #fff2be;
+  font-size: 28px;
+  margin: 6px 12px;
+}
+.ul-result-chest {
+  min-height: 90px;
+  font-size: 36px;
+  padding: 0 30px;
+  margin: 6px 12px;
+}
+.ul-result-chest[hidden] {
+  display: none;
+}

@@ -1,17 +1,26 @@
 import type { MountFn } from '../../app';
 import { characterFor, type CharacterDef } from '../../characters';
 import { needsBackupReminder } from '../../core/backup';
+import { profileKey } from '../../core/collection';
 import { readKey } from '../../core/kv';
 import { REVIEW_MIN } from '../../core/modes';
 import { getPlaytimeStatus } from '../../core/playtime';
 import { quickBattle } from '../../core/quick';
+import {
+  getUnlockProfile,
+  pendingUnlockBadgeCount,
+  recordUnlockLogin,
+} from '../../core/unlocks';
 import type { ThemeId } from '../../core/types';
+import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
 import { openHistoryModal } from '../common/history-modal';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
+import { petSvg } from '../common/pet-art';
 import { openParentGateModal, openRestLockModal } from '../common/playtime-modal';
 import { buildReviewBattle, reviewStatus } from '../common/review';
+import { openDailyQuestModal, showUnlockBanner } from '../common/unlock-modals';
 import { openCollection } from './collection';
 
 const WORLDS: { id: ThemeId; label: string; symbol: IconName }[] = [
@@ -28,12 +37,24 @@ export const mountHome: MountFn = (root, ctx) => {
 
   const p1 = characterFor(ctx.settings.chars.p1);
   const p2 = characterFor(ctx.settings.chars.p2);
+  const p1Key = profileKey(ctx.settings, 'p1');
+  const p2Key = profileKey(ctx.settings, 'p2');
+  const loginInfo = recordUnlockLogin(p1Key);
+  const p1Unlock = getUnlockProfile(p1Key);
+  const p2Unlock = getUnlockProfile(p2Key);
   const timers: number[] = [];
   let closeModal: (() => void) | null = null;
 
-  /* 左上角：三世界切换 */
+  /* 左上角：基础三世界 + 已解锁的学科限定主题 */
   const worldSwitch = h('div', { class: 'sc-world-switch', role: 'group', 'aria-label': '切换场景主题' });
   const worldBtns: { id: ThemeId; btn: HTMLButtonElement }[] = [];
+  const availableWorlds: { id: ThemeId; label: string; symbol: IconName }[] = WORLDS.slice();
+  for (let i = 0; i < UNLOCK_THEMES.length; i++) {
+    const ut = UNLOCK_THEMES[i];
+    if (p1Unlock.themes.includes(ut.id)) {
+      availableWorlds.push({ id: ut.id, label: ut.name.slice(0, 2), symbol: 'sparkle' });
+    }
+  }
   const syncWorlds = () => {
     const cur = ctx.settings.theme || 'night';
     for (let i = 0; i < worldBtns.length; i++) {
@@ -42,8 +63,8 @@ export const mountHome: MountFn = (root, ctx) => {
       worldBtns[i].btn.setAttribute('aria-pressed', String(active));
     }
   };
-  for (let i = 0; i < WORLDS.length; i++) {
-    const w = WORLDS[i];
+  for (let i = 0; i < availableWorlds.length; i++) {
+    const w = availableWorlds[i];
     const btn = h(
       'button',
       { class: 'sc-world-btn', type: 'button', title: '切换到' + w.label + '主题' },
@@ -101,6 +122,25 @@ export const mountHome: MountFn = (root, ctx) => {
     remindDot,
   );
   onTap(parentBtn, openParent);
+
+  const questBadge = h('i', { class: 'ul-badge-num', hidden: 'true' }, '');
+  const syncQuestBadge = () => {
+    const cnt = pendingUnlockBadgeCount(p1Key);
+    questBadge.textContent = cnt > 9 ? '9+' : String(cnt);
+    questBadge.hidden = cnt <= 0;
+  };
+  syncQuestBadge();
+  const questBtn = h(
+    'button',
+    { class: 'btn sc-theme ul-quest-entry', type: 'button', title: '每日任务与星火宝箱' },
+    icon('sparkle', 28),
+    '宝箱',
+    questBadge,
+  );
+  onTap(questBtn, () => {
+    ctx.audio.play('tap');
+    closeModal = openDailyQuestModal(root, ctx, p1Key, syncQuestBadge);
+  });
 
   /* 统一护眼限时检查 */
   const guarded = (launch: () => void) => {
@@ -185,6 +225,9 @@ export const mountHome: MountFn = (root, ctx) => {
   /* 可互动角色展台 */
   function makeShowcase(side: 'p1' | 'p2', ch: CharacterDef, cheerLine: string): HTMLElement {
     let busy = false;
+    const ul = side === 'p1' ? p1Unlock : p2Unlock;
+    const petId = ul.equipped.pet;
+    const titleName = ul.equipped.title ? TITLES.find(t => t.id === ul.equipped.title)?.name : undefined;
     const img = h('img', {
       class: 'sc-home-char-img',
       src: ch.idle,
@@ -197,13 +240,15 @@ export const mountHome: MountFn = (root, ctx) => {
       { class: 'sc-home-badge' },
       h('span', { class: 'sc-home-dot' }),
       h('strong', null, ch.nameZh),
-      h('small', { class: 'display' }, ch.nameEn),
+      titleName ? h('em', { class: 'ul-home-title' }, titleName) : h('small', { class: 'display' }, ch.nameEn),
     );
+    const petNode = petId ? h('div', { class: 'ul-home-pet' }, petSvg(petId, 78)) : null;
     const box = h(
       'div',
       { class: 'sc-home-char sc-home-char-' + side, title: '点点 ' + ch.nameZh + ' 打个招呼' },
       h('div', { class: 'sc-home-pedestal' }),
       bubble,
+      petNode,
       img,
       badge,
     );
@@ -252,7 +297,11 @@ export const mountHome: MountFn = (root, ctx) => {
       },
     }),
   );
-  root.appendChild(h('div', { class: 'sc-home-tools' }, muteBtn, fsBtn, parentBtn));
+  root.appendChild(h('div', { class: 'sc-home-tools' }, questBtn, muteBtn, fsBtn, parentBtn));
+  if (loginInfo.gain.newPets.length) {
+    const pn = PETS.find(p => p.id === loginInfo.gain.newPets[0])?.name || '新星灵';
+    showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);
+  }
   root.appendChild(makeShowcase('p1', p1, '准备出招！'));
   root.appendChild(makeShowcase('p2', p2, '来比一局！'));
   root.appendChild(

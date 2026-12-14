@@ -9,11 +9,21 @@ import { loadMastery } from '../../core/mastery';
 import { loadRoster } from '../../core/storage';
 import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
 import { decorateHero } from '../common/appearance';
+import {
+  renderAchievementsTab,
+  renderPetsTab,
+  renderStickersTab,
+  renderWorkshopTab,
+} from '../common/collection-unlocks';
 import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
+import { petSvg } from '../common/pet-art';
+import { openChestModal } from '../common/unlock-modals';
+import { getUnlockProfile } from '../../core/unlocks';
+import { ACHIEVEMENTS, PETS, STICKERS, TITLES } from '../../data/unlock-catalog';
 
 type Pair = Pick<BattleParams, 'names' | 'chars' | 'ai'>;
-type Tab = 'rewards' | 'cups' | 'badges';
+type Tab = 'rewards' | 'workshop' | 'pets' | 'achievements' | 'stickers' | 'cups' | 'badges';
 
 function button(text: string, run: () => void, css = '') {
   const b = h('button', { type: 'button', class: 'cl-btn cn-strong ' + css }, text);
@@ -100,9 +110,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       behind.forEach(el => el.removeAttribute('inert'));
     });
     head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
+    const prof = getUnlockProfile(key);
+    const chestQuick = button(`✦ ${prof.sparks} · 宝箱 ${prof.chests}`, () => {
+      ctx.audio.play('tap');
+      openChestModal(root, ctx, key, render);
+    }, 'ul-head-sparks' + (prof.chests > 0 ? ' is-on' : ''));
     const keys = Array.from(new Set([seats.p1, seats.p2, key]));
     head.appendChild(h('div', { class: 'cl-users' }, keys.map(k =>
-      button(profileName(k), () => choose(k), k === key ? 'is-on' : '')), button('更多玩家', profiles)));
+      button(profileName(k), () => choose(k), k === key ? 'is-on' : '')), button('更多玩家', profiles), chestQuick));
     head.appendChild(close);
 
     roster.textContent = '';
@@ -148,7 +163,13 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       toggle.textContent = '预览外观';
     }
     const display = h('div', { class: 'cl-display' }, h('div', { class: 'cl-floor' }), art);
-    stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh, h('span', null, level + ' 级')));
+    if (prof.equipped.pet) {
+      const petDef = PETS.find(p => p.id === prof.equipped.pet);
+      display.appendChild(h('div', { class: 'ul-stand-pet', title: petDef?.name || '' }, petSvg(prof.equipped.pet, 92)));
+    }
+    const eqTitle = prof.equipped.title ? TITLES.find(t => t.id === prof.equipped.title)?.name : undefined;
+    stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh, h('span', null, level + ' 级'),
+      eqTitle ? h('em', { class: 'ul-title-pill' }, eqTitle) : null));
     stand.appendChild(display);
     if (cup) {
       stand.appendChild(h('div', { class: 'cl-cup-info' }, h('strong', null, cup.name), h('div', null, cup.goal),
@@ -174,10 +195,23 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       }
       render();
     }
-    rewards.appendChild(h('div', { class: 'cl-tabs' },
-      tab('rewards','等级奖励'), tab('cups','奖杯 ' + Object.keys(shelf.trophies).length + '/' + TROPHIES.length),
-      tab('badges','徽章 ' + shelf.badges.length)));
-    if (active === 'badges') {
+    rewards.appendChild(h('div', { class: 'cl-tabs ul-tabs-wrap' },
+      tab('rewards', '外观'),
+      tab('pets', `星灵 ${prof.pets.length}/${PETS.length}`),
+      tab('workshop', '工坊'),
+      tab('achievements', `成就 ${prof.achievements.length}/${ACHIEVEMENTS.length}`),
+      tab('stickers', `图鉴 ${prof.stickers.length}/${STICKERS.length}`),
+      tab('cups', '奖杯 ' + Object.keys(shelf.trophies).length + '/' + TROPHIES.length),
+      tab('badges', '徽章 ' + shelf.badges.length)));
+    if (active === 'pets') {
+      renderPetsTab(rewards, root, ctx, key, render);
+    } else if (active === 'workshop') {
+      renderWorkshopTab(rewards, root, ctx, key, render);
+    } else if (active === 'achievements') {
+      renderAchievementsTab(rewards, key);
+    } else if (active === 'stickers') {
+      renderStickersTab(rewards, root, ctx, key, render);
+    } else if (active === 'badges') {
       rewards.appendChild(h('div', { class: 'cl-badges' }, shelf.badges.map(item => {
         const badge = button(item.title, () => inspect(item.title, item.cheer, item), cup?.name === item.title ? 'is-on' : '');
         badge.insertBefore(icon('sparkle', 52), badge.firstChild);

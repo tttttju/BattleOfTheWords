@@ -361,16 +361,18 @@ export interface BattleParams {
 export interface DuelResultParams {
   battle: BattleParams;
   summary: BattleSummary;
+  unlocks?: import('./unlocks').UnlockSettlement;
 }
 
 export interface CoopResultParams {
   battle: BattleParams;
   coop: CoopSummary;
+  unlocks?: import('./unlocks').UnlockSettlement;
 }
 
 export type ResultParams = DuelResultParams | CoopResultParams;
 
-export type ThemeId = 'night' | 'academy' | 'sunset';
+export type ThemeId = 'night' | 'academy' | 'sunset' | 'aurora' | 'abyss' | 'scroll' | 'cosmos';
 
 export interface Settings {
   subject?: Subject;

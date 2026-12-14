@@ -81,7 +81,7 @@ export function startApp(host: HTMLElement): AppContext {
     const theme = settings.theme || 'night';
     const html = document.documentElement;
     html.setAttribute('data-theme', theme);
-    html.classList.toggle('academy', theme === 'academy');
+    html.classList.toggle('academy', theme === 'academy' || theme === 'scroll');
     html.classList.toggle('sunset', theme === 'sunset');
     html.classList.toggle('low-fx', Boolean(settings.lowFx));
   }

@@ -1,0 +1,324 @@
+import type { AppContext } from '../../app';
+import {
+  SHARDS_PER_SYNTH,
+  buyUnlockItem,
+  equipUnlockItem,
+  getUnlockProfile,
+  synthesizeSticker,
+} from '../../core/unlocks';
+import {
+  ACHIEVEMENTS,
+  HIT_EFFECTS,
+  HUD_FRAMES,
+  PETS,
+  STICKER_GROUPS,
+  STICKERS,
+  TITLES,
+  UNLOCK_THEMES,
+  type AchievementCategory,
+  type StickerGroup,
+} from '../../data/unlock-catalog';
+import { h, onTap } from './dom';
+import { petSvg } from './pet-art';
+import { openChestModal, showUnlockBanner } from './unlock-modals';
+
+const CAT_LABEL: Record<AchievementCategory, string> = {
+  subject: '学科大师',
+  battle: '战斗高光',
+  coop: '亲子合作',
+  growth: '坚持成长',
+};
+
+function makeBtn(label: string, fn: () => void, cls = '', disabled = false): HTMLButtonElement {
+  const b = h('button', { type: 'button', class: 'cl-btn cn-strong ' + cls, ...(disabled ? { disabled: 'true' } : {}) }, label) as HTMLButtonElement;
+  onTap(b, () => {
+    if (!b.disabled) fn();
+  });
+  return b;
+}
+
+/** 渲染「星灵伙伴」页签 */
+export function renderPetsTab(
+  container: HTMLElement,
+  root: HTMLElement,
+  ctx: AppContext,
+  key: string,
+  rerender: () => void,
+): void {
+  const prof = getUnlockProfile(key);
+  const grid = h('div', { class: 'ul-grid' });
+  for (let i = 0; i < PETS.length; i++) {
+    const pet = PETS[i];
+    const owned = prof.pets.includes(pet.id);
+    const equipped = prof.equipped.pet === pet.id;
+    let action: HTMLButtonElement;
+    if (owned) {
+      action = makeBtn(equipped ? '取消陪伴' : '陪伴出战', () => {
+        ctx.audio.play('tap');
+        equipUnlockItem(key, 'pet', equipped ? undefined : pet.id);
+        rerender();
+      }, equipped ? 'ul-mini-btn is-on' : 'ul-mini-btn');
+    } else if (pet.cost > 0) {
+      action = makeBtn(`✦ ${pet.cost} 领养`, () => {
+        const res = buyUnlockItem(key, 'pet', pet.id);
+        if (res.ok) {
+          ctx.audio.play('victory');
+          equipUnlockItem(key, 'pet', pet.id);
+          showUnlockBanner(root, `领养成功！${pet.name}已陪伴出战！`);
+          rerender();
+        } else {
+          ctx.audio.play('wrong');
+          showUnlockBanner(root, res.reason || '星火不足');
+        }
+      }, 'ul-mini-btn', prof.sparks < pet.cost);
+    } else {
+      action = makeBtn('待解锁', () => {}, 'ul-mini-btn', true);
+    }
+    grid.appendChild(
+      h(
+        'div',
+        { class: 'ul-card' + (owned ? ' is-owned' : '') + (equipped ? ' is-eq' : '') },
+        h('div', { class: 'ul-card-top' }, petSvg(pet.id, 66), h('div', { class: 'ul-card-info' }, h('strong', null, pet.name), h('small', null, pet.goal))),
+        action,
+      ),
+    );
+  }
+  container.appendChild(grid);
+}
+
+/** 渲染「装扮工坊」页签（4 套学科主题 + 6 种命中特效 + 4 款血条框 + 15 个头衔） */
+export function renderWorkshopTab(
+  container: HTMLElement,
+  root: HTMLElement,
+  ctx: AppContext,
+  key: string,
+  rerender: () => void,
+): void {
+  const prof = getUnlockProfile(key);
+  const wrap = h('div', { class: 'ul-scroll' });
+
+  // 1. 学科限定主题
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '擂台主题（4 套限定）'));
+  const themeGrid = h('div', { class: 'ul-grid' });
+  for (let i = 0; i < UNLOCK_THEMES.length; i++) {
+    const th = UNLOCK_THEMES[i];
+    const owned = prof.themes.includes(th.id);
+    const active = ctx.settings.theme === th.id;
+    const btn = owned
+      ? makeBtn(active ? '使用中' : '切换主题', () => {
+          ctx.audio.play('tap');
+          ctx.updateSettings({ theme: th.id });
+          rerender();
+        }, active ? 'ul-mini-btn is-on' : 'ul-mini-btn')
+      : makeBtn(`✦ ${th.cost} 解锁`, () => {
+          const res = buyUnlockItem(key, 'theme', th.id);
+          if (res.ok) {
+            ctx.audio.play('victory');
+            ctx.updateSettings({ theme: th.id });
+            showUnlockBanner(root, `已解锁并切换到「${th.name}」！`);
+            rerender();
+          } else {
+            ctx.audio.play('wrong');
+            showUnlockBanner(root, res.reason || '星火不足');
+          }
+        }, 'ul-mini-btn', prof.sparks < th.cost);
+    const swatch = h('span', { class: 'ul-swatch', style: { background: th.preview } });
+    themeGrid.appendChild(
+      h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (active ? ' is-eq' : '') },
+        h('div', { class: 'ul-card-top' }, swatch, h('div', { class: 'ul-card-info' }, h('strong', null, th.name), h('small', null, th.goal))),
+        btn),
+    );
+  }
+  wrap.appendChild(themeGrid);
+
+  // 2. 命中特效皮肤
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '答对命中特效'));
+  const fxGrid = h('div', { class: 'ul-grid' });
+  for (let i = 0; i < HIT_EFFECTS.length; i++) {
+    const fx = HIT_EFFECTS[i];
+    const owned = prof.effects.includes(fx.id);
+    const eq = prof.equipped.effect === fx.id;
+    const btn = owned
+      ? makeBtn(eq ? '已装备' : '装备', () => {
+          ctx.audio.play('tap');
+          equipUnlockItem(key, 'effect', fx.id);
+          rerender();
+        }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn')
+      : makeBtn(`✦ ${fx.cost} 兑换`, () => {
+          const res = buyUnlockItem(key, 'effect', fx.id);
+          if (res.ok) {
+            ctx.audio.play('victory');
+            equipUnlockItem(key, 'effect', fx.id);
+            showUnlockBanner(root, `已装备特效「${fx.name}」！`);
+            rerender();
+          } else {
+            ctx.audio.play('wrong');
+          }
+        }, 'ul-mini-btn', prof.sparks < fx.cost);
+    const dot = h('span', { class: 'ul-swatch', style: { background: `linear-gradient(135deg, ${fx.colors[0]}, ${fx.colors[1]})` } });
+    fxGrid.appendChild(
+      h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (eq ? ' is-eq' : '') },
+        h('div', { class: 'ul-card-top' }, dot, h('div', { class: 'ul-card-info' }, h('strong', null, fx.name), h('small', null, fx.desc))),
+        btn),
+    );
+  }
+  wrap.appendChild(fxGrid);
+
+  // 3. 血条边框皮肤
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '血条边框皮肤'));
+  const frGrid = h('div', { class: 'ul-grid' });
+  for (let i = 0; i < HUD_FRAMES.length; i++) {
+    const fr = HUD_FRAMES[i];
+    const owned = prof.frames.includes(fr.id);
+    const eq = prof.equipped.frame === fr.id;
+    const btn = owned
+      ? makeBtn(eq ? '已装备' : '装备', () => {
+          ctx.audio.play('tap');
+          equipUnlockItem(key, 'frame', fr.id);
+          rerender();
+        }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn')
+      : makeBtn(`✦ ${fr.cost} 兑换`, () => {
+          const res = buyUnlockItem(key, 'frame', fr.id);
+          if (res.ok) {
+            ctx.audio.play('victory');
+            equipUnlockItem(key, 'frame', fr.id);
+            showUnlockBanner(root, `已装备边框「${fr.name}」！`);
+            rerender();
+          }
+        }, 'ul-mini-btn', prof.sparks < fr.cost);
+    frGrid.appendChild(
+      h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (eq ? ' is-eq' : '') },
+        h('div', { class: 'ul-card-info' }, h('strong', null, fr.name), h('small', null, fr.desc)),
+        btn),
+    );
+  }
+  wrap.appendChild(frGrid);
+
+  // 4. 个性头衔（15 个）
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, `个性头衔（已拥有 ${prof.titles.length}/${TITLES.length}）`));
+  const titleGrid = h('div', { class: 'ul-grid' });
+  for (let i = 0; i < TITLES.length; i++) {
+    const ti = TITLES[i];
+    const owned = prof.titles.includes(ti.id);
+    const eq = prof.equipped.title === ti.id;
+    let btn: HTMLButtonElement;
+    if (owned) {
+      btn = makeBtn(eq ? '卸下' : '佩戴', () => {
+        ctx.audio.play('tap');
+        equipUnlockItem(key, 'title', eq ? undefined : ti.id);
+        rerender();
+      }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn');
+    } else if (ti.cost > 0) {
+      btn = makeBtn(`✦ ${ti.cost}`, () => {
+        const res = buyUnlockItem(key, 'title', ti.id);
+        if (res.ok) {
+          ctx.audio.play('victory');
+          equipUnlockItem(key, 'title', ti.id);
+          rerender();
+        }
+      }, 'ul-mini-btn', prof.sparks < ti.cost);
+    } else {
+      btn = makeBtn('成就解锁', () => {}, 'ul-mini-btn', true);
+    }
+    titleGrid.appendChild(
+      h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (eq ? ' is-eq' : '') },
+        h('div', { class: 'ul-card-info' }, h('strong', null, ti.name), h('small', null, ti.goal)),
+        btn),
+    );
+  }
+  wrap.appendChild(titleGrid);
+
+  container.appendChild(wrap);
+}
+
+/** 渲染「24 成就墙」页签 */
+export function renderAchievementsTab(container: HTMLElement, key: string): void {
+  const prof = getUnlockProfile(key);
+  const wrap = h('div', { class: 'ul-scroll' });
+  const cats: AchievementCategory[] = ['subject', 'battle', 'coop', 'growth'];
+  for (let c = 0; c < cats.length; c++) {
+    const cat = cats[c];
+    const list = ACHIEVEMENTS.filter((a) => a.category === cat);
+    const got = list.filter((a) => prof.achievements.includes(a.id)).length;
+    wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, `${CAT_LABEL[cat]}（${got}/${list.length}）`));
+    const grid = h('div', { class: 'ul-grid' });
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      const earned = prof.achievements.includes(a.id);
+      grid.appendChild(
+        h(
+          'div',
+          { class: 'ul-card' + (earned ? ' is-owned' : '') },
+          h('div', { class: 'ul-card-info' }, h('strong', null, (earned ? '★ ' : '○ ') + a.name), h('small', null, a.goal)),
+          h('span', { class: 'ul-reward-tag' }, `+${a.sparks}星火` + (a.chest ? ' +宝箱' : '')),
+        ),
+      );
+    }
+    wrap.appendChild(grid);
+  }
+  container.appendChild(wrap);
+}
+
+/** 渲染「36 张百兽星图鉴」页签 */
+export function renderStickersTab(
+  container: HTMLElement,
+  root: HTMLElement,
+  ctx: AppContext,
+  key: string,
+  rerender: () => void,
+): void {
+  const prof = getUnlockProfile(key);
+  const bar = h(
+    'div',
+    { class: 'ul-sticker-bar' },
+    makeBtn(prof.chests > 0 ? `开星火宝箱（${prof.chests}）` : '星火宝箱（0）', () => {
+      ctx.audio.play('tap');
+      openChestModal(root, ctx, key, rerender);
+    }, 'ul-mini-btn' + (prof.chests > 0 ? ' is-on' : '')),
+    makeBtn(
+      `3 碎片合成新卡（${prof.shards}/${SHARDS_PER_SYNTH}）`,
+      () => {
+        const res = synthesizeSticker(key);
+        if (res.ok && res.sticker) {
+          ctx.audio.play('victory');
+          showUnlockBanner(root, `合成新图鉴：${res.sticker.emoji} ${res.sticker.name}！`);
+          rerender();
+        }
+      },
+      'ul-mini-btn',
+      prof.shards < SHARDS_PER_SYNTH || prof.stickers.length >= STICKERS.length,
+    ),
+  );
+  container.appendChild(bar);
+
+  const wrap = h('div', { class: 'ul-scroll' });
+  const groups = Object.keys(STICKER_GROUPS) as StickerGroup[];
+  for (let g = 0; g < groups.length; g++) {
+    const gk = groups[g];
+    const gDef = STICKER_GROUPS[gk];
+    const items = STICKERS.filter((s) => s.group === gk);
+    const got = items.filter((s) => prof.stickers.includes(s.id)).length;
+    wrap.appendChild(
+      h('div', { class: 'ul-group-title cn-strong' }, `${gDef.name}（${got}/${items.length}${got === items.length ? ' · 已集齐 +60星火' : ''}）`),
+    );
+    const grid = h('div', { class: 'ul-sticker-grid' });
+    for (let i = 0; i < items.length; i++) {
+      const s = items[i];
+      const owned = prof.stickers.includes(s.id);
+      const cell = h(
+        'button',
+        { type: 'button', class: `ul-sticker-cell is-${s.rarity}` + (owned ? ' is-owned' : '') },
+        h('span', { class: 'ul-st-em' }, owned ? s.emoji : '？'),
+        h('span', { class: 'ul-st-nm' }, owned ? s.name : '未收集'),
+      );
+      onTap(cell, () => {
+        ctx.audio.play('tap');
+        if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
+        else showUnlockBanner(root, '打开星火宝箱或用 3 碎片合成即可收集！');
+      });
+      grid.appendChild(cell);
+    }
+    wrap.appendChild(grid);
+  }
+  container.appendChild(wrap);
+}

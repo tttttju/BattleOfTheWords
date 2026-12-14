@@ -256,10 +256,15 @@ async function main() {
     const metricKinds = await cdp.eval("JSON.parse(localStorage.getItem('wordarena.metrics.v1') || '[]').map(x => x.e)");
     assert.ok(metricKinds.includes('home') && metricKinds.includes('start') && metricKinds.includes('first-q'), '度量事件缺失: ' + JSON.stringify(metricKinds));
 
-    // 3. 回到首页 → 点击「家长」→ 通过算术验证进入家长中心
-    console.log('[3/6] 家长算术验证 → 进入家长中心 ...');
+    // 3. 回到首页 → 每日任务与打卡弹窗 → 点击「家长」→ 通过算术验证进入家长中心
+    console.log('[3/6] 每日任务打卡 + 家长算术验证 → 进入家长中心 ...');
     await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
-    await waitFor(cdp, "Boolean(document.querySelector('.sc-parent-entry'))", 8000, '回到首页');
+    await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-entry'))", 8000, '回到首页');
+    await tapSelector(cdp, '.ul-quest-entry');
+    await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-modal'))", 5000, '每日任务弹窗');
+    await tapButtonByText(cdp, '返回大厅');
+    await sleep(150);
+
     await tapSelector(cdp, '.sc-parent-entry');
     const qText = await waitFor(cdp, "document.querySelector('.sc-pt-gate-q')?.textContent?.trim()", 5000, '家长算术题');
     const ans = solveArithmetic(qText);

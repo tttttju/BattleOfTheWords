@@ -1,4 +1,7 @@
-import { appearanceLevel, collectionSettlement } from '../../core/collection';
+import { appearanceLevel, collectionSettlement, profileKey } from '../../core/collection';
+import { getUnlockProfile, settleUnlocks } from '../../core/unlocks';
+import { HIT_EFFECTS, PETS, TITLES } from '../../data/unlock-catalog';
+import { petSvg } from '../common/pet-art';
 import { decorateHero } from '../common/appearance';
 import { GUARD_HP, GUARD_MS } from '../../core/heroes';
 import { guideFor } from '../../core/guide';
@@ -317,20 +320,44 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         missed,
       });
     }
+    const unlocks = settleUnlocks(params, summary);
     if (params.trial) {
       const saved = finishTrial(params, summary, actions);
       ctx.go('trial', { saved });
     } else if ('outcome' in summary) {
-      ctx.go('result', { battle: params, coop: summary, collection: settle(summary) });
+      ctx.go('result', { battle: params, coop: summary, collection: settle(summary), unlocks });
     } else {
       if (!params.choicePack) recordBattleHistory({ battle: params, summary });
-      ctx.go('result', { battle: params, summary, collection: settle(summary) });
+      ctx.go('result', { battle: params, summary, collection: settle(summary), unlocks });
     }
   };
   const isCoop = params.playMode === 'coop';
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params, isCoop);
-  PLAYERS.forEach(side => decorateHero(ui.players[side].actor, appearanceLevel(params, side)));
+  PLAYERS.forEach(side => {
+    decorateHero(ui.players[side].actor, appearanceLevel(params, side));
+    if (params.trial || (side === 'p2' && params.ai)) return;
+    const ul = getUnlockProfile(profileKey(params, side));
+    const hud = root.querySelector('.bt-hud-' + side);
+    if (hud && ul.equipped.frame && ul.equipped.frame !== 'wood') {
+      hud.classList.add('hud-frame-' + ul.equipped.frame);
+    }
+    const fx = HIT_EFFECTS.find(f => f.id === ul.equipped.effect);
+    if (fx && fx.id !== 'default') {
+      ui.players[side].actor.style.setProperty('--fx-color', fx.colors[0]);
+      ui.players[side].panel.classList.add('fx-skin-' + fx.id);
+    }
+    if (ul.equipped.title) {
+      const tName = TITLES.find(t => t.id === ul.equipped.title)?.name;
+      const head = ui.players[side].panel.querySelector('.bt-panel-player');
+      if (tName && head) head.appendChild(h('span', { class: 'ul-bt-title' }, tName));
+    }
+    if (ul.equipped.pet) {
+      const pDef = PETS.find(p => p.id === ul.equipped.pet);
+      const petWrap = h('div', { class: 'ul-bt-pet', 'aria-hidden': 'true', title: pDef?.name || '' }, petSvg(ul.equipped.pet, 74));
+      ui.players[side].actor.appendChild(petWrap);
+    }
+  });
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   const dragon = params.config.dragon;
   const chest = forestStage(params)?.kind === 'chest';

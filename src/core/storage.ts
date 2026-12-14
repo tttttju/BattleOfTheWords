@@ -222,7 +222,10 @@ export function parseSettings(raw: string | null): Settings {
       }
       if (Object.keys(nextIds).length) d.choicePackIds = nextIds;
     }
-    if (p.theme === 'academy' || p.theme === 'sunset') d.theme = p.theme;
+    if (
+      p.theme === 'academy' || p.theme === 'sunset' ||
+      p.theme === 'aurora' || p.theme === 'abyss' || p.theme === 'scroll' || p.theme === 'cosmos'
+    ) d.theme = p.theme;
     if (p.soundStyle === 'arcade' || p.soundStyle === 'playful' || p.soundStyle === 'quiet') {
       d.soundStyle = p.soundStyle;
     }
