@@ -65,6 +65,9 @@ with sync_playwright() as pw:
         exercise(3)
         tap('大招')
         page.get_by_text('大招成功！').wait_for()
+        tap('预览觉醒')
+        page.locator('.sp-demo.sp-wings-on img').wait_for()
+        layout()
         shot('complete')
         tap('再练一次')
         for n in range(1,10):

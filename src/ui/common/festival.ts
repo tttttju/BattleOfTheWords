@@ -1,4 +1,4 @@
-import { COSTUMES, PARTY_EVERY, SURPRISES, WORLDS, type World } from '../../core/festival';
+import { COSTUMES, PARTY_EVERY, SURPRISES } from '../../core/festival';
 import { h, onTap } from './dom';
 
 export function costume(index?: number) {
@@ -19,29 +19,6 @@ export function costume(index?: number) {
     return h('img', { class: 'ft-suit ft-dino', alt: '', src: 'data:image/svg+xml,' + encodeURIComponent(svg) });
   }
   return h('div', { class: 'ft-suit ft-suit-' + index, 'aria-hidden': 'true' }, h('i'), h('i'));
-}
-
-// 每张地图共用同一套受击姿势，轮廓和饰物随首领变化。
-export function bossArt(world: World): string {
-  const index = WORLDS.indexOf(world);
-  const shapes = [
-    '<path d="M56 260 L90 120 Q100 94 200 94 T310 120 L344 260 Q350 312 200 312 T56 260Z"/><path fill="#be5c29" d="M89 126 Q200 73 311 126 L311 164 Q288 144 266 165 T219 158 T173 163 T127 163 L88 151Z"/>',
-    '<path d="M76 195 L20 84 126 122 165 30 210 97 294 48 293 129 382 80 327 228 265 306 118 290Z"/><path fill="#ffdf54" d="M115 103 L188 149 158 174 258 124 205 117 221 72 176 106Z"/>',
-    '<path d="M67 168 Q13 79 127 93 Q190 0 254 88 Q371 51 336 179 L375 245 319 237 337 310 247 284 207 349 145 291 65 322 86 248 24 253Z"/><ellipse cx="200" cy="211" rx="120" ry="91" fill="#efffff"/>',
-    '<g fill="none" stroke-width="44" stroke="#8581ef"><path d="M131 225 Q50 351 31 242 M174 242 Q128 378 86 320 M227 244 Q283 378 316 313 M274 223 Q355 346 372 248"/></g><circle cx="200" cy="174" r="127"/>',
-    '<path d="M62 174 L38 86 127 113 152 43 197 96 264 48 280 110 Q367 146 330 257 L244 311 114 291Z"/><path fill="#ffffcc" d="M128 260 L149 311 173 260 M233 260 L255 311 273 260"/>',
-    '<path fill="none" d="M200 113 V47"/><circle cx="200" cy="39" r="23"/><rect x="37" y="158" width="326" height="86" rx="21"/><rect x="69" y="93" width="262" height="212" rx="46"/><rect x="88" y="139" width="224" height="91" rx="34" fill="#27305d"/>',
-    '<path d="M141 219 L16 100 37 214 8 252 115 268 M259 219 L384 100 363 214 392 252 285 268"/><path d="M95 118 L105 26 161 101 Q200 72 239 101 L295 26 305 118 Q360 299 200 317 Q40 299 95 118Z"/>',
-  ];
-  const crown = index === 0 ? '<path fill="#ffdf51" d="M145 97 L130 36 177 68 200 19 223 68 270 36 255 97Z"/>' : '';
-  const eye = '<ellipse cy="188" rx="30" ry="38" fill="#fff"/><ellipse cy="195" rx="17" ry="25" fill="#291e48"/><circle cx="-6" cy="183" r="8" stroke="none" fill="white"/>';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 380">
-    <defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#fff8da"/><stop offset=".35" stop-color="${world.color}"/><stop offset="1" stop-color="#80529e"/></linearGradient></defs>
-    <g stroke="#271e4b" stroke-width="9" stroke-linejoin="round" fill="url(#g)">${shapes[index]}${crown}
-    <g transform="translate(145)">${eye}</g><g transform="translate(255)">${eye}</g>
-    <path d="M167 243 Q200 257 233 243 Q223 292 200 280 Q177 292 167 243" fill="#ff728a"/>
-    </g></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 export function party(arena: HTMLElement, later: (fn: () => void, ms: number) => number) {

@@ -1,3 +1,4 @@
+import { simpleFx } from '../common/legend';
 // 画布使用 960 × 232 的逻辑坐标，P2 整层镜像；文字留在独立的 DOM 图层。
 import type { CharacterDef } from '../../characters';
 import { loadCharacterPreset } from '../../core/custom-character';
@@ -688,7 +689,7 @@ export function animateSignature(canvas: HTMLCanvasElement, signature: Signature
   if (!c) return () => {};
   c.scale(1.5, 1.5);
   c.lineJoin = 'round'; c.lineCap = 'round';
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = simpleFx();
   const start = performance.now();
   if (reduced) {
     render(c, 1.32);

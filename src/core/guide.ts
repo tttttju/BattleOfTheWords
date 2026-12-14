@@ -16,6 +16,7 @@ import { readKey, writeKey } from './kv';
 
 export interface GuideCard {
   world?: World;
+  level?: number;
   name: string;
   text: string;
   art: CharacterId | 'dragon' | 'chest' | 'demon';
@@ -35,7 +36,7 @@ export const LESSONS = {
   duel: {
     name: '上手练习', title: '答对出招，攒满放大招',
     steps: [
-      `左一右二，各答各的，先打空对手血条就赢！连对 ${AWAKEN.ring} 题亮环、${AWAKEN.glow} 题发光、${AWAKEN.wings} 题展翼、${AWAKEN.guardian} 题召唤幻兽！`,
+      `左一右二，各答各的，先打空对手血条就赢！连对 ${AWAKEN.ring} 题亮环、${AWAKEN.glow} 题发光、${AWAKEN.wings} 题展翼变身、${AWAKEN.guardian} 题召唤幻兽！`,
       `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。`,
       `答对 ${config.superCharge} 题就能攒满能量。点亮起的「大招」，直接打掉 ${config.superDamage} 血！`,
     ], cards: [],
@@ -87,9 +88,9 @@ export const LESSONS = {
     steps: [
       `点「下一页」看新世界。选亮起的关卡，可切换「双人合作」或「单人闯关」，点「选题出发」。共 ${FOREST.length} 关，每关都可以换题。`,
       `通关拿一星，解锁下一关。通关时正确率达到 ${FOREST_ACCURACY}% 再拿一星，完成挑战还能拿一星。`,
-      '点已通关的关卡可以补星。单人与双人共用本机浏览器里的地图，换题和重试都不会丢星。',
+      '新首领打到一半会亮起火环！点通关的关卡补星。单人双人共用地图，重试不丢星。',
     ], cards: FOREST.map((stage,i): GuideCard => ({
-      world: stage.world, name: (i+1) + ' · ' + stage.name,
+      level: i, world: stage.world, name: (i+1) + ' · ' + stage.name,
       text: `双人：${stage.goal}（★ ${stage.challenge}）。单人：${stage.solo.goal}（★ ${stage.solo.challenge}）。`,
       art: stage.kind === 'dragon' || stage.kind === 'chest' ? stage.kind : 'demon',
     })),

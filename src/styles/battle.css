@@ -675,7 +675,13 @@
   text-align: center;
 }
 .bt-option-sm .bt-option-copy { font-size: 36px; }
-.bt-option-xs .bt-option-copy { font-size: 28px; }
+.bt-option-xs .bt-option-copy { font-size: 36px; }
+.bt-option.bt-two-lines .bt-option-copy {
+  white-space: normal;
+  overflow-wrap: break-word;
+  font-size: 36px;
+  line-height: 1.12;
+}
 .bt-option-choice-text .bt-option-copy {
   font-size: 36px;
   white-space: normal;

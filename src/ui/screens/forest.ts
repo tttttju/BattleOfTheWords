@@ -1,4 +1,4 @@
-import { bossArt } from '../common/festival';
+import { bossArt } from '../common/legend';
 import { guideButton } from '../common/guide';
 import type { MountFn } from '../../app';
 import { ACADEMY_SIZE, FOREST_ACCURACY, FOREST, forestProgress, stageView, unlocked } from '../../core/forest';
@@ -44,7 +44,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
   onTap(more, () => flip(1));
   const nodes = FOREST.map((stage, i) => {
     const locked = !unlocked(i, progress);
-    const art = stage.world ? bossArt(stage.world) : stage.kind === 'chest' ? chest : stage.kind === 'dragon' ? dragon : null;
+    const art = bossArt(i, stage.world) ?? (stage.kind === 'chest' ? chest : stage.kind === 'dragon' ? dragon : null);
     const sheet = pageOf(i);
     const slot = i - pages[sheet];
     const count = pages[sheet + 1] - pages[sheet];

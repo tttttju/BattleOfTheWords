@@ -16,3 +16,9 @@ export function awakening(streak: number) {
       : streak === AWAKEN.glow ? '爆发' : streak >= AWAKEN.ring ? streak + '连击' : '命中',
   };
 }
+
+export function bossPhase(hits: number, target: number) {
+  if (hits >= target) return 'clear';
+  if (hits * 2 >= target) return 'rage';
+  return 'calm';
+}

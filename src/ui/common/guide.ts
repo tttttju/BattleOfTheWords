@@ -1,4 +1,5 @@
-import { bossArt } from './festival';
+import { awakened, bossArt } from './legend';
+import { AWAKEN } from '../../core/awakening';
 import { FUSION_HITS } from '../../core/coop';
 import { prepareAura, showAura } from './awakening';
 import type { AppContext, ScreenName } from '../../app';
@@ -53,7 +54,14 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
       }
       box.appendChild(h('div', { class: 'gd-finish' }, message, row, button('再练一次', () => practice(box, ctx, topic))));
     } else if (done) {
-      box.appendChild(h('div', { class: 'gd-finish' }, icon('trophy', 112),
+      const preview = button('预览觉醒', () => {
+        model.querySelector('img')!.src = awakened(hero.id) ?? hero.win;
+        showAura(model, AWAKEN.wings);
+        preview.textContent = '连对 ' + AWAKEN.wings + ' 题变身！';
+        preview.disabled = true;
+        ctx.audio.play('chargeReady');
+      });
+      box.appendChild(h('div', { class: 'gd-finish' }, preview,
         h('strong', null, '打出 ' + damage + ' 点伤害！'),
         button('再练一次', () => practice(box, ctx, topic))));
     } else if (ready) {
@@ -106,8 +114,8 @@ function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppC
     box.textContent = '';
     const { art, name, text } = cards[index];
     const hero = art === 'dragon' || art === 'demon' || art === 'chest' ? null : characterFor(art);
-    const world = cards[index].world;
-    const asset = world ? bossArt(world) : hero?.idle ?? (art === 'dragon' ? dragon : art === 'demon' ? demon : chest);
+    const { world, level } = cards[index];
+    const asset = (level === undefined ? undefined : bossArt(level, world)) ?? hero?.idle ?? (art === 'dragon' ? dragon : art === 'demon' ? demon : chest);
     const title = hero && name === '英雄天赋' ? hero.nameZh + ' · ' + name : name;
     const move = (n: number) => { index = (index + n + cards.length) % cards.length; ctx.audio.play('tap'); show(); box.focus(); };
     box.appendChild(h('div', { class: 'gd-example' },

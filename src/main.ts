@@ -11,6 +11,7 @@ import './styles/collection.css';
 import './styles/daily.css';
 import './styles/awakening.css';
 import './styles/festival.css';
+import './styles/legend.css';
 import { startApp } from './app';
 
 startApp(document.getElementById('app')!);

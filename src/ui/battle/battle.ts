@@ -1,4 +1,6 @@
-import { bossArt, costume, party } from '../common/festival';
+import { awakened, bossArt, landscape, scatter } from '../common/legend';
+import { bossPhase } from '../../core/awakening';
+import { costume, party } from '../common/festival';
 import { fusionMove } from '../../core/festival';
 import { FUSION_COST } from '../../core/coop';
 import { appearanceLevel, collectionSettlement, profileKey } from '../../core/collection';
@@ -212,7 +214,8 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     root.classList.add('ft-world');
     root.style.setProperty('--realm', stage.world.color);
   }
-  const art = stage?.world ? bossArt(stage.world) : stage?.kind === 'chest' ? chestArt : params.config.dragon ? dragonArt : undefined;
+  const model = stage ? bossArt(params.config.forest!, stage.world) : undefined;
+  const art = model ?? (stage?.kind === 'chest' ? chestArt : params.config.dragon ? dragonArt : undefined);
   if (stage || params.config.dragon) root.classList.add('bt-adventure');
   if (params.config.dragon) root.classList.add('bt-dragon');
   if (params.config.heroes) root.classList.add('bt-advanced');
@@ -221,6 +224,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   root.style.setProperty('--p2', chars.p2.color); root.style.setProperty('--p2-glow', chars.p2.glow);
   const background = h('div', { class: 'bt-background' });
   const arena = h('div', { class: 'bt-arena' });
+  if (stage) landscape(arena, stage.world);
   const effects = h('div', { class: 'bt-effects' });
   const overlay = h('div', { class: 'bt-overlay' });
   const a1 = makeActor('p1', chars.p1); const a2 = makeActor('p2', chars.p2);
@@ -260,6 +264,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
       ),
       h('div', { class: 'bt-coop-demon-light' }),
     );
+    if (model) coopDemon.classList.add('lg-chief');
     arena.appendChild(coopDemon);
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
@@ -351,6 +356,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     decorateHero(ui.players[side].actor, appearanceLevel(params, side));
     const ul = params.trial || (side === 'p2' && params.ai) ? undefined : getUnlockProfile(profileKey(params, side));
     prepareAura(ui.players[side].actor, characterFor(params.chars[side]).color, ul);
+    const armor = awakened(params.chars[side]);
+    if (armor) {
+      const model = ui.players[side].actor.querySelector('.bt-actor-inner')!;
+      model.classList.add('lg-equipped');
+      model.appendChild(h('img', { class: 'lg-armor', src: armor, alt: '' }));
+    }
     if (!ul) return;
     const suit = costume(ul.equipped.costume);
     if (suit) {
@@ -378,7 +389,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const dragon = params.config.dragon;
   const chest = forestStage(params)?.kind === 'chest';
   const world = forestStage(params)?.world;
-  const boss = world?.boss ?? (dragon ? '巨龙' : '恶魔');
+  const boss = world?.boss ?? (dragon ? '巨龙' : params.config.forest === 2 ? '荆棘守卫' :
+    params.config.forest !== undefined && !chest ? '古树守卫' : '恶魔');
   const star = root.classList.contains('bt-star');
   const adventure = root.classList.contains('bt-adventure');
   if (star) PLAYERS.forEach(p => { ui.players[p].actor.dataset.hero = chars[p].id; });
@@ -651,7 +663,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       b.className = `bt-option ${textChoice ? 'bt-option-choice-text' : textSize(q.options[i])}`;
       const copy = b.querySelector('.bt-option-copy') as HTMLElement;
       copy.textContent = q.options[i];
-      if ((star || adventure) && copy.scrollHeight > copy.clientHeight) b.classList.add('bt-two-lines');
+      if (copy.scrollHeight > copy.clientHeight || copy.scrollWidth > copy.clientWidth) b.classList.add('bt-two-lines');
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
     });
     if (view.speakButton) {
@@ -802,6 +814,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     // 命中数字由 hit 事件按动画节奏推进；只有开局才从引擎状态初始化。
     if (coop.state.status === 'ready') setCoopCount(0);
   };
+  function hitParticles(target: HTMLElement, color: string, heavy: boolean, element: string) {
+    const fx = scatter(target, color, heavy, element);
+    if (!fx) return;
+    painters.add(fx.paint);
+    later(() => { painters.delete(fx.paint); fx.canvas.remove(); }, heavy ? 680 : 450);
+  }
   const coopBurst = (): void => {
     if (!ui.coopDemon) return;
     const burst = h('div', { class: 'bt-coop-burst' }, impactBurstSvg(world?.element ?? 'fire'));
@@ -831,7 +849,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const actor = ui.players[e.player].actor;
     replay(actor, 'bt-casting');
     coopFx.schedule(() => actor.classList.remove('bt-casting'), 620);
-    replay(ui.root, 'bt-screen-shake-heavy');
+    replay(ui.arena, 'bt-screen-shake-heavy');
     ctx.audio.play('superStart');
   };
   const coopHit = (e: Extract<CoopEvent, { type: 'hit' }>): void => {
@@ -889,9 +907,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
             ui.coopDemon?.classList.remove('bt-coop-demon-hit', 'bt-coop-demon-combo-hit');
           }
         }, big ? COOP_POSE_COMBO_MS : COOP_POSE_NORMAL_MS);
+        ui.coopDemon.dataset.mood = bossPhase(e.hitsLanded, e.targetHits);
+        hitParticles(ui.coopDemon, world?.color ?? chars[e.from].color, big, world?.element ?? chars[e.from].element);
         coopBurst();
       }
-      replay(ui.root, big ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
+      replay(ui.arena, big ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
       ctx.audio.play(big ? 'hit3' : 'hit1');
     }, impactAt - now);
   };
@@ -929,7 +949,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       hp(target, e.hpAfter, false, order);
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
       ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
-      replay(ui.root, 'bt-screen-shake');
+      replay(ui.arena, 'bt-screen-shake');
       if (e.shielded) feedback(target, `护盾挡下 · 剩 1 血`, 'wrong');
       else feedback(target, `${boss}反击 −${e.damage} 血`, 'wrong');
       if (e.enraged) ctx.audio.setBgmLayer('intense', world?.melody);
@@ -967,7 +987,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       hp(target, e.hpAfter, false, order);
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
       ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
-      replay(ui.root, 'bt-screen-shake-heavy');
+      replay(ui.arena, 'bt-screen-shake-heavy');
       feedback(target, e.shielded ? '护盾挡下 · 剩 1 血' : `${boss}偷袭 −${e.damage} 血`, 'wrong');
       ctx.audio.play('hit3');
     }, Math.max(0, impactAt - now));
@@ -983,7 +1003,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         h('strong', null, boss + '狂暴'),
         h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · ${e.damage ? '偷袭加速！' : '一鼓作气！'}`));
       ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
-      replay(ui.root, 'bt-screen-shake-heavy');
+      replay(ui.arena, 'bt-screen-shake-heavy');
       ctx.audio.play('chargeReady');
     }, at);
   };
@@ -1097,6 +1117,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const from = player === 'p1' ? 'p2' : 'p1';
     const color = signatureColor(signatures[from]);
     reactToHit(player, isSuper, color);
+    hitParticles(ui.players[player].actor, color, isSuper || tier === 3, element);
     if (!isSuper) {
       const spark = h('div', { class: `bt-impact bt-impact-${player} bt-impact-tier-${tier}` }, impactBurstSvg(element));
       ui.effects.appendChild(spark); later(() => spark.remove(), 520);
@@ -1104,7 +1125,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const number = h('div', { class: `bt-damage bt-damage-${player} bt-tier-${tier}${isSuper ? ' bt-super-damage' : ''}` }, `-${amount}`);
     if (isSuper) number.style.setProperty('--signature-color', color);
     ui.effects.appendChild(number); later(() => number.remove(), 1050);
-    if (tier === 3 || isSuper) replay(star ? ui.arena : ui.root, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
+    if (tier === 3 || isSuper) replay(ui.arena, isSuper ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
     ctx.audio.play(isSuper ? 'superHit' : tier === 3 ? 'hit3' : tier === 2 ? 'hit2' : 'hit1');
   };
   const attack = (from: PlayerId, to: PlayerId, amount: number, tier: HitTier, hpAfter: number): void => {
@@ -1138,7 +1159,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const signature = signatures[from];
     const canvas = h('canvas', { class: `bt-signature bt-signature-${from}`, 'aria-hidden': 'true', dataset: { signature } });
     const cutin = h('div', { class: `bt-super-cutin bt-super-cutin-${from}` },
-      h('img', { src: c.portrait, alt: '' }),
+      h('img', { src: awakened(c.id) ?? c.portrait, alt: '' }),
       h('div', { class: 'bt-super-copy' },
         h('span', null, from.toUpperCase() + ' · ' + c.nameZh),
         h('strong', null, moveName(params, c)),
@@ -1148,6 +1169,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (enhanced) cutin.classList.add('bt-comeback');
     }
     cutin.style.setProperty('--signature-color', signatureColor(signature));
+    const halo = h('div', { class: 'lg-focus lg-focus-' + from, 'aria-hidden': 'true' });
+    halo.style.setProperty('--beam', signatureColor(signature));
+    ui.effects.appendChild(halo);
+    later(() => halo.remove(), SUPER_HIT_MS);
     ui.effects.appendChild(canvas);
     ui.overlay.appendChild(cutin);
     ui.root.classList.add('bt-super-active');
