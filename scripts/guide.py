@@ -58,6 +58,9 @@ with sync_playwright() as pw:
 
     try:
         page.goto((base/'dist/单词擂台.html').as_uri(),wait_until='networkidle')
+        page.wait_for_selector('.sc-user-guest')
+        page.locator('.sc-user-guest').tap()
+        page.wait_for_selector('.sc-home-solo')
         shot('home')
         open_guide()
         shot('practice')

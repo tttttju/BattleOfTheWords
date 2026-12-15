@@ -62,6 +62,14 @@ describe('新手指引同步', () => {
     expect(text).toContain('徽章');
   });
 
+  it('启动选人和切换入口写进开局指引', () => {
+    expect(SCREEN_GUIDE.user).toBe('setup');
+    const setup = LESSONS.setup.steps.join('');
+    expect(setup).toContain('启动先选玩家');
+    expect(setup).toContain('游客');
+    expect(setup).toContain('切换');
+  });
+
   it('每一关和每个巨龙阶段都有攻略', () => {
     expect(LESSONS.forest.cards.length).toBe(FOREST.length);
     FOREST.forEach((stage,i) => {

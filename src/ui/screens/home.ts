@@ -12,6 +12,7 @@ import {
   recordUnlockLogin,
 } from '../../core/unlocks';
 import type { ThemeId } from '../../core/types';
+import { loadCurrentUser, userLabel } from '../../core/user';
 import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
@@ -42,6 +43,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const loginInfo = recordUnlockLogin(p1Key);
   const p1Unlock = getUnlockProfile(p1Key);
   const p2Unlock = getUnlockProfile(p2Key);
+  const currentUser = userLabel(loadCurrentUser());
   const timers: number[] = [];
   let closeModal: (() => void) | null = null;
 
@@ -122,6 +124,18 @@ export const mountHome: MountFn = (root, ctx) => {
     remindDot,
   );
   onTap(parentBtn, openParent);
+
+  const userBtn = h(
+    'button',
+    { class: 'btn sc-theme sc-user-entry', type: 'button', title: '切换玩家' },
+    icon('userPick', 28),
+    h('span', { class: 'sc-user-entry-name' }, currentUser),
+    h('small', { class: 'sc-user-entry-switch' }, '切换'),
+  );
+  onTap(userBtn, () => {
+    ctx.audio.play('tap');
+    ctx.go('user', { switching: true });
+  });
 
   const questBadge = h('i', { class: 'ul-badge-num', hidden: 'true' }, '');
   const syncQuestBadge = () => {
@@ -297,7 +311,7 @@ export const mountHome: MountFn = (root, ctx) => {
       },
     }),
   );
-  root.appendChild(h('div', { class: 'sc-home-tools' }, questBtn, muteBtn, fsBtn, parentBtn));
+  root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, questBtn, muteBtn, fsBtn, parentBtn));
   if (loginInfo.gain.newPets.length) {
     const pn = PETS.find(p => p.id === loginInfo.gain.newPets[0])?.name || '新星灵';
     showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);

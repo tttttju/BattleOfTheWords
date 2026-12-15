@@ -8,6 +8,7 @@ import {
   validateBackup,
 } from '../src/core/backup';
 import { readKey, removeKey, writeKey } from '../src/core/kv';
+import { USER_KEY } from '../src/core/user';
 
 describe('档案备份与迁移（F03）', () => {
   const originalLs = (globalThis as any).localStorage;
@@ -35,6 +36,7 @@ describe('档案备份与迁移（F03）', () => {
     removeKey('wordarena.lists.v1');
     removeKey('wordarena.roster.v1');
     removeKey('wordarena.preset.pet-p1');
+    removeKey(USER_KEY);
     removeKey(BACKUP_AT_KEY);
   });
 
@@ -66,6 +68,19 @@ describe('档案备份与迁移（F03）', () => {
     expect(res.written).toBe(3);
     expect(readKey('wordarena.forest.v1')).toBe(JSON.stringify({ stars: [3, 2] }));
     expect(readKey('wordarena.preset.pet-p1')).toBe('luna');
+  });
+
+  it('当前玩家随存档备份与恢复', () => {
+    writeKey(USER_KEY, JSON.stringify({ name: '小明', guest: false, at: 1 }));
+    const file = buildBackup(1_700_000_000_000);
+    expect(file.keys[USER_KEY]).toBe('{"name":"小明","guest":false,"at":1}');
+    installMockStorage();
+    const checked = validateBackup(JSON.stringify(file));
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    const res = applyBackup(checked.file);
+    expect(res.failed).toEqual([]);
+    expect(readKey(USER_KEY)).toBe('{"name":"小明","guest":false,"at":1}');
   });
 
   it('拒绝错误版本、白名单外键、损坏 JSON 与 __proto__', () => {

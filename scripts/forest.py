@@ -35,8 +35,12 @@ with sync_playwright() as pw:
         page.keyboard.press(('asdf' if side == 'p1' else 'jkl;')[opts.index(words[q])])
     try:
         page.goto((base/'dist/单词擂台.html').as_uri(),wait_until='networkidle')
+        page.wait_for_selector('.sc-user-guest')
+        page.locator('.sc-user-guest').tap()
+        page.wait_for_selector('.sc-home-solo')
         page.evaluate("""()=>localStorage.setItem('wordarena.settings.v1',JSON.stringify({lastListId:'builtin-animals'}))""")
         page.reload(wait_until='networkidle')
+        page.wait_for_selector('.sc-home-solo')
         questions = [dict(id='sum'+str(n), prompt=f'{n} + 1', answer=str(n+1),
                           distractors=['11','12','13'], difficulty='basic') for n in range(1,9)]
         words.update({item['prompt']: item['answer'] for item in questions})

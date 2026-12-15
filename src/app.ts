@@ -6,6 +6,7 @@ import type { Settings } from './core/types';
 import type { IAudio } from './audio/types';
 import { loadSettings, saveSettings } from './core/storage';
 import { track } from './core/metrics';
+import { loadCurrentUser } from './core/user';
 import { createAudio } from './audio/audio';
 import { mountHome } from './ui/screens/home';
 import { mountSetup } from './ui/screens/setup';
@@ -14,8 +15,9 @@ import { mountPacks } from './ui/screens/packs';
 import { mountResult } from './ui/screens/result';
 import { mountBattle } from './ui/battle/battle';
 import { mountParent } from './ui/screens/parent';
+import { mountUser } from './ui/screens/user';
 
-export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent';
+export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent' | 'user';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -42,6 +44,7 @@ const SCREENS: Record<ScreenName, MountFn> = {
   battle: mountBattle,
   packs: mountPacks,
   parent: mountParent,
+  user: mountUser,
 };
 
 export const STAGE_W = 1920;
@@ -140,8 +143,9 @@ export function startApp(host: HTMLElement): AppContext {
     },
   };
 
-  // 开发调试：地址后面加 #battle / #setup / #lists / #result 直接进对应界面（不带参数，界面自己用演示数据）
+  // 启动检测：没有选择过玩家时，必须先选择玩家或游客才能进入游戏。
   const start = location.hash.slice(1).split('?')[0] as ScreenName;
-  ctx.go(SCREENS[start] ? start : 'home');
+  if (!loadCurrentUser()) ctx.go('user', { switching: false });
+  else ctx.go(SCREENS[start] ? start : 'home');
   return ctx;
 }

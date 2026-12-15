@@ -207,10 +207,15 @@ async function main() {
       errors.push(ev.exceptionDetails?.text || 'Runtime exception');
     });
 
-    // 1. 断网打开完整版单文件
-    console.log('[1/6] 断网打开 dist/单词擂台.html ...');
+    // 1. 断网打开完整版单文件，首次启动必须先选择玩家（可选游客）
+    console.log('[1/6] 断网打开 dist/单词擂台.html，选择游客进入首页 ...');
     await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-user-guest'))", 10000, '启动选人页');
+    assert.equal(await cdp.eval("Boolean(document.querySelector('.sc-home-solo'))"), false, '未选择玩家不应直接进入大厅');
+    assert.equal(await cdp.eval("localStorage.getItem('wordarena.user.v1')"), null, '启动前不应已有玩家记录');
+    await tapSelector(cdp, '.sc-user-guest');
     await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '首页主按钮');
+    assert.equal(await cdp.eval("JSON.parse(localStorage.getItem('wordarena.user.v1')).guest"), true, '游客选择未保存');
 
     const homeStats = await cdp.eval(`(() => {
       const solo = document.querySelector('.sc-home-solo');
@@ -273,7 +278,7 @@ async function main() {
     // 3. 回到首页 → 每日任务与打卡弹窗 → 点击「家长」→ 通过算术验证进入家长中心
     console.log('[3/6] 每日任务打卡 + 家长算术验证 → 进入家长中心 ...');
     await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
-    await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-entry'))", 8000, '回到首页');
+    await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-entry'))", 8000, '回到首页（记住已选玩家）');
     await tapSelector(cdp, '.ul-quest-entry');
     await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-modal'))", 5000, '每日任务弹窗');
     await tapButtonByText(cdp, '返回大厅');
@@ -314,6 +319,7 @@ async function main() {
     const parsedBackup = JSON.parse(backupJson);
     assert.equal(parsedBackup.kind, 'backup');
     assert.ok(parsedBackup.keys['wordarena.forest.v1']);
+    assert.ok(parsedBackup.keys['wordarena.user.v1'], '当前玩家应随存档备份');
     await tapButtonByText(cdp, '关闭');
     await sleep(150);
 
@@ -337,6 +343,8 @@ async function main() {
     if (existsSync(liteHtml)) {
       console.log('[6/6] 断网打开 dist/单词擂台-精简版.html ...');
       await cdp.send('Page.navigate', { url: pathToFileURL(liteHtml).href });
+      await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo, .sc-user-guest'))", 8000, '精简版启动页');
+      if (await cdp.eval("Boolean(document.querySelector('.sc-user-guest'))")) await tapSelector(cdp, '.sc-user-guest');
       await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 8000, '精简版首页');
     } else {
       console.log('[6/6] 跳过精简版（未生成 dist/单词擂台-精简版.html）');

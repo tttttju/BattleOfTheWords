@@ -46,7 +46,7 @@ export const LESSONS = {
   setup: {
     name: '选题开局', title: '一点开打，也能自由选题',
     steps: [
-      `大厅点「一个人打」或「两个人打」直接开局。想换学科或词表，点右上角「家长 → 完整开局设置」，可选${Object.values(SUBJECT_LABELS).join('、')}。`,
+      `启动先选玩家：点名单上的名字、输入新名字，或选「游客」。进大厅后点右上角玩家名可随时切换。点「一个人打」或「两个人打」直接开局；想换学科或词表，点右上角「家长 → 完整开局设置」，可选${Object.values(SUBJECT_LABELS).join('、')}。`,
       '点「选英雄」给两边选角色。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
       '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「一个人打 / 两个人打」会自动沿用上次题库和角色。',
     ], cards: [
@@ -154,7 +154,7 @@ export const TOPICS = Object.keys(LESSONS) as Topic[];
 // 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
 export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
   daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
-  result: 'review', lists: 'teacher', packs: 'teacher', parent: 'teacher',
+  result: 'review', lists: 'teacher', packs: 'teacher', parent: 'teacher', user: 'setup',
 };
 const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };
 export function guideFor(mode: PlayMode | 'dragon', advanced: boolean, level?: number): Topic {

@@ -36,6 +36,9 @@ with sync_playwright() as pw:
         page.keyboard.press(('asdf' if side == 'p1' else 'jkl;')[opts.index(words[q])])
     try:
         page.goto((base/'dist/单词擂台.html').as_uri(),wait_until='networkidle')
+        page.wait_for_selector('.sc-user-guest')
+        page.locator('.sc-user-guest').tap()
+        page.wait_for_selector('.sc-home-solo')
         assert page.locator('.sc-home-replay').count() == 0
         shot('lobby')
         tap('教师工具')

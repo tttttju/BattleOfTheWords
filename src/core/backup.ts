@@ -1,6 +1,7 @@
 import { listKeys, readKey, writeKey } from './kv';
 import { track } from './metrics';
 import { parseSettings } from './storage';
+import { USER_KEY } from './user';
 
 export const BACKUP_AT_KEY = 'wordarena.backup-at.v1';
 export const BACKUP_REMIND_DAYS = 14;
@@ -21,6 +22,7 @@ export const BACKUP_WHITELIST: readonly string[] = [
   'wordarena.playtime.v1',
   'wordarena.audio.v1',
   'wordarena.last-game.v1',
+  USER_KEY,
 ];
 
 const PRESET_PREFIX = 'wordarena.preset.';

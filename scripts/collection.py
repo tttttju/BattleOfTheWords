@@ -35,6 +35,9 @@ with sync_playwright() as pw:
         page.keyboard.press(('asdf' if side == 'p1' else 'jkl;')[opts.index(words[q])])
     try:
         page.goto((base/'dist/单词擂台.html').as_uri(),wait_until='networkidle')
+        page.wait_for_selector('.sc-user-guest')
+        page.locator('.sc-user-guest').tap()
+        page.wait_for_selector('.sc-home-solo')
         page.evaluate("""()=>{
           localStorage.setItem('wordarena.settings.v1',JSON.stringify({
             lastListId:'builtin-animals', names:{p1:'小云',p2:'小光'},config:{timePerQuestion:0,maxHp:3000}
@@ -42,6 +45,7 @@ with sync_playwright() as pw:
           localStorage.setItem('wordarena.mastery.v1',JSON.stringify({v:1,players:{'老玩家':{items:{},days:[],updatedAt:1}},sessions:[],calib:[]}));
         }""")
         page.reload(wait_until='networkidle')
+        page.wait_for_selector('.sc-home-solo')
         shot('home')
         tap('收藏室')
         shot('room')
