@@ -1,4 +1,4 @@
-import { CHARACTERS, CHARACTER_IDS } from '../../characters';
+import { CHARACTERS, FREE_IDS } from '../../characters';
 import { loadUploadedCharacter, saveCustomCharacter } from '../../core/custom-character';
 import type { BuiltinCharacterId, CustomCharacterId } from '../../core/types';
 import { h, onTap } from '../common/dom';
@@ -77,7 +77,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
     return wrap;
   }
   const elements = h('div', { class: 'custom-elements', role: 'group', 'aria-label': '角色属性' });
-  CHARACTER_IDS.forEach((value) => {
+  FREE_IDS.forEach((value) => {
     const btn = h('button', { type: 'button', 'aria-pressed': String(base === value) }, CHARACTERS[value].nameZh);
     btn.style.setProperty('--custom-tint', CHARACTERS[value].color);
     onTap(btn, () => {

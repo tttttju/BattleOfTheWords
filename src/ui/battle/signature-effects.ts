@@ -1,3 +1,4 @@
+import { guardian } from '../../core/guardians';
 import { simpleFx } from '../common/legend';
 // 画布使用 960 × 232 的逻辑坐标，P2 整层镜像；文字留在独立的 DOM 图层。
 import type { CharacterDef } from '../../characters';
@@ -679,7 +680,7 @@ function starFinale(c: Brush, t: number, flame: boolean) {
   c.restore();
 }
 
-export function animateSignature(canvas: HTMLCanvasElement, signature: Signature, starDuel = false) {
+export function animateSignature(canvas: HTMLCanvasElement, signature: Signature, starDuel = false, actor?: CharacterDef) {
   const render: Painting = starDuel
     ? (brush, t) => starFinale(brush, t, signature === 'fire')
     : designs[signature].paint;
@@ -689,17 +690,38 @@ export function animateSignature(canvas: HTMLCanvasElement, signature: Signature
   if (!c) return () => {};
   c.scale(1.5, 1.5);
   c.lineJoin = 'round'; c.lineCap = 'round';
+  const hero = actor && guardian(actor.id);
+  const image = hero ? new Image() : null;
+  if (image && actor) image.src = actor.attack;
+  const draw = (t: number) => {
+    render(c, t);
+    if (!image?.naturalWidth || !hero) return;
+    const progress = phase(t, .52, .78);
+    const angle = progress * tau;
+    const x = 130 + 600 * progress;
+    const y = 128 - 40 * Math.sin(progress * Math.PI);
+    c.save();
+    c.translate(x,y);
+    for (let i = 0; i < 8; i++) {
+      const a = angle + tau * i / 8;
+      const r = 78 + phase(t,1.25,.25) * 130;
+      star(c, Math.cos(a)*r, Math.sin(a)*r, .5, a);
+    }
+    if (hero.id === 'tuantuan') c.rotate(angle*2);
+    c.drawImage(image, -83, -83, 166, 166);
+    c.restore();
+  };
   const reduced = simpleFx();
   const start = performance.now();
   if (reduced) {
-    render(c, 1.32);
+    draw(1.32);
     return () => {};
   }
   const paint = (now: number) => {
     const t = Math.max(0, now - start) / 1000;
     c.clearRect(0, 0, 960, 232);
     c.globalAlpha = 1 - phase(t, SUPER_HIT_MS / 1000 + .06, .30);
-    render(c, t);
+    draw(t);
   };
   paint(start);
   return paint;

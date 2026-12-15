@@ -1,6 +1,5 @@
 import { readKey, writeKey } from './kv';
 import { track } from './metrics';
-import { recordDailyStampUnlock } from './unlocks';
 import type {
   BattleQuestion,
   ChoiceEntry,
@@ -24,6 +23,7 @@ export interface MasteryItem {
   r: number; // 累计答对
   w: number; // 累计答错、超时、跳过
   l: number; // 最近一次作答时间
+  repaired?: string; // 每日修炼同题只奖励一次
   en?: string;
   zh?: string;
   src?: string;
@@ -213,6 +213,7 @@ export function loadMastery(): MasteryStore {
               r: item.r,
               w: item.w,
               l: item.l,
+              ...(typeof item.repaired === 'string' ? { repaired: item.repaired } : {}),
               ...(item.en !== undefined ? { en: item.en } : {}),
               ...(item.zh !== undefined ? { zh: item.zh } : {}),
               ...(item.src !== undefined ? { src: item.src } : {}),
@@ -409,6 +410,7 @@ function keyFor(profile: MasteryProfile | undefined, q: BattleQuestion) {
 
 /** 正式局与单人修炼共用排程。练习不产生虚构的对局或公平出题校准样本。 */
 export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct: boolean, now: number, src?: string) {
+  let stamped = false;
   const key = keyFor(profile, q);
   let item = profile.items[key];
   if (!item) {
@@ -418,6 +420,7 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
     profile.items[key] = item;
   }
   const box = item.b;
+  const reviewed = correct && item.w > 0 && isDue(item, now);
   const day = dayKey(now);
   if (correct) {
     item.r++;
@@ -431,7 +434,7 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
         if (!profile.stamps) profile.stamps = [];
         profile.stamps.push(day);
         track({ e: 'daily-stamp' }, now);
-        recordDailyStampUnlock('p1', now);
+        stamped = true;
       }
     }
   } else {
@@ -457,10 +460,11 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
   if (!profile.days.includes(day)) profile.days.push(day);
   if (profile.days.length > MAX_DAYS) profile.days = profile.days.slice(-MAX_DAYS);
   profile.updatedAt = now;
-  return { box, item, key };
+  return { box, item, key, stamped, reviewed };
 }
 
 interface Attempt {
+  player: PlayerId;
   name: string;
   question: BattleQuestion;
   correct: boolean;
@@ -478,6 +482,9 @@ export class MasterySession {
   private readonly dueAsked: Record<PlayerId, number> = { p1: 0, p2: 0 };
   private readonly dueRight: Record<PlayerId, number> = { p1: 0, p2: 0 };
   private readonly fresh: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  readonly participation: Record<PlayerId, import('./glory').Participation> = {
+    p1: { skips: 0, reviewed: 0 }, p2: { skips: 0, reviewed: 0 },
+  };
   private saved = false;
 
   constructor(
@@ -503,7 +510,7 @@ export class MasterySession {
     }
     const attemptId = player + '\u0000' + key;
     if (this.attempts.has(attemptId)) return;
-    this.attempts.set(attemptId, { name, question, correct, at: now, src });
+    this.attempts.set(attemptId, { player, name, question, correct, at: now, src });
     if (correct && !this.store.players[name]?.items[key]) this.fresh[player] += 1;
   }
 
@@ -521,7 +528,10 @@ export class MasterySession {
     for (let i = 0; i < attempts.length; i++) {
       const a = attempts[i];
       const profile = ensureProfile(this.store, a.name, now);
-      const { box } = applyAnswer(profile, a.question, a.correct, a.at, a.src);
+      const play = this.participation[a.player];
+      const { box, stamped, reviewed } = applyAnswer(profile, a.question, a.correct, a.at, a.src);
+      if (reviewed) play.reviewed++;
+      if (stamped) play.stamp = dayKey(a.at);
       calib[box][1] += 1;
       if (a.correct) calib[box][0] += 1;
     }

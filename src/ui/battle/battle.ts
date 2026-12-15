@@ -1,3 +1,5 @@
+import { available, progress } from '../../core/guardians';
+import { showUnlockBanner } from '../common/unlock-modals';
 import { awakened, bossArt, landscape, scatter } from '../common/legend';
 import { bossPhase } from '../../core/awakening';
 import { costume, party } from '../common/festival';
@@ -310,6 +312,17 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const params = incoming && (incoming.choicePack || incoming.words?.length >= 4) ? incoming : getDemoParams();
   // 「再来一局」会展开上一局的参数对象；本局进度在开局时清掉，结束时重新写入。
   delete params.progress;
+  let replaced = false;
+  for (const side of PLAYERS) {
+    if (!available(params.chars[side], getUnlockProfile(profileKey(params, side)).glory.total)) {
+      params.chars = { ...params.chars, [side]: side === 'p1' ? 'blaze' : 'frost' };
+      replaced = true;
+    }
+  }
+  if (params.config.dragon) {
+    params.config = { ...params.config, dragonHarmony: params.chars.p1 === 'chime' || params.chars.p2 === 'chime' };
+  }
+  if (params.config.heroes) params.config = { ...params.config, heroes: { ...params.chars } };
   const actions = actionCounts();
   const settle = collectionSettlement(params);
   const metricMode = params.config.dragon ? 'dragon' : (params.playMode || 'duel');
@@ -319,6 +332,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick) });
   }
   const complete = (summary: BattleSummary | CoopSummary) => {
+    if (metricEnded) return;
     metricEnded = true;
     void requestPersist();
     if (!params.trial) {
@@ -335,7 +349,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         missed,
       });
     }
-    const unlocks = settleUnlocks(params, summary);
+    const unlocks = settleUnlocks(params, summary, Date.now(), mastery.participation);
     if (params.trial) {
       const saved = finishTrial(params, summary, actions);
       ctx.go('trial', { saved });
@@ -351,6 +365,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const ui = buildUi(root, params, isCoop);
+  if (replaced) showUnlockBanner(root, '英雄还没解锁，已换回初始伙伴');
   const shots: Partial<Record<PlayerId, string>> = {};
   activePlayers.forEach(side => {
     decorateHero(ui.players[side].actor, appearanceLevel(params, side));
@@ -363,6 +378,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       model.appendChild(h('img', { class: 'lg-armor', src: armor, alt: '' }));
     }
     if (!ul) return;
+    const rank = root.querySelector('.bt-hud-' + side + ' .bt-char-en');
+    if (rank) rank.textContent = progress(ul.glory.total).rank;
     const suit = costume(ul.equipped.costume);
     if (suit) {
       const model = ui.players[side].actor.querySelector('.bt-actor-inner')!;
@@ -1178,7 +1195,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     ui.root.classList.add('bt-super-active');
     if (star) ui.players[from].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
     ui.players[from].actor.classList.add('bt-casting');
-    const paint = animateSignature(canvas, signature, star && (c.id === 'blaze' || c.id === 'frost'));
+    const paint = animateSignature(canvas, signature, star && (c.id === 'blaze' || c.id === 'frost'), c);
     painters.add(paint);
     ctx.audio.play('superStart');
     if (hpAfter === 0) koDelay = SUPER_HIT_MS + heavyHitMs;
@@ -1350,6 +1367,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       // 对战的跳题不产生 skip 事件，在调用引擎前补一次登记。
       const answered = playerQuestion(player);
       if (answered) recordMastery(player, answered, false);
+      mastery.participation[player].skips++;
       const result = engine.skip(player, performance.now());
       hp(player, state.hp);
       combo(player, state.combo);

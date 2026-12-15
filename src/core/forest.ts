@@ -149,15 +149,21 @@ export function expedition(params: BattleParams, index: number, solo = false): B
 export function forestResult(index: number, result: CoopSummary, solo = false) {
   const progress = forestProgress();
   if (!unlocked(index, progress)) return null;
+  const { stage, stars, correct, answered } = stageStars(index, result, solo);
+  const won = stars[0];
+  // 分别保留每项成就，可以分次补齐。
+  const best = progress[index];
+  stars.forEach((earned,i) => { if (earned) best[i] = true; });
+  const saved = !won || writeKey(KEY, JSON.stringify(progress));
+  return { stage, stars, saved, correct, answered };
+}
+
+export function stageStars(index: number, result: CoopSummary, solo = false) {
   const stage = stageView(index, solo)!;
   const {p1,p2} = result.players;
   const correct = solo ? p1.correct : p1.correct + p2.correct;
   const answered = solo ? p1.answered : p1.answered + p2.answered;
   const won = result.outcome === 'cleared' && result.targetHits === stage.target && result.hitsLanded === stage.target;
   const stars: Stars = [won, won && answered > 0 && correct * 100 >= answered * FOREST_ACCURACY, won && stage.bonus(result)];
-  // 分别保留每项成就，可以分次补齐。
-  const best = progress[index];
-  stars.forEach((earned,i) => { if (earned) best[i] = true; });
-  const saved = !won || writeKey(KEY, JSON.stringify(progress));
-  return { stage, stars, saved, correct, answered };
+  return { stage, stars, correct, answered };
 }

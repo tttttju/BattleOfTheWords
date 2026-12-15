@@ -1,0 +1,204 @@
+import type { AppContext } from '../../app';
+import { characterFor, FREE_IDS } from '../../characters';
+import { profileKey, profileName } from '../../core/collection';
+import { GUARDIANS, available, progress, type GuardianId } from '../../core/guardians';
+import { getPlaytimeStatus } from '../../core/playtime';
+import { openRestLockModal } from './playtime-modal';
+import { createPractice } from '../../core/guide-practice';
+import { getUnlockProfile, type UnlockSettlement } from '../../core/unlocks';
+import type { BattleParams, PlayerId } from '../../core/types';
+import { animateSignature, signatureFor, SUPER_END_MS } from '../battle/signature-effects';
+import { h, onTap } from './dom';
+import { awakened, simpleFx } from './legend';
+import '../../styles/guardians.css';
+
+function button(label: string, run: () => void, css = '') {
+  const b = h('button', { type: 'button', class: 'gg-btn ' + css }, label);
+  onTap(b, run);
+  return b;
+}
+
+export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start = 0,
+  select?: (id: GuardianId) => void) {
+  const score = getUnlockProfile(key).glory.total;
+  const info = progress(score);
+  const book = h('section', { class: 'gg-mask', role: 'dialog', 'aria-label': '英雄图鉴' });
+  root.appendChild(book);
+  function browse(index: number) {
+    book.textContent = '';
+    const g = GUARDIANS[index];
+    const ch = characterFor(g.id);
+    const canUse = available(g.id, score);
+    const group = Math.floor(index / 4);
+    const pic = h('img', { src: ch.idle, alt: g.name });
+    const stage = h('div', { class: 'gg-stage' }, pic);
+    const controls = h('div', { class: 'gg-row' });
+    const panel = h('div', { class: 'gg-panel' });
+    book.appendChild(panel);
+    panel.appendChild(h('div', { class: 'gg-row' },
+      h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
+      h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀'),
+      button('返回', () => book.remove())));
+    panel.appendChild(h('div', { class: 'gg-row' }, [0,1,2,3].map(i =>
+      button(GUARDIANS[i*4].series, () => browse(i*4), i === group ? 'gg-on' : ''))));
+    panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {
+      const locked = score < hero.score;
+      const b = button('', () => browse(group*4+i), 'gg-card' + (hero === g ? ' gg-on' : ''));
+      b.appendChild(h('img', { src: characterFor(hero.id).portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
+      b.appendChild(h('span', null, hero.name, h('small', null, locked ?
+        hero.score + ' 分 · 还差 ' + (hero.score-score) : '已拥有')));
+      return b;
+    })));
+    panel.appendChild(stage);
+    const caption = h('strong', null, g.name, ' · ', g.move);
+    panel.appendChild(h('div', { class: 'gg-row' }, caption, h('span', null, info.hint)));
+    panel.appendChild(controls);
+    let armor = false;
+    function cast() {
+      const canvas = h('canvas');
+      stage.textContent = '';
+      stage.appendChild(canvas);
+      const paint = animateSignature(canvas, signatureFor(ch), false, ch);
+      ctx.audio.play('superStart');
+      const startTime = performance.now();
+      function frame(now: number) {
+        if (!canvas.isConnected) return;
+        if (now - startTime < SUPER_END_MS) {
+          paint(now);
+          requestAnimationFrame(frame);
+        } else {
+          canvas.remove();
+          stage.appendChild(pic);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    function practice() {
+      const game = createPractice('duel');
+      function draw() {
+        controls.textContent = '';
+        const s = game.state();
+        const q = s.question;
+        caption.textContent = s.done ? '命中！伤害 ' + s.damage : s.ready ? '能量满啦！' :
+          (s.hint ? '再试试！' : '') + q?.prompt + '　能量 ' + s.progress + ' / ' + s.target;
+        if (q) q.options.forEach((o,i) => controls.appendChild(button(o, () => {
+          game.answer(q.id, i);
+          pic.src = q.answerIndex === i ? ch.attack : ch.hit;
+          draw();
+        }, s.hint && i === q.answerIndex ? 'gg-on' : '')));
+        if (s.ready) controls.appendChild(button(g.move, () => {
+          game.release();
+          pic.src = ch.win;
+          cast();
+          draw();
+        }, 'gg-on'));
+        controls.appendChild(button('结束练习', () => browse(index)));
+      }
+      draw();
+    }
+    const change = button('看觉醒', () => {
+      armor = !armor;
+      pic.src = armor ? awakened(g.id)! : ch.idle;
+      change.textContent = armor ? '看原貌' : '看觉醒';
+    });
+    controls.appendChild(change);
+    controls.appendChild(button('看大招', cast));
+    const tryIt = button('免费练习', practice);
+    if (getPlaytimeStatus().locked) {
+      tryIt.disabled = true;
+      tryIt.textContent = '明天再练';
+    }
+    controls.appendChild(tryIt);
+    if (select && canUse) controls.appendChild(button(score >= g.score ? '选我出战' : '课堂体验',
+      () => { book.remove(); select(g.id); }, 'gg-on'));
+  }
+  browse(start);
+}
+
+export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattleParams, rewards: UnlockSettlement) {
+  const sides = (['p1','p2'] as const).filter(side => rewards.players[side]?.glory);
+  if (!sides.length) {
+    root.querySelector('.ul-result-chips')?.remove();
+    return;
+  }
+  const queue: { side: PlayerId; hero: typeof GUARDIANS[number] }[] = [];
+  const layer = h('section', { class: 'gg-mask', role: 'dialog', 'aria-label': '荣耀积分' });
+  const cards = h('div', { class: 'gg-row' });
+  const close = () => layer.remove();
+  const equipped = { ...battle.chars };
+  const fight = () => {
+    const launch = () => ctx.go('battle', { ...battle, chars: equipped, defender: undefined });
+    if (!getPlaytimeStatus().locked) return launch();
+    close();
+    openRestLockModal(root, ctx, { onUnlocked: launch, restLabel: '好的，回主页', onRest: () => ctx.go('home') });
+  };
+  const footer = h('div', { class: 'gg-row' });
+  const panel = h('div', { class: 'gg-panel' }, h('strong', null, '本局荣耀'), cards, footer);
+  layer.appendChild(panel);
+  for (const side of sides) {
+    const gain = rewards.players[side]!.glory!;
+    const { total, before, heroes } = gain;
+    const key = profileKey(battle, side);
+    const info = progress(total);
+    const bar = h('i', { style: { width: (total / (info.goal ?? total))*100 + '%' } });
+    const card = h('div', { class: 'gg-gain' },
+      h('strong', null, profileName(key), ' · ', info.rank),
+      h('p', null, gain.items.join('　')),
+      h('p', null, '星火 +', rewards.players[side]!.sparksGained, '　宝箱 +', rewards.players[side]!.chestsGained),
+      h('strong', null, before, ' → ', total, '　+', total-before),
+      h('div', { class: 'gg-meter' }, bar),
+      info.goal ? total + ' / ' + info.goal + '　' : '', info.hint);
+    cards.appendChild(card);
+    heroes.forEach(hero => queue.push({ side, hero }));
+    const pick = (id: GuardianId) => {
+      equipped[side] = id;
+      choice.textContent = characterFor(id).nameZh + ' · 已选';
+    };
+    const choice = button(heroes.length ? '选择新英雄' : '英雄图鉴', () =>
+      heroBook(root, ctx, key, GUARDIANS.indexOf(heroes[0] ?? info.next ?? GUARDIANS[GUARDIANS.length-1]), pick));
+    card.appendChild(h('div', { class: 'gg-row' }, choice));
+  }
+  footer.appendChild(button('看战报', close));
+  if (rewards.saved === false) footer.appendChild(h('strong', null, '本次进度未保存'));
+  else footer.appendChild(button('立即出战', fight, 'gg-on'));
+  const summary = sides.map(side => {
+    const gain = rewards.players[side]!.glory!;
+    return side.toUpperCase() + ' +' + (gain.total - gain.before);
+  });
+  const review = button('荣耀积分　' + summary.join('　'), () => root.appendChild(layer));
+  root.querySelector('.ul-result-bar')?.appendChild(review);
+  const chips = root.querySelector('.ul-result-chips');
+  if (chips) panel.insertBefore(chips, footer);
+  if (!queue.length && rewards.saved !== false) return;
+  root.appendChild(layer);
+  if (rewards.saved === false) return;
+  function summon(i: number) {
+    const next = queue[i];
+    if (!next) return;
+    const { side, hero } = next;
+    const key = profileKey(battle, side);
+    summonScene(root, layer, ctx, key, hero, i+1 === queue.length ? '看积分' : '下一位',
+      () => summon(i+1), () => { equipped[side] = hero.id; fight(); });
+  }
+  summon(0);
+}
+
+export function summonScene(root: HTMLElement, layer: HTMLElement, ctx: AppContext, key: string,
+  hero: typeof GUARDIANS[number], label: string, next: () => void, fight?: () => void) {
+  const family = Math.floor(GUARDIANS.indexOf(hero)/4);
+  const motes = ['✿✦❀','ϟ⚙ϟ','✧✵✧','★✦★'][family];
+  const scene = h('div', { class: 'gg-summon' + (simpleFx() ? ' gg-still' : '') },
+    h('strong', null, profileName(key), ' · 恭喜解锁新英雄！'),
+    h('div', { class: 'gg-orbit', 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_,j) =>
+      h('i', { style: { transform: 'rotate(' + j*30 + 'deg) translateY(-303px)' } }, motes[j%3]))),
+    h('img', { src: characterFor(hero.id).idle, alt: hero.name }),
+    h('strong', null, hero.series, ' · ', hero.name, '　', hero.move),
+    h('div', { class: 'gg-row' },
+      fight ? button('跳过全部', () => scene.remove()) : null,
+      button('查看英雄', () => heroBook(root, ctx, key, GUARDIANS.indexOf(hero))),
+      fight ? button('立即出战', fight, 'gg-on') : null,
+      button(label, () => { scene.remove(); next(); })));
+  scene.style.setProperty('--halo', characterFor(hero.id).color);
+  ctx.audio.play('summon');
+  layer.appendChild(scene);
+}

@@ -1,3 +1,6 @@
+import { summonScene } from '../common/guardian-book';
+import { recordDailyStampUnlock } from '../../core/unlocks';
+import { POINTS as GLORY } from '../../core/glory';
 import type { MountFn } from '../../app';
 import { dailySource } from '../../core/daily';
 import {
@@ -76,7 +79,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     const left = h('section', { class: 'dy-card dy-log' },
       h('div', { class: 'dy-row' }, h('strong', { class: 'dy-person' }, name || '共用档案'), button('换玩家', switchName)),
       badge,
-      h('h2', { class: 'cn-strong' }, progress.earned ? '今日星章到手！' : '今日星章'),
+      h('h2', { class: 'cn-strong' }, progress.earned ? `今日星章到手！荣耀 +${GLORY.daily}` : '今日星章'),
       h('div', { class: 'dy-score' }, '答对 ' + progress.count + ' / ' + DAILY_GOAL + '　·　累计 ' + progress.total + ' 枚'),
       progressLine,
       h('div', { class: 'dy-hint' }, '新题和到期题，每题每天算一次'),
@@ -157,7 +160,6 @@ export const mountDaily: MountFn = (root, ctx) => {
     const choices = q.options.map((option,i) => button(option, () => {
       flush();
       const now = Date.now();
-      const before = dailyProgress(store.players[name], now);
       const correct = i === q.answerIndex;
       choices.forEach(b => { b.disabled = true; });
       choices[q.answerIndex].classList.add('correct');
@@ -167,14 +169,22 @@ export const mountDaily: MountFn = (root, ctx) => {
       }
       ctx.audio.play(correct ? 'correct' : 'wrong');
       const player = ensureProfile(store, name, now);
-      const { item, key } = applyAnswer(player, q, correct, now);
+      const { item, key, reviewed, stamped } = applyAnswer(player, q, correct, now);
+      const repair = reviewed && item.repaired !== dayKey(now);
+      if (repair) item.repaired = dayKey(now);
       saveMastery(store);
       selected = key;
       page = Math.max(0, Math.floor(Object.keys(player.items).indexOf(key) / POINTS.length));
       syncScore();
-      const won = !before.earned && dailyProgress(player, now).earned;
+      const won = stamped;
+      const seat = name.trim() ? 'n:' + name.trim() : 'p1';
+      const reward = won || repair ? recordDailyStampUnlock(seat, now, won, repair) : undefined;
+      if (reward?.saved && reward.hero) {
+        summonScene(root, root, ctx, seat, reward.hero, '继续修炼', () => {});
+      }
       const next = source.next(player, now);
-      feedback.textContent = !correct ? '星火变暗了，看看带星星的答案！' : won ? '今日星章到手！' :
+      feedback.textContent = !correct ? '星火变暗了，看看带星星的答案！' : reward && !reward.saved ? '本次进度未保存' :
+        reward ? (won ? '今日星章到手！' : '纠错成功！') + '荣耀 +' + reward.gained :
         starState(item) === 'lit' ? '答对了，星星点亮！' : '答对了，星火在闪耀！';
       explanation.textContent = q.mode === 'choice' && q.entry.explanation ? q.entry.explanation :
         correct ? item.b + ' / ' + MASTERED_BOX + ' 档　·　' + schedule(item) : '再答对一次，找回这颗星火。';

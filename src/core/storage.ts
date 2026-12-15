@@ -1,3 +1,4 @@
+import { guardian } from './guardians';
 import { rosterNames } from './roster';
 import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
@@ -17,7 +18,7 @@ function isCharId(v: unknown): v is CharacterId {
     v === 'dune' || v === 'ink' || v === 'chime' || v === 'luna' ||
     v === 'wukong' || v === 'bajie' || v === 'wujing' || v === 'bailong' ||
     v === 'tieshan' || v === 'bullking' || v === 'erlang' || v === 'nezha' || v === 'jingwei' || v === 'kui' || v === 'luwu' || v === 'bifang' ||
-    v === 'dijiang' || v === 'bo' || v === 'huan' || v === 'luoyu' ||
+    v === 'dijiang' || v === 'bo' || v === 'huan' || v === 'luoyu' || !!guardian(v) ||
     v === 'pet-p1' || v === 'pet-p2'
   );
 }

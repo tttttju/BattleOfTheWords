@@ -1480,6 +1480,7 @@ export function createAudio(): IAudio {
     tick: sfxTick,
     ko: sfxKo,
     victory: sfxVictory,
+    summon: t => playPlayfulSfx('summon', t),
   };
 
   function playPlayfulSfx(name: SfxName, t: number): void {
@@ -1555,6 +1556,10 @@ export function createAudio(): IAudio {
         tone(659.25, t, 0.18, 0.24, 'triangle', 329.63);
         tone(523.25, t + 0.16, 0.32, 0.22, 'sine', 261.63);
         return;
+      case 'summon':
+        [392, 523.25, 659.25, 783.99, 1046.5, 1568].forEach((hz, i) =>
+          tone(hz, t + i * .105, .32, .16, i < 4 ? 'sine' : 'triangle'));
+        return;
       case 'victory':
         tone(523.25, t, 0.14, 0.2, 'triangle');
         tone(659.25, t + 0.13, 0.14, 0.2, 'triangle');
@@ -1584,7 +1589,7 @@ export function createAudio(): IAudio {
       soft(280, t, 0.16, 0.09);
       return;
     }
-    if (name === 'victory' || name === 'ko' || name === 'fight') {
+    if (name === 'summon' || name === 'victory' || name === 'ko' || name === 'fight') {
       soft(523.25, t, 0.12, 0.12);
       soft(783.99, t + 0.11, 0.2, 0.12);
       return;

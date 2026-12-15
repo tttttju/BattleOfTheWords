@@ -1,3 +1,5 @@
+import { heroBook } from '../common/guardian-book';
+import { GUARDIANS, progress } from '../../core/guardians';
 import { costume } from '../common/festival';
 import type { AppContext } from '../../app';
 import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
@@ -37,7 +39,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
   const ids: CharacterId[] = [...CHARACTER_IDS];
   if (loadCustomCharacter('pet-p1')) ids.push('pet-p1');
   if (loadCustomCharacter('pet-p2')) ids.push('pet-p2');
-  const groups: { label: string; ids: CharacterId[] }[] = [...CHARACTER_GROUPS];
+  const groups: { label: string; ids: CharacterId[] }[] = CHARACTER_GROUPS.filter(g => g.id !== 'guardians');
+  for (let i = 0; i < GUARDIANS.length; i += 4) {
+    groups.push({ label: GUARDIANS[i].series, ids: GUARDIANS.slice(i,i+4).map(g => g.id) });
+  }
   const custom = ids.slice(CHARACTER_IDS.length);
   if (custom.length) groups.push({ label: '自定义', ids: custom });
   const seats = { p1: profileKey(pair,'p1'), p2: profileKey(pair,'p2') };
@@ -139,10 +144,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     next.setAttribute('aria-label','下一组英雄');
     roster.appendChild(h('div', { class:'cl-line' }, previous,
       h('strong', null, groups[group].label, ' · ', groups[group].ids.length), next));
+    roster.appendChild(button('英雄图鉴 · ' + progress(prof.glory.total).rank,
+      () => heroBook(root, ctx, key, Math.max(0, GUARDIANS.findIndex(g => g.id === hero))), 'gg-open'));
     roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {
       const c = characterFor(id);
-      const b = button('', () => select(id), 'cl-hero' + (hero === id ? ' is-on' : ''));
-      b.appendChild(h('img', { src: c.portrait, alt: '' }));
+      const b = button('', () => locked ? heroBook(root, ctx, key, GUARDIANS.findIndex(g => g.id === id)) : select(id), 'cl-hero' + (hero === id ? ' is-on' : ''));
+      const guard = GUARDIANS.find(g => g.id === id);
+      const locked = guard && guard.score > prof.glory.total;
+      b.appendChild(h('img', { src: c.portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
       b.appendChild(h('span', null, c.nameZh));
       b.appendChild(h('b', null, String(levelOf(shelf.heroes[id]?.xp ?? 0))));
       return b;

@@ -1,3 +1,7 @@
+import { profileKey } from '../../core/collection';
+import { GUARDIANS, progress, available } from '../../core/guardians';
+import { getUnlockProfile } from '../../core/unlocks';
+import { heroBook } from '../common/guardian-book';
 import { guideFor } from '../../core/guide';
 import { guideButton } from '../common/guide';
 import { PLAY_LABELS, QUESTION_LABELS } from '../../core/modes';
@@ -799,7 +803,25 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       const group = CHARACTER_GROUPS.find(g => g.id === activeGroup) || CHARACTER_GROUPS[0];
       row.className = 'sc-char-row sc-char-row-' + group.id;
       row.innerHTML = '';
-      for (let i = 0; i < group.ids.length; i++) {
+      if (group.id === 'guardians') {
+        const key = profileKey({ names: { p1: nameP1, p2: nameP2 }, ai: aiMode }, player);
+        const score = getUnlockProfile(key).glory.total;
+        const info = progress(score);
+        row.appendChild(h('strong', null, info.rank, ' · ', score, ' 分　', info.hint));
+        for (let i = 0; i < GUARDIANS.length; i += 4) {
+          const group = GUARDIANS.slice(i, i+4);
+          const hero = group.find(g => g.id === get()) ?? group[0];
+          const b = h('button', { type: 'button', class: 'gg-btn' + (hero.id === get() ? ' gg-on' : '') },
+            h('img', { src: CHARACTERS[hero.id].portrait, alt: '', class: score < hero.score ? 'gg-shadow' : '' }),
+            hero.series);
+          onTap(b, () => heroBook(root, ctx, key, GUARDIANS.indexOf(hero), id => {
+            set(id);
+            persist();
+            render();
+          }));
+          row.appendChild(b);
+        }
+      } else for (let i = 0; i < group.ids.length; i++) {
         (function (id: BuiltinCharacterId) {
           const ch = CHARACTERS[id];
           const active = get() === id;
@@ -855,6 +877,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         el.value = v;
       }
       nameP1 = v;
+      syncGroups();
       persist();
       syncFairUi();
     },
@@ -873,6 +896,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         el.value = v;
       }
       nameP2 = v;
+      syncGroups();
       persist();
       syncFairUi();
     },
@@ -970,6 +994,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         onTap(btn, () => {
           tap();
           aiMode = item.value;
+          syncGroups();
           persist();
           syncAiUi();
         });
@@ -1172,7 +1197,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       const btn = h(
         'button',
         { class: 'sc-time-toggle sc-group-btn' + (activeGroup === g.id ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': String(activeGroup === g.id) },
-        `${g.label} ${g.ids.length}`,
+        g.label,
       ) as HTMLButtonElement;
       onTap(btn, () => {
         if (activeGroup === g.id) return;
@@ -1225,6 +1250,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const setName = (side: PlayerId, name: string) => {
     if (side === 'p1') name1.value = nameP1 = name;
     else name2.value = nameP2 = name;
+    syncGroups();
     persist();
   };
   const pick1 = rosterButton('P1 选人', () => selectPlayer(root, '选择 P1 玩家', nameP2.trim(), name => setName('p1', name)));
@@ -1263,6 +1289,19 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     else ctx.go('home');
   });
   const launchFight = () => {
+    const names = { p1: nameP1, p2: nameP2 };
+    for (const side of ['p1','p2'] as const) {
+      if (side === 'p2' && solo) continue;
+      const key = profileKey({ names, ai: aiMode }, side);
+      if (!available(side === 'p1' ? p1Char : p2Char, getUnlockProfile(key).glory.total)) {
+        showToast(side.toUpperCase() + ' 的英雄还没解锁，请重新选英雄');
+        right.scrollTop = (right.querySelector('.sc-hero-pick') as HTMLElement).offsetTop - 10;
+        return;
+      }
+    }
+    if (nameP1.trim() && !aiMode && !solo && nameP1.trim() === nameP2.trim()) {
+      showToast('名字相同，右边按座位记分。试试不同的名字！');
+    }
     let choiceDifficulty: ChoiceDifficulty | undefined;
     let choicePack: ChoicePack | undefined;
     if (subject !== 'english') {

@@ -1,3 +1,4 @@
+import { gloryResult } from './guardian-book';
 import type { AppContext } from '../../app';
 import { profileKey } from '../../core/collection';
 import type { BattleParams } from '../../core/types';
@@ -271,7 +272,7 @@ export function renderResultUnlocks(
   const p1Gain = unlocks.players.p1;
   const p1Key = profileKey(battle, 'p1');
   const prof = getUnlockProfile(p1Key);
-  if (!p1Gain && prof.chests <= 0) return;
+  if (!p1Gain && !unlocks.players.p2 && prof.chests <= 0) return;
 
   const chips: string[] = [];
   if (p1Gain && p1Gain.sparksGained > 0) chips.push(`✦ +${p1Gain.sparksGained} 星火`);
@@ -321,4 +322,5 @@ export function renderResultUnlocks(
   });
   bar.appendChild(chestBtn);
   if (foot.parentNode) foot.parentNode.insertBefore(bar, foot);
+  gloryResult(root, ctx, battle, unlocks);
 }

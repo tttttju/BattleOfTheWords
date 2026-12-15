@@ -232,6 +232,20 @@ async function main() {
     assert.ok(homeStats.soloW >= 360 && homeStats.soloH >= 180, '主按钮尺寸不足');
     assert.ok(homeStats.actionBtns <= 10, `首页主区按钮过多: ${homeStats.actionBtns}`);
 
+    // 新档能预览锁定英雄并练习，退出后个人进度不变。
+    await tapButtonByText(cdp, '收藏室');
+    await tapSelector(cdp, '.gg-open');
+    await waitFor(cdp, "document.querySelector('.gg-stage img')?.naturalWidth > 0");
+    assert.equal(await cdp.eval("document.querySelectorAll('.gg-card').length"), 4);
+    const unlocks = await cdp.eval("localStorage.getItem('wordarena.unlocks.v1')");
+    await tapButtonByText(cdp, '看觉醒');
+    await tapButtonByText(cdp, '免费练习');
+    await tapSelector(cdp, '.gg-panel .gg-row:last-child button');
+    await tapButtonByText(cdp, '结束练习');
+    await tapSelector(cdp, '.gg-panel .gg-row:first-child button');
+    await tapSelector(cdp, '.cl-head > button:last-child');
+    assert.equal(await cdp.eval("localStorage.getItem('wordarena.unlocks.v1')"), unlocks);
+
     // 2. 点击「一个人打」直达战斗，等待首题出现并作答，同时采样 1 秒帧率
     console.log('[2/6] 首页一键快速开局 → 首题出现 → 答题与帧率采样 ...');
     const t0 = Date.now();
@@ -333,7 +347,7 @@ async function main() {
   } finally {
     if (cdp) cdp.close();
     if (proc) proc.kill('SIGKILL');
-    rmSync(profileDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 

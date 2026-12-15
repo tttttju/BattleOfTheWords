@@ -1,3 +1,5 @@
+import { GUARDIANS } from './guardians';
+import { awardGlory, readGlory, POINTS, type Glory, type Participation } from './glory';
 import { canWear } from './festival';
 import {
   ACHIEVEMENTS,
@@ -58,6 +60,7 @@ export interface UnlockCounters {
 }
 
 export interface UnlockProfile {
+  glory: Glory;
   sparks: number;
   shards: number;
   chests: number;
@@ -93,6 +96,7 @@ export interface UnlockStore {
 }
 
 export interface PlayerUnlockGain {
+  glory?: ReturnType<typeof awardGlory>;
   sparksGained: number;
   chestsGained: number;
   newAchievements: string[];
@@ -103,6 +107,7 @@ export interface PlayerUnlockGain {
 }
 
 export interface UnlockSettlement {
+  saved?: boolean;
   players: Partial<Record<PlayerId, PlayerUnlockGain>>;
 }
 
@@ -120,6 +125,7 @@ function defaultDaily(day: string): UnlockProfile['daily'] {
 
 export function defaultUnlockProfile(now = Date.now()): UnlockProfile {
   return {
+    glory: readGlory(),
     sparks: 0,
     shards: 0,
     chests: 0,
@@ -179,6 +185,7 @@ export function loadUnlockStore(now = Date.now()): UnlockStore {
       const c = p.counters && typeof p.counters === 'object' ? p.counters : {};
       const bySub = c.bySubject && typeof c.bySubject === 'object' ? c.bySubject : {};
       const prof: UnlockProfile = {
+        glory: readGlory(p.glory, num(c.totalCorrect), num(c.games)),
         sparks: num(p.sparks),
         shards: num(p.shards),
         chests: num(p.chests),
@@ -429,14 +436,26 @@ export function claimDailyTask(key: string, taskId: DailyTask['id'], now = Date.
 }
 
 /** 每日修炼拿星章时，同步赠 1 个星火宝箱并计数 */
-export function recordDailyStampUnlock(key: string, now = Date.now()): void {
+function grantStamp(prof: UnlockProfile) {
+  prof.counters.dailyStamps++;
+  prof.chests++;
+  prof.sparks += 15;
+}
+
+export function recordDailyStampUnlock(key: string, now = Date.now(), stamped = true, reviewed = false) {
   const store = loadUnlockStore(now);
   const prof = getUnlockProfile(key, now, store);
-  prof.counters.dailyStamps += 1;
-  prof.chests += 1;
-  prof.sparks += 15;
+  const before = prof.glory.total;
+  if (stamped && prof.glory.stamp !== dayKey(now)) {
+    prof.glory.stamp = dayKey(now);
+    prof.glory.total += POINTS.daily;
+    grantStamp(prof);
+  }
+  if (reviewed) prof.glory.total += POINTS.review;
   evaluateUnlocks(prof, emptyGain());
-  saveUnlockStore(store);
+  const saved = saveUnlockStore(store);
+  const hero = GUARDIANS.find(g => g.score > before && g.score <= prof.glory.total);
+  return { saved, hero, gained: prof.glory.total-before };
 }
 
 /** 对局结束统一结算：星火、每 10 题宝箱、每日任务进度、24 成就与自动解锁 */
@@ -444,6 +463,7 @@ export function settleUnlocks(
   battle: BattleParams,
   summary: BattleSummary | CoopSummary,
   now = Date.now(),
+  participation?: Record<PlayerId, Participation>,
 ): UnlockSettlement {
   if (battle.trial) return { players: {} };
   const store = loadUnlockStore(now);
@@ -458,6 +478,15 @@ export function settleUnlocks(
     const prof = getUnlockProfile(key, now, store);
     const gain = emptyGain();
     const stat = summary.players[side];
+
+    const play = participation?.[side];
+    const stamp = prof.glory.stamp;
+    gain.glory = awardGlory(prof.glory, battle, summary, side, play);
+    if (prof.glory.stamp !== stamp) {
+      grantStamp(prof);
+      gain.sparksGained += 15;
+      gain.chestsGained++;
+    }
 
     // 每日打卡保底
     const today = dayKey(now);
@@ -521,7 +550,7 @@ export function settleUnlocks(
     result.players[side] = gain;
   }
 
-  saveUnlockStore(store);
+  result.saved = saveUnlockStore(store);
   return result;
 }
 

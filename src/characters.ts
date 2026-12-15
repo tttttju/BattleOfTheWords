@@ -1,3 +1,4 @@
+import { GUARDIANS, type GuardianId } from './core/guardians';
 import { loadCustomCharacter } from './core/custom-character';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
@@ -29,6 +30,13 @@ export interface CharacterDef {
 }
 
 export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
+  ...GUARDIANS.reduce((defs, g, i) => {
+    const color = ['#22cf88','#24aaff','#ac68ff','#ffa923'][Math.floor(i/4)];
+    defs[g.id] = { id: g.id, nameZh: g.name, nameEn: g.id.toUpperCase(), title: g.series,
+      color, glow: '#fff1ac', element: g.element, superZh: g.move, superEn: g.series,
+      superLine: g.line, ...poses(g.id) };
+    return defs;
+  }, {} as Record<GuardianId, CharacterDef>),
   blaze: {
     id: 'blaze',
     nameZh: '焰',
@@ -228,7 +236,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
 };
 
 export interface CharacterGroup {
-  id: 'fantasy' | 'jttw' | 'shanhai';
+  id: 'fantasy' | 'jttw' | 'shanhai' | 'guardians';
   label: string;
   ids: BuiltinCharacterId[];
 }
@@ -245,14 +253,17 @@ export const CHARACTER_GROUPS: readonly CharacterGroup[] = [
     ids: ['wukong', 'bajie', 'wujing', 'bailong', 'tieshan', 'bullking', 'erlang', 'nezha'],
   },
   { id: 'shanhai', label: '山海经', ids: ['jingwei', 'kui', 'luwu', 'bifang', 'dijiang', 'bo', 'huan', 'luoyu'] },
+  { id: 'guardians', label: '传说守护者', ids: GUARDIANS.map(g => g.id) },
 ];
 
-export const CHARACTER_IDS: BuiltinCharacterId[] = [
+export const FREE_IDS: BuiltinCharacterId[] = [
   'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze',
   'dune', 'ink', 'chime', 'luna', 'wukong', 'bajie', 'wujing', 'bailong',
   'tieshan', 'bullking', 'erlang', 'nezha', 'jingwei', 'kui', 'luwu', 'bifang', 'dijiang', 'bo', 'huan', 'luoyu',
 ];
 
+
+export const CHARACTER_IDS = [...FREE_IDS, ...GUARDIANS.map(g => g.id)];
 
 export function characterFor(id: CharacterId): CharacterDef {
   if (id !== 'pet-p1' && id !== 'pet-p2') return CHARACTERS[id];

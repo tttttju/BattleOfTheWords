@@ -1,3 +1,4 @@
+import { classroom } from '../../core/guardians';
 import type { MountFn } from '../../app';
 import { IS_LITE_BUILD } from '../../audio/word-clips';
 import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/backup';
@@ -154,6 +155,12 @@ export const mountParent: MountFn = (root, ctx) => {
 
   // 5. 教师工具（收在最后）
   const gTeacher = makeGroup('其他（教师工具）');
+  const classroomLabel = () => classroom.open ? '关闭课堂体验' : '课堂体验';
+  const toggle = gTeacher.add(classroomLabel(), 'sparkle', () => {
+    classroom.open = !classroom.open;
+    toggle.querySelector('span')!.textContent = classroomLabel();
+    showToast(classroom.open ? '临时开放全部英雄！刷新后关闭，积分照常记' : '已恢复个人解锁');
+  });
   gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
 
   root.appendChild(header);

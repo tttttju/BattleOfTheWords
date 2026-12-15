@@ -18,6 +18,7 @@ export type SfxName =
   | 'fight' // FIGHT! 开打
   | 'tick' // 最后 3 秒倒计时滴答
   | 'ko' // K.O.
+  | 'summon'
   | 'victory'; // 结算页胜利号角
 
 export type SoundStyle = 'arcade' | 'playful' | 'quiet';

@@ -1,3 +1,5 @@
+import { GUARDIANS } from './guardians';
+import { POINTS } from './glory';
 import { PARTY_EVERY, COSTUME_STEP, type World } from './festival';
 import { FUSION_COST, FUSION_HITS } from './coop';
 import { AWAKEN, GROWTH } from './awakening';
@@ -125,6 +127,10 @@ export const LESSONS = {
       '在开局页选两个不同的名字，换边也能找回收藏。没填名字按左右座位分开记。AI 和试玩不计入。',
       '大厅点「收藏室」，选玩家和英雄。点奖励能预览，解锁后自动展示。可换回原貌，战斗力始终一样。',
     ], cards: [
+      { name: '传说守护者', text: `选英雄 → 传说守护者，点系列挑伙伴。答对一题 +${POINTS.correct} 荣耀，完赛 +${POINTS.finish}。攒到 ${GUARDIANS[0].score} 分召唤${GUARDIANS[0].name}！`, art: 'tuantuan' },
+      { name: '荣耀积分', text: `战报左上点「荣耀积分」。连对 ${POINTS.combos.join('、')} 题各有奖励！每日修炼纠正到期错题 +${POINTS.review}，拿星章再加 ${POINTS.daily} 分。`, art: 'dou' },
+      { name: '英雄图鉴', text: '收藏室点「英雄图鉴」，能看觉醒和大招。点「免费练习」，答对攒能量，放大招！不记分。召唤可跳过，英雄一直在。', art: 'paopao' },
+      { name: '课堂体验', text: '家长中心点「课堂体验」，暂时开放所有英雄。刷新后关闭。想保留进度，两人记得用不同名字！', art: 'emperor' },
       { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
       { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
       { name: '本局收获', text: '结算时点英雄下方的等级，查看刚解锁的外观和奖杯。中途退出不会增加熟练度。', art: 'nova' },

@@ -1,0 +1,37 @@
+export const GUARDIANS = [
+  { id: 'tuantuan', name: '团团', score: 20, series: '萌趣伙伴', move: '无敌滚滚球', element: 'pebble', line: '戴拳套的圆滚滚仓鼠' },
+  { id: 'paopao', name: '泡泡', score: 50, series: '萌趣伙伴', move: '七彩泡泡雨', element: 'water', line: '穿雨衣的青蛙魔法师' },
+  { id: 'tangtang', name: '糖糖', score: 100, series: '萌趣伙伴', move: '糖果大爆炸', element: 'chime', line: '棉花糖尾巴的小狐狸' },
+  { id: 'dou', name: '功夫豆', score: 180, series: '萌趣伙伴', move: '竹林旋风踢', element: 'wind', line: '戴红头带的熊猫' },
+  { id: 'bao', name: '暴暴', score: 280, series: '超能战队', move: '远古咆哮', element: 'drum', line: '穿机械铠甲的小霸王龙' },
+  { id: 'shark', name: '鲨闪', score: 400, series: '超能战队', move: '深海龙卷', element: 'surge', line: '穿冲浪装备的鲨鱼' },
+  { id: 'falcon', name: '翔空', score: 550, series: '超能战队', move: '天空突袭', element: 'horn', line: '背喷气背包的猎鹰' },
+  { id: 'zero', name: '零号', score: 750, series: '超能战队', move: '超能机甲变身', element: 'thunder', line: '可变形的迷你机器人' },
+  { id: 'dream', name: '星梦', score: 1000, series: '幻兽骑士', move: '梦幻星河', element: 'star', line: '彩虹独角兽骑士' },
+  { id: 'fang', name: '苍牙', score: 1300, series: '幻兽骑士', move: '狼王啸月', element: 'moon', line: '穿银甲的月光狼' },
+  { id: 'stripe', name: '赤虎', score: 1650, series: '幻兽骑士', move: '烈焰虎啸', element: 'fire', line: '火焰条纹的圣兽白虎' },
+  { id: 'jade', name: '翡翠', score: 2000, series: '幻兽骑士', move: '千羽绽放', element: 'plume', line: '操纵羽毛的孔雀精灵' },
+  { id: 'azure', name: '青龙', score: 2500, series: '传说神兽', move: '苍龙出海', element: 'dragon', line: '青色鳞甲，祥云环绕' },
+  { id: 'vermilion', name: '朱雀', score: 3200, series: '传说神兽', move: '凤凰涅槃', element: 'dance', line: '金红羽翼，浴火重生' },
+  { id: 'basalt', name: '玄武', score: 4000, series: '传说神兽', move: '万古守护', element: 'ice', line: '水晶重甲，背负山岳' },
+  { id: 'emperor', name: '星耀龙皇', score: 5000, series: '传说神兽', move: '宇宙星爆', element: 'echo', line: '金色龙甲、银河披风、星辰王冠' },
+] as const;
+export type GuardianId = typeof GUARDIANS[number]['id'];
+export function guardian(id: unknown) { return GUARDIANS.find(g => g.id === id); }
+export const classroom = { open: false };
+export function available(id: string, score: number) {
+  return classroom.open || score >= (guardian(id)?.score ?? 0);
+}
+const ranks = [
+  [0,'见习学徒'], [100,'青铜勇士'], [300,'白银骑士'], [600,'黄金战将'], [1000,'钻石英雄'],
+  [2000,'星耀大师'], [3000,'荣耀王者'], [5000,'传说龙皇'], [10000,'宇宙至尊'],
+] as const;
+export function progress(score: number) {
+  const next = GUARDIANS.find(g => g.score > score);
+  const rank = ranks.filter(r => r[0] <= score).pop()![1];
+  const promotion = ranks.find(r => r[0] > score);
+  const goal = next?.score ?? promotion?.[0];
+  const hint = next ? '还差 ' + (next.score-score) + ' 分召唤' + next.name :
+    '英雄已集齐' + (promotion ? ' · 再得 ' + (promotion[0]-score) + ' 分升至' + promotion[1] : '');
+  return { next, rank, goal, hint, owned: GUARDIANS.filter(g => g.score <= score).length };
+}

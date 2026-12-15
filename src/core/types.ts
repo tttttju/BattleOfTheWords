@@ -319,7 +319,7 @@ export type BuiltinCharacterId =
   | 'sprout' | 'nova' | 'tide' | 'breeze'
   | 'dune' | 'ink' | 'chime' | 'luna'
   | 'wukong' | 'bajie' | 'wujing' | 'bailong'
-  | 'tieshan' | 'bullking' | 'erlang' | 'nezha' | 'jingwei' | 'kui' | 'luwu' | 'bifang' | 'dijiang' | 'bo' | 'huan' | 'luoyu';
+  | 'tieshan' | 'bullking' | 'erlang' | 'nezha' | 'jingwei' | 'kui' | 'luwu' | 'bifang' | 'dijiang' | 'bo' | 'huan' | 'luoyu' | import('./guardians').GuardianId;
 
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;
