@@ -6,6 +6,7 @@ import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
 import { renderResultUnlocks } from '../common/unlock-modals';
 import { track } from '../../core/metrics';
+import { maybeAutoSnapshot } from '../../core/snapshots';
 import { openRestLockModal } from '../common/playtime-modal';
 import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
 import { nextChallenge, winningStreak } from '../../core/roster';
@@ -360,6 +361,7 @@ function makeSave(
 export const mountResult: MountFn = (root, ctx, params) => {
   root.classList.add('bg-stripes', 'sc-result');
   const data: ResultParams & { collection?: CollectionResult } = params && (params.summary || (params as CoopResultParams).coop) && params.battle ? params : DEMO;
+  void maybeAutoSnapshot();
   if ('coop' in data) {
     return mountCoopResult(root, ctx, data);
   }

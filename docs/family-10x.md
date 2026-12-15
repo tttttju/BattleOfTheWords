@@ -179,6 +179,14 @@ export async function requestPersist(): Promise<'granted' | 'denied' | 'unsuppor
 - **提醒**：如果有学习进度，且距离上次备份超过 14 天，家长按钮上显示小红点。
 - **暂不做**：二维码（不能引入运行时依赖，体积也超出二维码容量）、多设备合并（v2 再按条目最近作答时间合并 mastery）。
 
+### 自动存档快照（2026-12-15 追加）
+
+- 新增 `src/core/snapshots.ts`：复用 `buildPayload()` 生成白名单快照，写入 IndexedDB（`wordarena.snapshots.v1`），不占 localStorage 的 5MB 配额。
+- 触发：打开页面、进入家长中心、结算页各尝试一次；5 分钟内节流，内容哈希相同不重复写。
+- 保留：最近 7 个有快照的日期各一份，再往前每个自然周一份；改数据后当天只留最新副本，单份典型 30～150KB。
+- 恢复：`applyBackup()` 原样写入，失败字段照旧报告；自动快照只解决误删和改坏，换设备仍靠导出文件。
+- 关闭开关：`wordarena.snapshot-auto.v1` 为 `'0'` 时不再自动写；手动「立即存一份」不受影响。
+
 ### 测试 · 新增 `tests/backup.test.ts`
 - 导出再导入后，所有白名单键内容完全一致。
 - 拒绝错误的 app 或版本、白名单外的键、损坏的 JSON，以及含 `__proto__` 的对象。

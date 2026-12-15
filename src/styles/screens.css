@@ -3447,3 +3447,103 @@
   margin: 8px;
   padding: 0 30px;
 }
+
+.sc-parent-meta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.35;
+}
+.sc-snap-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 940px;
+  box-sizing: border-box;
+}
+.sc-snap-tools {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -8px -8px 14px;
+}
+.sc-snap-tools .btn {
+  min-height: 90px;
+  font-size: 32px;
+  margin: 8px;
+  padding: 0 26px;
+}
+.sc-snap-list {
+  flex: 1;
+  min-height: 120px;
+  max-height: 520px;
+  overflow-y: auto;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(10, 14, 28, 0.6);
+  margin-bottom: 16px;
+}
+.sc-snap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+}
+.sc-snap-row:last-child {
+  border-bottom: none;
+}
+.sc-snap-row.is-picked {
+  background: rgba(120, 180, 255, 0.12);
+}
+.sc-snap-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 340px;
+}
+.sc-snap-when {
+  font-size: 34px;
+  font-weight: 600;
+}
+.sc-snap-sub {
+  display: flex;
+  align-items: center;
+  margin: 6px 0 0 -6px;
+}
+.sc-snap-tag {
+  font-size: 26px;
+  padding: 4px 14px;
+  margin: 0 6px;
+  border-radius: 999px;
+  border: 2px solid rgba(140, 220, 255, 0.6);
+  color: #c9edff;
+}
+.sc-snap-tag.is-manual {
+  border-color: rgba(255, 214, 130, 0.65);
+  color: #ffe8b5;
+}
+.sc-snap-size {
+  font-size: 26px;
+  margin: 0 6px;
+}
+.sc-snap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.sc-snap-btn {
+  min-width: 150px;
+  min-height: 90px;
+  font-size: 32px;
+  margin-left: 12px;
+  padding: 0 22px;
+}
+.sc-snap-empty {
+  padding: 46px 26px;
+  font-size: 32px;
+  text-align: center;
+  color: rgba(230, 238, 255, 0.72);
+}
+.sc-snap-note {
+  font-size: 26px;
+  line-height: 1.5;
+  margin-bottom: 6px;
+}

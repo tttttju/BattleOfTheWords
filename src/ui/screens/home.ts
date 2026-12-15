@@ -228,6 +228,8 @@ export const mountHome: MountFn = (root, ctx) => {
   };
   const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('shield', 34), '双人合作');
   onTap(coopBtn, () => setup('coop'));
+  const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('book', 34), '选题·选角色');
+  onTap(duelSetupBtn, () => setup('duel'));
 
   const collection = () => openCollection(root, ctx, ctx.settings);
   const roomBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('trophy', 34), '收藏室');
@@ -349,7 +351,7 @@ export const mountHome: MountFn = (root, ctx) => {
         'div',
         { class: 'sc-home-actions' },
         h('div', { class: 'sc-home-quick-row' }, soloBtn, duoBtn),
-        h('div', { class: 'sc-home-sub-row' }, reviewBtn, dailyBtn, forestBtn, coopBtn, roomBtn),
+        h('div', { class: 'sc-home-sub-row' }, duelSetupBtn, reviewBtn, dailyBtn, forestBtn, coopBtn, roomBtn),
       ),
     ),
   );

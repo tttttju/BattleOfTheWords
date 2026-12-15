@@ -6,6 +6,7 @@ import type { Settings } from './core/types';
 import type { IAudio } from './audio/types';
 import { loadSettings, saveSettings } from './core/storage';
 import { track } from './core/metrics';
+import { maybeAutoSnapshot } from './core/snapshots';
 import { loadCurrentUser } from './core/user';
 import { createAudio } from './audio/audio';
 import { mountHome } from './ui/screens/home';
@@ -147,5 +148,7 @@ export function startApp(host: HTMLElement): AppContext {
   const start = location.hash.slice(1).split('?')[0] as ScreenName;
   if (!loadCurrentUser()) ctx.go('user', { switching: false });
   else ctx.go(SCREENS[start] ? start : 'home');
+  // 每次打开页面补一次自动存档；自上次不足 5 分钟或内容没变都会安静跳过。
+  void maybeAutoSnapshot();
   return ctx;
 }

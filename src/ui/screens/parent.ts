@@ -3,6 +3,7 @@ import type { MountFn } from '../../app';
 import { IS_LITE_BUILD } from '../../audio/word-clips';
 import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/backup';
 import { readKey, writeKey } from '../../core/kv';
+import { autoSnapshotEnabled, formatSnapshotSize, listSnapshotMetas, maybeAutoSnapshot } from '../../core/snapshots';
 import {
   formatDateTime,
   openBackupExportModal,
@@ -13,6 +14,7 @@ import { h, onTap } from '../common/dom';
 import { openHistoryModal } from '../common/history-modal';
 import { icon, type IconName } from '../common/icons';
 import { openPlaytimeModal } from '../common/playtime-modal';
+import { openSnapshotsModal } from '../common/snapshot-modal';
 import { openSoundModal } from '../common/sound-modal';
 import { openWeeklyModal } from '../common/weekly-modal';
 
@@ -143,15 +145,38 @@ export const mountParent: MountFn = (root, ctx) => {
   );
 
   // 4. 档案迁移
-  const backupMeta = h('span', { class: 'sc-parent-meta dim' }, '');
+  const backupMeta = h(
+    'div',
+    { class: 'sc-parent-meta-col' },
+    h('span', { class: 'sc-parent-meta dim' }, ''),
+    h('span', { class: 'sc-parent-meta dim' }, ''),
+  );
+  const backupLine = backupMeta.children[0] as HTMLElement;
+  const snapLine = backupMeta.children[1] as HTMLElement;
+  let snapText = '';
   const syncBackupMeta = () => {
     const ts = lastBackupAt();
-    backupMeta.textContent = ts ? '上次存档：' + formatDateTime(ts) : '尚未导出过存档';
+    backupLine.textContent = ts ? '上次存档：' + formatDateTime(ts) : '尚未导出过存档';
+    snapLine.textContent = snapText;
+  };
+  const syncSnapMeta = async () => {
+    const metas = await listSnapshotMetas();
+    const total = metas.reduce(function (n, m) { return n + m.bytes; }, 0);
+    if (!autoSnapshotEnabled()) snapText = '自动存档：已关闭';
+    else if (metas.length) snapText = `自动存档 ${metas.length} 份 · ${formatSnapshotSize(total)}`;
+    else snapText = '自动存档：还没有快照';
+    syncBackupMeta();
   };
   syncBackupMeta();
   const gBackup = makeGroup('档案备份与迁移', backupMeta);
   gBackup.add('存档到文件', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)), true);
   gBackup.add('从文件导入', 'replay', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
+  gBackup.add('自动存档与恢复', 'clock', () =>
+    replaceModal(openSnapshotsModal(root, ctx, () => {
+      void syncSnapMeta();
+      syncBackupMeta();
+    })),
+  );
 
   // 5. 教师工具（收在最后）
   const gTeacher = makeGroup('其他（教师工具）');
@@ -166,6 +191,9 @@ export const mountParent: MountFn = (root, ctx) => {
   root.appendChild(header);
   root.appendChild(h('div', { class: 'sc-parent-body' }, gLearn.card, gProgress.card, gControl.card, gBackup.card, gTeacher.card));
   root.appendChild(toast);
+
+  // 家长打开时补一次自动存档；内容没变、5 分钟内重复进入都不会真的写入。
+  void maybeAutoSnapshot().then(() => syncSnapMeta());
 
   return () => {
     window.clearTimeout(toastTimer);

@@ -50,7 +50,8 @@ export function isAllowedBackupKey(key: string): boolean {
   return false;
 }
 
-export function buildBackup(now = Date.now()): BackupFile {
+/** 只收集白名单数据，不写「上次存档」时间、不打点；自动快照与手动导出共用。 */
+export function buildPayload(now = Date.now()): BackupFile {
   const keys: Record<string, string> = {};
   for (let i = 0; i < BACKUP_WHITELIST.length; i++) {
     const k = BACKUP_WHITELIST[i];
@@ -64,8 +65,6 @@ export function buildBackup(now = Date.now()): BackupFile {
     const val = readKey(k);
     if (val !== null) keys[k] = val;
   }
-  writeKey(BACKUP_AT_KEY, String(now));
-  track({ e: 'backup', dir: 'out' }, now);
   return {
     app: 'word-arena',
     kind: 'backup',
@@ -73,6 +72,14 @@ export function buildBackup(now = Date.now()): BackupFile {
     exportedAt: now,
     keys,
   };
+}
+
+/** 用户主动导出：生成存档并记录「上次存档」时间。 */
+export function buildBackup(now = Date.now()): BackupFile {
+  const file = buildPayload(now);
+  writeKey(BACKUP_AT_KEY, String(now));
+  track({ e: 'backup', dir: 'out' }, now);
+  return file;
 }
 
 export function validateBackup(raw: string): BackupValidation {

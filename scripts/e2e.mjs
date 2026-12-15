@@ -284,11 +284,23 @@ async function main() {
     await tapButtonByText(cdp, '返回大厅');
     await sleep(150);
 
+    // 自动存档需要有学习进度；先写入一份与步骤 5 相同的进度。
+    await cdp.eval("localStorage.setItem('wordarena.forest.v1', JSON.stringify({ stars: [3, 2, 1] }))");
     await tapSelector(cdp, '.sc-parent-entry');
     const qText = await waitFor(cdp, "document.querySelector('.sc-pt-gate-q')?.textContent?.trim()", 5000, '家长算术题');
     const ans = solveArithmetic(qText);
     await tapButtonByText(cdp, String(ans));
     await waitFor(cdp, "Boolean(document.querySelector('.sc-parent'))", 5000, '家长中心');
+
+    // 自动存档：进入家长中心后应已有快照，手动再存一份仍可读出
+    await tapButtonByText(cdp, '自动存档与恢复');
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-snap-modal'))", 5000, '自动存档弹窗');
+    const snapRows = await waitFor(cdp, "document.querySelectorAll('.sc-snap-row').length", 5000, '自动存档列表');
+    assert.ok(snapRows >= 1, '进入家长中心后应生成自动快照');
+    await tapButtonByText(cdp, '立即存一份');
+    await waitFor(cdp, "document.querySelectorAll('.sc-snap-row').length >= 1", 5000, '手动存档后仍有列表');
+    await tapButtonByText(cdp, '关闭');
+    await sleep(150);
 
     // 4. 打开本周战报、匿名试玩数据导出、低特效模式切换
     console.log('[4/6] 本周战报、匿名试玩数据导出与低特效模式 ...');
