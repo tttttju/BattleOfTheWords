@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+body{margin:0;background:#060d1a;color:white;overflow:hidden;font:700 36px system-ui}
+main{--glow:#88e7ff;--light:#1a6984;--accent:#ffc25a;--deck:#183d5c;position:absolute;top:50%;left:50%;width:1920px;height:1080px;margin:-540px -960px;text-align:center;overflow:hidden;isolation:isolate;
+background:radial-gradient(ellipse at 32% 50%,var(--light),transparent 55%),linear-gradient(117deg,#08172b,#112342 57%,#091428)}
+main.gold{--glow:#ffd079;--light:#975338;--deck:#6b3531}
+.sky,.orbit,section,canvas{position:absolute;inset:0}
+.sky{background:radial-gradient(ellipse at center,transparent 38%,#030a1877),linear-gradient(118deg,transparent 12%,#ffeeb80c 12%,transparent 30%,#fff5ee09 30%,transparent 50%);pointer-events:none}
+.sky i{position:absolute;display:block;color:#ffedb9;opacity:.7;text-shadow:0 0 15px #ffe599}
+button{cursor:pointer;font:inherit;border:2px solid #aecaff48;color:#f3f7ff;border-radius:22px;background:linear-gradient(160deg,#314462,#1a2c48);min-height:92px;min-width:96px;padding:0 30px;box-shadow:inset 0 2px #ffffff12,0 5px #061020}
+button.active{background:linear-gradient(#ffebb1,#ffb74b);color:#391e0c;border-color:#fff3bb;box-shadow:0 5px #9e511b}
+button:active{transform:translateY(3px)}
+button:disabled{opacity:.52}
+header{position:absolute;top:26px;left:66px;right:66px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:42px;color:#ffe2a2;letter-spacing:3px}
+aside{display:flex;align-items:center}
+aside button{background:#0a1a339c;color:#dde9f8;box-shadow:none;margin-left:12px;border-color:#bddeff35}
+aside button:nth-child(5){order:-1}
+section:before,section:after{content:'';position:absolute;left:151px;top:717px;width:678px;height:118px;border-radius:50%;
+background:radial-gradient(ellipse closest-side,#192a40 0%,var(--deck) 77%,#93daf583 78%,var(--deck) 80%,var(--deck) 95%,var(--glow) 96%,#243557 99%);
+border:3px solid var(--glow);box-shadow:0 12px #18233d,0 16px var(--glow),0 38px 0 #081529,0 28px 90px #040c20}
+section:after{left:auto;right:151px}
+.sheet section:before{left:64px;width:1792px;height:101px;top:722px}
+.sheet section:after,.solo section:after{display:none}
+.solo section:before{width:917px;height:138px;top:857px;left:100px}
+.orbit{display:none}
+.solo .orbit{display:block;left:152px;top:127px;width:808px;height:808px;border-radius:100%;border:2px solid #fff8c639;box-shadow:0 0 0 14px #ffffff08,0 0 0 16px #ffffef24,0 0 95px #fff2b417,inset 0 0 77px #fff2b421;background:radial-gradient(#fff1ae32,#ffffff00 70%)}
+canvas{width:1920px;height:1080px;z-index:1;pointer-events:none}
+img{position:absolute;z-index:1;height:562px;width:600px;object-fit:contain;top:208px;left:190px;filter:drop-shadow(0 8px 9px #0b102b66)}
+img+img{left:auto;right:190px;transform:scaleX(-1)}
+article{position:absolute;z-index:3;bottom:69px;left:64px;right:64px;display:flex;align-items:center;justify-content:space-between}
+.hero{display:none}
+.solo article{left:1118px;right:87px;top:165px;bottom:50px;display:block;text-align:left}
+.solo .hero{display:block;position:relative;padding-left:10px;margin-bottom:34px}
+.hero span{color:var(--accent);font-size:30px}
+.hero h1{font-size:103px;line-height:1.13;color:#fff4d7;margin:13px 0;text-shadow:0 7px #352031}
+.hero p{position:absolute;left:262px;bottom:9px;margin:0;color:#ffe7b3;font-size:39px;font-weight:650}
+nav,footer{display:flex}
+nav button,footer button{margin-right:12px}
+.solo nav{display:grid;grid-template-columns:1fr 1fr;grid-gap:20px}
+.solo nav button,.solo footer button{margin:0;height:100px}
+nav button:last-child{border-color:#ffc675;background:linear-gradient(115deg,#ab371c,#e85d29);color:#fff5cb}
+nav button:last-child:before{content:'★　'}
+nav button:last-child.active{background:linear-gradient(115deg,#ffd67a,#ff9c37);color:#421c0b}
+.solo nav button:last-child{grid-column:span 2}
+.solo footer{margin:34px 0 0;justify-content:space-between}
+.solo footer button{width:31%}
+footer button{padding:0 23px}
+output{position:absolute;right:0;bottom:118px;font:600 28px/36px system-ui;color:#cfdef3}
+.solo output{bottom:0;left:0;text-align:center;color:#adbed3}
+main:not(.solo) output{top:115px;bottom:auto}
