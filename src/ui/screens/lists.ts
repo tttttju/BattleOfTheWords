@@ -1,4 +1,7 @@
 import { icon } from '../common/icons';
+import { loadMastery } from '../../core/mastery';
+import { packGraduated, tierForWordList, wordListKeys } from '../../core/tier';
+import { gradBadge, tierBadge } from '../common/tier-badges';
 import { englishStudyForList } from '../../data/english-grades';
 import type { MountFn } from '../../app';
 import type { Grade, WordEntry, WordList } from '../../core/types';
@@ -434,6 +437,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
   function paintBrowse() {
     clearPage();
     const lists = loadLists().filter((l) => matchesFilter(l, filter));
+    const badgeItems = loadMastery().players[(ctx.settings.names.p1 || '').trim()]?.items || {};
 
     const back = h('button', { type: 'button', class: 'btn btn-ghost ls-back' }, icon('arrowLeft'), '返回');
     tap(back, () => params?.level === undefined ? ctx.go('home') : ctx.go('setup', { level: params.level }));
@@ -449,11 +453,14 @@ export const mountLists: MountFn = (root, ctx, params) => {
     });
 
     const cards = lists.map((list) => {
+      const tier = tierForWordList(list);
+      const graduated = packGraduated(badgeItems, wordListKeys(list));
       const card = h(
         'div',
         { class: 'panel ls-card', dataset: { id: list.id } },
         list.builtin ? h('div', { class: 'ls-badge' }, '内置') : null,
         h('div', { class: 'ls-card-name' }, list.name),
+        (tier > 1 || graduated) ? h('div', { class: 'sc-list-badge-row' }, tierBadge(tier), gradBadge(graduated)) : null,
         h(
           'div',
           { class: 'ls-card-meta' },

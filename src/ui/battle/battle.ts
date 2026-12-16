@@ -38,6 +38,7 @@ import { choiceKey, isDue, loadMastery, MasterySession, wordKey } from '../../co
 import { recordPlaytime } from '../../core/playtime';
 import { MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/match-log';
 import { recordDailyGame } from '../../core/daily-summary';
+import { isBattlePackGraduated, tierForBattleQuestion } from '../../core/tier';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleSummary, type CoopSummary, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
@@ -497,6 +498,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     { p1: params.names.p1 || '', p2: params.names.p2 || '' },
     { p1: true, p2: !params.ai && !isSolo },
   );
+  if (!params.trial) {
+    for (const side of activePlayers) {
+      if (side === 'p2' && params.ai) continue;
+      const pItems = masteryStore.players[params.names[side] || '']?.items || {};
+      const forestIdx = params.config.forest;
+      const forestMask = forestIdx !== undefined ? (getUnlockProfile(profileKey(params, side)).glory.stages[forestIdx] ?? 0) : undefined;
+      mastery.participation[side].graduatedBefore = !params.review && isBattlePackGraduated(params, pItems, forestMask);
+    }
+  }
   let masterySaved = false;
   const recordMastery = (player: PlayerId, question: BattleQuestion, correct: boolean): void => {
     if (params.trial) return;
@@ -508,6 +518,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       correct,
       sel ? sel.isDue(key) : false,
       question.mode === 'choice' ? undefined : params.listId,
+      tierForBattleQuestion(params, question),
     );
   };
   const saveMastery = (winner: PlayerId | null, completed: boolean): void => {

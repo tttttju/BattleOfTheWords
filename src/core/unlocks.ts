@@ -481,7 +481,7 @@ export function settleUnlocks(
 
     const play = participation?.[side];
     const stamp = prof.glory.stamp;
-    gain.glory = awardGlory(prof.glory, battle, summary, side, play);
+    gain.glory = awardGlory(prof.glory, battle, summary, side, play, now);
     if (prof.glory.stamp !== stamp) {
       grantStamp(prof);
       gain.sparksGained += 15;
@@ -511,8 +511,9 @@ export function settleUnlocks(
       c.perfectGames += 1;
     }
 
-    // 每累计答对 10 题自动送 1 个星火宝箱
-    const totalForChest = c.chestRemainder + correct;
+    // 每累计答对 10 题自动送 1 个星火宝箱（0 分熟题不计入）
+    const chestCorrect = play && typeof play.effectiveCorrect === 'number' ? play.effectiveCorrect : correct;
+    const totalForChest = c.chestRemainder + chestCorrect;
     const earnedChests = Math.floor(totalForChest / CHEST_EVERY_CORRECT);
     c.chestRemainder = totalForChest % CHEST_EVERY_CORRECT;
     if (earnedChests > 0) {

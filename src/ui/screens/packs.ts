@@ -1,4 +1,7 @@
 import type { MountFn } from '../../app';
+import { loadMastery } from '../../core/mastery';
+import { choicePackKeys, packGraduated, tierForChoicePack } from '../../core/tier';
+import { gradBadge, tierBadge } from '../common/tier-badges';
 import { parseChoicePackText, type ChoicePackParseError } from '../../core/choice-pack';
 import { deleteChoicePack, saveChoicePack } from '../../core/storage';
 import { CHOICE_SUBJECTS, SUBJECT_LABELS, type ChoicePack, type ChoiceSubject, type Grade } from '../../core/types';
@@ -79,6 +82,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
     page.appendChild(subjectRow());
 
     const grid = h('div', { class: 'pk-grid' });
+    const badgeItems = loadMastery().players[(ctx.settings.names.p1 || '').trim()]?.items || {};
     packs.forEach(pack => {
       const builtin = isBuiltinChoicePack(pack);
       const useBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '用于开局');
@@ -112,10 +116,14 @@ export const mountPacks: MountFn = (root, ctx, params) => {
         actions.push(edit);
       }
 
+      const tier = tierForChoicePack(pack);
+      const graduated = packGraduated(badgeItems, choicePackKeys(pack));
       const card = h('div', { class: 'pk-card panel' + (builtin ? ' pk-builtin' : '') },
         h('div', { class: 'pk-card-top' },
           h('span', { class: 'pk-badge' + (builtin ? '' : ' pk-badge-own') }, builtin ? '内置' : '自建'),
           h('span', { class: 'pk-card-subject' }, SUBJECT_LABELS[pack.subject]),
+          tierBadge(tier),
+          gradBadge(graduated),
         ),
         h('div', { class: 'pk-card-name cn-strong' }, pack.name),
         h('div', { class: 'pk-card-meta' },

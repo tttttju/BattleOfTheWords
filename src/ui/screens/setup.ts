@@ -24,6 +24,9 @@ import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-gr
 import type { StudyGrade, WordGrade } from '../../data/study-catalog';
 import { englishSelection, selectedPack } from '../../core/study';
 import { loadRoster } from '../../core/storage';
+import { loadMastery } from '../../core/mastery';
+import { choicePackKeys, packGraduated, tierForChoicePackDifficulty, tierForWordList, wordListKeys } from '../../core/tier';
+import { gradBadge, tierBadge } from '../common/tier-badges';
 import { DEFAULT_CONFIG, CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, COOP_MAX_HP, HP_PRESETS, SUBJECT_LABELS } from '../../core/types';
 import type {
   AiDifficulty,
@@ -119,6 +122,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const savedIds = settings.selectedListIds;
   let multi = savedIds !== undefined;
   let selected = initialLists;
+  let currentBadgeItems: Record<string, { b?: number } | undefined> = {};
 
   let filter: GradeFilter = 'all';
   let cambridgeLevel: CambridgeLevelId = 'starters';
@@ -328,9 +332,10 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const levelButtons = DIFFICULTIES.map(value => {
     const skill = h('span', { class: 'sc-pack-level-skill' });
     const count = h('span', { class: 'sc-pack-level-count' });
+    const tierEl = h('span', { class: 'sc-tier-badge', hidden: 'true' }, '');
     const button = h('button', { class: 'sc-list-card sc-pack-level', type: 'button' },
       h('span', { class: 'sc-pack-level-name cn-strong' }, CHOICE_DIFFICULTY_LABELS[value]),
-      skill, count,
+      tierEl, skill, count,
     );
     onTap(button, () => {
       if (subject === 'english') return;
@@ -340,7 +345,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       persist();
     });
     packLevels.appendChild(button);
-    return { value, button, skill, count };
+    return { value, button, skill, count, tierEl };
   });
   function currentPack(packSubject: ChoiceSubject): ChoicePack {
     return selectedPack(packSubject, choicePackIds[packSubject]);
@@ -433,14 +438,20 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     if (packLevels.hidden) return;
     const builtin = isBuiltinChoicePack(pack);
     const difficulty = choiceDifficulties[packSubject] || 'intermediate';
+    const graduated = packGraduated(currentBadgeItems, choicePackKeys(pack));
     packTitle.textContent = pack.name + (study ? '全年' : builtin ? '' : ' · 自建');
+    const titleGrad = gradBadge(graduated);
+    if (titleGrad) packTitle.appendChild(titleGrad);
     customHint.hidden = builtin;
-    customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · 直接开战';
-    levelButtons.forEach(({ value, button, skill, count }) => {
+    customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · ×2 积分 · 直接开战';
+    levelButtons.forEach(({ value, button, skill, count, tierEl }) => {
       button.hidden = !builtin;
       const active = value === difficulty;
       button.classList.toggle('on', active);
       button.setAttribute('aria-pressed', String(active));
+      const tier = tierForChoicePackDifficulty(pack, value);
+      tierEl.hidden = tier <= 1;
+      tierEl.textContent = '×' + tier + ' 积分';
       skill.textContent = CHOICE_PACKS[packSubject].skills[value];
       count.textContent = pack.questions.filter(entry => entry.difficulty === value).length + ' 题';
     });
@@ -519,8 +530,11 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   };
   const appendListCard = (list: WordList, spanFull: boolean, subTag: string, subText: string) => {
     const on = selected.some((item) => item.id === list.id);
+    const tier = tierForWordList(list);
+    const graduated = packGraduated(currentBadgeItems, wordListKeys(list));
     const card = h('div', { class: 'sc-list-card' + (spanFull ? ' sc-cambridge-full' : '') + (on ? ' on' : '') },
       h('div', { class: 'sc-list-name cn-strong' }, list.name),
+      (tier > 1 || graduated) ? h('div', { class: 'sc-list-badge-row' }, tierBadge(tier), gradBadge(graduated)) : null,
       h('div', { class: 'sc-list-meta' },
         h('span', { class: 'sc-tag' }, subTag),
         h('span', { class: 'sc-list-unit' }, subText),
@@ -580,6 +594,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     ));
   };
   const renderGrid = () => {
+    currentBadgeItems = loadMastery().players[(nameP1 || '').trim()]?.items || {};
     const usesPack = subject !== 'english';
     const isCambridge = !usesPack && filter === 'cambridge';
     const isEnglishGrade = !usesPack && filter === 'grade';
@@ -693,8 +708,11 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     for (let i = 0; i < shown.length; i++) {
       (function (list: WordList) {
         const on = selected.indexOf(list) >= 0;
+        const tier = tierForWordList(list);
+        const graduated = packGraduated(currentBadgeItems, wordListKeys(list));
         const card = h('div', { class: 'sc-list-card' + (on ? ' on' : '') },
           h('div', { class: 'sc-list-name cn-strong' }, list.name),
+          (tier > 1 || graduated) ? h('div', { class: 'sc-list-badge-row' }, tierBadge(tier), gradBadge(graduated)) : null,
           h('div', { class: 'sc-list-meta' },
             h('span', { class: 'sc-tag' }, list.grade),
             list.unit ? h('span', { class: 'sc-list-unit' }, list.unit) : null,

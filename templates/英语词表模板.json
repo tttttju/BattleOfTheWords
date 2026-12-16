@@ -1,0 +1,30 @@
+{
+  "app": "word-arena",
+  "version": 1,
+  "lists": [
+    {
+      "name": "示例词表 · 水果",
+      "grade": "小学",
+      "unit": "Unit 1",
+      "words": [
+        { "en": "apple", "zh": "苹果" },
+        { "en": "banana", "zh": "香蕉" },
+        { "en": "orange", "zh": "橙子" },
+        { "en": "watermelon", "zh": "西瓜" },
+        { "en": "strawberry", "zh": "草莓" },
+        { "en": "grape", "zh": "葡萄" }
+      ]
+    },
+    {
+      "name": "示例词表 · 天气",
+      "grade": "小学",
+      "unit": "Unit 2",
+      "words": [
+        { "en": "sunny", "zh": "晴朗的" },
+        { "en": "rainy", "zh": "下雨的" },
+        { "en": "windy", "zh": "有风的" },
+        { "en": "snowy", "zh": "下雪的" }
+      ]
+    }
+  ]
+}

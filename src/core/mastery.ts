@@ -1,5 +1,6 @@
 import { readKey, writeKey } from './kv';
 import { track } from './metrics';
+import { TIER_BASE_POINTS, scoreMultiplierFor, tierForRecordedQuestion, type QuestionTier } from './tier';
 import type {
   BattleQuestion,
   ChoiceEntry,
@@ -470,6 +471,8 @@ interface Attempt {
   correct: boolean;
   at: number;
   src?: string;
+  due: boolean;
+  tier: QuestionTier;
 }
 
 /**
@@ -483,7 +486,8 @@ export class MasterySession {
   private readonly dueRight: Record<PlayerId, number> = { p1: 0, p2: 0 };
   private readonly fresh: Record<PlayerId, number> = { p1: 0, p2: 0 };
   readonly participation: Record<PlayerId, import('./glory').Participation> = {
-    p1: { skips: 0, reviewed: 0 }, p2: { skips: 0, reviewed: 0 },
+    p1: { skips: 0, reviewed: 0, scoredPoints: 0, effectiveCorrect: 0, masteredRepeats: 0, newPoints: 0, practicePoints: 0, duePoints: 0, practiceCorrect: 0 },
+    p2: { skips: 0, reviewed: 0, scoredPoints: 0, effectiveCorrect: 0, masteredRepeats: 0, newPoints: 0, practicePoints: 0, duePoints: 0, practiceCorrect: 0 },
   };
   private saved = false;
 
@@ -498,7 +502,7 @@ export class MasterySession {
     return this.answered.p1 + this.answered.p2;
   }
 
-  record(player: PlayerId, question: BattleQuestion, correct: boolean, due: boolean, src?: string): void {
+  record(player: PlayerId, question: BattleQuestion, correct: boolean, due: boolean, src?: string, tier?: QuestionTier): void {
     if (!this.recordable[player]) return;
     const now = this.now();
     const name = this.names[player] || '';
@@ -510,7 +514,7 @@ export class MasterySession {
     }
     const attemptId = player + '\u0000' + key;
     if (this.attempts.has(attemptId)) return;
-    this.attempts.set(attemptId, { player, name, question, correct, at: now, src });
+    this.attempts.set(attemptId, { player, name, question, correct, at: now, src, due, tier: tier ?? tierForRecordedQuestion(question, src) });
     if (correct && !this.store.players[name]?.items[key]) this.fresh[player] += 1;
   }
 
@@ -529,9 +533,33 @@ export class MasterySession {
       const a = attempts[i];
       const profile = ensureProfile(this.store, a.name, now);
       const play = this.participation[a.player];
+      const resolvedKey = keyFor(profile, a.question);
+      const beforeItem = profile.items[resolvedKey];
+      const boxBefore = beforeItem ? beforeItem.b : 0;
+      const dueBefore = !!beforeItem && beforeItem.d <= a.at;
       const { box, stamped, reviewed } = applyAnswer(profile, a.question, a.correct, a.at, a.src);
       if (reviewed) play.reviewed++;
       if (stamped) play.stamp = dayKey(a.at);
+      if (a.correct) {
+        const rule = scoreMultiplierFor(boxBefore, dueBefore);
+        const raw = TIER_BASE_POINTS[a.tier] * rule.multiplier;
+        play.scoredPoints = (play.scoredPoints || 0) + raw;
+        if (rule.countsChest) {
+          play.effectiveCorrect = (play.effectiveCorrect || 0) + 1;
+          if (rule.kind === 'review') {
+            play.duePoints = (play.duePoints || 0) + raw;
+            play.newPoints = (play.newPoints || 0) + raw;
+          } else if (rule.kind === 'new') {
+            play.newPoints = (play.newPoints || 0) + raw;
+          } else {
+            play.practicePoints = (play.practicePoints || 0) + raw;
+            play.practiceCorrect = (play.practiceCorrect || 0) + 1;
+          }
+        }
+        if (rule.kind === 'mastered') {
+          play.masteredRepeats = (play.masteredRepeats || 0) + 1;
+        }
+      }
       calib[box][1] += 1;
       if (a.correct) calib[box][0] += 1;
     }

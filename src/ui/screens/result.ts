@@ -6,6 +6,8 @@ import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
 import { renderResultUnlocks } from '../common/unlock-modals';
 import { track } from '../../core/metrics';
+import { nextTierTarget } from '../../core/tier';
+import type { UnlockSettlement } from '../../core/unlocks';
 import { maybeAutoSnapshot } from '../../core/snapshots';
 import { openRestLockModal } from '../common/playtime-modal';
 import { formatPlaytime, getPlaytimeStatus } from '../../core/playtime';
@@ -14,7 +16,7 @@ import { rosterButton, selectPlayer } from './roster';
 import type { AppContext, MountFn } from '../../app';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { characterFor } from '../../characters';
-import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type CoopPlayerSummary, type CoopResultParams, type DuelResultParams, type PlayerId, type ResultParams, type WordEntry } from '../../core/types';
+import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type CoopPlayerSummary, type CoopResultParams, type DuelResultParams, type PlayerId, type ResultParams, type Settings, type WordEntry } from '../../core/types';
 import { pickPlayerBadge } from '../../core/badges';
 import { QuestionDeck } from '../../core/questions';
 import { makeChoiceQuestion } from '../../core/choice-questions';
@@ -498,11 +500,13 @@ export const mountResult: MountFn = (root, ctx, params) => {
       scoreCard('p2', data, winner === 'p2', isDraw, ctx.settings.muted),
     ),
   );
+  const nextTier = nextTierButton(ctx, data.battle, data.unlocks);
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, reviewCount ? review : null, defend, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, defend, again, setup, home),
   );
 
   resultCollection(root, ctx, data.battle, data.collection);
+  renderScoringBreakdown(root, data.battle, data.unlocks);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;
@@ -522,6 +526,75 @@ export const mountResult: MountFn = (root, ctx, params) => {
     stopSpeaking();
   };
 };
+
+
+/** 本局积分明细：新题与复习 / 熟题热身 / 熟题已满级 / 跃级突破。 */
+function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks?: UnlockSettlement): void {
+  if (!unlocks) return;
+  const sides: PlayerId[] = (['p1', 'p2'] as PlayerId[]).filter(side => unlocks.players[side]?.glory?.breakdown);
+  if (!sides.length) return;
+  const panel = h('div', { class: 'panel sc-score-break' });
+  let showTip = false;
+  for (let i = 0; i < sides.length; i++) {
+    const side = sides[i];
+    const breakdown = unlocks.players[side]!.glory!.breakdown!;
+    if (breakdown.repeatRatio >= 0.5 || breakdown.decayed) showTip = true;
+    const chips: HTMLElement[] = [];
+    chips.push(h('span', { class: 'sc-break-chip' }, '新题与复习 +' + breakdown.newPoints));
+    if (breakdown.masteredRepeats > 0 && breakdown.practicePoints === 0) {
+      chips.push(h('span', { class: 'sc-break-chip is-dim' }, '熟题已满级 +0'));
+    } else {
+      chips.push(h('span', { class: 'sc-break-chip' }, '熟题热身 +' + breakdown.practicePoints));
+    }
+    if (breakdown.breakthrough > 0) {
+      chips.push(h('span', { class: 'sc-break-chip is-gold' }, '跃级突破 +' + breakdown.breakthrough));
+    }
+    panel.appendChild(
+      h('div', { class: 'sc-break-row' },
+        h('strong', { class: 'sc-break-name cn-strong' }, playerLabel(side, battle)),
+        h('div', { class: 'sc-break-chips' }, chips),
+      ),
+    );
+  }
+  if (showTip) {
+    panel.appendChild(h('div', { class: 'sc-break-tip cn-strong' }, '这组题已经练透啦！去下一级拿更多星火吧'));
+  }
+  const foot = root.querySelector('.sc-result-foot');
+  if (foot && foot.parentNode) foot.parentNode.insertBefore(panel, foot);
+}
+
+function shouldSuggestNextTier(unlocks?: UnlockSettlement): boolean {
+  if (!unlocks) return false;
+  for (const side of ['p1', 'p2'] as PlayerId[]) {
+    const b = unlocks.players[side]?.glory?.breakdown;
+    if (b && (b.repeatRatio >= 0.5 || b.decayed || b.graduated)) return true;
+  }
+  return false;
+}
+
+function nextTierButton(ctx: AppContext, battle: BattleParams, unlocks?: UnlockSettlement): HTMLButtonElement | null {
+  if (!shouldSuggestNextTier(unlocks)) return null;
+  const target = nextTierTarget(battle);
+  if (!target) return null;
+  const btn = h('button', { class: 'btn btn-primary sc-next-tier', type: 'button' }, icon('sparkle', 34), '挑战下一级 · ' + target.name) as HTMLButtonElement;
+  onTap(btn, () => {
+    ctx.audio.play('tap');
+    track({ e: 'after', act: 'next' });
+    const patch: Partial<Settings> = { subject: target.subject };
+    if (target.subject === 'english') {
+      if (target.listId) patch.lastListId = target.listId;
+      patch.selectedListIds = undefined;
+    } else if (target.packId) {
+      patch.choicePackIds = { ...(ctx.settings.choicePackIds || {}), [target.subject]: target.packId };
+      if (target.difficulty) {
+        patch.choiceDifficulties = { ...(ctx.settings.choiceDifficulties || {}), [target.subject]: target.difficulty };
+      }
+    }
+    ctx.updateSettings(patch);
+    ctx.go('setup');
+  });
+  return btn;
+}
 
 /** 合作局结算：团队结果、错题复习与再挑战。不计入个人对战胜率与擂主连胜。 */
 function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultParams & { collection?: CollectionResult }): () => void {
@@ -651,11 +724,13 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
       solo ? null : coopScoreCard('p2', data, coop.players.p2),
     ),
   );
+  const nextTier = nextTierButton(ctx, data.battle, data.unlocks);
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, reviewCount ? review : null, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, again, setup, home),
   );
 
   resultCollection(root, ctx, data.battle, data.collection);
+  renderScoringBreakdown(root, data.battle, data.unlocks);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;

@@ -1,0 +1,11 @@
+# 英语词表模板（TXT / TSV）
+# 每行一词，支持 Tab、空格、逗号、冒号等分隔；空行和 # 注释行会自动忽略。
+# 至少需要 4 个不同的英文和 4 个不同的中文才能开战。
+
+英文	中文
+apple	苹果
+banana	香蕉
+orange	橙子
+watermelon	西瓜
+strawberry	草莓
+hardly ever	几乎不；很少

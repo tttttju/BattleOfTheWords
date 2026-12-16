@@ -38,15 +38,15 @@ it('四组共 44 位，守护者六张图齐全，门槛逐个生效', () => {
   expect(progress(10000).goal).toBeUndefined();
 });
 
-it('308 → 350，下一位鲨闪，换边跟随姓名，同名按右座区分', () => {
+it('308 → 370（含首次 T2 跃级突破 +20），换边跟随姓名，同名按右座区分', () => {
   const state = readGlory({ v:1, total:308 });
-  expect(awardGlory(state,battle,duel,'p1')?.total).toBe(350);
+  expect(awardGlory(state,battle,duel,'p1')?.total).toBe(370);
   expect(progress(350)).toMatchObject({ owned:5, rank:'白银骑士', next:{ name:'鲨闪',score:400 } });
   const gains = settleUnlocks(battle,duel);
-  expect(gains.players.p1?.glory?.total).toBe(42);
-  expect(gains.players.p2?.glory?.total).toBe(37);
+  expect(gains.players.p1?.glory?.total).toBe(62);
+  expect(gains.players.p2?.glory?.total).toBe(57);
   const swap = { ...battle, names: { p1:'小红', p2:'小明' } };
-  expect(getUnlockProfile(profileKey(swap,'p2')).glory.total).toBe(42);
+  expect(getUnlockProfile(profileKey(swap,'p2')).glory.total).toBe(62);
   expect(profileKey({names:{p1:'红',p2:'红'}},'p2')).toBe('p2');
 });
 
@@ -59,7 +59,7 @@ it('旧档按答对和完赛补分，跨多档，不受星火余额和重复恢�
   removeKey(UNLOCKS_KEY);
   applyBackup(backup);
   applyBackup(backup);
-  expect(getUnlockProfile('n:小明').glory.total).toBe(61);
+  expect(getUnlockProfile('n:小明').glory.total).toBe(81);
 });
 
 it('课堂临时体验、教师试玩、AI、空局和纯跳过不解锁', () => {
@@ -83,7 +83,7 @@ it('每人独立首通，分次补齐三星，重复击败巨龙仅给本局奖�
     comboStrikes:0, smashStrikes:0, ambushes:0, durationMs:60000, dragon:{assists:0,left:0,stage:3} };
   const stage = { ...battle, config:{...battle.config,forest:0} };
   const a = readGlory(), b = readGlory();
-  expect(awardGlory(a,stage,team,'p1')?.total).toBe(42+15+20);
+  expect(awardGlory(a,stage,team,'p1')?.total).toBe(42+15+20+20);
   team.comboStrikes=2;
   team.players.p1 = {...p,answered:30};
   expect(awardGlory(a,stage,team,'p1')?.items).toContain('三星 +30');

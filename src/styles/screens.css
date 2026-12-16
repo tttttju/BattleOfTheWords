@@ -3614,3 +3614,76 @@
   opacity: 0.78;
   padding: 18px 0;
 }
+
+/* 阶梯积分：结算明细与挑战下一级 */
+.sc-score-break {
+  margin: 16px auto 0;
+  padding: 16px 26px;
+  max-width: 1680px;
+  border-radius: 18px;
+}
+.sc-break-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.sc-break-name {
+  font-size: 30px;
+  margin-right: 20px;
+}
+.sc-break-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+.sc-break-chip {
+  display: inline-block;
+  font-size: 28px;
+  padding: 6px 16px;
+  margin: 4px 12px 4px 0;
+  border-radius: 12px;
+  background: rgba(89, 169, 255, 0.16);
+  border: 1px solid rgba(120, 180, 255, 0.35);
+}
+.sc-break-chip.is-dim {
+  opacity: 0.72;
+}
+.sc-break-chip.is-gold {
+  color: #ffe3a0;
+  background: rgba(255, 196, 88, 0.18);
+  border-color: rgba(255, 211, 120, 0.5);
+}
+.sc-break-tip {
+  margin-top: 10px;
+  font-size: 30px;
+  color: #ffe3a0;
+}
+.sc-next-tier {
+  min-height: 96px;
+  font-size: 38px;
+  box-shadow: 0 0 26px rgba(255, 206, 110, 0.55);
+}
+.sc-tier-badge,
+.sc-grad-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  margin-right: 10px;
+  border-radius: 10px;
+  font-size: 26px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.sc-tier-badge {
+  color: #d7ecff;
+  background: rgba(74, 144, 226, 0.22);
+  border: 1px solid rgba(120, 180, 255, 0.4);
+}
+.sc-grad-badge {
+  color: #3a2500;
+  background: linear-gradient(180deg, #ffe599, #f1bc5a);
+  border: 1px solid #fff0b8;
+}
+.sc-list-badge-row,
+.sc-list-badges {
+  margin-bottom: 8px;
+}

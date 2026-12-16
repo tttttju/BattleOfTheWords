@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_PACKS } from '../src/data/choice-packs';
+import { parseChoicePackText } from '../src/core/choice-pack';
+import { importListsJson } from '../src/core/storage';
+import { importWordText, parseWordText, validateForBattle } from '../src/core/wordlist';
 import type { ChoicePack, ChoiceSubject } from '../src/core/types';
+import txtRaw from '../templates/英语词表模板.txt?raw';
+import csvRaw from '../templates/英语词表模板.csv?raw';
+import jsonRaw from '../templates/英语词表模板.json?raw';
+import tsvRaw from '../templates/四选一题包模板.tsv?raw';
 
 const MAX_PROMPT_LEN = 48;
 const MAX_OPTION_LEN = 20;
@@ -67,6 +74,32 @@ describe('多学科题库自动校验（F07）', () => {
           expect(opt.length, `${pack.id}#${q.id} 选项过长: ${opt}`).toBeLessThanOrEqual(MAX_OPTION_LEN);
         }
       }
+    }
+  });
+
+  it('templates/ 示例模板文件均可无错解析并满足开战条件', () => {
+    const txtParsed = parseWordText(importWordText(txtRaw, 'txt'));
+    expect(txtParsed.errors).toEqual([]);
+    expect(txtParsed.duplicates).toEqual([]);
+    expect(validateForBattle(txtParsed.words)).toBeNull();
+
+    const csvParsed = parseWordText(importWordText(csvRaw, 'csv'));
+    expect(csvParsed.errors).toEqual([]);
+    expect(csvParsed.duplicates).toEqual([]);
+    expect(validateForBattle(csvParsed.words)).toBeNull();
+
+    const jsonRes = importListsJson(jsonRaw);
+    expect(jsonRes.error).toBeNull();
+    expect(jsonRes.added).toBe(2);
+    expect(jsonRes.skipped).toBe(0);
+
+    const tsvParsed = parseChoicePackText(tsvRaw);
+    expect(tsvParsed.errors).toEqual([]);
+    expect(tsvParsed.entries.length).toBeGreaterThanOrEqual(4);
+    for (const q of tsvParsed.entries) {
+      expect(q.prompt.length).toBeLessThanOrEqual(MAX_PROMPT_LEN);
+      expect(q.answer.length).toBeLessThanOrEqual(MAX_OPTION_LEN);
+      for (const d of q.distractors) expect(d.length).toBeLessThanOrEqual(MAX_OPTION_LEN);
     }
   });
 });
