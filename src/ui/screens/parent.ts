@@ -8,10 +8,11 @@ import {
   formatDateTime,
   openBackupExportModal,
   openBackupImportModal,
-  openMetricsExportModal,
 } from '../common/backup-modals';
+import { openAnalysisExportModal, openTeacherCsvModal } from '../common/data-export-modals';
 import { h, onTap } from '../common/dom';
 import { openHistoryModal } from '../common/history-modal';
+import { openInsightsModal } from '../common/insights-modal';
 import { icon, type IconName } from '../common/icons';
 import { openPlaytimeModal } from '../common/playtime-modal';
 import { openSnapshotsModal } from '../common/snapshot-modal';
@@ -114,7 +115,7 @@ export const mountParent: MountFn = (root, ctx) => {
   const gProgress = makeGroup('看进度');
   gProgress.add('本周战报', 'moonStar', () => replaceModal(openWeeklyModal(root, ctx)), true);
   gProgress.add('战绩与进度', 'trophy', () => replaceModal(openHistoryModal(root, ctx)));
-  gProgress.add('导出试玩数据', 'sparkle', () => replaceModal(openMetricsExportModal(root, ctx)));
+  gProgress.add('血量曲线与难度榜', 'moonStar', () => replaceModal(openInsightsModal(root, ctx)));
 
   // 3. 管时间与声音
   const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '这是精简版，发音使用本机语音') : undefined;
@@ -168,8 +169,12 @@ export const mountParent: MountFn = (root, ctx) => {
     syncBackupMeta();
   };
   syncBackupMeta();
-  const gBackup = makeGroup('档案备份与迁移', backupMeta);
-  gBackup.add('存档到文件', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)), true);
+  const gExport = makeGroup('数据导出');
+  gExport.add('匿名分析包', 'sparkle', () => replaceModal(openAnalysisExportModal(root, ctx)), true);
+  gExport.add('教师成绩表', 'book', () => replaceModal(openTeacherCsvModal(root, ctx)));
+  gExport.add('全量存档', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)));
+
+  const gBackup = makeGroup('档案导入与恢复', backupMeta);
   gBackup.add('从文件导入', 'replay', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
   gBackup.add('自动存档与恢复', 'clock', () =>
     replaceModal(openSnapshotsModal(root, ctx, () => {
@@ -189,7 +194,7 @@ export const mountParent: MountFn = (root, ctx) => {
   gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
 
   root.appendChild(header);
-  root.appendChild(h('div', { class: 'sc-parent-body' }, gLearn.card, gProgress.card, gControl.card, gBackup.card, gTeacher.card));
+  root.appendChild(h('div', { class: 'sc-parent-body' }, gLearn.card, gProgress.card, gControl.card, gExport.card, gBackup.card, gTeacher.card));
   root.appendChild(toast);
 
   // 家长打开时补一次自动存档；内容没变、5 分钟内重复进入都不会真的写入。

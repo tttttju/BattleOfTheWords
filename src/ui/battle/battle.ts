@@ -34,8 +34,10 @@ import { CoopFxScheduler } from '../../core/coop-fx';
 import { recordBattleHistory } from '../../core/history';
 import { requestPersist } from '../../core/backup';
 import { track } from '../../core/metrics';
-import { choiceKey, loadMastery, MasterySession, wordKey } from '../../core/mastery';
+import { choiceKey, isDue, loadMastery, MasterySession, wordKey } from '../../core/mastery';
 import { recordPlaytime } from '../../core/playtime';
+import { MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/match-log';
+import { recordDailyGame } from '../../core/daily-summary';
 import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleSummary, type CoopSummary, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
@@ -324,6 +326,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   }
   if (params.config.heroes) params.config = { ...params.config, heroes: { ...params.chars } };
   const actions = actionCounts();
+  const recorder = new MatchRecorder(params);
   const settle = collectionSettlement(params);
   const metricMode = params.config.dragon ? 'dragon' : (params.playMode || 'duel');
   const metricSubject = params.choicePack ? params.choicePack.subject : 'english';
@@ -335,7 +338,21 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (metricEnded) return;
     metricEnded = true;
     void requestPersist();
+    const duelSummary = 'winner' in summary ? summary as BattleSummary : null;
+    const coopSummary = 'outcome' in summary ? summary as CoopSummary : null;
+    const reason: MatchEndReason = coopSummary
+      ? (coopSummary.outcome === 'cleared' ? 'cleared' : 'defeated')
+      : (duelSummary && duelSummary.winner ? 'ko' : 'time');
+    const winnerIdx: 0 | 1 | null = duelSummary
+      ? (duelSummary.winner === 'p1' ? 0 : duelSummary.winner === 'p2' ? 1 : null)
+      : null;
+    const recActions: Record<PlayerId, RecorderActions> = {
+      p1: { burst: actions.p1.burst, boost: actions.p1.boost, ward: actions.p1.ward, assist: actions.p1.assist },
+      p2: { burst: actions.p2.burst, boost: actions.p2.boost, ward: actions.p2.ward, assist: actions.p2.assist },
+    };
+    const log = recorder.flush(summary, { reason, winner: winnerIdx, actions: recActions });
     if (!params.trial) {
+      recordDailyGame();
       const p1 = summary.players.p1;
       const p2 = summary.players.p2;
       const missed = (p1.missedWords.length + p2.missedWords.length) +
@@ -347,6 +364,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         done: true,
         acc: [p1.accuracy, p2.accuracy],
         missed,
+        reason,
+        winner: winnerIdx,
+        heroes: [params.chars.p1, params.chars.p2],
+        dur: log.cfg.duration,
+        sec: log.cfg.secPerQ,
+        ai: params.ai ?? null,
+        sudden: log.end.sudden,
       });
     }
     const unlocks = settleUnlocks(params, summary, Date.now(), mastery.participation);
@@ -496,6 +520,23 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       review: completed && Boolean(params.review),
     });
   };
+  const buildAnswerCtx = (player: PlayerId, question: BattleQuestion | null, wallNow = Date.now()): AnswerContext => {
+    const st = playerCore(player) as any;
+    const ctx: AnswerContext = {
+      startedAt: typeof st.questionStartedAt === 'number' ? st.questionStartedAt : undefined,
+      box: 0,
+      due: 0,
+    };
+    if (question) {
+      const key = question.mode === 'choice' ? choiceKey(question.entry.id) : wordKey(question.word.en);
+      const item = masteryStore.players[params.names[player] || '']?.items[key];
+      if (item) {
+        ctx.box = item.b;
+        ctx.due = isDue(item, wallNow) ? 1 : 0;
+      }
+    }
+    return ctx;
+  };
 
   const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
   // 大招比普攻晚落地，按引擎事件顺序防止旧血量覆盖新结果。
@@ -594,6 +635,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (openQuestionFor(p, q.id, performance.now())) lock(p, false);
   };
   const queueWord = (p: PlayerId, q: Question, repeat = false) => {
+    if (repeat) recorder.noteReplay(p);
     const view = ui.players[p];
     speech.add({
       id: q.id, word: q.word.en, replay: repeat,
@@ -1272,9 +1314,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
   };
   const event = (e: BattleEvent | CoopEvent): void => {
+    const recNow = performance.now();
     if (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip') {
-      const answered = playerQuestion(e.player);
-      if (answered) recordMastery(e.player, answered, e.type === 'correct');
+      const answeredQ = playerQuestion(e.player);
+      recorder.feed(e, recNow, buildAnswerCtx(e.player, answeredQ));
+      if (answeredQ) recordMastery(e.player, answeredQ, e.type === 'correct');
+    } else {
+      recorder.feed(e, recNow);
     }
     if (listening() && (e.type === 'correct' || e.type === 'wrong' || e.type === 'timeout' || e.type === 'skip')) {
       const view = ui.players[e.player];
@@ -1366,9 +1412,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const before = state.hp;
       // 对战的跳题不产生 skip 事件，在调用引擎前补一次登记。
       const answered = playerQuestion(player);
+      const skipNow = performance.now();
       if (answered) recordMastery(player, answered, false);
+      recorder.recordSkip(player, skipNow, buildAnswerCtx(player, answered));
       mastery.participation[player].skips++;
-      const result = engine.skip(player, performance.now());
+      const result = engine.skip(player, skipNow);
       hp(player, state.hp);
       combo(player, state.combo);
       feedback(player, `已跳过 · −${before - state.hp}血`, 'wrong');
@@ -1519,6 +1567,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
     }
     painters.forEach(paint => paint(now));
+    recorder.sampleHp(now, playerCore('p1').hp, playerCore('p2').hp);
     updateTimer(now);
     raf = requestAnimationFrame(frame);
   };
@@ -1595,9 +1644,38 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }
   return () => {
+    let quitLog: ReturnType<MatchRecorder['flush']> | null = null;
+    if (!recorder.isFlushed && recorder.hasStarted) {
+      try {
+        const quitSummary = coop ? coop.summary() : (engine ? engine.summary() : null);
+        if (quitSummary) {
+          const qWinner: 0 | 1 | null = 'winner' in quitSummary
+            ? (quitSummary.winner === 'p1' ? 0 : quitSummary.winner === 'p2' ? 1 : null)
+            : null;
+          quitLog = recorder.flush(quitSummary, {
+            reason: 'quit',
+            winner: qWinner,
+            actions: {
+              p1: { burst: actions.p1.burst, boost: actions.p1.boost, ward: actions.p1.ward, assist: actions.p1.assist },
+              p2: { burst: actions.p2.burst, boost: actions.p2.boost, ward: actions.p2.ward, assist: actions.p2.assist },
+            },
+          });
+        }
+      } catch {
+        // 记录失败不影响退出流程
+      }
+    }
     if (!metricEnded && !params.trial) {
       const ms = coop ? coop.summary().durationMs : (engine ? engine.summary().durationMs : 0);
-      track({ e: 'end', mode: metricMode, ms, done: false, acc: [0, 0], missed: 0 });
+      track({
+        e: 'end', mode: metricMode, ms, done: false, acc: [0, 0], missed: 0,
+        reason: 'quit', winner: null,
+        heroes: [params.chars.p1, params.chars.p2],
+        dur: quitLog ? quitLog.cfg.duration : undefined,
+        sec: quitLog ? quitLog.cfg.secPerQ : params.config.timePerQuestion,
+        ai: params.ai ?? null,
+        sudden: recorder.enteredSudden,
+      });
     }
     saveMastery(null, false);
     disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();

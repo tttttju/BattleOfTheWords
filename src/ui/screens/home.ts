@@ -5,6 +5,7 @@ import { profileKey } from '../../core/collection';
 import { readKey } from '../../core/kv';
 import { REVIEW_MIN } from '../../core/modes';
 import { getPlaytimeStatus } from '../../core/playtime';
+import { track } from '../../core/metrics';
 import { quickBattle } from '../../core/quick';
 import {
   getUnlockProfile,
@@ -107,6 +108,7 @@ export const mountHome: MountFn = (root, ctx) => {
 
   const openParent = () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'parent' });
     closeModal = openParentGateModal(
       root,
       ctx,
@@ -134,6 +136,7 @@ export const mountHome: MountFn = (root, ctx) => {
   );
   onTap(userBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'user' });
     ctx.go('user', { switching: true });
   });
 
@@ -153,6 +156,7 @@ export const mountHome: MountFn = (root, ctx) => {
   );
   onTap(questBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'quest' });
     closeModal = openDailyQuestModal(root, ctx, p1Key, syncQuestBadge);
   });
 
@@ -182,10 +186,12 @@ export const mountHome: MountFn = (root, ctx) => {
   );
   onTap(soloBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'solo' });
     guarded(() => ctx.go('battle', quickBattle(ctx.settings, 1)));
   });
   onTap(duoBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'duo' });
     guarded(() => ctx.go('battle', quickBattle(ctx.settings, 2)));
   });
 
@@ -206,6 +212,7 @@ export const mountHome: MountFn = (root, ctx) => {
   onTap(reviewBtn, () => {
     if (reviewBtn.disabled || reviewInfo.due.length < REVIEW_MIN) return;
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'review' });
     guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due)));
   });
 
@@ -213,12 +220,14 @@ export const mountHome: MountFn = (root, ctx) => {
   const dailyBtn = h('button', { class: 'btn sc-home-sub-btn dy-open', type: 'button' }, icon('moonStar', 34), '每日修炼');
   onTap(dailyBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'daily' });
     daily();
   });
 
   const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('sparkle', 34), '星火远征');
   onTap(forestBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'forest' });
     ctx.go('forest');
   });
 
@@ -227,14 +236,15 @@ export const mountHome: MountFn = (root, ctx) => {
     guarded(() => ctx.go('setup', { mode }));
   };
   const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('shield', 34), '双人合作');
-  onTap(coopBtn, () => setup('coop'));
+  onTap(coopBtn, () => { track({ e: 'entry', btn: 'coop' }); setup('coop'); });
   const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('book', 34), '选题·选角色');
-  onTap(duelSetupBtn, () => setup('duel'));
+  onTap(duelSetupBtn, () => { track({ e: 'entry', btn: 'duel-setup' }); setup('duel'); });
 
   const collection = () => openCollection(root, ctx, ctx.settings);
   const roomBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('trophy', 34), '收藏室');
   onTap(roomBtn, () => {
     ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'collection' });
     collection();
   });
 

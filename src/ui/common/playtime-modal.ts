@@ -15,6 +15,8 @@ import {
   WARN_BEFORE_OPTIONS,
 } from '../../core/playtime';
 import { h, onTap } from './dom';
+import { track } from '../../core/metrics';
+import { recordDailyLockHit } from '../../core/daily-summary';
 
 function removeExisting(root: HTMLElement): void {
   const old = root.querySelector('.sc-pt-mask');
@@ -43,9 +45,11 @@ function buildParentGate(
         onTap(btn, () => {
           if (val === ch.answer) {
             ctx.audio.play('correct');
+            track({ e: 'lock', kind: 'parent-gate', act: 'pass' });
             onPassed();
           } else {
             ctx.audio.play('wrong');
+            track({ e: 'lock', kind: 'parent-gate', act: 'fail' });
             feedback.textContent = '算错啦，换一题再试试';
             renderChallenge();
           }
@@ -80,6 +84,7 @@ export function openParentGateModal(
   onPassed: () => void,
 ): () => void {
   removeExisting(root);
+  track({ e: 'lock', kind: 'parent-gate', act: 'show' });
   const mask = h('div', { class: 'modal-mask sc-pt-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': titleText });
   const modal = h('div', { class: 'modal sc-pt-modal' });
   const close = () => {
@@ -327,7 +332,10 @@ export function openPlaytimeModal(
   };
 
   if (unlocked) renderSettings();
-  else renderGate();
+  else {
+    track({ e: 'lock', kind: 'parent-gate', act: 'show' });
+    renderGate();
+  }
 
   mask.appendChild(modal);
   onTap(mask, (e) => {
@@ -348,6 +356,8 @@ export interface RestLockOptions {
 /** 护眼休息时间到提醒弹窗（不强行打断对战，开新局前拦截） */
 export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: RestLockOptions = {}): () => void {
   removeExisting(root);
+  track({ e: 'lock', kind: 'playtime', act: 'hit' });
+  recordDailyLockHit();
 
   const mask = h('div', { class: 'modal-mask sc-pt-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '休息一下眼睛吧' });
   const modal = h('div', { class: 'modal sc-pt-modal sc-pt-rest-modal' });
@@ -365,11 +375,13 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
 
     onTap(restBtn, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'rest' });
       close();
       if (options.onRest) options.onRest();
     });
     onTap(parentBtn, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'parent' });
       if (getPlaytimeStatus().parentGateEnabled) {
         renderParentCheck();
       } else {
@@ -416,21 +428,25 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
     };
     onTap(add10, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'extend10' });
       extendPlaytimeToday(10);
       finishUnlock();
     });
     onTap(add15, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'extend15' });
       extendPlaytimeToday(15);
       finishUnlock();
     });
     onTap(freeToday, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'unlock' });
       unlockPlaytimeToday();
       finishUnlock();
     });
     onTap(moreBtn, () => {
       ctx.audio.play('tap');
+      track({ e: 'lock', kind: 'playtime', act: 'settings' });
       openPlaytimeModal(root, ctx, options.onUnlocked, true);
     });
 

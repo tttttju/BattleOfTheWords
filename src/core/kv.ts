@@ -1,6 +1,8 @@
 // 极简本地键值读写：localStorage 不可用时退回内存，写失败返回 false。
+import { reportError } from './error-report';
 const memStore: Record<string, string> = {};
 const memOnly = new Set<string>();
+let reportingWriteError = false;
 
 export function readKey(key: string): string | null {
   if (memOnly.has(key)) return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
@@ -24,8 +26,16 @@ export function writeKey(key: string, value: string): boolean {
     }
     memOnly.add(key);
     return false;
-  } catch {
+  } catch (err) {
     memOnly.add(key);
+    if (!reportingWriteError && key !== 'wordarena.metrics.v1') {
+      reportingWriteError = true;
+      try {
+        reportError('storage', '写入失败 ' + key + ': ' + err);
+      } finally {
+        reportingWriteError = false;
+      }
+    }
     return false;
   }
 }

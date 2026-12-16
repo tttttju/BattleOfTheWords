@@ -2,30 +2,61 @@ import { readKey, removeKey, writeKey } from './kv';
 import { dayKey } from './mastery';
 
 export const METRICS_KEY = 'wordarena.metrics.v1';
-export const MAX_METRIC_EVENTS = 600;
+export const MAX_METRIC_EVENTS = 2000;
 const MAX_START_SEC = 300; // 超过 5 分钟视为挂机，不计入开局耗时
+const MAX_ERR_MSG = 120;
 
 export type MetricAfterAction = 'rematch' | 'review' | 'setup' | 'home' | 'next';
 
 export type MetricEvent =
   | { t: number; e: 'open' }
   | { t: number; e: 'home' }
+  | { t: number; e: 'screen'; name: string; from: string | null }
+  | { t: number; e: 'entry'; btn: string }
   | { t: number; e: 'start'; mode: string; subject: string; ai: boolean; quick: boolean }
   | { t: number; e: 'first-q' }
-  | { t: number; e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number }
+  | {
+      t: number; e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number;
+      reason?: string; winner?: 0 | 1 | null; heroes?: [string, string]; dur?: string; sec?: number;
+      ai?: string | null; sudden?: boolean;
+    }
   | { t: number; e: 'after'; act: MetricAfterAction }
   | { t: number; e: 'daily-stamp' }
-  | { t: number; e: 'backup'; dir: 'out' | 'in' };
+  | { t: number; e: 'backup'; dir: 'out' | 'in' | 'export'; kind?: string }
+  | { t: number; e: 'guide'; step: string; act: 'show' | 'done' | 'skip' }
+  | { t: number; e: 'setting'; key: string; from: string | number | boolean | null; to: string | number | boolean | null }
+  | { t: number; e: 'lock'; kind: 'playtime' | 'parent-gate'; act: string }
+  | {
+      t: number; e: 'perf'; bootMs: number; firstPaintMs: number; fpsP10: number; dpr: number; w: number; h: number;
+      build: 'full' | 'lite';
+    }
+  | { t: number; e: 'err'; where: string; msg: string }
+  | { t: number; e: 'audio'; speech: 'ok' | 'none'; clip: 'hit' | 'miss' };
 
 export type MetricEventInput =
   | { e: 'open' }
   | { e: 'home' }
+  | { e: 'screen'; name: string; from: string | null }
+  | { e: 'entry'; btn: string }
   | { e: 'start'; mode: string; subject: string; ai: boolean; quick: boolean }
   | { e: 'first-q' }
-  | { e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number }
+  | {
+      e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number;
+      reason?: string; winner?: 0 | 1 | null; heroes?: [string, string]; dur?: string; sec?: number;
+      ai?: string | null; sudden?: boolean;
+    }
   | { e: 'after'; act: MetricAfterAction }
   | { e: 'daily-stamp' }
-  | { e: 'backup'; dir: 'out' | 'in' };
+  | { e: 'backup'; dir: 'out' | 'in' | 'export'; kind?: string }
+  | { e: 'guide'; step: string; act: 'show' | 'done' | 'skip' }
+  | { e: 'setting'; key: string; from: string | number | boolean | null; to: string | number | boolean | null }
+  | { e: 'lock'; kind: 'playtime' | 'parent-gate'; act: string }
+  | {
+      e: 'perf'; bootMs: number; firstPaintMs: number; fpsP10: number; dpr: number; w: number; h: number;
+      build: 'full' | 'lite';
+    }
+  | { e: 'err'; where: string; msg: string }
+  | { e: 'audio'; speech: 'ok' | 'none'; clip: 'hit' | 'miss' };
 
 export interface MetricSummary {
   totalEvents: number;
@@ -48,12 +79,20 @@ export interface MetricSummary {
 const VALID_EVENTS = new Set([
   'open',
   'home',
+  'screen',
+  'entry',
   'start',
   'first-q',
   'end',
   'after',
   'daily-stamp',
   'backup',
+  'guide',
+  'setting',
+  'lock',
+  'perf',
+  'err',
+  'audio',
 ]);
 
 function isMetricEvent(x: unknown): x is MetricEvent {
@@ -62,8 +101,20 @@ function isMetricEvent(x: unknown): x is MetricEvent {
   return typeof o.t === 'number' && Number.isFinite(o.t) && typeof o.e === 'string' && VALID_EVENTS.has(o.e);
 }
 
-export function loadEvents(): MetricEvent[] {
-  const raw = readKey(METRICS_KEY);
+let cacheEvents: MetricEvent[] | null = null;
+let cacheStorage: unknown = undefined;
+let pendingWrite = false;
+let flushTimer: any = null;
+
+function currentStorage(): unknown {
+  try {
+    return (globalThis as any).localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+function parseEvents(raw: string | null): MetricEvent[] {
   if (!raw) return [];
   try {
     const arr = JSON.parse(raw);
@@ -78,19 +129,68 @@ export function loadEvents(): MetricEvent[] {
   }
 }
 
+function currentEvents(): MetricEvent[] {
+  const storage = currentStorage();
+  if (cacheEvents && cacheStorage === storage) return cacheEvents;
+  cacheEvents = parseEvents(readKey(METRICS_KEY));
+  cacheStorage = storage;
+  pendingWrite = false;
+  return cacheEvents;
+}
+
+export function flushMetrics(): void {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  if (!pendingWrite || !cacheEvents) return;
+  pendingWrite = false;
+  try {
+    writeKey(METRICS_KEY, JSON.stringify(cacheEvents));
+  } catch {
+    // 写入失败静默
+  }
+}
+
+function scheduleFlush(): void {
+  if (flushTimer !== null) return;
+  if (typeof setTimeout !== 'function') {
+    flushMetrics();
+    return;
+  }
+  flushTimer = setTimeout(flushMetrics, 200);
+  if (flushTimer && typeof flushTimer.unref === 'function') flushTimer.unref();
+}
+
+export function loadEvents(): MetricEvent[] {
+  return currentEvents().slice();
+}
+
 export function clearEvents(): void {
+  if (flushTimer !== null) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  cacheEvents = [];
+  cacheStorage = currentStorage();
+  pendingWrite = false;
   removeKey(METRICS_KEY);
 }
 
 export function track(ev: MetricEventInput, now = Date.now()): void {
   try {
-    const events = loadEvents();
-    const item = { ...ev, t: now } as MetricEvent;
+    const events = currentEvents();
+    const copy: Record<string, unknown> = { ...ev };
+    if (copy.e === 'err' && typeof copy.msg === 'string' && copy.msg.length > MAX_ERR_MSG) {
+      copy.msg = copy.msg.slice(0, MAX_ERR_MSG);
+    }
+    const item = { ...copy, t: now } as MetricEvent;
     events.push(item);
     if (events.length > MAX_METRIC_EVENTS) {
       events.splice(0, events.length - MAX_METRIC_EVENTS);
     }
-    writeKey(METRICS_KEY, JSON.stringify(events));
+    pendingWrite = true;
+    scheduleFlush();
   } catch {
     // 写入失败静默，不能影响正常游戏
   }
@@ -221,7 +321,7 @@ export function exportMetrics(now = Date.now()): string {
     {
       app: 'word-arena',
       kind: 'metrics',
-      v: 1,
+      v: 2,
       exportedAt: now,
       summary,
       summaryText: formatSummaryText(summary),

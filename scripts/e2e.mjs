@@ -315,18 +315,26 @@ async function main() {
     await tapButtonByText(cdp, '关闭');
     await sleep(150);
 
-    await tapButtonByText(cdp, '导出试玩数据');
-    const metricsJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '试玩数据文本');
-    const parsedMetrics = JSON.parse(metricsJson);
-    assert.equal(parsedMetrics.kind, 'metrics');
-    assert.ok(parsedMetrics.summary.startSamples >= 1);
+    await tapButtonByText(cdp, '匿名分析包');
+    await waitFor(
+      cdp,
+      "(() => { const b = Array.from(document.querySelectorAll('.sc-de-mask button')).find(x => x.textContent?.includes('全选复制')); return Boolean(b && !b.disabled); })()",
+      5000,
+      '匿名分析包就绪',
+    );
+    await tapButtonByText(cdp, '全选复制');
+    const analysisJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '匿名分析包文本');
+    const parsedAnalysis = JSON.parse(analysisJson);
+    assert.equal(parsedAnalysis.kind, 'analysis');
+    assert.ok(parsedAnalysis.install?.id, '应带装机 ID');
+    assert.ok(Array.isArray(parsedAnalysis.metrics) && parsedAnalysis.metrics.length >= 1, '应包含度量事件');
     await tapButtonByText(cdp, '关闭');
     await sleep(150);
 
     // 5. 档案导出 → 清空 localStorage → 导入并恢复
     console.log('[5/6] 档案导出与清空后导入恢复 ...');
     await cdp.eval("localStorage.setItem('wordarena.forest.v1', JSON.stringify({ stars: [3, 2, 1] }))");
-    await tapButtonByText(cdp, '存档到文件');
+    await tapButtonByText(cdp, '全量存档');
     const backupJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '存档 JSON');
     const parsedBackup = JSON.parse(backupJson);
     assert.equal(parsedBackup.kind, 'backup');

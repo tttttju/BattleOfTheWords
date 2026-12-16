@@ -1,4 +1,7 @@
 // 文件名对应英文词条；各入口共享同一份内嵌音频。
+import { reportError } from '../core/error-report';
+
+let reportedClipError = false;
 const clips = import.meta.glob<string>('../assets/voice/*/*.mp3', { eager: true, import: 'default' });
 
 const byWord = new Map<string, string>();
@@ -30,7 +33,13 @@ export function playWordClip(url: string, finish: (ok: boolean) => void): () => 
   };
   const timer = window.setTimeout(() => done(false), 15000);
   audio.onended = () => done(true);
-  audio.onerror = () => done(false);
+  audio.onerror = () => {
+    if (!reportedClipError) {
+      reportedClipError = true;
+      reportError('audio', 'clip decode failed');
+    }
+    done(false);
+  };
   try {
     const started = audio.play();
     if (started) started.catch(() => done(false));

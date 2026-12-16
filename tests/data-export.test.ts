@@ -1,0 +1,522 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { removeKey, writeKey } from '../src/core/kv';
+import { BACKUP_WHITELIST } from '../src/core/backup';
+import { setErrorReporter } from '../src/core/error-report';
+import { ensureInstall, INSTALL_KEY, pidForName } from '../src/core/install';
+import { buildAnalysisPackageData, exportAnalysisPackage } from '../src/core/export-package';
+import {
+  MatchRecorder,
+  loadMatchLogs,
+  sanitizeMatchLog,
+  saveMatchLog,
+  trimMatchLogs,
+  type MatchLog,
+} from '../src/core/match-log';
+import {
+  recordDailyBonus,
+  recordDailyGame,
+  recordDailyLockHit,
+  recordDailyOpen,
+  recordDailyPlaytime,
+  loadDailySummary,
+  DAILY_SUMMARY_KEY,
+} from '../src/core/daily-summary';
+import { buildTeacherCsv, buildTeacherCsvData } from '../src/core/teacher-csv';
+import { buildZip, crc32 } from '../src/core/zip';
+import { loadMastery, MasterySession, MASTERED_BOX, wordKey, loadMastery as loadMasteryAgain } from '../src/core/mastery';
+import { track, loadEvents, exportMetrics, clearEvents } from '../src/core/metrics';
+import { saveRoster } from '../src/core/storage';
+import { extendPlaytimeToday, recordPlaytime, setDailyLimit, getPlaytimeStatus } from '../src/core/playtime';
+import { DEFAULT_CONFIG, type BattleParams } from '../src/core/types';
+import { mergePackages, analyzeData, renderMarkdown, renderHtml, normalizeInput } from '../scripts/analyze/index.mjs';
+
+function installStorage(failKeys: string[] = []): void {
+  const data = new Map<string, string>();
+  (globalThis as any).localStorage = {
+    get length() { return data.size; },
+    key(i: number) { return Array.from(data.keys())[i] ?? null; },
+    getItem(k: string) { return data.has(k) ? data.get(k)! : null; },
+    setItem(k: string, v: string) {
+      if (failKeys.indexOf(k) >= 0) throw new Error('QuotaExceededError');
+      data.set(k, String(v));
+    },
+    removeItem(k: string) { data.delete(k); },
+  };
+}
+
+function makeParams(overrides: Partial<BattleParams> = {}): BattleParams {
+  const word = (en: string) => ({ en, zh: '词' });
+  const words = [word('apple'), word('banana'), word('cat'), word('dog')];
+  return {
+    listId: 'builtin-animals',
+    listName: '动物',
+    words,
+    chars: { p1: 'blaze', p2: 'frost' },
+    names: { p1: '小明', p2: '小红' },
+    config: { ...DEFAULT_CONFIG, mode: 'en2zh', timePerQuestion: 10, maxHp: 1000, suddenDeathSec: 60 },
+    ...overrides,
+  };
+}
+
+function question(id: number, en: string) {
+  return {
+    id,
+    mode: 'en2zh' as const,
+    prompt: en,
+    options: ['苹果', '香蕉', '猫', '狗'],
+    answerIndex: 0,
+    word: { en, zh: '词' },
+  };
+}
+
+function fakeSummary(winner: 'p1' | 'p2' | null = 'p1', durationMs = 5000) {
+  const side = (correct: number, wrong: number, timeouts: number) => ({
+    correct, wrong, timeouts, answered: correct + wrong + timeouts, accuracy: 0.5, maxCombo: 1,
+    damageDealt: 100, hpLeft: 100, missedWords: [], missedChoices: [],
+  });
+  return { winner, durationMs, players: { p1: side(1, 1, 1), p2: side(2, 0, 0) } };
+}
+
+describe('游戏数据记录与导出（F09）', () => {
+  beforeEach(() => {
+    installStorage();
+    [
+      'wordarena.install.v1', 'wordarena.daily.v1', 'wordarena.playtime.v1', 'wordarena.metrics.v1',
+      'wordarena.mastery.v1', 'wordarena.roster.v1', 'wordarena.settings.v1', 'wordarena.user.v1',
+      'wordarena.lists.v1', 'wordarena.matches.v1', 'wordarena.missed.v1',
+    ].forEach(removeKey);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete (globalThis as any).localStorage;
+  });
+
+  it('匿名分析包不含 roster/设置/档案中的任何真实姓名，并带 schema 与装机 ID', async () => {
+    saveRoster('小明\n小红\n豆豆');
+    writeSettingsNames('小明', '豆豆');
+    const install = ensureInstall(1_700_000_000_000);
+    expect(install.id).toHaveLength(8);
+    expect(install.salt).toBeTruthy();
+    const mStore = loadMastery();
+    const profile = {
+      items: { [wordKey('apple')]: { b: 3, d: 1, r: 2, w: 1, l: 1000, en: 'apple', zh: '苹果' } },
+      days: ['2026-12-15'],
+      agg: { '2026-12-15': [3, 2, 1] as [number, number, number] },
+      reviewDoneDay: null,
+      updatedAt: 1234,
+    };
+    mStore.players['小明'] = profile;
+    (globalThis as any).localStorage.setItem('wordarena.mastery.v1', JSON.stringify(mStore));
+
+    track({ e: 'open' }, 1_700_000_000_000);
+    track({ e: 'screen', name: 'home', from: 'user' }, 1_700_000_001_000);
+    track({
+      e: 'end', mode: 'duel', ms: 5000, done: true, acc: [0.5, 0.7], missed: 1,
+      reason: 'ko', winner: 0, heroes: ['blaze', 'frost'], dur: 'standard', sec: 10, ai: null, sudden: false,
+    }, 1_700_000_006_000);
+
+    const result = await exportAnalysisPackage({ days: 0, now: 1_700_000_010_000, build: 'full' });
+    expect(result.filename).toMatch(/^单词擂台-分析-[a-z0-9]{8}-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(result.json).not.toContain('小明');
+    expect(result.json).not.toContain('小红');
+    expect(result.json).not.toContain('豆豆');
+    const pkg = JSON.parse(result.json);
+    expect(pkg.app).toBe('word-arena');
+    expect(pkg.kind).toBe('analysis');
+    expect(pkg.schema).toBe(2);
+    expect(pkg.appVersion).toBeTruthy();
+    expect(pkg.build).toBe('full');
+    expect(pkg.install.id).toBe(install.id);
+    expect(pkg.install.salt).toBeUndefined();
+    expect(Object.keys(pkg.mastery.profiles)).toEqual([pidForName('小明', install)]);
+    const endEv = pkg.metrics.find((ev: any) => ev.e === 'end');
+    expect(endEv.reason).toBe('ko');
+    expect(endEv.winner).toBe(0);
+    expect(endEv.heroes).toEqual(['blaze', 'frost']);
+    expect(endEv.sudden).toBe(false);
+  });
+
+  it('MatchRecorder 扣除暂停反应时、区分跳过与超时，并记录干扰项与翻盘', () => {
+    const params = makeParams();
+    const recorder = new MatchRecorder(params);
+    expect(recorder.playerRefs[0].pid).toBe(pidForName('小明'));
+    const p1 = question(1, 'apple');
+    const p2 = question(2, 'banana');
+    recorder.feed({ type: 'start' } as any, 1000);
+    recorder.feed({ type: 'question', player: 'p1', question: p1 } as any, 1000);
+    recorder.feed({ type: 'question', player: 'p2', question: p2 } as any, 1000);
+    // 暂停从 2000 到 4000，继续后引擎把 questionStartedAt 顺延到 3000。
+    recorder.feed({ type: 'pause' } as any, 2000);
+    recorder.feed({ type: 'resume' } as any, 4000);
+    recorder.feed({ type: 'wrong', player: 'p1', chosen: 2, answerIndex: 0 } as any, 4500, { startedAt: 3000, box: 2, due: 1 });
+    recorder.feed({ type: 'timeout', player: 'p2', answerIndex: 0 } as any, 9000, { startedAt: 3000, box: 0, due: 0 });
+    recorder.noteReplay('p1');
+    recorder.feed({ type: 'question', player: 'p1', question: p1 } as any, 10000);
+    recorder.feed({ type: 'skip', player: 'p1', answerIndex: 0 } as any, 11000, { startedAt: 10000, box: 0, due: 0 });
+    // 胜者 p1 一度落后 900/1000 血（≥40% 满血）
+    recorder.feed({ type: 'attack', from: 'p2', to: 'p1', damage: 900, tier: 1, hpAfter: 100 } as any, 12000);
+    recorder.sampleHp(16000, 100, 1000);
+    const log = recorder.flush(fakeSummary('p1', 5000) as any, {
+      reason: 'ko', winner: 0,
+      actions: {
+        p1: { burst: 1, boost: 0, ward: 1, assist: 0 },
+        p2: { burst: 0, boost: 1, ward: 0, assist: 0 },
+      },
+    });
+    expect(log.schema).toBe(1);
+    expect(log.cfg.mode).toBe('duel');
+    expect(log.cfg.subject).toBe('english');
+    expect(log.cfg.packs).toEqual(['builtin-animals']);
+    expect(log.end.reason).toBe('ko');
+    expect(log.end.winner).toBe(0);
+    expect(log.end.pauses).toBe(1);
+    expect(log.end.pausedMs).toBe(2000);
+    expect(log.end.comeback).toBe(true);
+    expect(log.answers).toHaveLength(3);
+    const wrongRow = log.answers[0];
+    expect(wrongRow[1]).toBe(0);
+    expect(wrongRow[2]).toBe('w:apple');
+    expect(wrongRow[4]).toBe(1500); // 4500 - 顺延后的 3000，扣除暂停
+    expect(wrongRow[5]).toBe(1);
+    expect(wrongRow[7]).toBe('猫');
+    expect(wrongRow[8]).toBe(2);
+    expect(wrongRow[9]).toBe(1);
+    const timeoutRow = log.answers[1];
+    expect(timeoutRow[5]).toBe(2);
+    expect(timeoutRow[6]).toBe(-1);
+    const skipRow = log.answers[2];
+    expect(skipRow[5]).toBe(3);
+    expect(log.stats[0].skip).toBe(1);
+    expect(log.stats[0].timeout).toBe(1);
+    expect(log.stats[0].super).toBe(1);
+    expect(log.stats[0].guard).toBe(1);
+    expect(log.hp).toEqual([[13, 100, 1000]]);
+  });
+
+  it('MatchLog 滚动淘汰、损坏记录跳过，IndexedDB 不可用时降级不抛错', async () => {
+    const logs: MatchLog[] = [];
+    for (let i = 0; i < 505; i++) {
+      logs.push({
+        id: 'm-' + i, at: i, schema: 1,
+        cfg: { mode: 'duel', subject: 'english', qmode: 'en2zh', secPerQ: 10, duration: 'short', packs: [], ai: null, solo: false, quick: false, trial: false, heroes: ['blaze', 'frost'], advanced: false },
+        players: [{ pid: 'p1', guest: false }, { pid: 'p2', guest: false }],
+        end: { reason: 'ko', winner: 0, ms: 1000, pausedMs: 0, pauses: 0, sudden: false, comeback: false },
+        stats: [{ correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 }, { correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 }],
+        answers: [],
+      });
+    }
+    const trimmed = trimMatchLogs(logs);
+    expect(trimmed).toHaveLength(500);
+    expect(trimmed[0].at).toBe(5);
+    expect(trimmed[499].at).toBe(504);
+    expect(sanitizeMatchLog({ id: 'x' })).toBeNull();
+    expect(sanitizeMatchLog(logs[0])).not.toBeNull();
+    // Node 测试环境没有 indexedDB：保存返回 false，读取返回空，flush 不影响结算
+    expect(await saveMatchLog(logs[0])).toBe(false);
+    expect(await loadMatchLogs()).toEqual([]);
+    const recorder = new MatchRecorder(makeParams());
+    recorder.feed({ type: 'start' } as any, 1);
+    expect(() => recorder.flush(fakeSummary() as any)).not.toThrow();
+  });
+
+  it('daily.v1 日汇总与护眼时长联动，写入失败静默不影响游戏', () => {
+    const day = new Date(2026, 11, 16, 9, 30, 0);
+    recordDailyOpen(day.getTime());
+    recordDailyOpen(day.getTime());
+    recordDailyGame(day.getTime());
+    recordDailyLockHit(day.getTime());
+    recordDailyPlaytime(90_000, day.getTime());
+    recordDailyBonus(10, day.getTime());
+    const store = loadDailySummary();
+    const row = store['2026-12-16'];
+    expect(row.opens).toBe(2);
+    expect(row.games).toBe(1);
+    expect(row.lockHit).toBe(1);
+    expect(row.min).toBe(1.5);
+    expect(row.bonusMin).toBe(10);
+    expect(row.firstOpenHour).toBe(9);
+
+    setDailyLimit(20, day);
+    setDailyLimit(15, day);
+    recordPlaytime(6 * 60000, day);
+    expect(getPlaytimeStatus(day).usedMs).toBe(6 * 60000);
+    extendPlaytimeToday(10, day);
+    const after = loadDailySummary()['2026-12-16'];
+    expect(after.min).toBeGreaterThanOrEqual(7.5);
+    expect(after.bonusMin).toBe(20);
+
+    // 模拟 localStorage 写入抛错：所有记录调用不能抛异常
+    installStorage([DAILY_SUMMARY_KEY, 'wordarena.metrics.v1', 'wordarena.playtime.v1']);
+    expect(() => recordDailyPlaytime(5000, day.getTime())).not.toThrow();
+    expect(() => track({ e: 'home' }, 1000)).not.toThrow();
+    expect(() => recordPlaytime(1000, day)).not.toThrow();
+  });
+
+  it('教师成绩表按 玩家×题包 汇总，带 UTF-8 BOM 与真实姓名，并统计错题与待复习', () => {
+    const install = ensureInstall(1_700_000_000_000);
+    const now = new Date(2026, 11, 16, 12, 0, 0).getTime();
+    const pid = pidForName('小明', install);
+    const match: MatchLog = {
+      id: 'm-1', at: now - 1000, schema: 1,
+      cfg: { mode: 'duel', subject: 'english', qmode: 'en2zh', secPerQ: 10, duration: 'standard', packs: ['builtin-animals'], ai: null, solo: false, quick: false, trial: false, heroes: ['blaze', 'frost'], advanced: false },
+      players: [{ pid, guest: false }, { pid: 'p-other', guest: false }],
+      end: { reason: 'ko', winner: 0, ms: 10000, pausedMs: 0, pauses: 0, sudden: false, comeback: false },
+      stats: [{ correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 }, { correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 }],
+      answers: [
+        [1000, 0, 'w:apple', 0, 1200, 0, 0, '', MASTERED_BOX - 1, 1, 0],
+        [2000, 0, 'w:apple', 0, 2400, 1, 2, '猫', 2, 0, 0],
+        [3000, 1, 'w:dog', 0, 0, 2, -1, '', 0, 0, 0],
+      ],
+    };
+    const mastery = loadMasteryAgain();
+    mastery.players['小明'] = {
+      items: { 'w:apple': { b: 4, d: now - 1000, r: 1, w: 1, l: now, en: 'apple', zh: '苹果', src: 'builtin-animals' } },
+      days: ['2026-12-16'], agg: {}, reviewDoneDay: null, updatedAt: now,
+    };
+    const trialMatch: MatchLog = { ...match, id: 'm-trial', cfg: { ...match.cfg, trial: true, packs: ['trial-pack'] } };
+    const guestMatch: MatchLog = { ...match, id: 'm-guest', cfg: { ...match.cfg, packs: ['guest-pack'] }, players: [{ pid, guest: true }, { pid: 'p-other', guest: true }] };
+    const built = buildTeacherCsvData({
+      now, days: 0, matches: [match, trialMatch, guestMatch], mastery,
+      nameByPid: { [pid]: '小明' }, pids: { '小明': pid },
+    });
+    expect(built.csv.charCodeAt(0)).toBe(0xFEFF);
+    const lines = built.csv.replace('﻿', '').trim().split('\r\n');
+    expect(lines[0]).toContain('玩家,题包,局数,答题数,正确率');
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain('小明,builtin-animals,1,2,50%');
+    expect(lines[1]).toContain(',1,1,');
+    expect(lines[1]).toContain('w:apple×1');
+    expect(built.byPack).toHaveLength(1);
+    expect(built.byPack[0].pack).toBe('builtin-animals');
+    expect(lines.join('\n')).not.toContain('trial-pack');
+    expect(lines.join('\n')).not.toContain('guest-pack');
+    expect(built.byPack[0].csv).toContain('小明,builtin-animals');
+  });
+
+  it('纯 JS ZIP 打包与教师成绩表 ZIP 输出可用', async () => {
+    expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+    const bytes = buildZip([
+      { name: 'a.txt', data: 'hello' },
+      { name: '中文/表.csv', data: '\uFEFF玩家,题包\r\n小明,x\r\n' },
+    ], new Date(2026, 11, 16, 10, 0, 0));
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
+    const entries: Record<string, string> = {};
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let off = 0;
+    while (off + 30 <= bytes.length && view.getUint32(off, true) === 0x04034b50) {
+      const nameLen = view.getUint16(off + 26, true);
+      const extraLen = view.getUint16(off + 28, true);
+      const size = view.getUint32(off + 18, true);
+      const name = new TextDecoder().decode(bytes.slice(off + 30, off + 30 + nameLen));
+      const data = new TextDecoder().decode(bytes.slice(off + 30 + nameLen + extraLen, off + 30 + nameLen + extraLen + size));
+      entries[name] = data;
+      off += 30 + nameLen + extraLen + size;
+    }
+    expect(entries['a.txt']).toBe('hello');
+    expect(entries['中文/表.csv']).toContain('小明,x');
+    const res = await buildTeacherCsv(1_700_000_000_000, 0);
+    expect(res.zipBytes[0]).toBe(0x50);
+    expect(res.zipFilename.endsWith('.zip')).toBe(true);
+    expect(res.zipBytes.length).toBeGreaterThan(60);
+  });
+
+  it('分析脚本合并去重、兼容 schema v1/v2 混合输入并输出报告', () => {
+    const install = ensureInstall(1_700_000_000_000);
+    const legacyV1 = {
+      app: 'word-arena', kind: 'metrics', v: 1, exportedAt: 100,
+      events: [
+        { t: 1000, e: 'open' },
+        { t: 2000, e: 'entry', btn: 'solo' },
+      ],
+    };
+    expect(normalizeInput(legacyV1)?.schema).toBe(1);
+    const events = [
+      { t: 1000, e: 'open' },
+      { t: 2000, e: 'entry', btn: 'solo' },
+      { t: 3000, e: 'end', mode: 'duel', ms: 5000, done: true, acc: [1, 0.5], missed: 1, reason: 'ko', winner: 0, heroes: ['blaze', 'frost'], dur: 'standard', sec: 10, ai: null, sudden: false },
+    ];
+    const match: MatchLog = {
+      id: 'm-analyze', at: 3500, schema: 1,
+      cfg: { mode: 'duel', subject: 'english', qmode: 'en2zh', secPerQ: 10, duration: 'standard', packs: ['builtin-animals'], ai: null, solo: false, quick: false, trial: false, heroes: ['blaze', 'frost'], advanced: false },
+      players: [{ pid: pidForName('小明', install), guest: false }, { pid: pidForName('小红', install), guest: false }],
+      end: { reason: 'ko', winner: 0, ms: 5000, pausedMs: 0, pauses: 0, sudden: false, comeback: false },
+      stats: [{ correct: 1, wrong: 0, timeout: 0, skip: 0, maxCombo: 1, damage: 100, super: 1, boost: 0, guard: 0, assist: 0 }, { correct: 0, wrong: 1, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 }],
+      answers: [
+        [1000, 0, 'w:apple', 0, 1200, 0, 0, '', 0, 0, 0],
+        [1500, 1, 'w:apple', 0, 900, 1, 2, '猫', 1, 0, 0],
+      ],
+    };
+    const pkgV2 = buildAnalysisPackageData({
+      now: 4000, days: 0, includeAnswers: true, build: 'full', install,
+      events: events as any, matches: [match], daily: { '2026-12-16': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 9 } },
+      mastery: { v: 1, players: {}, calib: [[1, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], sessions: [] },
+    });
+    const pkgV1 = {
+      app: 'word-arena', kind: 'analysis', schema: 1, install: { id: 'otherinstall' }, exportedAt: 5000,
+      metrics: [{ t: 1000, e: 'open' }, { t: 6000, e: 'err', where: 'window', msg: 'boom' }],
+      matches: [], daily: {}, mastery: null,
+    };
+    const trialMatch: MatchLog = {
+      ...match, id: 'm-trial', cfg: { ...match.cfg, trial: true, packs: ['trial-pack'] },
+      answers: [[1000, 0, 'w:trialword', 0, 1200, 0, 0, '', 0, 0, 0]],
+    };
+    const pkgV2Trial = buildAnalysisPackageData({
+      now: 4500, days: 0, includeAnswers: true, build: 'full', install,
+      events: events as any, matches: [match, trialMatch],
+      daily: { '2026-12-16': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 9 } },
+      mastery: { v: 1, players: {}, calib: [[1, 2], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], sessions: [] },
+    });
+    const pkgV2Again = { ...pkgV2, exportedAt: 4500 };
+    const merged = mergePackages([legacyV1, pkgV2, pkgV2, pkgV2Again, pkgV2Trial, pkgV1]);
+    expect(merged.skippedDuplicates).toBe(1);
+    // 同一装机的重复事件跨导出按 installId+事件内容去重；不同装机的事件各自保留。
+    expect(merged.events.filter((e: any) => e.e === 'open' && e.t === 1000).length).toBe(3);
+    expect(merged.matches).toHaveLength(2);
+    const report = analyzeData(merged);
+    expect(report.meta.matches).toBe(1);
+    expect(report.meta.trialMatches).toBe(1);
+    expect(report.items.length).toBe(1);
+    expect(report.items[0].key).toBe('w:apple');
+    expect(report.items[0].n).toBe(2);
+    expect(report.balance.heroes[0].hero).toBe('blaze');
+    expect(report.stability.errors[0].msg).toContain('boom');
+    expect(report.distractors[0].distractor).toBe('猫');
+    const md = renderMarkdown(report);
+    expect(md).toContain('本期最该改的 5 件事');
+    expect(md).toContain('留存与习惯');
+    expect(md).toContain('AI 陪练校准');
+    expect(md).toContain('稳定性');
+    const html = renderHtml(report);
+    expect(html).toContain('<!doctype html>');
+    expect(html).toContain('<svg');
+    expect(html).toContain('本期最该改的 5 件事');
+    expect(html).toContain('题目难度 Top 10');
+    expect(html).not.toMatch(/https?:\/\//);
+  });
+
+  it('metrics v2 新事件、错误文本截断与写入失败静默', () => {
+    installStorage();
+    clearEvents();
+    track({ e: 'screen', name: 'home', from: null }, 1000);
+    track({ e: 'entry', btn: 'solo' }, 2000);
+    track({ e: 'guide', step: 'duel', act: 'skip' }, 3000);
+    track({ e: 'setting', key: 'theme', from: 'night', to: 'academy' }, 4000);
+    track({ e: 'lock', kind: 'playtime', act: 'hit' }, 5000);
+    track({ e: 'err', where: 'window', msg: 'x'.repeat(300) }, 6000);
+    track({ e: 'audio', speech: 'ok', clip: 'miss' }, 7000);
+    const events = loadEvents();
+    expect(events).toHaveLength(7);
+    const errEv: any = events.find(e => e.e === 'err');
+    expect(errEv.msg).toHaveLength(120);
+    const parsed = JSON.parse(exportMetrics(8000));
+    expect(parsed.v).toBe(2);
+    expect(parsed.events.length).toBe(7);
+  });
+
+  it('kv 写入失败上报不会递归，且装机 ID 不进全量备份白名单', () => {
+    expect(BACKUP_WHITELIST).not.toContain(INSTALL_KEY);
+    installStorage(['wordarena.mastery.v1', 'wordarena.metrics.v1']);
+    clearEvents();
+    let calls = 0;
+    setErrorReporter((where, msg) => {
+      calls += 1;
+      track({ e: 'err', where, msg }, 9000);
+    });
+    try {
+      expect(writeKey('wordarena.mastery.v1', '{}')).toBe(false);
+      expect(calls).toBe(1);
+      expect(loadEvents().some(e => e.e === 'err' && e.where === 'storage')).toBe(true);
+    } finally {
+      setErrorReporter(null);
+    }
+  });
+
+  it('MatchRecorder 血量采样与答题时间轴扣减暂停时长', () => {
+    const rec = new MatchRecorder(makeParams());
+    rec.feed({ type: 'start' }, 1000);
+    rec.feed({ type: 'pause' }, 3000);
+    // 暂停中不采样
+    rec.sampleHp(9000, 4000, 4500);
+    rec.feed({ type: 'resume' }, 13000); // 暂停 10s
+    // 恢复后实际经过 2s（总计 4s），不应触发 5s 采样
+    rec.sampleHp(15000, 4000, 4500);
+    // 恢复后实际经过 4s（总计 6s），触发采样，时间戳应为 6s 而非 16s
+    rec.sampleHp(17000, 3800, 4200);
+    rec.feed({
+      type: 'question', player: 'p1',
+      question: { id: 1, mode: 'en2zh', prompt: 'apple', options: ['苹果', '香蕉', '猫', '狗'], answerIndex: 0, word: { en: 'apple', zh: '苹果' } },
+    }, 17000);
+    rec.feed({ type: 'correct', player: 'p1', chosen: 0, combo: 1, tier: 1 }, 18500, { startedAt: 17000, box: 1, due: 1 });
+    const log = rec.flush(fakeSummary('p1'), { reason: 'ko', winner: 0 });
+    expect(log.hp).toEqual([[6, 3800, 4200]]);
+    expect(log.answers[0][0]).toBe(7500);
+    expect(log.answers[0][9]).toBe(1);
+  });
+
+  it('分析脚本正确统计英雄胜率（含败者与座位修正）、过滤 fpsP10=0 及按家庭算北极星', () => {
+    const mkMatch = (id: string, heroes: [string, string], winner: 0 | 1): MatchLog => ({
+      id, at: 1000, schema: 1,
+      cfg: { mode: 'duel', subject: 'english', qmode: 'en2zh', secPerQ: 10, duration: 'standard', packs: ['builtin-animals'], ai: null, solo: false, quick: false, trial: false, heroes, advanced: false },
+      players: [{ pid: 'p1', guest: false }, { pid: 'p2', guest: false }],
+      end: { reason: 'ko', winner, ms: 5000, pausedMs: 0, pauses: 0, sudden: false, comeback: false },
+      stats: [
+        { correct: 3, wrong: 0, timeout: 0, skip: 0, maxCombo: 3, damage: 300, super: 1, boost: 1, guard: 0, assist: 0 },
+        { correct: 1, wrong: 2, timeout: 0, skip: 0, maxCombo: 1, damage: 100, super: 2, boost: 0, guard: 0, assist: 0 },
+      ],
+      answers: [],
+    });
+    const p1 = {
+      app: 'word-arena', kind: 'analysis', schema: 2, install: { id: 'famA' }, exportedAt: 1000,
+      metrics: [
+        { t: 100, e: 'perf', bootMs: 20, firstPaintMs: 30, fpsP10: 0, dpr: 2, w: 1920, h: 1080, build: 'full' },
+        { t: 200, e: 'perf', bootMs: 20, firstPaintMs: 30, fpsP10: 55, dpr: 2, w: 1920, h: 1080, build: 'full' },
+      ],
+      matches: [
+        mkMatch('m1', ['blaze', 'frost'], 0),
+        mkMatch('m2', ['frost', 'blaze'], 0),
+      ],
+      daily: {
+        '2026-12-10': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 18 },
+        '2026-12-11': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 18 },
+        '2026-12-12': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 18 },
+        '2026-12-13': { min: 10, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 18 },
+      },
+      mastery: null,
+    };
+    const p2 = {
+      app: 'word-arena', kind: 'analysis', schema: 2, install: { id: 'famB' }, exportedAt: 2000,
+      metrics: [
+        { t: 100, e: 'perf', bootMs: 25, firstPaintMs: 35, fpsP10: 0, dpr: 2, w: 1920, h: 1080, build: 'full' },
+        { t: 200, e: 'perf', bootMs: 25, firstPaintMs: 35, fpsP10: 48, dpr: 2, w: 1920, h: 1080, build: 'full' },
+      ],
+      matches: [],
+      daily: {
+        '2026-12-14': { min: 5, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 19 },
+        '2026-12-15': { min: 5, games: 1, opens: 1, lockHit: 0, bonusMin: 0, firstOpenHour: 19 },
+      },
+      mastery: null,
+    };
+    const report = analyzeData(mergePackages([p1, p2]));
+    const blaze = report.balance.heroes.find((h: any) => h.hero === 'blaze');
+    const frost = report.balance.heroes.find((h: any) => h.hero === 'frost');
+    expect(blaze.games).toBe(2);
+    expect(blaze.wins).toBe(1);
+    expect(blaze.winRate).toBe(50);
+    expect(frost.games).toBe(2);
+    expect(frost.wins).toBe(1);
+    expect(frost.winRate).toBe(50);
+    expect(report.stability.perfP10).toBe(48);
+    expect(report.retention.northStarHit).toBe(1);
+    expect(report.retention.northStarInstalls).toBe(2);
+    expect(report.retention.northStarRate).toBe(50);
+  });
+});
+
+function writeSettingsNames(p1: string, p2: string): void {
+  const settings = {
+    config: DEFAULT_CONFIG,
+    names: { p1, p2 },
+  };
+  (globalThis as any).localStorage.setItem('wordarena.settings.v1', JSON.stringify(settings));
+}

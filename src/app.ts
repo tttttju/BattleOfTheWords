@@ -5,7 +5,11 @@ import { mountTrial } from './ui/screens/trial';
 import type { Settings } from './core/types';
 import type { IAudio } from './audio/types';
 import { loadSettings, saveSettings } from './core/storage';
-import { track } from './core/metrics';
+import { flushMetrics, track } from './core/metrics';
+import { recordDailyOpen } from './core/daily-summary';
+import { ensureInstall } from './core/install';
+import { IS_LITE_BUILD } from './audio/word-clips';
+import { reportError, setErrorReporter } from './core/error-report';
 import { maybeAutoSnapshot } from './core/snapshots';
 import { loadCurrentUser } from './core/user';
 import { createAudio } from './audio/audio';
@@ -50,6 +54,69 @@ const SCREENS: Record<ScreenName, MountFn> = {
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
+
+const APP_LOAD_AT = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : 0;
+
+function reportPerformance(bootMs: number): void {
+  try {
+    const g = globalThis as any;
+    const raf = g.requestAnimationFrame;
+    if (typeof raf !== 'function') return;
+    const firstAt = typeof performance !== 'undefined' ? performance.now() : 0;
+    let firstPaintMs = Math.max(0, Math.round(firstAt - APP_LOAD_AT));
+    try {
+      const entries = typeof performance.getEntriesByType === 'function' ? performance.getEntriesByType('paint') as any[] : [];
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (entry && (entry.name === 'first-contentful-paint' || entry.name === 'first-paint') && typeof entry.startTime === 'number') {
+          firstPaintMs = Math.max(0, Math.round(entry.startTime));
+          if (entry.name === 'first-contentful-paint') break;
+        }
+      }
+    } catch {
+      // 不支持 Paint Timing 时退回采样点近似
+    }
+    track({
+      e: 'perf',
+      bootMs: Math.max(0, Math.round(bootMs)),
+      firstPaintMs,
+      fpsP10: 0,
+      dpr: typeof g.devicePixelRatio === 'number' ? g.devicePixelRatio : 1,
+      w: typeof g.innerWidth === 'number' ? g.innerWidth : 0,
+      h: typeof g.innerHeight === 'number' ? g.innerHeight : 0,
+      build: IS_LITE_BUILD ? 'lite' : 'full',
+    });
+    const deltas: number[] = [];
+    let last = firstAt;
+    const step = (now: number) => {
+      if (deltas.length < 45) {
+        if (now > last) deltas.push(now - last);
+        last = now;
+        raf(step);
+        return;
+      }
+      const fps = deltas.map(d => (d > 0 ? 1000 / d : 0)).sort((a, b) => a - b);
+      const idx = Math.min(fps.length - 1, Math.max(0, Math.floor(fps.length * 0.1)));
+      track({
+        e: 'perf',
+        bootMs: Math.max(0, Math.round(bootMs)),
+        firstPaintMs,
+        fpsP10: Math.round(fps[idx] || 0),
+        dpr: typeof g.devicePixelRatio === 'number' ? g.devicePixelRatio : 1,
+        w: typeof g.innerWidth === 'number' ? g.innerWidth : 0,
+        h: typeof g.innerHeight === 'number' ? g.innerHeight : 0,
+        build: IS_LITE_BUILD ? 'lite' : 'full',
+      });
+    };
+    raf(step);
+  } catch {
+    // 性能采样失败静默
+  }
+}
+
+const ENUM_SETTING_KEYS = [
+  'theme', 'soundStyle', 'lowFx', 'muted', 'bgm', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
+] as const;
 
 export function startApp(host: HTMLElement): AppContext {
   host.innerHTML = '';
@@ -96,7 +163,27 @@ export function startApp(host: HTMLElement): AppContext {
   // 第一次点击时解锁音频
   const unlock = () => audio.unlock();
   document.addEventListener('pointerdown', unlock, { capture: true });
+  setErrorReporter((where, msg) => track({ e: 'err', where, msg }));
+  ensureInstall();
   track({ e: 'open' });
+  recordDailyOpen();
+  try {
+    const g = globalThis as any;
+    if (g && typeof g.addEventListener === 'function') {
+      g.addEventListener('error', (ev: any) => {
+        const msg = ev && (ev.message || (ev.error && ev.error.message)) || 'unknown error';
+        reportError('window', msg);
+      });
+      g.addEventListener('unhandledrejection', (ev: any) => {
+        const r = ev && ev.reason;
+        const msg = r && (r.message || r) || 'unhandled rejection';
+        reportError('promise', msg);
+      });
+    }
+  } catch {
+    // ignore
+  }
+  let lastScreen: ScreenName | null = null;
 
   let unmount: (() => void) | void = undefined;
 
@@ -114,6 +201,8 @@ export function startApp(host: HTMLElement): AppContext {
       root.className = `screen screen-${screen}`;
       stage.appendChild(root);
       unmount = SCREENS[screen](root, ctx, params);
+      track({ e: 'screen', name: screen, from: lastScreen });
+      lastScreen = screen;
       if (screen === 'home') track({ e: 'home' });
     },
     audio,
@@ -121,7 +210,32 @@ export function startApp(host: HTMLElement): AppContext {
       return settings;
     },
     updateSettings(patch) {
+      const prev = settings;
       settings = { ...settings, ...patch };
+      try {
+        for (let i = 0; i < ENUM_SETTING_KEYS.length; i++) {
+          const k = ENUM_SETTING_KEYS[i];
+          const before = (prev as any)[k];
+          const after = (settings as any)[k];
+          if (before !== after) {
+            track({
+              e: 'setting', key: k,
+              from: before === undefined ? null : before,
+              to: after === undefined ? null : after,
+            });
+          }
+        }
+        if (prev.config && settings.config) {
+          if (prev.config.timePerQuestion !== settings.config.timePerQuestion) {
+            track({ e: 'setting', key: 'timePerQuestion', from: prev.config.timePerQuestion, to: settings.config.timePerQuestion });
+          }
+          if (prev.config.mode !== settings.config.mode) {
+            track({ e: 'setting', key: 'questionMode', from: prev.config.mode, to: settings.config.mode });
+          }
+        }
+      } catch {
+        // 度量失败不影响设置保存
+      }
       syncTheme();
       saveSettings(settings);
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
@@ -150,5 +264,12 @@ export function startApp(host: HTMLElement): AppContext {
   else ctx.go(SCREENS[start] ? start : 'home');
   // 每次打开页面补一次自动存档；自上次不足 5 分钟或内容没变都会安静跳过。
   void maybeAutoSnapshot();
+  reportPerformance(typeof performance !== 'undefined' ? performance.now() - APP_LOAD_AT : 0);
+  try {
+    const g = globalThis as any;
+    if (g && typeof g.addEventListener === 'function') g.addEventListener('pagehide', () => flushMetrics());
+  } catch {
+    // ignore
+  }
   return ctx;
 }

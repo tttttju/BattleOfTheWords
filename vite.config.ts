@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => {
               find: /^\.\.\/\.\.\/audio\/word-clips$/,
               replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
             },
+            {
+              find: /^\.\/audio\/word-clips$/,
+              replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
+            },
           ],
         }
       : undefined,

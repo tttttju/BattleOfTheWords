@@ -4,11 +4,13 @@ import { POINTS as GLORY } from '../../core/glory';
 import type { MountFn } from '../../app';
 import { dailySource } from '../../core/daily';
 import {
-  applyAnswer, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
-  MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem,
+  applyAnswer, choiceKey, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
+  MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem, wordKey,
 } from '../../core/mastery';
 import { getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
 import type { BattleQuestion } from '../../core/types';
+import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/match-log';
+import { ensureInstall, pidForName } from '../../core/install';
 import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
@@ -38,6 +40,18 @@ export const mountDaily: MountFn = (root, ctx) => {
   let day = dayKey();
   let started: number | undefined;
   let inQuiz = false;
+  interface DailyLogSession {
+    name: string;
+    startedAt: number;
+    quizAt: number;
+    answers: AnswerRowFull[];
+    correct: number;
+    wrong: number;
+    combo: number;
+    maxCombo: number;
+    earned: boolean;
+  }
+  let dailyLog: DailyLogSession | null = null;
   const sky = h('div', { class: 'dy-sky', 'aria-hidden': 'true' });
   for (let i = 0; i < 95; i++) {
     sky.appendChild(h('i', { style: { left: (i * 151 % 1919) + 'px', top: (i * i * 59 % 1077) + 'px' } }));
@@ -53,8 +67,72 @@ export const mountDaily: MountFn = (root, ctx) => {
     started = undefined;
   }
 
+  function dailyPackIds(): string[] {
+    const subject = ctx.settings.subject || 'english';
+    if (subject === 'english') {
+      const ids = ctx.settings.selectedListIds && ctx.settings.selectedListIds.length
+        ? ctx.settings.selectedListIds
+        : [ctx.settings.lastListId || ''];
+      return ids.filter(Boolean).map(packIdFor);
+    }
+    const id = (ctx.settings.choicePackIds && ctx.settings.choicePackIds[subject]) || '';
+    return id ? [packIdFor(id)] : [];
+  }
+
+  function flushDailyLog() {
+    const session = dailyLog;
+    dailyLog = null;
+    if (!session || !session.answers.length) return;
+    const install = ensureInstall();
+    const now = Date.now();
+    const cleanName = session.name.trim();
+    const stats: [SideStats, SideStats] = [
+      {
+        correct: session.correct, wrong: session.wrong, timeout: 0, skip: 0,
+        maxCombo: session.maxCombo, damage: 0, super: 0, boost: 0, guard: 0, assist: 0,
+      },
+      { correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 },
+    ];
+    const log: MatchLog = {
+      id: 'm-' + now.toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      at: now,
+      schema: 1,
+      cfg: {
+        mode: 'daily',
+        subject: (ctx.settings.subject || 'english') as MatchLog['cfg']['subject'],
+        qmode: ctx.settings.config.mode,
+        secPerQ: ctx.settings.config.timePerQuestion,
+        duration: 'daily',
+        packs: dailyPackIds(),
+        ai: null,
+        solo: true,
+        quick: false,
+        trial: false,
+        heroes: [ctx.settings.chars.p1, ctx.settings.chars.p2],
+        advanced: Boolean(ctx.settings.config.heroes),
+      },
+      players: [
+        { pid: pidForName(cleanName, install), guest: !cleanName || cleanName === '游客' },
+        { pid: pidForName('', install), guest: true },
+      ],
+      end: {
+        reason: session.earned ? 'cleared' : 'quit',
+        winner: null,
+        ms: Math.max(0, Math.round(performance.now() - session.startedAt)),
+        pausedMs: 0,
+        pauses: 0,
+        sudden: false,
+        comeback: false,
+      },
+      stats,
+      answers: session.answers.slice(),
+    };
+    void saveMatchLog(log).catch(() => false);
+  }
+
   function map() {
     flush();
+    flushDailyLog();
     inQuiz = false;
     day = dayKey();
     const profile = store.players[name];
@@ -64,6 +142,8 @@ export const mountDaily: MountFn = (root, ctx) => {
     const keys = Object.keys(items);
     const next = source.next(profile);
     const switchName = () => selectPlayer(root, '谁来修炼？', name, chosen => {
+      flush();
+      flushDailyLog();
       name = chosen;
       page = 0;
       selected = '';
@@ -146,7 +226,12 @@ export const mountDaily: MountFn = (root, ctx) => {
       return;
     }
     inQuiz = true;
-    started = performance.now();
+    const quizAt = performance.now();
+    started = quizAt;
+    if (!dailyLog) {
+      dailyLog = { name, startedAt: quizAt, quizAt, answers: [], correct: 0, wrong: 0, combo: 0, maxCombo: 0, earned: false };
+    }
+    dailyLog.quizAt = quizAt;
     const score = h('strong', null);
     function syncScore() {
       score.textContent = '今日 ' + dailyProgress(store.players[name]).count + ' / ' + DAILY_GOAL;
@@ -159,8 +244,39 @@ export const mountDaily: MountFn = (root, ctx) => {
     const explanation = h('div', { class: 'dy-tip' });
     const choices = q.options.map((option,i) => button(option, () => {
       flush();
+      const perfNow = performance.now();
       const now = Date.now();
       const correct = i === q.answerIndex;
+      const session = dailyLog;
+      const qKey = q.mode === 'choice' ? choiceKey(q.entry.id) : wordKey(q.word.en);
+      const beforeItem = store.players[name]?.items[qKey];
+      if (session) {
+        const qm = q.mode === 'choice'
+          ? Q_MODE_CODE.choice
+          : (Q_MODE_CODE[q.mode] !== undefined ? Q_MODE_CODE[q.mode] : 0);
+        const row: AnswerRowFull = [
+          Math.max(0, Math.round(perfNow - session.startedAt)),
+          0,
+          qKey,
+          qm,
+          Math.max(0, Math.round(perfNow - session.quizAt)),
+          correct ? 0 : 1,
+          i,
+          correct ? '' : String(q.options[i] || ''),
+          beforeItem ? beforeItem.b : 0,
+          beforeItem && isDue(beforeItem, now) ? 1 : 0,
+          0,
+        ];
+        session.answers.push(row);
+        if (correct) {
+          session.correct += 1;
+          session.combo += 1;
+          if (session.combo > session.maxCombo) session.maxCombo = session.combo;
+        } else {
+          session.wrong += 1;
+          session.combo = 0;
+        }
+      }
       choices.forEach(b => { b.disabled = true; });
       choices[q.answerIndex].classList.add('correct');
       if (!correct) {
@@ -173,6 +289,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       const repair = reviewed && item.repaired !== dayKey(now);
       if (repair) item.repaired = dayKey(now);
       saveMastery(store);
+      if (session && dailyProgress(player, now).earned) session.earned = true;
       selected = key;
       page = Math.max(0, Math.floor(Object.keys(player.items).indexOf(key) / POINTS.length));
       syncScore();
@@ -217,5 +334,5 @@ export const mountDaily: MountFn = (root, ctx) => {
   const clock = window.setInterval(() => {
     if (!inQuiz && day !== dayKey() && !root.querySelector('[role=dialog]')) map();
   }, 1000);
-  return () => { window.clearInterval(clock); flush(); };
+  return () => { window.clearInterval(clock); flush(); flushDailyLog(); };
 };

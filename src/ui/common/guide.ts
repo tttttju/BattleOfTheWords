@@ -7,6 +7,7 @@ import { characterFor } from '../../characters';
 import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
 import { fusionPractice, createPractice, createStarPractice } from '../../core/guide-practice';
 import { getPlaytimeStatus } from '../../core/playtime';
+import { track } from '../../core/metrics';
 import dragon from '../battle/cloud-dragon.svg';
 import chest from '../battle/chest.svg';
 import demon from '../../assets/coop/demon-idle.webp';
@@ -150,11 +151,12 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
   }
 
   function open(first: Topic) {
+    let currentTopic: Topic = first;
     const menu = h('div', { class: 'gd-menu' });
     const body = h('div', { class: 'gd-body' });
     const title = h('div', { class: 'gd-heading cn-strong', 'aria-live': 'polite' });
     const footer = h('div', { class: 'gd-foot' });
-    const close = button('关闭指引', dismiss);
+    const close = button('关闭指引', () => { track({ e: 'guide', step: currentTopic, act: 'skip' }); dismiss(); });
     const behind = Array.from(root.children).filter(el => !el.hasAttribute('inert'));
     for (const el of behind) el.setAttribute('inert', '');
     const mask = h('div', { class: 'modal-mask gd-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '新手指引' },
@@ -178,6 +180,8 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       }
     });
     function render(id: Topic) {
+      currentTopic = id;
+      track({ e: 'guide', step: id, act: 'show' });
       const lesson = LESSONS[id];
       const next = TOPICS[TOPICS.indexOf(id)+1];
       const changed = guideUpdates();
@@ -219,7 +223,7 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       footer.appendChild(h('span', null, interactive ? '练习不限时，不计战绩' : '点左边的目录，随时换一篇'));
       if (next) footer.appendChild(button('下一篇', () => render(next)));
       const action = options.actions?.[id];
-      footer.appendChild(button(action?.label ?? '我知道了', () => { dismiss(); action?.run(); }, 'btn-primary'));
+      footer.appendChild(button(action?.label ?? '我知道了', () => { track({ e: 'guide', step: id, act: 'done' }); dismiss(); action?.run(); }, 'btn-primary'));
       close.focus();
     }
     root.appendChild(mask);

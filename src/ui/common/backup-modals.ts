@@ -6,13 +6,29 @@ import {
   validateBackup,
   type BackupFile,
 } from '../../core/backup';
-import { exportMetrics, formatSummaryText, loadEvents, summarize } from '../../core/metrics';
 import { h, onTap } from './dom';
 import { icon } from './icons';
 
-export function tryDownloadText(filename: string, content: string): boolean {
+export function tryDownloadText(filename: string, content: string, mime = 'application/json;charset=utf-8'): boolean {
   try {
-    const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function tryDownloadBytes(filename: string, bytes: Uint8Array, mime: string): boolean {
+  try {
+    const blob = new Blob([bytes as any], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -44,6 +60,7 @@ export function openTextExportModal(
   summaryLine: string,
   filename: string,
   jsonText: string,
+  mime = 'application/json;charset=utf-8',
 ): () => void {
   const mask = h('div', { class: 'modal-mask sc-parent-mask', role: 'dialog', 'aria-modal': 'true' });
   const ta = h('textarea', { class: 'sc-parent-textarea', readonly: 'true' }, jsonText) as HTMLTextAreaElement;
@@ -54,7 +71,7 @@ export function openTextExportModal(
 
   onTap(dlBtn, () => {
     ctx.audio.play('tap');
-    const ok = tryDownloadText(filename, jsonText);
+    const ok = tryDownloadText(filename, jsonText, mime);
     status.textContent = ok
       ? '已开始下载：' + filename + '（若手机未弹出，可点「全选复制」）'
       : '当前浏览器不支持直接下载，请点「全选复制」保存文本';
@@ -217,13 +234,4 @@ export function openBackupImportModal(root: HTMLElement, ctx: AppContext, onSave
   mask.appendChild(modal);
   root.appendChild(mask);
   return remove;
-}
-
-export function openMetricsExportModal(root: HTMLElement, ctx: AppContext): () => void {
-  const now = Date.now();
-  const events = loadEvents();
-  const summary = summarize(events, now);
-  const json = exportMetrics(now);
-  const filename = `单词擂台-试玩数据-${new Date(now).toISOString().slice(0, 10)}.json`;
-  return openTextExportModal(root, ctx, '导出匿名试玩数据', formatSummaryText(summary), filename, json);
 }

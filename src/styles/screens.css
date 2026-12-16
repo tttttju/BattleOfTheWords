@@ -3547,3 +3547,70 @@
   line-height: 1.5;
   margin-bottom: 6px;
 }
+
+/* 家长中心 · 血量曲线与题目难度榜 */
+.qi-modal {
+  width: 1360px;
+  max-width: 96%;
+  max-height: 90%;
+  overflow-y: auto;
+}
+.qi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.qi-head h2 {
+  margin: 0;
+}
+.qi-section {
+  margin-top: 22px;
+}
+.qi-section h3 {
+  margin: 0 0 10px;
+  font-size: 32px;
+}
+.qi-chart {
+  background: rgba(10, 14, 28, 0.7);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 12px;
+}
+.qi-svg {
+  width: 100%;
+  height: 300px;
+  display: block;
+}
+.qi-legend {
+  display: flex;
+  margin-top: 8px;
+  font-size: 28px;
+}
+.qi-legend span {
+  margin-right: 32px;
+}
+.qi-dot {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.qi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 28px;
+}
+.qi-table th,
+.qi-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: left;
+}
+.qi-empty {
+  font-size: 28px;
+  opacity: 0.78;
+  padding: 18px 0;
+}

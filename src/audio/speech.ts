@@ -1,6 +1,9 @@
 /** 浏览器离线英文点读（基于 window.speechSynthesis，无联网依赖，不支持时静默降级）。 */
 
 import { playWordClip, wordClip } from './word-clips';
+import { track } from '../core/metrics';
+
+let reportedAudio = false;
 
 let stopClip: (() => void) | undefined;
 
@@ -32,9 +35,21 @@ export function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesi
 
 export function speakEnglish(text: string, muted = false): boolean {
   const clean = (text || '').trim();
-  if (!clean || muted || !canSpeak(clean)) return false;
-  stopSpeaking();
+  if (!clean || muted) return false;
   const clip = wordClip(clean);
+  if (!reportedAudio) {
+    reportedAudio = true;
+    let synthOk = false;
+    try {
+      const g = window;
+      synthOk = Boolean(g && g.speechSynthesis && typeof g.speechSynthesis.speak === 'function' && typeof g.SpeechSynthesisUtterance === 'function');
+    } catch {
+      synthOk = false;
+    }
+    track({ e: 'audio', speech: clip || synthOk ? 'ok' : 'none', clip: clip ? 'hit' : 'miss' });
+  }
+  if (!canSpeak(clean)) return false;
+  stopSpeaking();
   if (clip) {
     stopClip = playWordClip(clip, () => { stopClip = undefined; });
     return true;

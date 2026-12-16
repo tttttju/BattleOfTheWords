@@ -1,6 +1,8 @@
 // =====================================================================
 // 单词擂台 · 亲子护眼游玩时长限制（离线持久化，跨天自动清零）
 // =====================================================================
+import { recordDailyBonus, recordDailyPlaytime } from './daily-summary';
+import { track } from './metrics';
 
 const KEY_PLAYTIME = 'wordarena.playtime.v1';
 
@@ -167,26 +169,32 @@ export function getPlaytimeStatus(now: Date = new Date()): PlaytimeStatus {
 
 export function setDailyLimit(minutes: number, now: Date = new Date()): PlaytimeStatus {
   const d = loadPlaytimeData(now);
+  const prevMin = d.dailyLimitMin;
   const nextMin = clampDailyLimit(minutes);
   d.dailyLimitMin = nextMin;
   if (nextMin > 0) {
     d.unlockedToday = false;
   }
   savePlaytimeData(d);
+  if (prevMin !== nextMin) track({ e: 'setting', key: 'dailyLimitMin', from: prevMin, to: nextMin }, now.getTime());
   return getPlaytimeStatus(now);
 }
 
 export function setParentGateEnabled(enabled: boolean, now: Date = new Date()): PlaytimeStatus {
   const d = loadPlaytimeData(now);
+  const prev = d.parentGateEnabled;
   d.parentGateEnabled = Boolean(enabled);
   savePlaytimeData(d);
+  if (prev !== d.parentGateEnabled) track({ e: 'setting', key: 'parentGateEnabled', from: prev, to: d.parentGateEnabled }, now.getTime());
   return getPlaytimeStatus(now);
 }
 
 export function setWarnBeforeMin(minutes: number, now: Date = new Date()): PlaytimeStatus {
   const d = loadPlaytimeData(now);
+  const prev = d.warnBeforeMin;
   d.warnBeforeMin = clampWarnBefore(minutes);
   savePlaytimeData(d);
+  if (prev !== d.warnBeforeMin) track({ e: 'setting', key: 'warnBeforeMin', from: prev, to: d.warnBeforeMin }, now.getTime());
   return getPlaytimeStatus(now);
 }
 
@@ -196,12 +204,14 @@ export function recordPlaytime(durationMs: number, now: Date = new Date()): Play
   const d = loadPlaytimeData(now);
   d.usedMs += add;
   savePlaytimeData(d);
+  recordDailyPlaytime(add, now.getTime());
   return getPlaytimeStatus(now);
 }
 
 export function extendPlaytimeToday(extraMin: number, now: Date = new Date()): PlaytimeStatus {
   const add = Math.max(1, Math.round(clampNonNeg(extraMin)));
   const d = loadPlaytimeData(now);
+  const prevBonus = d.bonusMin;
   // 若已超出原上限，先补齐到当前已用时长再额外增加 extraMin，确保立刻获得完整延长时间
   if (d.dailyLimitMin > 0) {
     const currentCapMin = d.dailyLimitMin + d.bonusMin;
@@ -211,6 +221,7 @@ export function extendPlaytimeToday(extraMin: number, now: Date = new Date()): P
   }
   d.unlockedToday = false;
   savePlaytimeData(d);
+  if (d.bonusMin > prevBonus) recordDailyBonus(d.bonusMin - prevBonus, now.getTime());
   return getPlaytimeStatus(now);
 }
 
