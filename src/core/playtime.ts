@@ -4,13 +4,14 @@
 
 const KEY_PLAYTIME = 'wordarena.playtime.v1';
 
+export const DEFAULT_DAILY_LIMIT_MIN = 20;
 export const DAILY_LIMIT_OPTIONS: readonly number[] = [0, 10, 15, 20, 30, 45];
 export const MAX_DAILY_LIMIT_MIN = 180;
 export const WARN_BEFORE_OPTIONS: readonly number[] = [0, 3, 5, 10];
 export const DEFAULT_WARN_BEFORE_MIN = 5;
 
 export interface PlaytimeStoreData {
-  dailyLimitMin: number; // 0 = 不限制，1..180 分钟
+  dailyLimitMin: number; // 0 = 不限制，1..180 分钟（默认 20）
   date: string; // 本机自然日 YYYY-MM-DD
   usedMs: number; // 当日累计对战净时长（毫秒）
   bonusMin: number; // 当日家长临时延长（分钟）
@@ -75,7 +76,7 @@ export function todayKey(now: Date = new Date()): string {
 
 function defaultData(date: string): PlaytimeStoreData {
   return {
-    dailyLimitMin: 0,
+    dailyLimitMin: DEFAULT_DAILY_LIMIT_MIN,
     date,
     usedMs: 0,
     bonusMin: 0,
@@ -105,7 +106,9 @@ export function loadPlaytimeData(now: Date = new Date()): PlaytimeStoreData {
   try {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object') return defaultData(today);
-    const dailyLimitMin = clampDailyLimit(p.dailyLimitMin);
+    const dailyLimitMin = typeof p.dailyLimitMin === 'number' && isFinite(p.dailyLimitMin)
+      ? clampDailyLimit(p.dailyLimitMin)
+      : DEFAULT_DAILY_LIMIT_MIN;
     const parentGateEnabled = typeof p.parentGateEnabled === 'boolean' ? p.parentGateEnabled : true;
     const warnBeforeMin = clampWarnBefore(p.warnBeforeMin);
     if (p.date !== today) {

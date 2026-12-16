@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createParentChallenge,
+  DEFAULT_DAILY_LIMIT_MIN,
   DEFAULT_WARN_BEFORE_MIN,
   extendPlaytimeToday,
   formatPlaytime,
@@ -28,14 +29,23 @@ describe('亲子护眼游玩时长限制', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('默认关闭限制，开启后按已玩时长准确锁定', () => {
+  it('默认限制 20 分钟，设置后按已玩时长准确锁定', () => {
     const day = new Date(2026, 11, 6, 9, 0, 0);
     expect(todayKey(day)).toBe('2026-12-06');
 
     const initial = getPlaytimeStatus(day);
-    expect(initial.enabled).toBe(false);
+    expect(initial.enabled).toBe(true);
+    expect(initial.dailyLimitMin).toBe(DEFAULT_DAILY_LIMIT_MIN);
+    expect(initial.dailyLimitMin).toBe(20);
     expect(initial.locked).toBe(false);
-    expect(formatRemainingBadge(initial)).toBe('护眼');
+    expect(initial.remainingMs).toBe(20 * 60000);
+    expect(formatRemainingBadge(initial)).toBe('余 20 分');
+
+    // 设为 0 表示不限时
+    const unlimited = setDailyLimit(0, day);
+    expect(unlimited.enabled).toBe(false);
+    expect(unlimited.locked).toBe(false);
+    expect(formatRemainingBadge(unlimited)).toBe('护眼');
 
     setDailyLimit(15, day);
     const s1 = recordPlaytime(6 * 60000, day);
@@ -159,5 +169,12 @@ describe('亲子护眼游玩时长限制', () => {
     expect(st.dailyLimitMin).toBe(15);
     expect(st.parentGateEnabled).toBe(true);
     expect(st.warnBeforeMin).toBe(DEFAULT_WARN_BEFORE_MIN);
+
+    // 缺少每日上限字段时使用新的默认值 20 分钟
+    localStorage.setItem(
+      'wordarena.playtime.v1',
+      JSON.stringify({ date: '2026-12-06', usedMs: 0 }),
+    );
+    expect(getPlaytimeStatus(day).dailyLimitMin).toBe(DEFAULT_DAILY_LIMIT_MIN);
   });
 });
