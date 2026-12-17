@@ -25,6 +25,18 @@ export default defineConfig(({ mode }) => {
               find: /^\.\/audio\/word-clips$/,
               replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
             },
+            {
+              find: /^\.\/bgm-clips$/,
+              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
+            },
+            {
+              find: /^\.\.\/audio\/bgm-clips$/,
+              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
+            },
+            {
+              find: /^\.\/audio\/bgm-clips$/,
+              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
+            },
           ],
         }
       : undefined,

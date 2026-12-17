@@ -36,6 +36,7 @@ function button(text: string, run: () => void, css = '') {
 
 export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1') {
   if (root.querySelector('.cl-room')) return;
+  ctx.audio.startBgm('study');
   const ids: CharacterId[] = [...CHARACTER_IDS];
   if (loadCustomCharacter('pet-p1')) ids.push('pet-p1');
   if (loadCustomCharacter('pet-p2')) ids.push('pet-p2');
@@ -114,6 +115,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const close = button('返回', () => {
       room.remove();
       behind.forEach(el => el.removeAttribute('inert'));
+      ctx.audio.startBgm('lobby');
     });
     head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
     const prof = getUnlockProfile(key);

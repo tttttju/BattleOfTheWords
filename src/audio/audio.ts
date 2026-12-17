@@ -7,7 +7,9 @@ import {
   resolveAudioSource,
   saveCustomClip,
 } from './store';
-import type { AudioSlot, AudioSourceKind, BgmLayer, IAudio, SfxName, SoundStyle } from './types';
+import { BGM_CLIPS } from './bgm-clips';
+import { createSynthTrack, type SynthTrackHandle } from './bgm-tracks';
+import type { AudioSlot, AudioSourceKind, BgmLayer, BgmScene, IAudio, SfxName, SoundStyle, StingerName } from './types';
 
 const bundledFiles = import.meta.glob<string>('../assets/sfx/*.{mp3,ogg,wav,m4a}', {
   eager: true,
@@ -49,20 +51,41 @@ function decodeAudioCompat(c: AudioContext, buf: ArrayBuffer): Promise<AudioBuff
   });
 }
 
+function clipRaw(url: string): Promise<ArrayBuffer | null> {
+  if (url.indexOf('data:') === 0) return Promise.resolve(dataUrlToArrayBuffer(url));
+  try {
+    if (typeof fetch === 'function') {
+      return fetch(url).then(function (res) { return res.arrayBuffer(); }).catch(function () { return null; });
+    }
+  } catch (_e) {}
+  return Promise.resolve(null);
+}
+
+function readParam(param: AudioParam, fallback: number): number {
+  try {
+    const v = param.value;
+    if (typeof v === 'number' && isFinite(v)) return v;
+  } catch (_e) {}
+  return fallback;
+}
+
+interface ScenePlayback {
+  scene: BgmScene;
+  gain: GainNode;
+  source: AudioBufferSourceNode | null;
+  synth: SynthTrackHandle | null;
+  usingBuffer: boolean;
+  stopped: boolean;
+}
+
 const SFX_GAIN = 0.8;
 const BGM_GAIN = 0.32;
 const MASTER_UNMUTED = 1;
 const MUTE_FADE = 0.03;
 const BGM_FADE = 0.2;
 const DEBOUNCE_MS = 40;
-const LOOKAHEAD = 0.12;
-const SCHEDULER_MS = 25;
-const BPM = 150;
-const STEP_DUR = 60 / BPM / 4; // 16 分音符
-const STEPS_PER_BAR = 16;
-const BARS = 4;
-const LOOP_STEPS = STEPS_PER_BAR * BARS;
 const NOISE_SECONDS = 2;
+const BGM_CROSSFADE = 0.4;
 
 type Ctx = AudioContext;
 type Src = OscillatorNode | AudioBufferSourceNode;
@@ -300,21 +323,30 @@ export function createAudio(): IAudio {
   let bgmEnabled = true;
   let bgmWanted = false;
   let bgmRunning = false;
+  let bgmScene: BgmScene = 'lobby';
   let worldMelody: readonly number[] | undefined;
   let bgmLayer: BgmLayer = 'normal';
   let bgmDucked = false;
-  let bgmTimer = 0;
-  let bgmGen = 0;
-  let nextNoteTime = 0;
-  let stepIndex = 0;
-  const lastPlay: { [k: string]: number } = {};
-  const bgmVoices: Voice[] = [];
+  const bgmDuckReasons = new Set<string>();
+  let bgmCombo = 0;
+  let lowFx = false;
   let soundStyle: SoundStyle = 'arcade';
+  let bgmBus: GainNode | null = null;
+  let bgmFilter: BiquadFilterNode | null = null;
+  let bgmDelay: DelayNode | null = null;
+  let bgmDelayWet: GainNode | null = null;
+  let bgmDelayFb: GainNode | null = null;
+  let bgmPulseTimer = 0;
+  let currentPlayback: ScenePlayback | null = null;
+  const bgmClipBuffers: Partial<Record<BgmScene, AudioBuffer>> = {};
+  const bgmClipDecoding: Partial<Record<BgmScene, boolean>> = {};
+  const stingerBuffers: Partial<Record<StingerName, AudioBuffer>> = {};
+  const stingerDecoding: Partial<Record<StingerName, boolean>> = {};
+  const lastPlay: { [k: string]: number } = {};
   const customRaw: Partial<Record<AudioSlot, ArrayBuffer>> = {};
   const customBuffers: Partial<Record<AudioSlot, AudioBuffer>> = {};
   const customLabels: Partial<Record<AudioSlot, string>> = {};
   const bundledBuffers: Partial<Record<AudioSlot, AudioBuffer>> = {};
-  let customBgmSource: AudioBufferSourceNode | null = null;
   let hydrated = false;
 
   function playDecodedBuffer(buf: AudioBuffer, dest: AudioNode, gainScale: number): void {
@@ -361,10 +393,7 @@ export function createAudio(): IAudio {
           decodeAudioCompat(c, data).then(function (decoded) {
             if (decoded && customRaw[slot] === data) {
               customBuffers[slot] = decoded;
-              if (slot === 'bgm' && bgmRunning) {
-                haltBgm(0.05);
-                window.setTimeout(function () { runBgm(); }, 80);
-              }
+              if (slot === 'bgm' && (bgmRunning || bgmWanted)) restartBgmSoon(0.05, 80);
             }
           });
         })(clip.slot, clip.data);
@@ -441,6 +470,34 @@ export function createAudio(): IAudio {
         bgmGain.connect(master);
         master.connect(ctx.destination);
       }
+      // 配乐总线：场景播放 -> 高架滤波 -> 总音量（避让）-> master；另带轻延迟空间层。
+      try {
+        bgmBus = ctx.createGain();
+        bgmBus.gain.setValueAtTime(1, ctx.currentTime);
+        bgmFilter = ctx.createBiquadFilter();
+        bgmFilter.type = 'highshelf';
+        bgmFilter.frequency.setValueAtTime(1800, ctx.currentTime);
+        bgmFilter.gain.setValueAtTime(0, ctx.currentTime);
+        bgmBus.connect(bgmFilter);
+        bgmFilter.connect(bgmGain);
+        bgmDelay = ctx.createDelay(0.4);
+        bgmDelay.delayTime.setValueAtTime(0.21, ctx.currentTime);
+        bgmDelayFb = ctx.createGain();
+        bgmDelayFb.gain.setValueAtTime(0.16, ctx.currentTime);
+        bgmDelayWet = ctx.createGain();
+        bgmDelayWet.gain.setValueAtTime(lowFx ? 0 : 0.14, ctx.currentTime);
+        bgmBus.connect(bgmDelay);
+        bgmDelay.connect(bgmDelayFb);
+        bgmDelayFb.connect(bgmDelay);
+        bgmDelay.connect(bgmDelayWet);
+        bgmDelayWet.connect(bgmGain);
+      } catch (_e2) {
+        bgmFilter = null;
+        bgmDelay = null;
+        bgmDelayFb = null;
+        bgmDelayWet = null;
+        try { if (bgmBus && bgmGain) bgmBus.connect(bgmGain); } catch (_e3) {}
+      }
       noiseBuf = makeNoiseBuffer(ctx);
       distSoft = makeDistortionCurve(6);
       distHard = makeDistortionCurve(14);
@@ -451,6 +508,11 @@ export function createAudio(): IAudio {
       master = null;
       sfxGain = null;
       bgmGain = null;
+      bgmBus = null;
+      bgmFilter = null;
+      bgmDelay = null;
+      bgmDelayFb = null;
+      bgmDelayWet = null;
       compressor = null;
       noiseBuf = null;
       return false;
@@ -469,313 +531,327 @@ export function createAudio(): IAudio {
     } catch (_e) {}
   }
 
-  function killBgmVoices(): void {
-    if (customBgmSource) {
-      try {
-        customBgmSource.stop();
-        customBgmSource.disconnect();
-      } catch (_e) {}
-      customBgmSource = null;
-    }
-    for (let i = 0; i < bgmVoices.length; i++) {
-      const v = bgmVoices[i];
-      for (let s = 0; s < v.sources.length; s++) {
-        try {
-          v.sources[s].stop();
-        } catch (_e) {}
-      }
-      for (let n = 0; n < v.nodes.length; n++) {
-        try {
-          v.nodes[n].disconnect();
-        } catch (_e) {}
-      }
-    }
-    bgmVoices.length = 0;
+  function sceneClipBuffer(scene: BgmScene): AudioBuffer | null {
+    return bgmClipBuffers[scene] || null;
   }
 
-  function haltBgm(fadeSec: number): void {
-    bgmGen += 1;
-    const my = bgmGen;
-    bgmRunning = false;
-    if (bgmTimer) {
-      window.clearInterval(bgmTimer);
-      bgmTimer = 0;
-    }
-    if (!ctx || !bgmGain) return;
+  function bufferForScene(scene: BgmScene): AudioBuffer | null {
+    return customBuffers.bgm || bundledBuffers.bgm || sceneClipBuffer(scene) || null;
+  }
+
+  function decodeBgmClip(scene: BgmScene): void {
+    if (!ctx || bgmClipBuffers[scene] || bgmClipDecoding[scene]) return;
+    const url = BGM_CLIPS.scenes[scene];
+    if (!url) return;
+    bgmClipDecoding[scene] = true;
+    const c = ctx;
+    clipRaw(url).then(function (raw) {
+      if (!raw) {
+        bgmClipDecoding[scene] = false;
+        return;
+      }
+      decodeAudioCompat(c, raw).then(function (decoded) {
+        bgmClipDecoding[scene] = false;
+        if (!decoded) return;
+        bgmClipBuffers[scene] = decoded;
+        if (bgmWanted && bgmEnabled && unlocked && bgmScene === scene) {
+          // 解码完成后从合成兜底平滑切到内嵌采样。
+          if (!currentPlayback || !currentPlayback.usingBuffer || currentPlayback.scene !== scene || currentPlayback.synth) {
+            startScenePlayback(scene, BGM_CROSSFADE);
+          }
+        }
+      });
+    }).catch(function () {
+      bgmClipDecoding[scene] = false;
+    });
+  }
+
+  function decodeStingerClip(name: StingerName): void {
+    if (!ctx || stingerBuffers[name] || stingerDecoding[name]) return;
+    const url = BGM_CLIPS.stingers[name];
+    if (!url) return;
+    stingerDecoding[name] = true;
+    const c = ctx;
+    clipRaw(url).then(function (raw) {
+      if (!raw) {
+        stingerDecoding[name] = false;
+        return;
+      }
+      decodeAudioCompat(c, raw).then(function (decoded) {
+        stingerDecoding[name] = false;
+        if (decoded) stingerBuffers[name] = decoded;
+      });
+    }).catch(function () {
+      stingerDecoding[name] = false;
+    });
+  }
+
+  function currentRateTarget(): number {
+    if (lowFx) return 1;
+    return bgmLayer === 'intense' ? 1.05 : 1;
+  }
+
+  function currentShelfTarget(): number {
+    if (lowFx) return 0;
+    return bgmLayer === 'intense' ? 4 : 0;
+  }
+
+  function applyDynamics(fadeSec = 0.25): void {
+    if (!ctx) return;
     const now = ctx.currentTime;
-    try {
-      bgmGain.gain.cancelScheduledValues(now);
-      bgmGain.gain.setValueAtTime(Math.max(0.0001, readGain(bgmGain, BGM_GAIN)), now);
-      bgmGain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-    } catch (_e) {}
-    window.setTimeout(function () {
-      if (my !== bgmGen) return;
-      killBgmVoices();
-      if (!ctx || !bgmGain) return;
-      try {
-        bgmGain.gain.cancelScheduledValues(ctx.currentTime);
-        bgmGain.gain.setValueAtTime(BGM_GAIN, ctx.currentTime);
-      } catch (_e) {}
-    }, fadeSec * 1000 + 40);
-  }
-
-  function trackBgm(v: Voice, endTime: number): void {
-    bgmVoices.push(v);
-    v.done(endTime);
-    if (bgmVoices.length > 80) {
-      bgmVoices.splice(0, bgmVoices.length - 40);
-    }
-  }
-
-  function kick(t: number): void {
-    if (!ctx || !noiseBuf) return;
-    const v = voice(ctx);
-    const dest = bgmDest();
-    playOsc(
-      ctx,
-      dest,
-      {
-        type: 'sine',
-        freq: 92,
-        freqEnd: 48,
-        t: t,
-        dur: 0.12,
-        peak: 0.62,
-        attack: 0.003,
-        filter: { type: 'lowpass', freq: 220 },
-      },
-      v,
-    );
-    playNoise(
-      ctx,
-      dest,
-      noiseBuf,
-      {
-        t: t,
-        dur: 0.03,
-        peak: 0.12,
-        attack: 0.001,
-        filter: { type: 'highpass', freq: 400, Q: 0.7 },
-      },
-      v,
-    );
-    trackBgm(v, t + 0.16);
-  }
-
-  function snare(t: number): void {
-    if (!ctx || !noiseBuf) return;
-    const v = voice(ctx);
-    const dest = bgmDest();
-    playNoise(
-      ctx,
-      dest,
-      noiseBuf,
-      {
-        t: t,
-        dur: 0.09,
-        peak: 0.22,
-        attack: 0.002,
-        filter: { type: 'bandpass', freq: 1800, Q: 0.9 },
-      },
-      v,
-    );
-    playOsc(
-      ctx,
-      dest,
-      { type: 'sine', freq: 185, freqEnd: 120, t: t, dur: 0.05, peak: 0.1, attack: 0.002 },
-      v,
-    );
-    trackBgm(v, t + 0.12);
-  }
-
-  function hat(t: number, accent: boolean): void {
-    if (!ctx || !noiseBuf) return;
-    const v = voice(ctx);
-    playNoise(
-      ctx,
-      bgmDest(),
-      noiseBuf,
-      {
-        t: t,
-        dur: accent ? 0.035 : 0.025,
-        peak: accent ? 0.035 : 0.02,
-        attack: 0.001,
-        filter: { type: 'highpass', freq: 5500, Q: 0.6 },
-      },
-      v,
-    );
-    trackBgm(v, t + 0.05);
-  }
-
-  function bass(t: number, freq: number): void {
-    if (!ctx) return;
-    const v = voice(ctx);
-    playOsc(
-      ctx,
-      bgmDest(),
-      {
-        type: 'sawtooth',
-        freq: freq,
-        t: t,
-        dur: 0.088,
-        peak: 0.2,
-        attack: 0.008,
-        release: 0.05,
-        filter: { type: 'lowpass', freq: 380, Q: 0.8 },
-      },
-      v,
-    );
-    trackBgm(v, t + 0.12);
-  }
-
-  function stab(t: number, freqs: number[]): void {
-    if (!ctx) return;
-    const v = voice(ctx);
-    const dest = bgmDest();
-    for (let i = 0; i < freqs.length; i++) {
-      playOsc(
-        ctx,
-        dest,
-        {
-          type: 'sawtooth',
-          freq: freqs[i],
-          t: t,
-          dur: 0.14,
-          peak: 0.07,
-          attack: 0.006,
-          filter: { type: 'lowpass', freq: 900, Q: 0.7 },
-        },
-        v,
-      );
-    }
-    trackBgm(v, t + 0.18);
-  }
-
-  // A 小调：Am / F / Dm / E，八分音符（偶数 16 分步）
-  const BASS_8TH: number[] = [
-    110, 110, 130.81, 110, 164.81, 130.81, 110, 98, // Am
-    87.31, 87.31, 110, 87.31, 130.81, 110, 87.31, 98, // F
-    73.42, 73.42, 87.31, 73.42, 110, 87.31, 73.42, 82.41, // Dm
-    82.41, 82.41, 98, 82.41, 123.47, 98, 82.41, 82.41, // E
-  ];
-
-  function scheduleStep(step: number, t: number): void {
-    const inBar = step % STEPS_PER_BAR;
-    const bar = Math.floor(step / STEPS_PER_BAR) % BARS;
-    if (soundStyle === 'playful') {
-      const melody = worldMelody ?? [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 880, 783.99];
-      if (inBar === 0 || inBar === 8) kick(t);
-      if (inBar % 4 === 0 && ctx) {
-        const idx = (bar * 2 + (inBar >> 2)) % melody.length;
-        const v = voice(ctx);
-        playOsc(
-          ctx,
-          bgmDest(),
-          { type: 'triangle', freq: melody[idx], t: t, dur: 0.16, peak: 0.22, attack: 0.008 },
-          v,
-        );
-        trackBgm(v, t + 0.2);
+    const rate = currentRateTarget();
+    const pb = currentPlayback;
+    if (pb) {
+      if (pb.source) {
+        try {
+          const p = pb.source.playbackRate;
+          const cur = readParam(p, rate);
+          p.cancelScheduledValues(now);
+          p.setValueAtTime(Math.max(0.5, cur), now);
+          p.linearRampToValueAtTime(rate, now + fadeSec);
+        } catch (_e) {}
       }
-      if (inBar % 4 === 2 && ctx) {
-        const v = voice(ctx);
-        playOsc(
-          ctx,
-          bgmDest(),
-          { type: 'sine', freq: 261.63, t: t, dur: 0.12, peak: 0.16, attack: 0.005 },
-          v,
-        );
-        trackBgm(v, t + 0.16);
+      if (pb.synth) pb.synth.setSpeed(rate);
+    }
+    if (bgmFilter) {
+      try {
+        const p = bgmFilter.gain;
+        const cur = readParam(p, 0);
+        p.cancelScheduledValues(now);
+        p.setValueAtTime(cur, now);
+        p.linearRampToValueAtTime(currentShelfTarget(), now + fadeSec);
+      } catch (_e) {}
+    }
+    if (bgmDelayWet) {
+      try {
+        const p = bgmDelayWet.gain;
+        p.cancelScheduledValues(now);
+        p.setValueAtTime(readParam(p, 0), now);
+        p.linearRampToValueAtTime(lowFx ? 0 : 0.14, now + fadeSec);
+      } catch (_e) {}
+    }
+  }
+
+  function playComboSparkle(): void {
+    if (!ctx || !bgmGain) return;
+    try {
+      const t = ctx.currentTime + 0.01;
+      const notes = [1046.5, 1318.51, 1567.98];
+      for (let i = 0; i < notes.length; i++) {
+        playOsc(ctx, bgmGain as AudioNode, {
+          type: 'triangle',
+          freq: notes[i],
+          t: t + i * 0.055,
+          dur: 0.16,
+          peak: 0.06,
+          attack: 0.006,
+        });
+      }
+    } catch (_e) {}
+  }
+
+  function pulseNeeded(): boolean {
+    return !lowFx && bgmRunning && (bgmCombo >= 3 || bgmLayer === 'intense');
+  }
+
+  let pulseStep = 0;
+  function syncPulse(): void {
+    if (!pulseNeeded()) {
+      if (bgmPulseTimer) {
+        window.clearInterval(bgmPulseTimer);
+        bgmPulseTimer = 0;
       }
       return;
     }
-    if (worldMelody && ctx && inBar % 4 === 0) {
-      const v = voice(ctx);
-      const note = worldMelody[(bar * 4 + inBar / 4) % worldMelody.length];
-      playOsc(ctx, bgmDest(), { type: 'triangle', freq: note, t, dur: .18, peak: .12, attack: .01 }, v);
-      trackBgm(v, t + .22);
-    }
-    if (inBar % 4 === 0) kick(t);
-    if (inBar === 4 || inBar === 12) snare(t);
-    if (inBar % 2 === 0) hat(t, inBar % 4 === 0);
-    if (inBar % 2 === 0) {
-      const eighth = bar * 8 + (inBar >> 1);
-      bass(t, BASS_8TH[eighth]);
-    }
-    if (inBar === 0 && (bar === 0 || bar === 2)) {
-      if (bar === 0) stab(t, [220, 261.63, 329.63]); // Am
-      else stab(t, [146.83, 174.61, 220]); // Dm
-    }
-    // 分层音乐叠加：首领战增加深沉脉冲，紧张层（红血/决胜/狂暴）增加高频驱动琶音
-    if (bgmLayer === 'boss' && ctx && (inBar === 0 || inBar === 6 || inBar === 10)) {
-      const bossNotes = [82.41, 98.0, 110.0, 98.0];
-      const v = voice(ctx);
-      playOsc(
-        ctx,
-        bgmDest(),
-        { type: 'sawtooth', freq: bossNotes[bar % bossNotes.length], t: t, dur: 0.14, peak: 0.14, attack: 0.006, filter: { type: 'lowpass', freq: 320 } },
-        v,
-      );
-      trackBgm(v, t + 0.18);
-    } else if (bgmLayer === 'intense' && ctx) {
-      if (inBar % 2 === 1) hat(t, false);
-      if (inBar % 4 === 0) {
-        const arp = [659.25, 783.99, 880.0, 1046.5];
-        const v = voice(ctx);
-        playOsc(
-          ctx,
-          bgmDest(),
-          { type: 'triangle', freq: arp[(bar + (inBar >> 2)) % arp.length], t: t, dur: 0.11, peak: 0.12, attack: 0.004 },
-          v,
-        );
-        trackBgm(v, t + 0.15);
-      }
-    }
+    if (bgmPulseTimer) return;
+    bgmPulseTimer = window.setInterval(function () {
+      if (!pulseNeeded() || !ctx || !bgmGain || !unlocked || !bgmEnabled) return;
+      try {
+        pulseStep = (pulseStep + 1) % 8;
+        const t = ctx.currentTime + 0.008;
+        const note = bgmCombo >= 6
+          ? [1174.66, 1396.91, 1567.98, 1396.91][pulseStep % 4]
+          : [880.0, 1046.5][pulseStep % 2];
+        playOsc(ctx, bgmGain as AudioNode, {
+          type: 'triangle',
+          freq: note,
+          t: t,
+          dur: 0.055,
+          peak: bgmCombo >= 6 ? 0.042 : 0.03,
+          attack: 0.004,
+        });
+      } catch (_e) {}
+    }, 220);
   }
 
-  function schedulerTick(): void {
-    if (!ctx || !bgmRunning) return;
-    const horizon = ctx.currentTime + LOOKAHEAD;
-    while (nextNoteTime < horizon) {
-      scheduleStep(stepIndex, nextNoteTime);
-      nextNoteTime += STEP_DUR;
-      stepIndex = (stepIndex + 1) % LOOP_STEPS;
+  function fadeOutPlayback(pb: ScenePlayback, fadeSec: number): void {
+    if (pb.stopped) return;
+    pb.stopped = true;
+    const now = ctx ? ctx.currentTime : 0;
+    try {
+      const g = pb.gain.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, readParam(g, 1)), now);
+      g.linearRampToValueAtTime(0.0001, now + Math.max(0.01, fadeSec));
+    } catch (_e) {}
+    window.setTimeout(function () {
+      if (pb.source) {
+        try {
+          pb.source.stop();
+          pb.source.disconnect();
+        } catch (_e) {}
+      }
+      if (pb.synth) {
+        try { pb.synth.stop(); } catch (_e) {}
+      }
+      try { pb.gain.disconnect(); } catch (_e) {}
+    }, Math.max(0.01, fadeSec) * 1000 + 80);
+  }
+
+  function fadeOutCurrent(fadeSec: number): void {
+    if (currentPlayback) {
+      fadeOutPlayback(currentPlayback, fadeSec);
+      currentPlayback = null;
     }
+    bgmRunning = false;
+    syncPulse();
+  }
+
+  function startScenePlayback(scene: BgmScene, fadeInSec: number): void {
+    if (!ctx || !bgmGain || !unlocked || !bgmEnabled || !bgmWanted) return;
+    const buffer = bufferForScene(scene);
+    if (!buffer && soundStyle === 'quiet') {
+      fadeOutCurrent(0.1);
+      return;
+    }
+    if (!customBuffers.bgm && !bundledBuffers.bgm && !sceneClipBuffer(scene)) decodeBgmClip(scene);
+    const old = currentPlayback;
+    if (old) fadeOutPlayback(old, BGM_CROSSFADE);
+    const now = ctx.currentTime;
+    try {
+      bgmGain.gain.cancelScheduledValues(now);
+      bgmGain.gain.setValueAtTime(effectiveBgmGain(), now);
+    } catch (_e) {}
+    let gain: GainNode;
+    try {
+      gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(1, now + Math.max(0.02, fadeInSec));
+      gain.connect((bgmBus || bgmGain) as AudioNode);
+    } catch (_e) {
+      currentPlayback = null;
+      bgmRunning = false;
+      return;
+    }
+    const pb: ScenePlayback = { scene, gain, source: null, synth: null, usingBuffer: false, stopped: false };
+    if (buffer) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        src.playbackRate.setValueAtTime(currentRateTarget(), now);
+        src.connect(gain);
+        src.start(now + 0.02);
+        pb.source = src;
+        pb.usingBuffer = true;
+      } catch (_e) {
+        try { gain.disconnect(); } catch (_e2) {}
+        currentPlayback = null;
+        bgmRunning = false;
+        return;
+      }
+    } else {
+      try {
+        const synth = createSynthTrack(ctx, gain, noiseBuf as AudioBuffer, {
+          scene,
+          style: soundStyle,
+          layer: bgmLayer,
+          melody: worldMelody,
+          lowFx,
+          speed: currentRateTarget(),
+        });
+        synth.start(now + 0.03);
+        pb.synth = synth;
+      } catch (_e) {
+        try { gain.disconnect(); } catch (_e2) {}
+        currentPlayback = null;
+        bgmRunning = false;
+        return;
+      }
+    }
+    currentPlayback = pb;
+    bgmRunning = true;
+    applyDynamics(0.25);
+    syncPulse();
+  }
+
+  function haltBgm(fadeSec: number): void {
+    fadeOutCurrent(fadeSec);
   }
 
   function runBgm(): void {
     if (!ctx || !bgmGain || !unlocked || !bgmEnabled || !bgmWanted) return;
-    if (bgmRunning) return;
-    const bufferBgm = customBuffers.bgm || bundledBuffers.bgm;
-    if (!bufferBgm && soundStyle === 'quiet') return;
-    bgmGen += 1;
-    killBgmVoices();
-    bgmRunning = true;
-    try {
-      const now = ctx.currentTime;
-      bgmGain.gain.cancelScheduledValues(now);
-      bgmGain.gain.setValueAtTime(effectiveBgmGain(), now);
-    } catch (_e) {}
-    if (bufferBgm) {
-      try {
-        const src = ctx.createBufferSource();
-        src.buffer = bufferBgm;
-        src.loop = true;
-        src.connect(bgmDest());
-        src.start(ctx.currentTime + 0.02);
-        customBgmSource = src;
-      } catch (_e) {
-        bgmRunning = false;
-      }
+    if (currentPlayback && !currentPlayback.stopped && currentPlayback.scene === bgmScene) {
+      // 已在播放当前场景；如采样刚解码出来则切到采样底轨。
+      if (!currentPlayback.usingBuffer && bufferForScene(bgmScene)) startScenePlayback(bgmScene, BGM_CROSSFADE);
       return;
     }
-    nextNoteTime = ctx.currentTime + 0.05;
-    stepIndex = 0;
-    schedulerTick();
-    bgmTimer = window.setInterval(function () {
-      try {
-        schedulerTick();
-      } catch (_e) {}
-    }, SCHEDULER_MS);
+    const first = !currentPlayback;
+    startScenePlayback(bgmScene, first ? 0.15 : BGM_CROSSFADE);
+  }
+
+  function restartBgmSoon(fadeSec: number, waitMs: number): void {
+    fadeOutCurrent(fadeSec);
+    window.setTimeout(function () {
+      if (bgmWanted && bgmEnabled && unlocked) runBgm();
+    }, waitMs);
+  }
+
+  function playSynthStinger(name: StingerName): void {
+    if (!ctx) return;
+    const dest = sfxDest();
+    const t = ctx.currentTime + 0.015;
+    try {
+      if (name === 'win') {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        for (let i = 0; i < notes.length; i++) {
+          playOsc(ctx, dest, { type: 'triangle', freq: notes[i], t: t + i * 0.14, dur: 0.24, peak: 0.18, attack: 0.008, filter: { type: 'lowpass', freq: 3200 } });
+        }
+        const chord = [1046.5, 1318.51, 1567.98];
+        for (let i = 0; i < chord.length; i++) {
+          playOsc(ctx, dest, { type: 'triangle', freq: chord[i], t: t + 0.58, dur: 1.25, peak: 0.11, attack: 0.02 });
+        }
+      } else {
+        const notes = [440.0, 392.0, 329.63, 261.63];
+        for (let i = 0; i < notes.length; i++) {
+          playOsc(ctx, dest, { type: 'sine', freq: notes[i], t: t + i * 0.16, dur: 0.3, peak: 0.12, attack: 0.02 });
+        }
+        const chord = [329.63, 392.0, 261.63];
+        for (let i = 0; i < chord.length; i++) {
+          playOsc(ctx, dest, { type: 'triangle', freq: chord[i], t: t + 0.66, dur: 1.4, peak: 0.06, attack: 0.04 });
+        }
+      }
+    } catch (_e) {}
+  }
+
+  function playStinger(name: StingerName): void {
+    if (!supported || !unlocked || !ctx || !sfxGain) return;
+    try {
+      if (name === 'win') {
+        const customWin = customBuffers.victory || bundledBuffers.victory;
+        if (customWin) {
+          playDecodedBuffer(customWin, sfxDest(), 0.9);
+          return;
+        }
+      }
+      const buf = stingerBuffers[name];
+      if (buf) {
+        playDecodedBuffer(buf, sfxDest(), 0.9);
+        return;
+      }
+      decodeStingerClip(name);
+      playSynthStinger(name);
+    } catch (_e) {}
   }
 
   function sfxTap(t: number): void {
@@ -1654,15 +1730,21 @@ export function createAudio(): IAudio {
         fn(t);
       } catch (_e) {}
     },
-    startBgm: function () {
+    startBgm: function (scene?: BgmScene) {
       if (!supported) return;
+      if (scene === 'lobby' || scene === 'battle' || scene === 'boss' || scene === 'study') bgmScene = scene;
       bgmWanted = true;
       try {
-        if (unlocked && bgmEnabled) runBgm();
+        if (unlocked && bgmEnabled) {
+          if (!customBuffers.bgm && !bundledBuffers.bgm) decodeBgmClip(bgmScene);
+          runBgm();
+        }
       } catch (_e) {}
     },
     stopBgm: function () {
       bgmWanted = false;
+      bgmCombo = 0;
+      syncPulse();
       try {
         haltBgm(BGM_FADE);
       } catch (_e) {}
@@ -1684,23 +1766,35 @@ export function createAudio(): IAudio {
       if (soundStyle === next) return;
       soundStyle = next;
       if (bgmRunning) {
-        haltBgm(0.08);
-        window.setTimeout(function () {
-          if (bgmWanted && bgmEnabled && unlocked) runBgm();
-        }, 110);
+        restartBgmSoon(0.08, 110);
       } else if (bgmWanted && bgmEnabled && unlocked) {
         runBgm();
       }
     },
     setBgmLayer: function (layer: BgmLayer, melody?: readonly number[]) {
-      worldMelody = melody;
       bgmLayer = layer;
+      if (melody !== undefined) worldMelody = melody;
+      if (currentPlayback && currentPlayback.synth) currentPlayback.synth.setLayer(layer, melody);
+      applyDynamics(0.3);
+      syncPulse();
     },
     getBgmLayer: function (): BgmLayer {
       return bgmLayer;
     },
-    setBgmDuck: function (ducked: boolean) {
-      const next = !!ducked;
+    setBgmIntensity: function (combo: number) {
+      const next = Math.max(0, Math.floor(Number(combo) || 0));
+      const prev = bgmCombo;
+      bgmCombo = next;
+      if (!lowFx && next > prev && next >= 6 && unlocked && ctx && bgmRunning) playComboSparkle();
+      syncPulse();
+    },
+    playStinger: function (name: StingerName) {
+      playStinger(name === 'lose' ? 'lose' : 'win');
+    },
+    setBgmDuck: function (ducked: boolean, reason = 'default') {
+      if (ducked) bgmDuckReasons.add(reason);
+      else bgmDuckReasons.delete(reason);
+      const next = bgmDuckReasons.size > 0;
       if (bgmDucked === next) return;
       bgmDucked = next;
       applyBgmDuckNow(next ? 0.08 : 0.22);
@@ -1708,16 +1802,19 @@ export function createAudio(): IAudio {
     isBgmDucked: function (): boolean {
       return bgmDucked;
     },
+    setLowFx: function (enabled: boolean) {
+      lowFx = !!enabled;
+      if (currentPlayback && currentPlayback.synth) currentPlayback.synth.setLowFx(lowFx);
+      applyDynamics(0.2);
+      syncPulse();
+    },
     setCustomAudio: async function (slot: AudioSlot, data: ArrayBuffer | null, label?: string) {
       if (data === null) {
         delete customRaw[slot];
         delete customBuffers[slot];
         delete customLabels[slot];
         await deleteCustomClip(slot);
-        if (slot === 'bgm' && bgmRunning) {
-          haltBgm(0.08);
-          window.setTimeout(function () { runBgm(); }, 110);
-        }
+        if (slot === 'bgm' && (bgmRunning || bgmWanted)) restartBgmSoon(0.08, 110);
         return;
       }
       const copy = data.slice(0);
@@ -1729,10 +1826,7 @@ export function createAudio(): IAudio {
         const decoded = await decodeAudioCompat(ctx, copy);
         if (decoded && customRaw[slot] === copy) {
           customBuffers[slot] = decoded;
-          if (slot === 'bgm' && bgmRunning) {
-            haltBgm(0.08);
-            window.setTimeout(function () { runBgm(); }, 110);
-          }
+          if (slot === 'bgm' && (bgmRunning || bgmWanted)) restartBgmSoon(0.08, 110);
         }
       }
     },
@@ -1741,15 +1835,15 @@ export function createAudio(): IAudio {
       for (const k in customBuffers) delete customBuffers[k as AudioSlot];
       for (const k in customLabels) delete customLabels[k as AudioSlot];
       await clearCustomClips();
-      if (bgmRunning) {
-        haltBgm(0.08);
-        window.setTimeout(function () { runBgm(); }, 110);
-      }
+      if (bgmRunning || bgmWanted) restartBgmSoon(0.08, 110);
     },
     getSourceKind: function (slot: AudioSlot): AudioSourceKind {
+      const bundled = slot === 'bgm'
+        ? Boolean(BUNDLED_BY_SLOT.bgm || BGM_CLIPS.scenes[bgmScene])
+        : Boolean(BUNDLED_BY_SLOT[slot]);
       return resolveAudioSource(
         Boolean(customRaw[slot] || customBuffers[slot]),
-        Boolean(BUNDLED_BY_SLOT[slot]),
+        bundled,
       );
     },
     getCustomLabel: function (slot: AudioSlot): string | null {

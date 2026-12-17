@@ -109,6 +109,7 @@ function matchFilter(list: WordList, filter: GradeFilter): boolean {
 }
 
 export const mountSetup: MountFn = (root, ctx, request) => {
+  ctx.audio.startBgm('lobby');
   const level = unlocked(request?.level) ? Number(request.level) : undefined;
   const stage = level === undefined ? undefined : FOREST[level];
   let solo = Boolean(stage && request?.solo);

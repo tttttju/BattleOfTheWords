@@ -13,6 +13,7 @@ import { reportError, setErrorReporter } from './core/error-report';
 import { maybeAutoSnapshot } from './core/snapshots';
 import { loadCurrentUser } from './core/user';
 import { createAudio } from './audio/audio';
+import { setSpeechDuckHandler } from './audio/speech';
 import { mountHome } from './ui/screens/home';
 import { mountSetup } from './ui/screens/setup';
 import { mountLists } from './ui/screens/lists';
@@ -159,6 +160,8 @@ export function startApp(host: HTMLElement): AppContext {
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
+  audio.setLowFx(Boolean(settings.lowFx));
+  setSpeechDuckHandler((ducked) => audio.setBgmDuck(ducked, 'speech'));
   if (settings.soundStyle) audio.setStyle(settings.soundStyle);
   // 第一次点击时解锁音频
   const unlock = () => audio.unlock();
@@ -240,6 +243,7 @@ export function startApp(host: HTMLElement): AppContext {
       saveSettings(settings);
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
+      if (patch.lowFx !== undefined) audio.setLowFx(Boolean(settings.lowFx));
       if (patch.soundStyle !== undefined) audio.setStyle(patch.soundStyle);
     },
     toggleFullscreen() {

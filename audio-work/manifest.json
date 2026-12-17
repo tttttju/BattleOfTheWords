@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "commonPrompt": "whimsical miniature puppet theater, floating sky academy, warm marimba, celesta, pizzicato strings, soft woodwinds, Nintendo and Ghibli inspired, clean loopable game BGM, instrumental only, no vocals, warm acoustic mix",
+  "defaults": {
+    "fadeMs": 40,
+    "sampleRate": 32000,
+    "bitrate": "48k",
+    "channels": 1,
+    "truePeak": -1.5,
+    "lra": 7
+  },
+  "tracks": [
+    {
+      "slot": "bgm-lobby",
+      "kind": "scene",
+      "scene": "lobby",
+      "source": "raw/bgm-lobby.wav",
+      "start": 0,
+      "end": 32,
+      "bpm": 96,
+      "targetLufs": -22,
+      "prompt": "gentle sunny morning floating island mood, music box and soft marimba melody, calm 96 BPM, cozy and inviting"
+    },
+    {
+      "slot": "bgm-battle",
+      "kind": "scene",
+      "scene": "battle",
+      "source": "raw/bgm-battle.wav",
+      "start": 0,
+      "end": 40,
+      "bpm": 132,
+      "targetLufs": -18,
+      "prompt": "upbeat playful duel, bouncy pizzicato bass, bright marimba lead, crisp light snare groove, energetic 132 BPM, kid-friendly excitement"
+    },
+    {
+      "slot": "bgm-boss",
+      "kind": "scene",
+      "scene": "boss",
+      "source": "raw/bgm-boss.wav",
+      "start": 0,
+      "end": 40,
+      "bpm": 142,
+      "targetLufs": -18,
+      "prompt": "heroic cloud dragon boss battle, dramatic timpani, warm brass horn motif, driving strings ostinato, adventurous 142 BPM, exciting not scary"
+    },
+    {
+      "slot": "bgm-study",
+      "kind": "scene",
+      "scene": "study",
+      "source": "raw/bgm-study.wav",
+      "start": 0,
+      "end": 30,
+      "bpm": 84,
+      "targetLufs": -22,
+      "prompt": "peaceful study garden, delicate harp and felt piano arpeggio, minimal percussion, focused 84 BPM"
+    },
+    {
+      "slot": "stinger-win",
+      "kind": "stinger",
+      "name": "win",
+      "source": "raw/stinger-win.wav",
+      "start": 0,
+      "end": 4,
+      "targetLufs": -16,
+      "prompt": "bright brass and marimba victory fanfare short sting, warm celebratory ending, 4 seconds"
+    },
+    {
+      "slot": "stinger-lose",
+      "kind": "stinger",
+      "name": "lose",
+      "source": "raw/stinger-lose.wav",
+      "start": 0,
+      "end": 3,
+      "targetLufs": -16,
+      "prompt": "gentle soothing marimba chord short sting, soft consolation, 3 seconds"
+    }
+  ]
+}

@@ -13,7 +13,9 @@
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
     "preview": "vite preview",
-    "analyze": "node scripts/analyze/index.mjs"
+    "analyze": "node scripts/analyze/index.mjs",
+    "audio:build": "node scripts/audio/build-bgm.mjs",
+    "audio:check": "node scripts/audio/build-bgm.mjs --check"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

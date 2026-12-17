@@ -1,4 +1,4 @@
-// 音效接口契约（主控维护）。实现见 audio.ts，全部用 Web Audio 现场合成，不加载外部文件。
+// 音效接口契约（主控维护）。实现见 audio.ts：完整版叠加内嵌配乐采样，精简版回退 Web Audio 现场合成。
 
 export type SfxName =
   | 'tap' // 普通按钮点击
@@ -25,6 +25,10 @@ export type SoundStyle = 'arcade' | 'playful' | 'quiet';
 
 export type BgmLayer = 'normal' | 'intense' | 'boss';
 
+export type BgmScene = 'lobby' | 'battle' | 'boss' | 'study';
+
+export type StingerName = 'win' | 'lose';
+
 export type AudioSlot = SfxName | 'bgm';
 
 export type AudioSourceKind = 'custom' | 'bundled' | 'synth';
@@ -33,8 +37,8 @@ export interface IAudio {
   /** 必须在一次用户点击里调用一次，解锁浏览器音频（自动播放限制）。可重复调用。 */
   unlock(): void;
   play(name: SfxName, streak?: number): void;
-  /** 战斗背景音乐：程序生成的鼓点循环（约 150 BPM）或自定义循环音频，可重复调用，不会叠两份。 */
-  startBgm(): void;
+  /** 场景背景音乐：传入场景时平滑切换（400ms Crossfade），不传时沿用当前/默认场景。可重复调用，不会叠两份。 */
+  startBgm(scene?: BgmScene): void;
   stopBgm(): void;
   /** 静音：同时影响音效和音乐。 */
   setMuted(muted: boolean): void;
@@ -44,9 +48,15 @@ export interface IAudio {
   /** 分层背景音乐：普通 / 紧张（红血、决胜时刻、狂暴）/ 首领合作。 */
   setBgmLayer(layer: BgmLayer, melody?: readonly number[]): void;
   getBgmLayer(): BgmLayer;
-  /** 听力避让：朗读英语单词时平滑压低背景音乐音量，结束后恢复。 */
-  setBgmDuck(ducked: boolean): void;
+  /** 连击升温：≥3 题叠加轻击节拍，≥6 题答对瞬间触发星火和声点缀。 */
+  setBgmIntensity(combo: number): void;
+  /** 结算短乐句：优先内嵌采样，缺省时现场合成。 */
+  playStinger(name: StingerName): void;
+  /** 听力与大招避让：按 reason 独立计数，任一原因生效即平滑压低背景音乐，全部结束后恢复。 */
+  setBgmDuck(ducked: boolean, reason?: string): void;
   isBgmDucked(): boolean;
+  /** 低特效省电模式：关闭额外滤波、延迟与动态叠加层，仅保留基础播放。 */
+  setLowFx(enabled: boolean): void;
   /** 写入或清除用户自定义音频（slot 传入 null 表示恢复默认）。 */
   setCustomAudio(slot: AudioSlot, data: ArrayBuffer | null, label?: string): Promise<void>;
   /** 清除全部用户自定义音频。 */

@@ -34,6 +34,7 @@ const WORLDS: { id: ThemeId; label: string; symbol: IconName }[] = [
 const MOTION_KEY = 'wordarena.lobby-still';
 
 export const mountHome: MountFn = (root, ctx) => {
+  ctx.audio.startBgm('lobby');
   root.classList.add('bg-stripes', 'sc-home');
   root.classList.toggle('is-still', readKey(MOTION_KEY) === '1');
 

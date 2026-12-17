@@ -90,6 +90,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
   const close = () => {
     stopRecording();
     stopBgmPreview();
+    if (ctx.settings.bgm) ctx.audio.startBgm();
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
 

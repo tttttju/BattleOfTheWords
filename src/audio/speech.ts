@@ -4,8 +4,30 @@ import { playWordClip, wordClip } from './word-clips';
 import { track } from '../core/metrics';
 
 let reportedAudio = false;
-
 let stopClip: (() => void) | undefined;
+let duckHandler: ((ducked: boolean) => void) | null = null;
+let ducking = false;
+let speakGen = 0;
+let duckTimer = 0;
+
+export function setSpeechDuckHandler(fn: ((ducked: boolean) => void) | null): void {
+  duckHandler = fn;
+}
+
+function clearDuckTimer(): void {
+  if (duckTimer) {
+    try { window.clearTimeout(duckTimer); } catch { /* ignore */ }
+    duckTimer = 0;
+  }
+}
+
+function setDuck(next: boolean): void {
+  if (ducking === next) return;
+  ducking = next;
+  if (duckHandler) {
+    try { duckHandler(next); } catch { /* ignore */ }
+  }
+}
 
 export function canSpeak(word?: string): boolean {
   if (word && wordClip(word)) return true;
@@ -50,8 +72,18 @@ export function speakEnglish(text: string, muted = false): boolean {
   }
   if (!canSpeak(clean)) return false;
   stopSpeaking();
+  const my = ++speakGen;
+  setDuck(true);
+  const finish = () => {
+    if (speakGen !== my) return;
+    clearDuckTimer();
+    setDuck(false);
+  };
   if (clip) {
-    stopClip = playWordClip(clip, () => { stopClip = undefined; });
+    stopClip = playWordClip(clip, () => {
+      stopClip = undefined;
+      finish();
+    });
     return true;
   }
   try {
@@ -60,20 +92,27 @@ export function speakEnglish(text: string, muted = false): boolean {
     const utter = new g.SpeechSynthesisUtterance(clean) as SpeechSynthesisUtterance;
     utter.lang = 'en-US';
     utter.rate = 0.92;
+    utter.onend = finish;
+    utter.onerror = finish;
     if (typeof synth.getVoices === 'function') {
       const voice = pickEnglishVoice(synth.getVoices() || []);
       if (voice) utter.voice = voice;
     }
+    duckTimer = window.setTimeout(finish, 6000);
     synth.speak(utter);
     return true;
   } catch {
+    finish();
     return false;
   }
 }
 
 export function stopSpeaking(): void {
+  speakGen += 1;
+  clearDuckTimer();
   stopClip?.();
   stopClip = undefined;
+  setDuck(false);
   if (!canSpeak()) return;
   try {
     const synth = (window).speechSynthesis as SpeechSynthesis;

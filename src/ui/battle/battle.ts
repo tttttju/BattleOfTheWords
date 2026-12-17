@@ -439,7 +439,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
   const painters = new Set<(now: number) => void>();
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
-  let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false;
+  let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false; let redBgmBoosted = false;
   let engine!: ReturnType<typeof createBattle> | ReturnType<typeof createChoiceBattle>;
   let coop: CoopEngine<Question> | CoopEngine<ChoiceQuestion> | null = null;
   const later = (fn: () => void, ms: number): number => {
@@ -559,6 +559,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player]; const max = playerCore(player).maxHp || params.config.maxHp;
     const width = Math.max(0, Math.min(100, value / max * 100)); view.hpFill.style.width = `${width}%`; view.hpText.textContent = `${Math.max(0, value)} / ${max}`;
     view.hpFill.parentElement?.classList.toggle('bt-low', width > 0 && width <= 25);
+    if (!redBgmBoosted && value > 0 && value <= max * 0.25 && !paused &&
+      (coop ? coop.state.status === 'fighting' : engine.state.status === 'fighting')) {
+      redBgmBoosted = true;
+      ctx.audio.setBgmLayer('intense', world?.melody);
+    }
     const settle = () => {
       if ((!star && !adventure) || displayed[player] === order) view.hpTrail.style.width = `${width}%`;
     };
@@ -637,9 +642,18 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const speech = new ListeningQueue();
   const listening = () => configMode() === 'listen';
   let speechError = false;
+  let speechDuck = false;
+  let superDuckCount = 0;
+  const comboIntensity: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  const syncBgmIntensity = () => { ctx.audio.setBgmIntensity(Math.max(comboIntensity.p1, comboIntensity.p2)); };
+  const syncBgmDuck = () => {
+    ctx.audio.setBgmDuck(speechDuck, 'listen');
+    ctx.audio.setBgmDuck(superDuckCount > 0, 'super');
+  };
   const stopListening = () => {
     speech.remove();
-    ctx.audio.setBgmDuck(false);
+    speechDuck = false;
+    syncBgmDuck();
     PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
   };
   const openHeard = (p: PlayerId, q: Question) => {
@@ -651,7 +665,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     speech.add({
       id: q.id, word: q.word.en, replay: repeat,
       start() {
-        ctx.audio.setBgmDuck(true);
+        speechDuck = true;
+        syncBgmDuck();
         view.panel.classList.add('bt-reading');
         view.prompt.textContent = '';
         view.prompt.appendChild(document.createTextNode(p.toUpperCase() + ' 请听'));
@@ -660,7 +675,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         );
       },
       finish(ok) {
-        ctx.audio.setBgmDuck(false);
+        speechDuck = false;
+        syncBgmDuck();
         view.panel.classList.remove('bt-reading');
         if (!fighting() || playerQuestion(p)?.id !== q.id) return;
         if (!ok) { handleSpeechError(p, q, repeat); return; }
@@ -1251,6 +1267,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const paint = animateSignature(canvas, signature, star && (c.id === 'blaze' || c.id === 'frost'), c);
     painters.add(paint);
     ctx.audio.play('superStart');
+    superDuckCount += 1;
+    syncBgmDuck();
+    later(() => { superDuckCount = Math.max(0, superDuckCount - 1); syncBgmDuck(); }, SUPER_END_MS);
     if (hpAfter === 0) koDelay = SUPER_HIT_MS + heavyHitMs;
     later(() => {
       cutin.remove();
@@ -1348,10 +1367,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     switch (e.type) {
       case 'start': break;
       case 'question': question(e.player, e.question); break;
-      case 'correct': correct(e.player, e.chosen, e.combo, ('tier' in e ? e.tier : Math.min(e.combo, 3)) as HitTier); break;
-      case 'wrong': wrong(e.player, e.chosen, e.answerIndex); break;
-      case 'skip': skipFeedback(e.player, e.answerIndex); break;
-      case 'timeout': timeout(e.player, e.answerIndex); break;
+      case 'correct': correct(e.player, e.chosen, e.combo, ('tier' in e ? e.tier : Math.min(e.combo, 3)) as HitTier); comboIntensity[e.player] = e.combo || 0; syncBgmIntensity(); break;
+      case 'wrong': wrong(e.player, e.chosen, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
+      case 'skip': skipFeedback(e.player, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
+      case 'timeout': timeout(e.player, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
       case 'attack': attack(e.from, e.to, e.damage, e.tier, e.hpAfter); break;
       case 'guard': guard(e.player, e.shieldsLeft, e.hpAfter); break;
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
@@ -1392,7 +1411,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
           if (coopNextImpactAt > 0) coopNextImpactAt += pausedMs;
           if (coopLastImpactAt > 0) coopLastImpactAt += pausedMs;
         }
-        resumeListening(); ctx.audio.startBgm(); break;
+        resumeListening(); ctx.audio.startBgm(); syncBgmIntensity(); break;
       }
       case 'ko': { stopListening(); const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
     }
@@ -1595,7 +1614,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   later(() => {
     countdown.remove(); ui.root.classList.remove('bt-opening');
     ctx.audio.setBgmLayer(isCoop ? 'boss' : 'normal', world?.melody);
-    ctx.audio.startBgm();
+    ctx.audio.startBgm(isCoop ? 'boss' : 'battle');
+    comboIntensity.p1 = 0; comboIntensity.p2 = 0;
+    syncBgmIntensity();
     events(coop ? coop.start(performance.now()) : engine.start(performance.now()));
     if (!params.trial) track({ e: 'first-q' });
   }, 3900);
@@ -1691,6 +1712,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     saveMastery(null, false);
     disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown);
-    ctx.audio.setBgmDuck(false); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();
+    speechDuck = false; superDuckCount = 0; comboIntensity.p1 = 0; comboIntensity.p2 = 0;
+    syncBgmDuck(); ctx.audio.setBgmIntensity(0); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();
   };
 };

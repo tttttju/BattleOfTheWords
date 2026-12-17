@@ -375,7 +375,8 @@ export const mountResult: MountFn = (root, ctx, params) => {
     root.style.setProperty('--winner', characterFor(data.battle.chars[winner]).color);
   }
 
-  ctx.audio.play('victory');
+  ctx.audio.playStinger(isDraw ? 'lose' : 'win');
+  const bgmTimer = window.setTimeout(() => { ctx.audio.startBgm('lobby'); }, 1600);
 
   const headline = isDraw
     ? h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '平局')
@@ -521,6 +522,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
 
   return () => {
+    window.clearTimeout(bgmTimer);
     if (raf1) window.cancelAnimationFrame(raf1);
     if (raf2) window.cancelAnimationFrame(raf2);
     stopSpeaking();
@@ -607,7 +609,8 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const isChoice = Boolean(data.battle.choicePack);
   if (solo) root.classList.add('fr-solo');
 
-  ctx.audio.play(cleared ? 'victory' : 'tap');
+  ctx.audio.playStinger(cleared ? 'win' : 'lose');
+  const bgmTimer = window.setTimeout(() => { ctx.audio.startBgm('lobby'); }, 1600);
 
   const headline = cleared
     ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, coop.dragon ? '点亮巨龙核心！' : '击败恶魔！')
@@ -745,6 +748,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   });
 
   return () => {
+    window.clearTimeout(bgmTimer);
     if (raf1) window.cancelAnimationFrame(raf1);
     if (raf2) window.cancelAnimationFrame(raf2);
     stopSpeaking();

@@ -22,6 +22,7 @@ import { openWeeklyModal } from '../common/weekly-modal';
 const MOTION_KEY = 'wordarena.lobby-still';
 
 export const mountParent: MountFn = (root, ctx) => {
+  ctx.audio.startBgm('lobby');
   root.classList.add('bg-stripes', 'sc-parent');
   let closeModal: (() => void) | null = null;
   let toastTimer = 0;

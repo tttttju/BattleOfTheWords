@@ -8,6 +8,7 @@ import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
 
 export const mountForest: MountFn = (root, ctx, params) => {
+  ctx.audio.startBgm('lobby');
   const progress = forestProgress();
   const total = progress.reduce((n, row) => n + row.filter(Boolean).length, 0);
   const next = progress.findIndex(row => !row[0]);

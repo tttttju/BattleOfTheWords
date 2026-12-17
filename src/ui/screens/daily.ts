@@ -29,6 +29,7 @@ function button(text: string, action: () => void, css = '') {
 }
 
 export const mountDaily: MountFn = (root, ctx) => {
+  ctx.audio.startBgm('study');
   const source = dailySource(ctx.settings);
   const store = loadMastery();
   const seats = ctx.settings.names;
