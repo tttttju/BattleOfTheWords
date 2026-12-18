@@ -45,7 +45,9 @@ export interface BattleConfig {
   timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）
   damageLadder: number[]; // 连对第 1 / 2 / 3+ 题的伤害，默认 [100, 150, 220]
   wrongHeal: number; // 答错或超时：给对手回血，默认 100，不超过满血
-  superCharge: number; // 攒满大招需要答对几题，默认 3（答错不清空充能）
+  superCharge: number; // 攒满大招需要答对几题，默认 5（答错不清空充能）
+  /** 经典规则：能量满后自动放大招（默认开启）。进阶规则三选一仍手动，设为 false 也可保留手动释放。 */
+  autoSuper?: boolean;
   superDamage: number; // 大招伤害，默认 300，无视护盾
   shields: number; // 开局护盾数，默认 1：挡下一次会致死的普通攻击，保留 1 HP
   feedbackMs: number; // 作答后到下一题的间隔，默认 650
@@ -75,7 +77,8 @@ export const DEFAULT_CONFIG: BattleConfig = {
   timePerQuestion: 10,
   damageLadder: [100, 150, 220],
   wrongHeal: 100,
-  superCharge: 3,
+  superCharge: 5,
+  autoSuper: true,
   superDamage: 300,
   shields: 1,
   feedbackMs: 650,
@@ -165,7 +168,7 @@ export interface PlayerState<Q extends BattleQuestion = BattleQuestion> {
   combo: number; // 当前连对数，答错/超时归零
   maxCombo: number;
   charge: number; // 大招充能 0..superCharge
-  superReady: boolean; // charge 已满，等玩家点击释放
+  superReady: boolean; // charge 已满：经典规则等待自动释放，进阶规则等待玩家选择
   talent?: import('./heroes').Talent;
   hitsTaken: number; // 本局累计受击次数，用于受击攒气
   redSuperUsed: boolean; // 红血超必杀本局是否已用过（每局一次）

@@ -27,6 +27,8 @@ function cfg(patch: Partial<BattleConfig> = {}): BattleConfig {
     shields: 0,
     feedbackMs: 0,
     mode: DEFAULT_CONFIG.mode,
+    // 这里单测受击攒气、红血与强化等底层规则，保留手动释放；自动释放由 auto-super.test.ts 覆盖。
+    autoSuper: false,
     ...patch,
   };
 }

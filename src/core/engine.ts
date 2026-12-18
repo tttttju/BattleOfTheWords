@@ -39,6 +39,7 @@ function copyConfig(config: BattleConfig): BattleConfig {
     wrongHeal: config.wrongHeal,
     superCharge: config.superCharge,
     superDamage: config.superDamage,
+    ...(typeof config.autoSuper === 'boolean' ? { autoSuper: config.autoSuper } : {}),
     shields: config.shields,
     feedbackMs: config.feedbackMs,
     mode: config.mode,
@@ -80,6 +81,11 @@ function suddenDeathSec(config: BattleConfig): number {
 function suddenMultiplier(config: BattleConfig): number {
   const m = config.suddenMultiplier;
   return typeof m === 'number' && Number.isFinite(m) ? m : 2;
+}
+
+/** 经典规则下能量满即自动放大招；进阶规则的三选一仍由玩家手动决定。 */
+export function autoSuperEnabled(config: BattleConfig): boolean {
+  return config.autoSuper !== false && !config.heroes;
 }
 
 export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
@@ -287,6 +293,13 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     if (this.state.status !== 'fighting') return [];
     const events: BattleEvent[] = [];
     this.armSuddenDeath(now, events);
+    if (autoSuperEnabled(this.state.config)) {
+      for (let i = 0; i < PLAYERS.length; i++) {
+        if (this.state.status !== 'fighting') break;
+        const pid = PLAYERS[i];
+        if (this.state.players[pid].superReady) events.push(...this.releaseSuper(pid, now));
+      }
+    }
     for (let i = 0; i < PLAYERS.length; i++) {
       if (this.state.status !== 'fighting') break;
       const pid = PLAYERS[i];

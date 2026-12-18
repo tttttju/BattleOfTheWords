@@ -98,10 +98,10 @@ describe('进阶对战', () => {
     e.state.players.p2.hp = 1000;
     play(e,'p2',1);
     expect(e.state.players.p2.charge).toBe(2);
-    play(e,'p1',2);
+    play(e,'p1',4);
     expect(e.state.players.p1.superReady).toBe(true);
     const n = duel('nova');
-    play(n,'p1',6);
+    play(n,'p1',7);
     expect(n.state.players.p1.talent?.reserve).toBe(2);
     n.releaseSuper('p1',500);
     expect(n.state.players.p1.charge).toBe(2);

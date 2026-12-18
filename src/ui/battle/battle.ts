@@ -23,9 +23,10 @@ import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
+import { ACTION_KEYS, ANSWER_KEYS, resolveShortcut } from '../../core/shortcuts';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer, createCoopAiPlayer } from '../../core/ai';
-import { createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
+import { autoSuperEnabled, createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
 import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComboHintVisible, coopProgressLabel, coopSmashReady, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/coop';
 import { CoopFxScheduler } from '../../core/coop-fx';
@@ -50,7 +51,6 @@ import demonDownArt from '../../assets/coop/demon-down.webp';
 import { h, onTap } from '../common/dom';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
-const KEYS: Record<PlayerId, string[]> = { p1: ['A', 'S', 'D', 'F'], p2: ['J', 'K', 'L', ';'] };
 const DEMO_WORDS: WordEntry[] = [
   { en: 'always', zh: '总是' }, { en: 'sometimes', zh: '有时' }, { en: 'never', zh: '从不' }, { en: 'often', zh: '常常' },
   { en: 'homework', zh: '家庭作业' }, { en: 'weekday', zh: '工作日' }, { en: 'practice', zh: '练习' }, { en: 'together', zh: '一起' },
@@ -149,11 +149,13 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
   const options: HTMLButtonElement[] = [];
   const grid = h('div', { class: 'bt-options' });
   for (let i = 0; i < 4; i += 1) {
-    const button = h('button', { class: 'bt-option', type: 'button', disabled: true }, h('span', { class: 'bt-key' }, isAiP2 ? '' : KEYS[player][i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
+    const button = h('button', { class: 'bt-option', type: 'button', disabled: true }, h('span', { class: 'bt-key' }, isAiP2 ? '' : ANSWER_KEYS[player][i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true }, forestStage(params)?.kind === 'chest' ? '跳过' : isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`);
+  const skipLabel = forestStage(params)?.kind === 'chest' ? '跳过' : isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`;
+  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true, 'aria-keyshortcuts': ACTION_KEYS[player].skip },
+    skipLabel, isAiP2 ? null : h('em', { class: 'bt-skip-key display' }, ACTION_KEYS[player].skip));
   // 合作局：队友已攒能量时，在答题区提示「答对就能合击」（单人闯关不显示）
   const comboHint = isCoop && !params.config.solo
     ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
@@ -162,7 +164,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
     prompt, params.config.forest === undefined ? comboHint : null, grid, feedback,
     params.config.forest !== undefined ? comboHint : null);
-  const superKey = player === 'p1' ? 'W' : 'P';
+  const superKey = ACTION_KEYS[player].super;
   // 合作局复用这颗圆钮做主动攻击「重击」：未满时暗淡显示战意进度，攒满亮起。
   const rageText = isCoop ? h('small', null, `战意 0/${COOP_RAGE_MAX}`) : null;
   const superButton = h(
@@ -174,7 +176,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
   // 进阶规则：满气时多一个「强化」按钮，把珠子换成接下来几次答对的额外伤害。
-  const boostKey = player === 'p1' ? 'Q' : 'O';
+  const boostKey = ACTION_KEYS[player].boost;
   const boostMain = h('span', { class: 'bt-boost-main' }, '强化');
   const boostButton = h(
     'button',
@@ -184,7 +186,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
   ) as HTMLButtonElement;
   const guardButton = h('button', {
     class: 'bt-boost-button bt-ward bt-ward-' + player, type: 'button', hidden: true,
-  }, '守护', h('em', { class: 'bt-super-key display' }, player === 'p1' ? 'E' : 'I'));
+  }, '守护', h('em', { class: 'bt-super-key display' }, ACTION_KEYS[player].ward));
   const status = h('div', { class: 'bt-talent bt-talent-' + player });
   return { guardButton, status, panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
 }
@@ -209,6 +211,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
   if (params.config.dragon) root.classList.add('bt-dragon');
   if (params.config.heroes) root.classList.add('bt-advanced');
   if (isStarDuel(params)) root.classList.add('bt-star');
+  const autoSuper = !isCoop && autoSuperEnabled(params.config);
   root.style.setProperty('--p1', chars.p1.color); root.style.setProperty('--p1-glow', chars.p1.glow);
   root.style.setProperty('--p2', chars.p2.color); root.style.setProperty('--p2-glow', chars.p2.glow);
   const background = h('div', { class: 'bt-background' });
@@ -264,15 +267,15 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     : [
         `连对伤害 ${params.config.damageLadder.join(' → ')}`,
         `答错给对方回血 ${params.config.wrongHeal}`,
-        `连对 ${params.config.superCharge} 题攒满大招`,
+        `答对 ${params.config.superCharge} 题自动放大招`,
         (params.config.victimChargeEvery ?? 0) > 0 ? `受击 ${params.config.victimChargeEvery} 次也攒 1 珠` : '',
         (params.config.redHpRatio ?? 0) > 0 ? `红血大招 ${params.config.redSuperDamage ?? 400}` : '',
       ].filter(Boolean).join(' · '));
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
   root.appendChild(p1.panel); root.appendChild(p2.panel);
-  root.appendChild(p1.superButton); root.appendChild(p2.superButton);
-  if (!isCoop) { root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
+  if (!autoSuper) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); }
+  if (!isCoop && params.config.heroes) { root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
   if (params.config.heroes) {
     root.appendChild(p1.guardButton);
     if (!params.ai) root.appendChild(p2.guardButton);
@@ -369,6 +372,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const isCoop = params.playMode === 'coop';
   const isSolo = Boolean(params.config.solo);
+  const autoSuper = !isCoop && autoSuperEnabled(params.config);
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
@@ -565,7 +569,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (value >= 2) replay(el, 'bt-combo-pop');
   };
   const canBoost = (): boolean => {
-    if (isCoop) return false;
+    if (isCoop || !params.config.heroes) return false;
     const m = engine.state.config.boostMultiplier;
     return typeof m === 'number' && m > 1;
   };
@@ -582,7 +586,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const charge = (player: PlayerId, value: number, ready: boolean): void => {
     const view = ui.players[player];
     Array.prototype.slice.call(view.charge.children).forEach((cell: HTMLElement, i: number) => cell.classList.toggle('bt-on', i < value));
-    view.charge.classList.toggle('bt-ready', ready); view.superButton.disabled = !ready; view.superButton.classList.toggle('bt-ready', ready);
+    view.charge.classList.toggle('bt-ready', ready && !autoSuper); view.superButton.disabled = !ready || autoSuper; view.superButton.classList.toggle('bt-ready', ready && !autoSuper);
     battleStage.charged(player, ready);
     resetBoostButton(player, ready);
   };
@@ -1312,8 +1316,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'attack': attack(e.from, e.to, e.damage, e.tier, e.hpAfter); break;
       case 'guard': guard(e.player, e.shieldsLeft, e.hpAfter); break;
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
-      case 'charge': charge(e.player, e.charge, e.ready); if (e.ready) ctx.audio.play('chargeReady'); break;
-      case 'super': charge(e.from, engine.state.players[e.from].charge, false); superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true); break;
+      case 'charge': charge(e.player, e.charge, e.ready); if (e.ready && !autoSuper) ctx.audio.play('chargeReady'); break;
+      case 'super':
+        actions[e.from].burst++;
+        charge(e.from, engine.state.players[e.from].charge, false);
+        superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true);
+        break;
       case 'boost': boostState(e.player, e.questionsLeft, e.multiplier); break;
       case 'sudden': showSudden(e.multiplier); break;
       case 'talent': {
@@ -1361,37 +1369,38 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     lock(player, true); ctx.audio.play('select');
     events(coop ? coop.answer(player, index, performance.now()) : engine.answer(player, index, performance.now()));
   };
-  PLAYERS.forEach(player => {
+  const skipQuestion = (player: PlayerId): void => {
     const view = ui.players[player];
-    unbinds.push(onTap(view.skip, () => {
-      if (view.locked || paused || !fighting()) return;
-      if (playerCore(player).phase !== 'answering') return;
-      lock(player, true);
-      if (coop) {
-        const st = coop.state.players[player];
-        events(coop.skip(player, performance.now()));
-        combo(player, 0);
-        feedback(player, `已跳过 · 已答 ${st.answered} 题`, 'wrong');
-        view.panel.classList.add('bt-feedback-hold');
-        ctx.audio.play('select');
-        return;
-      }
-      const state = engine.state.players[player];
-      const before = state.hp;
-      // 对战的跳题不产生 skip 事件，在调用引擎前补一次登记。
-      const answered = playerQuestion(player);
-      const skipNow = performance.now();
-      if (answered) recordMastery(player, answered, false);
-      recorder.recordSkip(player, skipNow, buildAnswerCtx(player, answered));
-      mastery.participation[player].skips++;
-      const result = engine.skip(player, skipNow);
-      hp(player, state.hp);
-      combo(player, state.combo);
-      feedback(player, `已跳过 · −${before - state.hp}血`, 'wrong');
+    if (view.locked || paused || !fighting()) return;
+    if (playerCore(player).phase !== 'answering') return;
+    lock(player, true);
+    if (coop) {
+      const st = coop.state.players[player];
+      events(coop.skip(player, performance.now()));
+      combo(player, 0);
+      feedback(player, `已跳过 · 已答 ${st.answered} 题`, 'wrong');
       view.panel.classList.add('bt-feedback-hold');
       ctx.audio.play('select');
-      events(result);
-    }));
+      return;
+    }
+    const state = engine.state.players[player];
+    const before = state.hp;
+    // 对战的跳题不产生 skip 事件，在调用引擎前补一次登记。
+    const answered = playerQuestion(player);
+    const skipNow = performance.now();
+    if (answered) recordMastery(player, answered, false);
+    recorder.recordSkip(player, skipNow, buildAnswerCtx(player, answered));
+    mastery.participation[player].skips++;
+    const result = engine.skip(player, skipNow);
+    hp(player, state.hp);
+    combo(player, state.combo);
+    feedback(player, `已跳过 · −${before - state.hp}血`, 'wrong');
+    view.panel.classList.add('bt-feedback-hold');
+    ctx.audio.play('select');
+    events(result);
+  };
+  PLAYERS.forEach(player => {
+    unbinds.push(onTap(ui.players[player].skip, () => skipQuestion(player)));
   });
   const smash = (player: PlayerId): void => {
     if (paused || koStarted || !fighting() || !coop) return;
@@ -1399,19 +1408,17 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     ctx.audio.play('select');
   };
   const release = (player: PlayerId): void => {
-    if (isCoop || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
-    const list = engine.releaseSuper(player, performance.now());
-    if (list.length) actions[player].burst++;
-    events(list);
+    if (autoSuper || isCoop || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
+    events(engine.releaseSuper(player, performance.now()));
   };
   const ward = (player: PlayerId): void => {
-    if (isCoop || paused || koStarted) return;
+    if (autoSuper || isCoop || paused || koStarted) return;
     const list = engine.releaseGuard(player, performance.now());
     if (list.length) actions[player].ward++;
     events(list);
   };
   const releaseBoost = (player: PlayerId): void => {
-    if (!canBoost() || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
+    if (autoSuper || !canBoost() || paused || koStarted || engine.state.status !== 'fighting' || !engine.state.players[player].superReady) return;
     const list = engine.releaseBoost(player, performance.now());
     if (list.length) actions[player].boost++;
     events(list);
@@ -1466,17 +1473,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   unbinds.push(onTap(ui.pauseButton, pause));
   const keydown = (e: KeyboardEvent): void => {
     if (paused && root.querySelector('.gd-mask')) return;
-    if (e.repeat) return; const key = e.key.toLowerCase();
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const key = e.key.toLowerCase();
     if (key === ' ' || key === 'escape') { e.preventDefault(); if (paused) resume(); else pause(); return; }
-    const i1 = ['a', 's', 'd', 'f'].indexOf(key); const i2 = ['j', 'k', 'l', ';'].indexOf(key);
-    if (i1 >= 0) answer('p1', i1);
-    else if (!aiEnabled && !isSolo && i2 >= 0) answer('p2', i2);
-    else if (key === 'w') { if (isCoop) smash('p1'); else release('p1'); }
-    else if (!aiEnabled && !isSolo && key === 'p') { if (isCoop) smash('p2'); else release('p2'); }
-    else if (key === 'e') ward('p1');
-    else if (!aiEnabled && !isSolo && key === 'i') ward('p2');
-    else if (key === 'q') releaseBoost('p1');
-    else if (!aiEnabled && !isSolo && key === 'o') releaseBoost('p2');
+    const hit = resolveShortcut(key, !aiEnabled && !isSolo);
+    if (!hit) return;
+    if (hit.action === 'answer') answer(hit.player, hit.index);
+    else if (hit.action === 'super') { if (isCoop) smash(hit.player); else release(hit.player); }
+    else if (hit.action === 'ward') ward(hit.player);
+    else if (hit.action === 'boost') releaseBoost(hit.player);
+    else if (hit.action === 'skip') skipQuestion(hit.player);
   };
   window.addEventListener('keydown', keydown);
   const updateTimer = (now: number): void => {
@@ -1566,8 +1572,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (disposed || koStarted) return;
       if (!paused && engine.state.status === 'fighting') PLAYERS.forEach((p) => {
         const state = engine.state.players[p];
-        if (state.superReady) release(p);
-        else if (state.phase === 'answering' && state.question && !ui.players[p].locked) {
+        if (state.phase === 'answering' && state.question && !ui.players[p].locked) {
           const index = p === 'p2' && turn % 4 === 2 ? (state.question.answerIndex + 1) % 4 : state.question.answerIndex; answer(p, index);
         }
       });
@@ -1576,7 +1581,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     later(step, 4050);
   }
   // 宣传片用（从 #home?demo=show 进来）：模拟两个真人的节奏——1.3～2.9 秒答一题，基础正确率约 78%，
-  // 血量落后 300 以上的一方手感变好、领先 500 以上的一方容易失误，让比分咬住；大招满了 0.7～1.1 秒后放
+  // 血量落后 300 以上的一方手感变好、领先 500 以上的一方容易失误，让比分咬住；大招攒满自动释放
   const show = !params.trial && !isCoop && /(^|&)demo=show(?:&|$)/.test(location.hash.split('?')[1] || '');
   if (show) {
     const seedMatch = /(?:^|&)seed=(\d+)/.exec(location.hash.split('?')[1] || '');
@@ -1587,17 +1592,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       return 0.78 + (gap > 300 ? 0.14 : 0) - (gap < -500 ? 0.18 : 0);
     };
     const plan: Record<PlayerId, { qid: number; at: number }> = { p1: { qid: -1, at: 0 }, p2: { qid: -1, at: 0 } };
-    const superAt: Record<PlayerId, number> = { p1: 0, p2: 0 };
     const tick = (): void => {
       if (disposed || koStarted) return;
       const now = performance.now();
       if (!paused && engine.state.status === 'fighting') PLAYERS.forEach((p) => {
         const st = engine.state.players[p];
-        if (st.superReady) {
-          if (!superAt[p]) superAt[p] = now + 700 + rnd() * 400;
-          else if (now >= superAt[p]) { superAt[p] = 0; release(p); }
-          return;
-        }
         if (st.phase !== 'answering' || !st.question || ui.players[p].locked) return;
         if (plan[p].qid !== st.question.id) { plan[p] = { qid: st.question.id, at: now + span[p][0] + rnd() * (span[p][1] - span[p][0]) }; return; }
         if (now < plan[p].at) return;

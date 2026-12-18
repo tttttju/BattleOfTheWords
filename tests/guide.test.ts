@@ -114,22 +114,18 @@ describe('新手指引同步', () => {
 });
 
 describe('独立互动练习', () => {
-  it('错选可重试，旧题不能重复攒气，攒满后只能出招一次', () => {
+  it('错选可重试，旧题不能重复攒气，攒满自动放大招且只出一次', () => {
     const game = createPractice('duel');
-    game.release();
     expect(game.state().done).toBe(false);
     for (let i=0; i<DEFAULT_CONFIG.superCharge; i++) {
       const q = game.state().question!;
       game.answer(q.id,(q.answerIndex + 1) % 4);
-      expect(game.state()).toMatchObject({ progress:i, hint:true, question:q });
+      expect(game.state()).toMatchObject({ progress:i, hint:true, question:q, done:false });
       game.answer(q.id,q.answerIndex);
       game.answer(q.id,q.answerIndex);
       expect(game.state().progress).toBe(i + 1);
     }
-    expect(game.state()).toMatchObject({ ready:true, question:null });
-    game.release();
-    game.release();
-    expect(game.state()).toMatchObject({ done:true, damage:DEFAULT_CONFIG.superDamage });
+    expect(game.state()).toMatchObject({ done:true, question:null, damage:DEFAULT_CONFIG.superDamage, progress:DEFAULT_CONFIG.superCharge });
     expect(createPractice('duel').state().progress).toBe(0);
   });
   it('双方各答一题触发合击', () => {

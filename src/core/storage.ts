@@ -64,6 +64,7 @@ function defaultSettings(): Settings {
       damageLadder: DEFAULT_CONFIG.damageLadder.slice(),
       wrongHeal: DEFAULT_CONFIG.wrongHeal,
       superCharge: DEFAULT_CONFIG.superCharge,
+      autoSuper: DEFAULT_CONFIG.autoSuper,
       superDamage: DEFAULT_CONFIG.superDamage,
       shields: DEFAULT_CONFIG.shields,
       feedbackMs: DEFAULT_CONFIG.feedbackMs,
@@ -278,7 +279,7 @@ export function parseSettings(raw: string | null): Settings {
         if (ladder.length > 0) d.config.damageLadder = ladder;
       }
       if (typeof c.wrongHeal === 'number') d.config.wrongHeal = c.wrongHeal;
-      if (typeof c.superCharge === 'number') d.config.superCharge = c.superCharge;
+      // 充能门槛与自动释放属于版本规则，不沿用旧存档里的数值（旧版为 3 题手动释放）。
       if (typeof c.superDamage === 'number') d.config.superDamage = c.superDamage;
       if (typeof c.shields === 'number') d.config.shields = c.shields;
       if (typeof c.feedbackMs === 'number') d.config.feedbackMs = c.feedbackMs;

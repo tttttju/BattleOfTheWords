@@ -1,5 +1,5 @@
 import { applyAnswer, defaultMasteryStore, ensureProfile, starState } from './mastery';
-import type { BattleQuestion } from './types';
+import type { BattleEvent, BattleQuestion } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
 import { createCoopBattle, FUSION_COST, FUSION_HITS } from './coop';
 import { createBattle } from './engine';
@@ -21,13 +21,12 @@ export function createPractice(mode: 'duel' | 'coop') {
   let damage = 0;
 
   function state() {
-    const ready = !!duel?.state.players.p1.superReady;
     const player = battle.state.players[side];
     return {
-      side, ready, done, hint, damage, streak: duel?.state.players.p1.combo ?? 0,
-      progress: coop ? coop.state.hitsLanded : duel!.state.players.p1.charge,
+      side, done, hint, damage, streak: duel?.state.players.p1.combo ?? 0,
+      progress: coop ? coop.state.hitsLanded : (done ? config.superCharge : duel!.state.players.p1.charge),
       target: coop ? coop.state.targetHits : config.superCharge,
-      question: done || ready ? null : player.question,
+      question: done ? null : player.question,
     };
   }
   function answer(id: number, index: number) {
@@ -35,21 +34,22 @@ export function createPractice(mode: 'duel' | 'coop') {
     if (!q || q.id !== id) return;
     hint = q.answerIndex !== index;
     if (hint) return;
-    battle.answer(side, index, 0);
-    battle.update(0);
     if (coop) {
+      coop.answer(side, index, 0);
+      coop.update(0);
       side = 'p2';
       done = coop.state.outcome === 'cleared';
+      return;
+    }
+    // 经典规则能量满后自动放大招：答对最后一题时，update 会返回 super 事件。
+    const events: BattleEvent[] = [...duel!.answer(side, index, 0), ...duel!.update(0)];
+    const released = events.find((e): e is Extract<BattleEvent, { type: 'super' }> => e.type === 'super');
+    if (released) {
+      damage = released.damage;
+      done = true;
     }
   }
-  function release() {
-    if (!duel || !state().ready) return;
-    const before = duel.state.players.p2.hp;
-    duel.releaseSuper('p1', 0);
-    damage = before - duel.state.players.p2.hp;
-    done = true;
-  }
-  return { state, answer, release };
+  return { state, answer };
 }
 
 // 从一次模拟失误开始。调用真实的纠错规则，但只操作临时档案。

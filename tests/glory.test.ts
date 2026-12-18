@@ -103,7 +103,6 @@ it('修炼按本人每天一次，复习到期错题去重，图鉴练习不写�
     const q=practice.state().question!;
     practice.answer(q.id,q.answerIndex);
   }
-  practice.release();
   expect(practice.state().done).toBe(true);
   expect(readKey(UNLOCKS_KEY)).toBe(before);
   const store=defaultMasteryStore();

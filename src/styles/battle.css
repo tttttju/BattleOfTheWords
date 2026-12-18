@@ -1352,7 +1352,8 @@
 
 @media (hover: none) and (pointer: coarse) {
   .bt-key,
-  .bt-super-key {
+  .bt-super-key,
+  .bt-skip-key {
     display: none;
   }
 }
@@ -1381,6 +1382,18 @@
   cursor: pointer;
 }
 .bt-skip:disabled { opacity: .45; }
+.bt-skip-key {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--gold);
+  background: var(--panel-solid);
+  color: var(--gold);
+  font-size: 18px;
+  line-height: 1.1;
+  vertical-align: middle;
+}
 
 .bt-projectile.bt-lotus { filter: drop-shadow(0 0 16px #ff4f5e); }
 

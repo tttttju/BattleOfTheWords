@@ -79,19 +79,18 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
         controls.textContent = '';
         const s = game.state();
         const q = s.question;
-        caption.textContent = s.done ? '命中！伤害 ' + s.damage : s.ready ? '能量满啦！' :
+        caption.textContent = s.done ? '命中！伤害 ' + s.damage :
           (s.hint ? '再试试！' : '') + q?.prompt + '　能量 ' + s.progress + ' / ' + s.target;
         if (q) q.options.forEach((o,i) => controls.appendChild(button(o, () => {
           game.answer(q.id, i);
+          const now = game.state();
           pic.src = q.answerIndex === i ? ch.attack : ch.hit;
           draw();
+          if (now.done && q.answerIndex === i) {
+            pic.src = ch.win;
+            cast();
+          }
         }, s.hint && i === q.answerIndex ? 'gg-on' : '')));
-        if (s.ready) controls.appendChild(button(g.move, () => {
-          game.release();
-          pic.src = ch.win;
-          cast();
-          draw();
-        }, 'gg-on'));
         controls.appendChild(button('结束练习', () => browse(index)));
       }
       draw();

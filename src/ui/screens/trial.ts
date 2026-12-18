@@ -38,7 +38,7 @@ export const mountTrial: MountFn = (root, ctx, params) => {
     const past = group.rounds[i];
     const next = trialBattle(group);
     const hint = [
-      '先用焰和霜对战，答对攒气，满气放大招。',
+      '先用焰和霜对战，答对攒气，满气后大招自动放出。',
       '座位不变，试试爆发、强化和守护。',
       '甲乙换边，各选一位英雄。看看谁先拿下这一局！',
       '保持换边后的座位，联手击破龙盾，点亮核心！',

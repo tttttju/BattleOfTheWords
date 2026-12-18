@@ -25,10 +25,10 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
   const coop = topic === 'coop';
   const game = createPractice(topic);
   function draw() {
-    const { side, ready, done, hint, streak, question, progress, target, damage } = game.state();
+    const { side, done, hint, streak, question, progress, target, damage } = game.state();
     box.textContent = '';
     const hero = characterFor(side === 'p1' ? 'blaze' : 'frost');
-    const label = coop ? (done ? '合击成功！' : side === 'p1' ? '玩家一先答' : '换玩家二答') : done ? '大招成功！' : ready ? '能量满了！' : '试试这道题';
+    const label = coop ? (done ? '合击成功！' : side === 'p1' ? '玩家一先答' : '换玩家二答') : done ? '大招成功！' : '试试这道题';
     const model = h('div', { class: 'sp-demo' }, h('img', { alt: '', src: done ? hero.win : hero.idle }));
     if (!coop) {
       prepareAura(model, hero.color);
@@ -65,9 +65,6 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
       box.appendChild(h('div', { class: 'gd-finish' }, preview,
         h('strong', null, '打出 ' + damage + ' 点伤害！'),
         button('再练一次', () => practice(box, ctx, topic))));
-    } else if (ready) {
-      box.appendChild(h('div', { class: 'gd-finish' }, '点一下，放出大招！',
-        button('大招', () => { game.release(); ctx.audio.play('correct'); draw(); box.focus(); }, 'gd-super btn-primary')));
     } else if (question) {
       const q = question;
       const hintLine = h('div', { class: 'gd-hint', 'aria-live': 'polite' }, hint
@@ -77,7 +74,8 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
       box.appendChild(h('div', { class: 'gd-answers' }, q.options.map((answer, i) =>
         button(answer, () => {
           game.answer(q.id, i);
-          ctx.audio.play(i === q.answerIndex ? 'correct' : 'tap');
+          const nowDone = game.state().done;
+          ctx.audio.play(nowDone ? 'superStart' : i === q.answerIndex ? 'correct' : 'tap');
           draw();
           box.focus();
         }, hint && i === q.answerIndex ? 'btn-primary' : ''))));

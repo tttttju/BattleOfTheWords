@@ -10,6 +10,7 @@ import type { ScreenName } from '../app';
 import { DEFAULT_CONFIG, HP_PRESETS, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
 import { PLAY_LABELS, QUESTION_LABELS, REVIEW_MIN } from './modes';
 import { SKIP_COST } from './engine';
+import { ACTION_KEYS, ANSWER_KEYS } from './shortcuts';
 import { GUARD_HP, GUARD_MS, HERO_TRAITS, trait } from './heroes';
 import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from './coop';
 import { createDragon, DRAGON_STAGES } from './dragon';
@@ -38,11 +39,11 @@ const config = DEFAULT_CONFIG;
 // 每篇的文案、演示数据一起参与更新提示。可配置的规则直接引用游戏数据。
 export const LESSONS = {
   duel: {
-    name: '上手练习', title: '答对出招，攒满放大招',
+    name: '上手练习', title: '答对出招，攒满自动放大招',
     steps: [
       `左一右二，各答各的，先打空对手血条就赢！连对 ${AWAKEN.ring} 题亮环、${AWAKEN.glow} 题发光、${AWAKEN.wings} 题展翼变身、${AWAKEN.guardian} 题召唤幻兽！`,
-      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。`,
-      `答对 ${config.superCharge} 题就能攒满能量。点亮起的「大招」，直接打掉 ${config.superDamage} 血！`,
+      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。共用键盘时，左边 ${ANSWER_KEYS.p1.join('/')} 答题、${ACTION_KEYS.p1.skip} 跳过，右边 ${ANSWER_KEYS.p2.join('/')} 答题、${ACTION_KEYS.p2.skip} 跳过。`,
+      `答对 ${config.superCharge} 题或挨打攒满能量，大招自动释放，直接打掉 ${config.superDamage} 血！`,
     ], cards: [],
   },
   setup: {
@@ -62,8 +63,8 @@ export const LESSONS = {
   advanced: {
     name: '进阶技能', title: '满能量，三招选一招',
     steps: [
-      '双人对战打开「进阶规则」，英雄会有不同本领。低年级题包可能只开放经典玩法。',
-      `想马上出手就点「爆发」。有把握连对？点「强化」，接下来 ${config.boostQuestions} 次普攻打出 ${config.boostMultiplier} 倍伤害。`,
+      '双人对战打开「进阶规则」，英雄会有不同本领；经典对战能量满后自动放大招，进阶规则改为三招选一招。低年级题包可能只开放经典玩法。',
+      `答对 ${config.superCharge} 题或挨打攒满能量后三选一：想马上出手就点「爆发」；有把握连对就点「强化」，接下来 ${config.boostQuestions} 次普攻打出 ${config.boostMultiplier} 倍伤害。`,
       `对手要放大招了？点「守护」，${GUARD_MS / 1000} 秒内最多挡下 ${GUARD_HP} 点伤害。出招后要重新攒能量。`,
     ], cards: (Object.keys(HERO_TRAITS) as CharacterId[]).map(art => ({ name: '英雄天赋', text: trait(art), art })),
   },
@@ -71,7 +72,7 @@ export const LESSONS = {
     name: PLAY_LABELS.coop, title: '一起打恶魔，合击多一击',
     steps: [
       `各答对一题自动合击，打满目标就赢，双方倒地就输。双人打恶魔时，合击 ${FUSION_COST} 次后各点一次手印，合体再打 ${FUSION_HITS} 击！`,
-      `恶魔每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒主动出击，狂暴后只要 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒。答错、超时或跳过也会被反击。`,
+      `恶魔每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒主动出击，狂暴后只要 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒。答错、超时或跳过也会被反击。共用键盘时，左边按 ${ACTION_KEYS.p1.skip}、右边按 ${ACTION_KEYS.p2.skip} 跳过。`,
       `连对 ${COOP_RAGE_MAX} 题，下一题亮起时点「重击」，打出 ${COOP_SMASH_HITS} 击，还能打断恶魔蓄力！`,
     ], cards: [],
   },
