@@ -14,5 +14,7 @@ import './styles/festival.css';
 import './styles/legend.css';
 import './styles/user.css';
 import { startApp } from './app';
+import { registerHosted } from './core/pwa';
 
 startApp(document.getElementById('app')!);
+registerHosted();

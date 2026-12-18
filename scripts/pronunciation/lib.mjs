@@ -1,5 +1,5 @@
 // 内置英语示范发音升级 · 制作流水线共享逻辑。
-// 设计稿：docs/superpowers/specs/2026-12-08-builtin-pronunciation-design.md
+// 设计稿：docs/archive/specs/2026-12-08-builtin-pronunciation-design.md
 // 纯函数，供 CLI 脚本与 tests/pronunciation-tools.test.ts 共用。
 
 // 设计稿 §2：十个样词（确定音色的盲听样本）。

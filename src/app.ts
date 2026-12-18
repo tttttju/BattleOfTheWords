@@ -116,7 +116,7 @@ function reportPerformance(bootMs: number): void {
 }
 
 const ENUM_SETTING_KEYS = [
-  'theme', 'soundStyle', 'lowFx', 'muted', 'bgm', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
+  'theme', 'soundStyle', 'lowFx', 'renderMode', 'muted', 'bgm', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
 ] as const;
 
 export function startApp(host: HTMLElement): AppContext {
@@ -156,6 +156,7 @@ export function startApp(host: HTMLElement): AppContext {
     html.classList.toggle('academy', theme === 'academy' || theme === 'scroll');
     html.classList.toggle('sunset', theme === 'sunset');
     html.classList.toggle('low-fx', Boolean(settings.lowFx));
+    html.setAttribute('data-render-mode', settings.renderMode || 'auto');
   }
   const audio = createAudio();
   audio.setMuted(settings.muted);

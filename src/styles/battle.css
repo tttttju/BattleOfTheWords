@@ -54,6 +54,49 @@
   z-index: 12;
   pointer-events: none;
 }
+/* 3D 舞台：透明画布盖在精灵层之上，锚点框与 2D 角色同位，供命中粒子挂载。 */
+.bt-stage3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 610px;
+  z-index: 3;
+  pointer-events: none;
+}
+.bt-stage3d-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 610px;
+  display: block;
+}
+.bt-stage3d-anchor {
+  position: absolute;
+  top: 162px;
+  width: 370px;
+  height: 438px;
+}
+.bt-stage3d-anchor.bt-stage3d-p1 { left: 235px; }
+.bt-stage3d-anchor.bt-stage3d-p2 { left: 1315px; }
+/* 调试面板：只在 URL 带 ?debug=1 时出现，验收用，不参与布局与点击。 */
+.bt-stage3d-hud {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1920px;
+  z-index: 25;
+  padding: 3px 0 5px;
+  background: rgba(6, 10, 26, 0.66);
+  color: #cfe6ff;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .bt-overlay {
   z-index: 30;
   pointer-events: none;

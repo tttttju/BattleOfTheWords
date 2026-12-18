@@ -16,6 +16,7 @@ import { createDragon, DRAGON_STAGES } from './dragon';
 import { FOREST, FOREST_ACCURACY } from './forest';
 import { TRIAL_STEPS } from './trial';
 import { readKey, writeKey } from './kv';
+import { RENDER_MODES, RENDER_MODE_LABELS } from './render-mode';
 
 export interface GuideCard {
   world?: World;
@@ -119,6 +120,7 @@ export const LESSONS = {
     ], cards: [
       { name: '试玩顺序', text: TRIAL_STEPS.join(' → '), art: 'tide' },
       { name: '护眼与声音', text: '护眼限时默认 20 分钟，家长中心里可以调整；大厅、修炼、对战和首领战都有原创背景音乐，决胜时刻会提速提亮，朗读和大招时会自动压低。右上角可静音和全屏。', art: 'luna' },
+      { name: '画面风格', text: `家长中心点「画面风格」，可选${RENDER_MODES.map(m => RENDER_MODE_LABELS[m]).join('、')}。两种风格随时能换，积分、解锁和存档都一样；低特效只减光效，不会关掉 3D。现在团团已经立体登场，其他角色会陆续换上 3D，换之前照常用精灵显示。`, art: 'tuantuan' },
     ],
   },
   collection: {

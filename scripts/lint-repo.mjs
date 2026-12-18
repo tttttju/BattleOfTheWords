@@ -12,6 +12,12 @@ const ALLOWED_DEV_DEPS = new Set([
   'vite',
   'vite-plugin-singlefile',
   'vitest',
+  'three',
+  '@types/three',
+  '@gltf-transform/core',
+  '@gltf-transform/extensions',
+  '@gltf-transform/functions',
+  'meshoptimizer',
 ]);
 
 function walk(dir, ext) {

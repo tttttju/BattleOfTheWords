@@ -1,7 +1,7 @@
 import { CHEST_LIMIT, FOREST, SOLO_CHEST_LIMIT } from './forest';
 // =====================================================================
 // 双人合作挑战 · 联手击败恶魔
-// 设计稿 docs/superpowers/specs/2026-12-10-coop-demon-design.md
+// 设计稿 docs/archive/specs/2026-12-10-coop-demon-design.md
 // 纯规则逻辑：维护中央恶魔的目标命中数、双方剩余题量与能量。复用对战
 // 引擎的题库、反馈阶段与错题收集；不触碰对战的扣血、回血和击倒逻辑。
 //

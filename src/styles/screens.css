@@ -2059,6 +2059,80 @@
   text-align: center;
 }
 
+/* 画面风格弹窗 */
+.sc-render-mask {
+  z-index: 30;
+}
+.sc-render-modal {
+  width: 1180px;
+  padding: 30px 36px 26px;
+  background: var(--grain), var(--panel-solid);
+  animation: modal-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sc-render-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.sc-render-title {
+  font-size: 42px;
+  color: var(--gold);
+}
+.sc-render-row {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+.sc-render-opt {
+  flex: 1;
+  min-height: 150px;
+  margin-right: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font-family: inherit;
+}
+.sc-render-opt:last-child {
+  margin-right: 0;
+}
+.sc-render-opt strong {
+  font-family: var(--font-cn);
+  font-weight: 800;
+  font-size: 34px;
+  margin-bottom: 10px;
+}
+.sc-render-opt span {
+  font-size: 24px;
+  line-height: 1.3;
+  opacity: 0.82;
+}
+.sc-render-opt.on {
+  color: #261805;
+  border-color: rgba(255, 240, 190, 0.72);
+  background: linear-gradient(180deg, #ffe599 0%, #f1bc5a 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 240, 0.85), 0 3px 0 #9e6a1d, 0 6px 14px rgba(176, 108, 18, 0.25);
+}
+.sc-render-status {
+  min-height: 34px;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 6px;
+}
+.sc-render-tip {
+  font-size: 22px;
+  text-align: center;
+}
+
 /* 高频错词榜与近期战绩 */
 .sc-hist-body {
   min-height: 480px;

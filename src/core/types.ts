@@ -375,6 +375,9 @@ export type ResultParams = DuelResultParams | CoopResultParams;
 
 export type ThemeId = 'night' | 'academy' | 'sunset' | 'aurora' | 'abyss' | 'scroll' | 'cosmos';
 
+/** 画面风格：2d 只用精灵图，3d 优先三维舞台，auto 按设备能力自动选。 */
+export type RenderMode = '2d' | '3d' | 'auto';
+
 export interface Settings {
   subject?: Subject;
   choiceDifficulties?: Partial<Record<ChoiceSubject, ChoiceDifficulty>>;
@@ -387,6 +390,7 @@ export interface Settings {
   theme?: ThemeId;
   soundStyle?: 'arcade' | 'playful' | 'quiet';
   lowFx?: boolean; // 低特效省电模式，适合老平板和电视投屏
+  renderMode: RenderMode; // 画面风格：2d / 3d / auto，默认 auto
   ai?: AiDifficulty | null;
   config: BattleConfig;
   lastListId: string | null;

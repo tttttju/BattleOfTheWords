@@ -8,9 +8,7 @@ import { FUSION_COST } from '../../core/coop';
 import { appearanceLevel, collectionSettlement, profileKey } from '../../core/collection';
 import { getUnlockProfile, settleUnlocks } from '../../core/unlocks';
 import { FUN_SHOTS, HIT_EFFECTS, TITLES } from '../../data/unlock-catalog';
-import { prepareAura, showAura } from '../common/awakening';
 import { awakening } from '../../core/awakening';
-import { decorateHero } from '../common/appearance';
 import { GUARD_HP, GUARD_MS } from '../../core/heroes';
 import { guideFor } from '../../core/guide';
 import { guideButton } from '../common/guide';
@@ -43,6 +41,7 @@ import { mulberry32 } from '../../core/rng';
 import { loadLists } from '../../core/storage';
 import { CHOICE_DIFFICULTY_LABELS, DEFAULT_CONFIG, SUBJECT_LABELS, type BattleConfig, type BattleSummary, type CoopSummary, type BattleEvent, type BattleParams, type BattleQuestion, type ChoiceQuestion, type HitTier, type PlayerId, type Question, type WordEntry } from '../../core/types';
 import { characterFor, type CharacterDef } from '../../characters';
+import { createStage, STAGE_HEAVY_HIT_MS, STAGE_HIT_MS, type StageRenderer } from './stage';
 import { buildBattleSelectors, choiceSelectables, wordSelectables } from '../common/review';
 import { wordPic } from '../../data/word-pics';
 import demonIdleArt from '../../assets/coop/demon-idle.webp';
@@ -61,7 +60,7 @@ interface PlayerUi {
   id: PlayerId; skip: HTMLButtonElement; panel: HTMLElement; prompt: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
   timer: HTMLElement; timerSeconds: HTMLElement; timerFill: HTMLElement;
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
-  shields: HTMLElement; charge: HTMLElement; actor: HTMLElement;
+  shields: HTMLElement; charge: HTMLElement;
   progress: HTMLElement; comboHint: HTMLElement | null;
   superButton: HTMLButtonElement; rageText: HTMLElement | null; boostButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
@@ -136,21 +135,6 @@ function coopHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   return { hud, combo, charge, progress, fill, trail, hpText, shields };
 }
 
-function makeActor(player: PlayerId, char: CharacterDef) {
-  const idle = h('img', { class: 'bt-character-image bt-idle-image', src: char.idle, alt: '' });
-  const attack = h('img', { class: 'bt-character-image bt-attack-image', src: char.attack, alt: '' });
-  const hit = h('img', { class: 'bt-character-image bt-hit-image', src: char.hit, alt: '' });
-  const win = h('img', { class: 'bt-character-image bt-win-image', src: char.win, alt: '' });
-  const burst = h('div', { class: 'bt-hit-burst', 'aria-hidden': 'true' });
-  for (let i = 0; i < 8; i++) {
-    const ray = h('i', { style: { transform: `rotate(${i * 45 - 12}deg)` } });
-    burst.appendChild(ray);
-  }
-  const actor = h('div', { class: `bt-actor bt-${player}` },
-    h('div', { class: 'bt-actor-inner' }, h('div', { class: 'bt-actor-aura' }), idle, attack, hit, win), burst);
-  return { actor, idle, attack };
-}
-
 function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, isCoop: boolean) {
   const limit = getTimeLimit(params.config, player);
   const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
@@ -209,7 +193,7 @@ function forestStage(params: BattleParams) {
   return params.config.forest === undefined ? undefined : stageView(params.config.forest, Boolean(params.config.solo));
 }
 
-function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
+function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer) {
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
   root.className = 'screen screen-battle bt-root';
   const stage = forestStage(params);
@@ -232,9 +216,8 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
   if (stage) landscape(arena, stage.world);
   const effects = h('div', { class: 'bt-effects' });
   const overlay = h('div', { class: 'bt-overlay' });
-  const a1 = makeActor('p1', chars.p1); const a2 = makeActor('p2', chars.p2);
   arena.appendChild(h('div', { class: 'bt-floor-glow bt-floor-p1' })); arena.appendChild(h('div', { class: 'bt-floor-glow bt-floor-p2' }));
-  arena.appendChild(a1.actor); arena.appendChild(a2.actor); arena.appendChild(effects);
+  battleStage.mount(arena, effects); arena.appendChild(effects);
   const h1 = isCoop ? coopHud('p1', chars.p1, params) : healthHud('p1', chars.p1, params);
   const h2 = isCoop ? coopHud('p2', chars.p2, params) : healthHud('p2', chars.p2, params);
   const pauseButton = h('button', { class: 'icon-btn bt-pause', type: 'button', title: '暂停' }, icon('pause'));
@@ -301,14 +284,13 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean) {
     id: PlayerId,
     panel: ReturnType<typeof makePanel>,
     hud: ReturnType<typeof healthHud> | ReturnType<typeof coopHud>,
-    actor: ReturnType<typeof makeActor>,
   ): PlayerUi => ({
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
-    combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge, actor: actor.actor,
+    combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
-  return { root, stageLabel, skills: { p1, p2 }, modeBadge, modeLabel, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1, a1), p2: makePlayer('p2', p2, h2, a2) } as Record<PlayerId, PlayerUi> };
+  return { root, stageLabel, skills: { p1, p2 }, modeBadge, modeLabel, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1), p2: makePlayer('p2', p2, h2) } as Record<PlayerId, PlayerUi> };
 }
 
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
@@ -389,55 +371,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const isSolo = Boolean(params.config.solo);
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
-  const ui = buildUi(root, params, isCoop);
-  if (replaced) showUnlockBanner(root, '英雄还没解锁，已换回初始伙伴');
-  const shots: Partial<Record<PlayerId, string>> = {};
-  activePlayers.forEach(side => {
-    decorateHero(ui.players[side].actor, appearanceLevel(params, side));
-    const ul = params.trial || (side === 'p2' && params.ai) ? undefined : getUnlockProfile(profileKey(params, side));
-    prepareAura(ui.players[side].actor, characterFor(params.chars[side]).color, ul);
-    const armor = awakened(params.chars[side]);
-    if (armor) {
-      const model = ui.players[side].actor.querySelector('.bt-actor-inner')!;
-      model.classList.add('lg-equipped');
-      model.appendChild(h('img', { class: 'lg-armor', src: armor, alt: '' }));
-    }
-    if (!ul) return;
-    const rank = root.querySelector('.bt-hud-' + side + ' .bt-char-en');
-    if (rank) rank.textContent = progress(ul.glory.total).rank;
-    const suit = costume(ul.equipped.costume);
-    if (suit) {
-      const model = ui.players[side].actor.querySelector('.bt-actor-inner')!;
-      model.classList.add('ft-dressed');
-      model.appendChild(suit);
-    }
-    const hud = root.querySelector('.bt-hud-' + side);
-    if (hud && ul.equipped.frame && ul.equipped.frame !== 'wood') {
-      hud.classList.add('hud-frame-' + ul.equipped.frame);
-    }
-    const fx = HIT_EFFECTS.find(f => f.id === ul.equipped.effect);
-    if (fx && fx.id !== 'default') {
-      if (fx.id in FUN_SHOTS) shots[side] = FUN_SHOTS[fx.id as keyof typeof FUN_SHOTS];
-      ui.players[side].actor.style.setProperty('--fx-color', fx.colors[0]);
-      ui.players[side].panel.classList.add('fx-skin-' + fx.id);
-    }
-    if (ul.equipped.title) {
-      const tName = TITLES.find(t => t.id === ul.equipped.title)?.name;
-      const head = ui.players[side].panel.querySelector('.bt-panel-player');
-      if (tName && head) head.appendChild(h('span', { class: 'ul-bt-title' }, tName));
-    }
-  });
   const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
-  const dragon = params.config.dragon;
-  const chest = forestStage(params)?.kind === 'chest';
-  const world = forestStage(params)?.world;
-  const boss = world?.boss ?? (dragon ? '巨龙' : params.config.forest === 2 ? '荆棘守卫' :
-    params.config.forest !== undefined && !chest ? '古树守卫' : '恶魔');
-  const star = root.classList.contains('bt-star');
-  const adventure = root.classList.contains('bt-adventure');
-  if (star) PLAYERS.forEach(p => { ui.players[p].actor.dataset.hero = chars[p].id; });
-  const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
-  const painters = new Set<(now: number) => void>();
+  const star = isStarDuel(params);
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false; let redBgmBoosted = false;
   let engine!: ReturnType<typeof createBattle> | ReturnType<typeof createChoiceBattle>;
@@ -445,13 +380,64 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const later = (fn: () => void, ms: number): number => {
     const id = window.setTimeout(() => { timers.delete(id); if (!disposed) fn(); }, ms); timers.add(id); return id;
   };
-  const fun = party(ui.arena, later);
   // 合作演出队列：暂停时冻结，恢复后按剩余时间继续；与引擎的暂停计时互不影响。
   const coopFx = new CoopFxScheduler({
     now: () => performance.now(),
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: id => window.clearTimeout(id),
   });
+  const battleStage = createStage({
+    mode: ctx.settings.renderMode || 'auto',
+    chars,
+    star,
+    lowFx: Boolean(ctx.settings.lowFx),
+    schedule: isCoop ? (fn, ms) => { coopFx.schedule(fn, ms); } : (fn, ms) => { later(fn, ms); },
+  });
+  const ui = buildUi(root, params, isCoop, battleStage);
+  if (replaced) showUnlockBanner(root, '英雄还没解锁，已换回初始伙伴');
+  const shots: Partial<Record<PlayerId, string>> = {};
+  activePlayers.forEach(side => {
+    const ul = params.trial || (side === 'p2' && params.ai) ? undefined : getUnlockProfile(profileKey(params, side));
+    const armor = awakened(params.chars[side]);
+    const fx = ul ? HIT_EFFECTS.find(f => f.id === ul.equipped.effect) : undefined;
+    const hitFx = fx && fx.id !== 'default' ? fx : undefined;
+    if (hitFx) {
+      if (hitFx.id in FUN_SHOTS) shots[side] = FUN_SHOTS[hitFx.id as keyof typeof FUN_SHOTS];
+      ui.players[side].panel.classList.add('fx-skin-' + hitFx.id);
+    }
+    battleStage.setup(side, {
+      char: chars[side],
+      heroId: params.chars[side],
+      lookLevel: appearanceLevel(params, side),
+      auraColor: chars[side].color,
+      profile: ul,
+      armor,
+      costume: ul ? costume(ul.equipped.costume) : null,
+      fxColor: hitFx ? hitFx.colors[0] : undefined,
+      star,
+    });
+    if (!ul) return;
+    const rank = root.querySelector('.bt-hud-' + side + ' .bt-char-en');
+    if (rank) rank.textContent = progress(ul.glory.total).rank;
+    const hud = root.querySelector('.bt-hud-' + side);
+    if (hud && ul.equipped.frame && ul.equipped.frame !== 'wood') {
+      hud.classList.add('hud-frame-' + ul.equipped.frame);
+    }
+    if (ul.equipped.title) {
+      const tName = TITLES.find(t => t.id === ul.equipped.title)?.name;
+      const head = ui.players[side].panel.querySelector('.bt-panel-player');
+      if (tName && head) head.appendChild(h('span', { class: 'ul-bt-title' }, tName));
+    }
+  });
+  const dragon = params.config.dragon;
+  const chest = forestStage(params)?.kind === 'chest';
+  const world = forestStage(params)?.world;
+  const boss = world?.boss ?? (dragon ? '巨龙' : params.config.forest === 2 ? '荆棘守卫' :
+    params.config.forest !== undefined && !chest ? '古树守卫' : '恶魔');
+  const adventure = root.classList.contains('bt-adventure');
+  const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
+  const painters = new Set<(now: number) => void>();
+  const fun = party(ui.arena, later);
   let coopNextImpactAt = 0;
   let coopLastImpactAt = 0;
   let coopLastHitBig = false;
@@ -570,13 +556,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (delay) later(settle, star ? 180 : 350); else settle();
   };
   const combo = (player: PlayerId, value: number): void => {
-    const { actor, combo: el } = ui.players[player];
-    showAura(actor, value);
-    const pet = actor.querySelector<HTMLElement>('.ul-bt-pet');
-    if (pet) {
-      pet.classList.remove('sp-hop', 'sp-nod');
-      replay(pet, value ? 'sp-hop' : 'sp-nod');
-    }
+    const el = ui.players[player].combo;
+    battleStage.streak(player, value);
     el.textContent = adventure ? `连对${value}` : `COMBO ×${value}`;
     el.classList.toggle('bt-visible', value >= 2);
     el.classList.toggle('bt-combo-t2', value >= 4 && value < 6);
@@ -602,7 +583,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player];
     Array.prototype.slice.call(view.charge.children).forEach((cell: HTMLElement, i: number) => cell.classList.toggle('bt-on', i < value));
     view.charge.classList.toggle('bt-ready', ready); view.superButton.disabled = !ready; view.superButton.classList.toggle('bt-ready', ready);
-    if (star) view.actor.classList.toggle('bt-charged', ready);
+    battleStage.charged(player, ready);
     resetBoostButton(player, ready);
   };
   // 进阶规则：强化状态的可见提示，按钮在强化期间保持收起，答题反馈里显示剩余次数。
@@ -782,9 +763,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     orb.style.top = `${y}px`;
     orb.style.setProperty('--edge', right ? '-22px' : '22px');
     orb.style.setProperty('--rise', `${view.panel.offsetTop - y}px`);
-    orb.style.setProperty('--dx', `${view.actor.offsetLeft + view.actor.offsetWidth / 2 - x}px`);
-    orb.style.setProperty('--dy', `${view.actor.offsetTop + view.actor.offsetHeight - y - 40}px`);
-    orb.style.color = getComputedStyle(view.actor).getPropertyValue('--spark');
+    const anchor = battleStage.energyAnchor(view.id);
+    orb.style.setProperty('--dx', `${anchor.x - x}px`);
+    orb.style.setProperty('--dy', `${anchor.y - y - 40}px`);
+    orb.style.color = anchor.spark;
     root.appendChild(orb);
     later(() => orb.remove(), 300);
   };
@@ -919,22 +901,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const COOP_POSE_NORMAL_MS = 460; // 与 CSS 受击姿态时长对齐
   const COOP_POSE_COMBO_MS = 760; // 与 CSS 合击姿态时长对齐
   let coopDemonPoseSeq = 0;
-  const coopAttackSeq: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  // 只清理自己这一次出招：普攻的旧定时不能截断同一角色接下来的合击动作（由舞台按令牌处理）。
   const coopAttack = (player: PlayerId, durationMs: number): void => {
-    const seq = ++coopAttackSeq[player];
-    replay(ui.players[player].actor, 'bt-attacking');
-    coopFx.schedule(() => {
-      // 只清理自己这一次出招：普攻的旧回调不能截断同一角色接下来的合击动作。
-      if (coopAttackSeq[player] === seq) ui.players[player].actor.classList.remove('bt-attacking');
-    }, durationMs);
+    battleStage.attack(player, { durationMs });
   };
   // 主动重击：先蓄力喊招，两下重拳再由 hit 事件按节奏落。
   const coopSmash = (e: Extract<CoopEvent, { type: 'smash' }>): void => {
     const call = h('div', { class: 'bt-hit-call bt-coop-call bt-coop-smash-call display' }, coop?.state.ambushAt ? '重击打断！' : '重击');
     ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
-    const actor = ui.players[e.player].actor;
-    replay(actor, 'bt-casting');
-    coopFx.schedule(() => actor.classList.remove('bt-casting'), 620);
+    battleStage.cast(e.player, { durationMs: 620 });
     replay(ui.arena, 'bt-screen-shake-heavy');
     ctx.audio.play('superStart');
   };
@@ -1099,15 +1074,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     view.panel.classList.add('bt-coop-down');
     view.prompt.textContent = '倒地了';
     view.prompt.className = 'bt-prompt bt-prompt-ready';
-    view.actor.classList.add('bt-loser');
-    const inner = view.actor.firstElementChild as HTMLElement | null;
-    if (inner) {
-      inner.style.animation = 'none';
-      inner.style.transition = 'transform .5s cubic-bezier(.45,.05,.8,.45), filter .5s ease, opacity .5s ease';
-      inner.style.transform = 'translateY(74px) rotate(-58deg)';
-      inner.style.filter = 'brightness(.45)';
-      inner.style.opacity = '.55';
-    }
+    battleStage.down(player);
     lock(player, true);
     const partnerDown = coop ? coop.state.players[player === 'p1' ? 'p2' : 'p1'].phase === 'down' : false;
     feedback(player, isSolo || dragon || partnerDown ? '倒地了' : '倒地 · 队友继续', 'timeout');
@@ -1152,7 +1119,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
           }
         }
         ctx.audio.play('victory');
-        activePlayers.forEach(p => ui.players[p].actor.classList.add('bt-winner'));
+        activePlayers.forEach(p => battleStage.win(p));
         // 减弱动态效果时不播放淡出动画：先让静态坐倒姿态停留一会儿，再在横幅出现前收起。
         if (reducedMotion) later(() => ui.coopDemon?.classList.add('bt-coop-demon-gone'), 650);
       }, wait);
@@ -1180,22 +1147,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
   };
   // 每侧独立切换姿态。中断只影响立绘，不撤回已经发出的攻击。
-  const attackSequence = { p1: 0, p2: 0 };
-  const hitSequence = { p1: 0, p2: 0 };
-  const normalHitMs = 340;
-  const heavyHitMs = 720;
+  const normalHitMs = STAGE_HIT_MS;
+  const heavyHitMs = STAGE_HEAVY_HIT_MS;
   const reactToHit = (player: PlayerId, heavy: boolean, color: string): void => {
-    const actor = ui.players[player].actor;
     if (star && koStarted) return;
-    if (!heavy && actor.classList.contains('bt-super-hit')) return;
-    if (star) actor.classList.remove('bt-attacking', 'bt-casting');
-    const sequence = ++hitSequence[player];
-    actor.classList.remove('bt-hit', 'bt-super-hit');
-    actor.style.setProperty('--hit-color', color);
-    replay(actor, heavy ? 'bt-super-hit' : 'bt-hit');
-    later(() => {
-      if (hitSequence[player] === sequence) actor.classList.remove('bt-hit', 'bt-super-hit');
-    }, heavy ? heavyHitMs : normalHitMs);
+    battleStage.hit(player, heavy, color);
   };
   const impact = (player: PlayerId, amount: number, tier: HitTier, hpAfter: number, order: number, isSuper: boolean, element: ElementKind): void => {
     if (star && koStarted) return;
@@ -1203,7 +1159,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const from = player === 'p1' ? 'p2' : 'p1';
     const color = signatureColor(signatures[from]);
     reactToHit(player, isSuper, color);
-    hitParticles(ui.players[player].actor, color, isSuper || tier === 3, element);
+    hitParticles(battleStage.anchor(player), color, isSuper || tier === 3, element);
     if (!isSuper) {
       const spark = h('div', { class: `bt-impact bt-impact-${player} bt-impact-tier-${tier}` }, impactBurstSvg(element));
       ui.effects.appendChild(spark); later(() => spark.remove(), 520);
@@ -1216,14 +1172,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const attack = (from: PlayerId, to: PlayerId, amount: number, tier: HitTier, hpAfter: number): void => {
     const element = chars[from].element;
-    const actor = ui.players[from].actor;
-    const sequence = ++attackSequence[from];
-    if (!star || !actor.matches('.bt-hit, .bt-super-hit, .bt-casting')) {
-      replay(actor, 'bt-attacking');
-      later(() => {
-        if (attackSequence[from] === sequence) actor.classList.remove('bt-attacking');
-      }, 430);
-    }
+    // 被受击或蓄力打断的规则由舞台决定（星光对决中受击优先），这里只管发动作。
+    battleStage.attack(from);
     projectile(from);
     if (hpAfter === 0) koDelay = 250 + normalHitMs;
     const order = ++hpOrder;
@@ -1262,8 +1212,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     ui.effects.appendChild(canvas);
     ui.overlay.appendChild(cutin);
     ui.root.classList.add('bt-super-active');
-    if (star) ui.players[from].actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
-    ui.players[from].actor.classList.add('bt-casting');
+    battleStage.cast(from, { durationMs: SUPER_HIT_MS });
     const paint = animateSignature(canvas, signature, star && (c.id === 'blaze' || c.id === 'frost'), c);
     painters.add(paint);
     ctx.audio.play('superStart');
@@ -1276,7 +1225,6 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (!ui.overlay.querySelector('.bt-super-cutin')) ui.root.classList.remove('bt-super-active');
     }, 1020);
     later(() => {
-      ui.players[from].actor.classList.remove('bt-casting');
       impact(to, amount, 3, hpAfter, order, true, c.element);
     }, SUPER_HIT_MS);
     later(() => { painters.delete(paint); canvas.remove(); }, SUPER_END_MS);
@@ -1295,25 +1243,15 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     PLAYERS.forEach(p => {
       const view = ui.players[p];
-      view.actor.classList.remove('bt-attacking', 'bt-hit', 'bt-super-hit');
+      battleStage.clear(p);
       if (star) {
-        view.actor.classList.remove('bt-casting', 'bt-charged');
+        battleStage.charged(p, false);
         view.superButton.disabled = true;
         view.superButton.classList.remove('bt-ready');
         resetBoostButton(p, false);
       }
     });
-    ui.players[winner].actor.classList.add('bt-winner'); ui.players[loser].actor.classList.add('bt-loser');
-    later(() => {
-      ui.players[winner].actor.classList.add('bt-ko-pose'); ui.players[loser].actor.classList.add('bt-ko-pose');
-      if (star) return;
-      const winnerInner = ui.players[winner].actor.firstElementChild as HTMLElement;
-      const loserInner = ui.players[loser].actor.firstElementChild as HTMLElement;
-      winnerInner.style.transition = 'transform .6s ease-out, filter .6s ease-out';
-      winnerInner.style.animation = 'none'; winnerInner.style.transform = 'translateY(-8px) scale(1.035)'; winnerInner.style.filter = 'brightness(1.35)';
-      loserInner.style.transition = 'transform .6s cubic-bezier(.45,.05,.8,.45), filter .6s ease, opacity .6s ease';
-      loserInner.style.animation = 'none'; loserInner.style.transform = 'translateY(92px) rotate(-70deg)'; loserInner.style.filter = 'brightness(.45)'; loserInner.style.opacity = '.48';
-    }, 20);
+    battleStage.settle(winner, loser, star);
     if (star) {
       const banner = h('div', { class: 'bt-verdict cn-strong' },
         h('span', null, winner.toUpperCase() + ' · ' + chars[winner].nameZh),
@@ -1567,7 +1505,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
           : t.counter ? '反击就绪 +120'
           : trait(chars[p].id);
         if (badge.textContent !== label) badge.textContent = label;
-        ui.players[p].actor.classList.toggle('bt-warded', guarding || t.ice > 0);
+        battleStage.warded(p, guarding || t.ice > 0);
       }
       const limit = getTimeLimit(params.config, p);
       if (limit === 0) return;
@@ -1710,7 +1648,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       });
     }
     saveMastery(null, false);
-    disposed = true; coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
+    disposed = true; battleStage.dispose(); coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown);
     speechDuck = false; superDuckCount = 0; comboIntensity.p1 = 0; comboIntensity.p2 = 0;
     syncBgmDuck(); ctx.audio.setBgmIntensity(0); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();

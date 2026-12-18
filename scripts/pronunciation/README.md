@@ -1,6 +1,6 @@
 # 内置英语示范发音升级 · 制作流水线
 
-设计稿：`docs/superpowers/specs/2026-12-08-builtin-pronunciation-design.md`。
+设计稿：`docs/archive/specs/2026-12-08-builtin-pronunciation-design.md`。
 本目录脚本负责制作与发布流程中的可自动化环节；读音对错、音色偏好、教学清晰度
 仍由人工盲听与校听判定。所有候选与中间产物放在 `src/assets/` 之外
 （默认 `pronunciation-work/`），避免被构建误收录（§1）。
