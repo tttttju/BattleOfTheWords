@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildPostBattleVariants,
+  diagnoseErrorCause,
+  generateMathVariant,
+  recordVariantRepair,
+} from '../src/core/variants';
+import { applyAnswer, choiceKey, defaultMasteryStore, ensureProfile, wordKey } from '../src/core/mastery';
+import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type ChoicePack } from '../src/core/types';
+import { MATH_PACK } from '../src/data/math';
+import { SCIENCE_LIFE_PACK } from '../src/data/science-packs';
+
+function baseBattle(overrides: Partial<BattleParams> = {}): BattleParams {
+  return {
+    listId: 'builtin-animals',
+    listName: '动物',
+    words: [
+      { en: 'apple', zh: '苹果' },
+      { en: 'banana', zh: '香蕉' },
+      { en: 'cat', zh: '猫' },
+      { en: 'dog', zh: '狗' },
+    ],
+    config: { ...DEFAULT_CONFIG, mode: 'en2zh' },
+    chars: { p1: 'blaze', p2: 'frost' },
+    names: { p1: '小明', p2: '小红' },
+    ...overrides,
+  };
+}
+
+describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
+  it('英语错词切换到不同考法作为变式，最多给出 2 题并带具体错因', () => {
+    const items = buildPostBattleVariants({
+      battle: baseBattle({ config: { ...DEFAULT_CONFIG, mode: 'en2zh' } }),
+      missedWords: [
+        { en: 'apple', zh: '苹果' },
+        { en: 'cat', zh: '猫' },
+        { en: 'dog', zh: '狗' },
+      ],
+      missedChoices: [],
+      seed: 42,
+    });
+    expect(items).toHaveLength(2);
+    expect(items[0].isVariant).toBe(true);
+    expect(items[0].cause.tag).toBe('词义混淆');
+    // 原战是 en2zh，变式切换为 zh2en（看中文选英文）
+    expect(items[0].question.mode).toBe('zh2en');
+    expect(items[0].question.prompt).toBe('苹果');
+    expect(items[0].question.options[items[0].question.answerIndex]).toBe('apple');
+  });
+
+  it('数学错题生成同技能新数字变式（非原题），并正确诊断具体计算错因', () => {
+    const orig = MATH_PACK.questions[0]; // 52 − 18 = ?
+    const variant = generateMathVariant(orig, 5);
+    expect(variant).not.toBeNull();
+    expect(variant!.prompt).not.toBe(orig.prompt);
+    expect(variant!.prompt).toContain('−');
+    // 验证变式答案数值正确
+    const m = variant!.prompt.match(/^(\d+)\s*−\s*(\d+)\s*=\s*\?$/);
+    expect(m).not.toBeNull();
+    expect(Number(variant!.answer)).toBe(Number(m![1]) - Number(m![2]));
+
+    const items = buildPostBattleVariants({
+      battle: baseBattle({ words: [], choicePack: MATH_PACK, listId: MATH_PACK.id, listName: MATH_PACK.name }),
+      missedWords: [],
+      missedChoices: [orig],
+      seed: 7,
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0].isVariant).toBe(true);
+    expect(items[0].cause.tag).toBe('退位计算步骤');
+    expect(items[0].question.prompt).not.toBe(orig.prompt);
+  });
+
+  it('科学/语文错题抽取同题包不同题干作为变式；单题包重复原题标记 isVariant=false 且不计修复', () => {
+    const orig = SCIENCE_LIFE_PACK.questions[0];
+    const items = buildPostBattleVariants({
+      battle: baseBattle({ words: [], choicePack: SCIENCE_LIFE_PACK, listId: SCIENCE_LIFE_PACK.id, listName: SCIENCE_LIFE_PACK.name }),
+      missedWords: [],
+      missedChoices: [orig],
+      seed: 9,
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0].isVariant).toBe(true);
+    expect(items[0].question.prompt).not.toBe(orig.prompt);
+    expect(diagnoseErrorCause('chinese', { prompt: '「bā」的声母是哪个？' }).tag).toBe('字音规则');
+    expect(diagnoseErrorCause('science', { prompt: '研究光对绿豆芽的影响，两组实验条件应怎么放？' }).tag).toBe('实验条件与推理');
+
+    // 极端单题包：无法构造非原题变式 -> isVariant=false，答对也不计为修复
+    const singlePack: ChoicePack = {
+      id: 'single', subject: 'science', name: '单题', grade: '小学', builtin: false,
+      questions: [orig],
+    };
+    const fallbackItems = buildPostBattleVariants({
+      battle: baseBattle({ words: [], choicePack: singlePack }),
+      missedWords: [],
+      missedChoices: [orig],
+      seed: 9,
+    });
+    expect(fallbackItems[0].isVariant).toBe(false);
+
+    const store = defaultMasteryStore();
+    const prof = ensureProfile(store, '小明', 1000);
+    const q = { id: 1, mode: 'choice' as const, prompt: orig.prompt, options: [orig.answer, ...orig.distractors], answerIndex: 0, entry: orig };
+    applyAnswer(prof, q, false, 1000, singlePack.id);
+    const sameRes = recordVariantRepair(store, '小明', choiceKey(orig.id), '科学原理与现象', false, true, 2000, false);
+    expect(sameRes).toEqual({ repaired: false, reason: 'same-question' });
+    expect(prof.items[choiceKey(orig.id)].vr).toBeUndefined();
+
+    // 真正变式答对 -> 计入修复，设置 fl 并在 5～9 天后可做 L7 复验
+    const okRes = recordVariantRepair(store, '小明', choiceKey(orig.id), '科学原理与现象', true, true, 2000, false);
+    expect(okRes).toEqual({ repaired: true, reason: 'ok' });
+    expect(prof.items[choiceKey(orig.id)].vr).toEqual({ at: 2000, cause: '科学原理与现象' });
+    expect(prof.items[choiceKey(orig.id)].fl).toBe(2000);
+    // 第 7 天独立答对 -> 命中 L7 窗口
+    const day7 = 2000 + 7 * 86400000;
+    applyAnswer(prof, q, true, day7, singlePack.id);
+    expect(prof.items[choiceKey(orig.id)].l7).toEqual({ at: day7, ok: true, days: 7 });
+  });
+
+  it('英语错词变式修复写入 wordKey 档案条目', () => {
+    const store = defaultMasteryStore();
+    const prof = ensureProfile(store, '小明', 1000);
+    const q = { id: 1, mode: 'en2zh' as const, prompt: 'apple', options: ['苹果', '香蕉', '猫', '狗'], answerIndex: 0, word: { en: 'apple', zh: '苹果' } };
+    applyAnswer(prof, q, false, 1000, 'builtin-animals');
+    const res = recordVariantRepair(store, '小明', wordKey('apple'), '词义混淆', true, true, 2000, false);
+    expect(res.repaired).toBe(true);
+    expect(prof.items[wordKey('apple')].vr?.cause).toBe('词义混淆');
+  });
+});

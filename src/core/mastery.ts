@@ -18,12 +18,26 @@ const MAX_PROFILES = 8;
 const MAX_DAYS = 60;
 const MAX_SESSIONS = 200;
 
+export interface L7Check {
+  at: number; // 第 5～9 天首次独立验证时间
+  ok: boolean; // 是否独立答对
+  days: number; // 距离首次学会的日历天数（5～9）
+}
+
+export interface VariantRepairRecord {
+  at: number; // 变式修复通过时间
+  cause: string; // 错因标签
+}
+
 export interface MasteryItem {
   b: number; // 档位 0～5
   d: number; // 到期时间（本地 0 点）
   r: number; // 累计答对
   w: number; // 累计答错、超时、跳过
   l: number; // 最近一次作答时间
+  fl?: number; // 首次学会时间（首次答对）
+  l7?: L7Check; // 第 5～9 天首次独立验证结果
+  vr?: VariantRepairRecord; // 战后错因变式修复记录（同题背答案不写此字段）
   repaired?: string; // 每日修炼同题只奖励一次
   en?: string;
   zh?: string;
@@ -135,6 +149,23 @@ function cloneEntry(entry: ChoiceEntry): ChoiceEntry {
   };
 }
 
+function validL7Check(v: any): v is L7Check {
+  return Boolean(
+    v &&
+    typeof v === 'object' &&
+    typeof v.at === 'number' && Number.isFinite(v.at) && v.at >= 0 &&
+    typeof v.ok === 'boolean' &&
+    typeof v.days === 'number' && Number.isInteger(v.days) && v.days >= 5 && v.days <= 9,
+  );
+}
+
+export function calendarDayDiff(dayA: string, dayB: string): number {
+  const a = Date.parse(dayA + 'T00:00:00Z');
+  const b = Date.parse(dayB + 'T00:00:00Z');
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.round((b - a) / 86400000);
+}
+
 function validItem(key: string, value: any): value is MasteryItem {
   if (!value || typeof value !== 'object') return false;
   if (typeof value.b !== 'number' || !Number.isInteger(value.b) || value.b < 0 || value.b > MASTERED_BOX) return false;
@@ -214,6 +245,11 @@ export function loadMastery(): MasteryStore {
               r: item.r,
               w: item.w,
               l: item.l,
+              ...(typeof item.fl === 'number' && Number.isFinite(item.fl) && item.fl >= 0 ? { fl: item.fl } : {}),
+              ...(validL7Check(item.l7) ? { l7: { at: item.l7.at, ok: item.l7.ok, days: item.l7.days } } : {}),
+              ...(item.vr && typeof item.vr === 'object' && typeof item.vr.at === 'number' && typeof item.vr.cause === 'string'
+                ? { vr: { at: item.vr.at, cause: item.vr.cause } }
+                : {}),
               ...(typeof item.repaired === 'string' ? { repaired: item.repaired } : {}),
               ...(item.en !== undefined ? { en: item.en } : {}),
               ...(item.zh !== undefined ? { zh: item.zh } : {}),
@@ -423,7 +459,14 @@ export function applyAnswer(profile: MasteryProfile, q: BattleQuestion, correct:
   const box = item.b;
   const reviewed = correct && item.w > 0 && isDue(item, now);
   const day = dayKey(now);
+  if (item.fl !== undefined && item.l7 === undefined) {
+    const diff = calendarDayDiff(dayKey(item.fl), day);
+    if (diff >= 5 && diff <= 9) {
+      item.l7 = { at: now, ok: correct, days: diff };
+    }
+  }
   if (correct) {
+    if (item.fl === undefined) item.fl = now;
     item.r++;
     if (isDue(item, now)) {
       item.b = Math.min(MASTERED_BOX, box + 1);

@@ -91,4 +91,91 @@ describe('本机匿名度量（F01）', () => {
     expect(parsed.kind).toBe('metrics');
     expect(parsed.summary.startSecMedian).toBe(3);
   });
+
+  it('区分首局后主动再战与全部完赛后再战，且补齐分子分母与首局完成率（N01）', () => {
+    const day0 = new Date(2026, 11, 14, 10, 0, 0).getTime();
+    const events: MetricEvent[] = [
+      // 会话 1（上午 10:00）：第 1 局完赛 -> 点再战；第 2 局完赛 -> 点回大厅
+      { t: day0, e: 'open', pid: 'pA' },
+      { t: day0 + 2000, e: 'start', mode: 'duel', subject: 'english', ai: true, quick: true, pid: 'pA' },
+      { t: day0 + 5000, e: 'first-q', pid: 'pA' },
+      { t: day0 + 65000, e: 'end', mode: 'duel', ms: 60000, done: true, acc: [0.8, 0.7], missed: 1, pid: 'pA' },
+      { t: day0 + 67000, e: 'after', act: 'rematch', pid: 'pA' },
+      { t: day0 + 70000, e: 'start', mode: 'duel', subject: 'english', ai: true, quick: false, pid: 'pA' },
+      { t: day0 + 130000, e: 'end', mode: 'duel', ms: 60000, done: true, acc: [0.9, 0.8], missed: 0, pid: 'pA' },
+      { t: day0 + 132000, e: 'after', act: 'home', pid: 'pA' },
+      // 会话 2（间隔 40 分钟，新会话）：第 1 局中途退出（未完赛）；第 2 局完赛 -> 点再战
+      { t: day0 + 45 * 60 * 1000, e: 'home', pid: 'pA' },
+      { t: day0 + 45 * 60 * 1000 + 1000, e: 'start', mode: 'duel', subject: 'math', ai: true, quick: true, pid: 'pA' },
+      { t: day0 + 45 * 60 * 1000 + 10000, e: 'end', mode: 'duel', ms: 9000, done: false, acc: [0, 0], missed: 0, pid: 'pA' },
+      { t: day0 + 45 * 60 * 1000 + 20000, e: 'start', mode: 'duel', subject: 'math', ai: true, quick: true, pid: 'pA' },
+      { t: day0 + 45 * 60 * 1000 + 80000, e: 'end', mode: 'duel', ms: 60000, done: true, acc: [0.7, 0.6], missed: 2, pid: 'pA' },
+      { t: day0 + 45 * 60 * 1000 + 82000, e: 'after', act: 'rematch', pid: 'pA' },
+      // 会话 3（重新打开）：第 1 局完赛 -> 回大厅；随后再打一局 -> 再战
+      { t: day0 + 50 * 60 * 1000, e: 'open', pid: 'pA' },
+      { t: day0 + 50 * 60 * 1000 + 1000, e: 'start', mode: 'duel', subject: 'math', ai: true, quick: true, pid: 'pA' },
+      { t: day0 + 50 * 60 * 1000 + 50000, e: 'end', mode: 'duel', ms: 49000, done: true, acc: [1, 0.8], missed: 0, pid: 'pA' },
+      { t: day0 + 50 * 60 * 1000 + 52000, e: 'after', act: 'home', pid: 'pA' },
+      { t: day0 + 51 * 60 * 1000, e: 'start', mode: 'duel', subject: 'math', ai: true, quick: true, pid: 'pA' },
+      { t: day0 + 52 * 60 * 1000, e: 'end', mode: 'duel', ms: 60000, done: true, acc: [0.8, 0.8], missed: 1, pid: 'pA' },
+      { t: day0 + 52 * 60 * 1000 + 2000, e: 'after', act: 'rematch', pid: 'pA' },
+    ];
+    const s = summarize(events, day0 + 60 * 60 * 1000);
+    // 3 次会话：会话 1、3 首局完赛，会话 2 首局中途退出 -> 2/3
+    expect(s.firstSessionCompletionNum).toBe(2);
+    expect(s.firstSessionCompletionDen).toBe(3);
+    expect(s.firstSessionCompletionRate).toBeCloseTo(2 / 3);
+    // 3 次会话各自的首场完赛后动作：会话 1 rematch、会话 2 rematch、会话 3 home -> 2/3
+    expect(s.firstSessionRematchNum).toBe(2);
+    expect(s.firstSessionRematchDen).toBe(3);
+    expect(s.firstSessionRematchRate).toBeCloseTo(2 / 3);
+    // 全部 5 场完赛后动作：rematch, home, rematch, home, rematch -> 3/5
+    expect(s.allMatchRematchNum).toBe(3);
+    expect(s.allMatchRematchDen).toBe(5);
+    expect(s.allMatchRematchRate).toBeCloseTo(3 / 5);
+    expect(s.rematchRate).toBe(s.allMatchRematchRate);
+    // 文案中同时包含首局再战与全部完赛后再战且口径一致
+    const text = formatSummaryText(s);
+    expect(text).toContain('首局后主动再战：67%（2/3）');
+    expect(text).toContain('全部完赛后再战：60%（3/5）');
+    expect(text).toContain('首局完成率：67%（2/3）');
+  });
+
+  it('活跃天数按匿名玩家 ID 拆分，并区分打开、有效学习、完成复习（N01）', () => {
+    const d0 = new Date(2026, 11, 14, 10, 0, 0).getTime();
+    const d1 = new Date(2026, 11, 13, 10, 0, 0).getTime();
+    const d2 = new Date(2026, 11, 12, 10, 0, 0).getTime();
+    const d3 = new Date(2026, 11, 11, 10, 0, 0).getTime();
+    const events: MetricEvent[] = [
+      // d3：只有设置变更与报错，不算打开、不算有效学习、不算复习
+      { t: d3, e: 'setting', key: 'theme', from: 'night', to: 'academy', pid: 'pChild1' },
+      { t: d3 + 1000, e: 'err', where: 'window', msg: 'oops', pid: 'pChild1' },
+      // d2：孩子 1 仅打开应用但未完赛 -> 打开 +1，学习 0，复习 0
+      { t: d2, e: 'open', pid: 'pChild1' },
+      { t: d2 + 1000, e: 'end', mode: 'duel', ms: 5000, done: false, acc: [0, 0], missed: 0, pid: 'pChild1' },
+      // d1：孩子 1 打开并完成一局普通对战 -> 打开 +1，学习 +1，复习 0
+      { t: d1, e: 'open', pid: 'pChild1' },
+      { t: d1 + 60000, e: 'end', mode: 'duel', ms: 60000, done: true, acc: [0.8, 0.7], missed: 0, pid: 'pChild1' },
+      // d0：孩子 1 完成复习局 -> 打开 +1，学习 +1，复习 +1；孩子 2 仅拿到每日星章 -> 学习 +1，复习 +1
+      { t: d0, e: 'open', pid: 'pChild1' },
+      { t: d0 + 60000, e: 'end', mode: 'review', ms: 50000, done: true, acc: [0.9, 0.9], missed: 0, pid: 'pChild1' },
+      { t: d0 + 120000, e: 'daily-stamp', pid: 'pChild2' },
+    ];
+    const s = summarize(events, d0 + 300000);
+    // 全局去重日期：open=d2,d1,d0(3天)，study=d1,d0(2天)，review=d0(1天)
+    expect(s.openDays7).toBe(3);
+    expect(s.studyDays7).toBe(2);
+    expect(s.reviewDays7).toBe(1);
+    expect(s.activeDays7).toBe(2);
+    // 玩家维度独立统计
+    expect(s.byPlayer['pChild1'].openDays7).toBe(3);
+    expect(s.byPlayer['pChild1'].studyDays7).toBe(2);
+    expect(s.byPlayer['pChild1'].reviewDays7).toBe(1);
+    expect(s.byPlayer['pChild2'].openDays7).toBe(0);
+    expect(s.byPlayer['pChild2'].studyDays7).toBe(1);
+    expect(s.byPlayer['pChild2'].reviewDays7).toBe(1);
+    // 无样本玩家/空数据一律返回 null 与“暂无”
+    expect(s.byPlayer['pChild2'].firstSessionRematch).toEqual({ rate: null, num: 0, den: 0 });
+    expect(formatSummaryText(summarize([], d0))).toContain('暂无');
+  });
 });

@@ -90,4 +90,59 @@ describe('本周战报（F05）', () => {
     expect(r.thisWeek.right).toBe(3);
     expect(r.thisWeek.newlyMastered).toBe(1);
   });
+
+  it('输出三条行动建议，每条都能回到具体玩家、知识与技能（N08）', () => {
+    const now = new Date(2026, 11, 18, 19, 0, 0).getTime();
+    const store = defaultMasteryStore();
+    const p = ensureProfile(store, '小明', now);
+    p.items['w:apple'] = {
+      b: MASTERED_BOX,
+      d: now + 7 * 86400000,
+      r: 6,
+      w: 0,
+      l: now - 1000,
+      fl: now - 7 * 86400000,
+      l7: { at: now - 1000, ok: true, days: 7 },
+      en: 'apple',
+      zh: '苹果',
+      src: 'builtin-food',
+    };
+    p.items['w:weather'] = {
+      b: 1,
+      d: now - 1000,
+      r: 1,
+      w: 3,
+      l: now - 500,
+      en: 'weather',
+      zh: '天气',
+      src: 'builtin-nature',
+    };
+
+    const r = weeklyReport(p, now, '小明');
+    expect(r.playerName).toBe('小明');
+    expect(r.actionAdvice).toHaveLength(3);
+    const [solid, confused, tomorrow] = r.actionAdvice;
+
+    expect(solid.kind).toBe('solid');
+    expect(solid.title).toBe('已经稳固');
+    expect(solid.player).toBe('小明');
+    expect(solid.items).toContain('apple');
+    expect(solid.skills).toContain('水果和食物');
+    expect(solid.text).toContain('小明');
+    expect(solid.text).toContain('apple');
+
+    expect(confused.kind).toBe('confused');
+    expect(confused.title).toBe('正在混淆');
+    expect(confused.player).toBe('小明');
+    expect(confused.items).toContain('weather');
+    expect(confused.skills[0]).toContain('自然和天气');
+    expect(confused.text).toContain('weather');
+
+    expect(tomorrow.kind).toBe('tomorrow');
+    expect(tomorrow.title).toBe('明天做什么');
+    expect(tomorrow.player).toBe('小明');
+    expect(tomorrow.items).toContain('weather');
+    expect(tomorrow.skills).toContain('自然和天气');
+    expect(tomorrow.text).toContain('继续今日修炼');
+  });
 });

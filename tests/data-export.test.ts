@@ -23,7 +23,7 @@ import {
 } from '../src/core/daily-summary';
 import { buildTeacherCsv, buildTeacherCsvData } from '../src/core/teacher-csv';
 import { buildZip, crc32 } from '../src/core/zip';
-import { loadMastery, MasterySession, MASTERED_BOX, wordKey, loadMastery as loadMasteryAgain } from '../src/core/mastery';
+import { loadMastery, MasterySession, MASTERED_BOX, wordKey, loadMastery as loadMasteryAgain, applyAnswer, ensureProfile, saveMastery } from '../src/core/mastery';
 import { track, loadEvents, exportMetrics, clearEvents } from '../src/core/metrics';
 import { saveRoster } from '../src/core/storage';
 import { extendPlaytimeToday, recordPlaytime, setDailyLimit, getPlaytimeStatus } from '../src/core/playtime';
@@ -510,6 +510,139 @@ describe('游戏数据记录与导出（F09）', () => {
     expect(report.retention.northStarHit).toBe(1);
     expect(report.retention.northStarInstalls).toBe(2);
     expect(report.retention.northStarRate).toBe(50);
+  });
+
+  it('掌握档案记录首次学会与第 5～9 天首次独立验证 L7，同窗重复作答不覆盖（N02）', () => {
+    const store = loadMastery();
+    const prof = ensureProfile(store, '小明', 1_700_000_000_000);
+    const day0 = new Date(2026, 11, 1, 18, 0, 0).getTime();
+    const day3 = new Date(2026, 11, 4, 18, 0, 0).getTime();
+    const day6 = new Date(2026, 11, 7, 18, 0, 0).getTime();
+    const day8 = new Date(2026, 11, 9, 18, 0, 0).getTime();
+    const q = question(1, 'apple');
+    // 第 0 天首次答对 -> 记录 fl
+    applyAnswer(prof, q, true, day0, 'builtin-animals');
+    expect(prof.items['w:apple'].fl).toBe(day0);
+    expect(prof.items['w:apple'].l7).toBeUndefined();
+    // 第 3 天作答 -> 不在 5～9 天窗口，不写 l7
+    applyAnswer(prof, q, true, day3, 'builtin-animals');
+    expect(prof.items['w:apple'].l7).toBeUndefined();
+    // 第 6 天首次独立验证答错 -> 记录 l7(ok=false, days=6)
+    applyAnswer(prof, q, false, day6, 'builtin-animals');
+    expect(prof.items['w:apple'].l7).toEqual({ at: day6, ok: false, days: 6 });
+    // 第 8 天即使再答对，也不能覆盖窗口内首次独立验证结果
+    applyAnswer(prof, q, true, day8, 'builtin-animals');
+    expect(prof.items['w:apple'].l7).toEqual({ at: day6, ok: false, days: 6 });
+    // 保存与重载完整保留 fl 与 l7
+    saveMastery(store);
+    const reloaded = loadMastery();
+    expect(reloaded.players['小明'].items['w:apple'].fl).toBe(day0);
+    expect(reloaded.players['小明'].items['w:apple'].l7).toEqual({ at: day6, ok: false, days: 6 });
+  });
+
+  it('离线分析计算 L7、学习分钟、学习效率与错误复发，两份示例档案无论合并顺序均得出同一结果（N02）', () => {
+    const d0 = new Date(2026, 11, 1, 18, 0, 0).getTime();
+    const d1 = new Date(2026, 11, 2, 18, 0, 0).getTime();
+    const d6 = new Date(2026, 11, 7, 18, 0, 0).getTime();
+    const d7 = new Date(2026, 11, 8, 18, 0, 0).getTime();
+    const installA = { id: 'famA0001', salt: 'saltA', at: d0 };
+    const installB = { id: 'famB0002', salt: 'saltB', at: d0 };
+    const pidA = pidForName('小明', installA);
+    const pidB = pidForName('小雨', installB);
+
+    const mkMatch = (id: string, at: number, pid: string, ms: number, pausedMs: number, answers: MatchLog['answers']): MatchLog => ({
+      id, at, schema: 1,
+      cfg: { mode: 'duel', subject: 'english', qmode: 'en2zh', secPerQ: 10, duration: 'short', packs: ['builtin-animals'], ai: 'easy', solo: true, quick: true, trial: false, heroes: ['blaze', 'frost'], advanced: false },
+      players: [{ pid, guest: false }, { pid: 'p-ai', guest: true }],
+      end: { reason: 'ko', winner: 0, ms, pausedMs, pauses: pausedMs > 0 ? 1 : 0, sudden: false, comeback: false },
+      stats: [
+        { correct: 2, wrong: 1, timeout: 0, skip: 0, maxCombo: 2, damage: 200, super: 0, boost: 0, guard: 0, assist: 0 },
+        { correct: 0, wrong: 0, timeout: 0, skip: 0, maxCombo: 0, damage: 0, super: 0, boost: 0, guard: 0, assist: 0 },
+      ],
+      answers,
+    });
+
+    // 家庭 A：第 0 天学会 apple、banana，错 dog（选错“猫”）；第 1 天复习 dog 又选错“猫”（错误复发）；第 6 天 apple 答对(L7通过)、banana 答错(L7未过)
+    const pkgA = buildAnalysisPackageData({
+      now: d7, days: 30, includeAnswers: true, build: 'full', install: installA,
+      events: [
+        { t: d0, e: 'open', pid: pidA },
+        { t: d0 + 60000, e: 'end', mode: 'duel', ms: 600000, done: true, acc: [0.8, 0], missed: 1, pid: pidA },
+        { t: d0 + 61000, e: 'after', act: 'rematch', pid: pidA },
+      ],
+      matches: [
+        mkMatch('m-a1', d0, pidA, 660000, 60000, [ // 有效 10 分钟
+          [1000, 0, 'w:apple', 0, 1200, 0, 0, '', 0, 0, 0],
+          [2000, 0, 'w:banana', 0, 1400, 0, 0, '', 0, 0, 0],
+          [3000, 0, 'w:dog', 0, 1800, 1, 2, '猫', 0, 0, 0],
+        ]),
+        mkMatch('m-a2', d1, pidA, 300000, 0, [ // 有效 5 分钟
+          [1000, 0, 'w:dog', 0, 1500, 1, 2, '猫', 0, 1, 0],
+        ]),
+        mkMatch('m-a3', d6, pidA, 300000, 0, [ // 有效 5 分钟
+          [1000, 0, 'w:apple', 0, 1100, 0, 0, '', 2, 1, 0],
+          [2000, 0, 'w:banana', 0, 1600, 1, 1, '梨', 2, 1, 0],
+        ]),
+      ],
+      daily: {},
+      mastery: { v: 1, players: {}, calib: [[0, 0]], sessions: [] },
+    });
+
+    // 家庭 B：第 0 天学会 cat 并通过 mastery.units 带有第 7 天 L7 通过记录，有效时长 10 分钟，无错误复发
+    const pkgB = buildAnalysisPackageData({
+      now: d7, days: 30, includeAnswers: true, build: 'full', install: installB,
+      events: [
+        { t: d0, e: 'open', pid: pidB },
+        { t: d0 + 60000, e: 'end', mode: 'duel', ms: 600000, done: true, acc: [1, 0], missed: 0, pid: pidB },
+        { t: d0 + 61000, e: 'after', act: 'home', pid: pidB },
+      ],
+      matches: [
+        mkMatch('m-b1', d0, pidB, 600000, 0, [ // 有效 10 分钟
+          [1000, 0, 'w:cat', 0, 1000, 0, 0, '', 0, 0, 0],
+        ]),
+      ],
+      daily: {},
+      mastery: {
+        v: 1,
+        players: {
+          小雨: {
+            items: {
+              'w:cat': { b: 4, d: d7 + 86400000, r: 2, w: 0, l: d7, fl: d0, l7: { at: d7, ok: true, days: 7 }, en: 'cat', zh: '猫', src: 'builtin-animals' },
+            },
+            days: ['2026-12-01', '2026-12-08'],
+            reviewDoneDay: null,
+            updatedAt: d7,
+          },
+        },
+        calib: [[0, 0]],
+        sessions: [],
+      },
+    });
+
+    // 两份档案按正反顺序（含重复输入）离线合并分析，必须算出完全一致的结果
+    const reportAB = analyzeData(mergePackages([pkgA, pkgB]));
+    const reportBA = analyzeData(mergePackages([pkgB, pkgA, pkgA]));
+    expect(reportAB.learning).toEqual(reportBA.learning);
+    expect(reportAB.postGame).toEqual(reportBA.postGame);
+
+    // 验证具体数值：共学会 3 个单元（apple, banana, cat），全部进入 5～9 天窗口且被验证（3/3），L7 通过 2 个（apple, cat）
+    expect(reportAB.learning.learnedUnits).toBe(3);
+    expect(reportAB.learning.l7Eligible).toBe(3);
+    expect(reportAB.learning.l7Tested).toBe(3);
+    expect(reportAB.learning.l7Passed).toBe(2);
+    expect(reportAB.learning.l7Rate).toBeCloseTo(66.7, 1);
+    // 有效学习分钟：A(10+5+5=20) + B(10) = 30 分钟 -> 每 30 分钟 L7 = 2 / 30 * 30 = 2
+    expect(reportAB.learning.effectiveMinutes).toBe(30);
+    expect(reportAB.learning.efficiencyPer30Min).toBe(2);
+    // 错误复发：dog 第 0 天错选“猫”，第 1 天再错选“猫” -> 1/1 (100%)，同误选复发 1 次
+    expect(reportAB.learning.errorRecurrence).toEqual({ recurred: 1, tested: 1, rate: 100 });
+    expect(reportAB.learning.misconceptionRepeats).toEqual([{ key: 'w:dog', distractor: '猫', count: 1 }]);
+    // 报告和 CSV 包含 L7 板块
+    const md = renderMarkdown(reportAB);
+    expect(md).toContain('学习效果（L7 与错误复发）');
+    expect(md).toContain('每 30 分钟 L7 学习效率：2');
+    const html = renderHtml(reportAB);
+    expect(html).toContain('学习效果（L7）');
   });
 });
 

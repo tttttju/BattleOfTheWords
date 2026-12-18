@@ -3192,17 +3192,64 @@
 .sc-hero-summary .sc-talents { min-height: 98px; display: flex; align-items: center; justify-content: center; }
 .sc-hero-summary .sc-talents[hidden] { display: none; }
 
-/* 家庭版首页：双大主按钮 + 第二行入口 + 家长入口红点 */
+/* 家庭版首页：唯一推荐今日修炼 + 双大主按钮 + 第二行入口 + 家长入口红点 */
+.sc-home-today {
+  min-width: 796px;
+  max-width: 960px;
+  min-height: 94px;
+  padding: 14px 32px;
+  margin-bottom: 16px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #2d62d9 0%, #5840d8 55%, #8c45cc 100%);
+  border: 3px solid rgba(255, 232, 160, 0.72);
+  color: #ffffff;
+  box-shadow: 0 12px 28px rgba(34, 46, 128, 0.45);
+}
+.sc-home-today.is-done {
+  background: linear-gradient(135deg, #1f7a5a 0%, #2a8a78 100%);
+  border-color: rgba(164, 245, 206, 0.72);
+}
+.sc-home-today-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 22px;
+  text-align: left;
+}
+.sc-home-today-title {
+  font-size: 38px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+}
+.sc-home-today-sub {
+  margin-top: 4px;
+  font-size: 28px;
+  font-weight: 600;
+  color: rgba(255, 246, 220, 0.92);
+}
+.sc-home-today-tag {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(255, 224, 130, 0.22);
+  border: 2px solid rgba(255, 232, 160, 0.7);
+  color: #ffe9a0;
+  font-size: 28px;
+  font-weight: 800;
+}
 .sc-home-quick-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .sc-home-quick {
   min-width: 380px;
-  min-height: 204px;
-  padding: 24px 36px;
+  min-height: 186px;
+  padding: 20px 36px;
   border-radius: 28px;
   display: flex;
   flex-direction: column;
@@ -3212,14 +3259,14 @@
 }
 .sc-home-quick-title {
   display: block;
-  margin-top: 12px;
-  font-size: 50px;
+  margin-top: 10px;
+  font-size: 48px;
   line-height: 1.1;
   letter-spacing: 0.06em;
 }
 .sc-home-quick-sub {
   display: block;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 28px;
   font-weight: 600;
   opacity: 0.9;
@@ -3229,7 +3276,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  margin-top: 28px;
+  margin-top: 18px;
   max-width: 1120px;
 }
 .sc-home-sub-btn {
@@ -3463,6 +3510,37 @@
 .sc-wk-delta.is-down {
   color: #ff9c8a;
 }
+.sc-wk-advice {
+  display: flex;
+  margin: 0 -8px 16px;
+}
+.sc-wk-advice-item {
+  flex: 1;
+  margin: 0 8px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+}
+.sc-wk-advice-item.is-solid {
+  border-color: rgba(139, 245, 181, 0.45);
+}
+.sc-wk-advice-item.is-confused {
+  border-color: rgba(255, 156, 138, 0.45);
+}
+.sc-wk-advice-item.is-tomorrow {
+  border-color: rgba(140, 198, 255, 0.5);
+}
+.sc-wk-advice-title {
+  font-size: 28px;
+  margin-bottom: 6px;
+  color: #fff3cc;
+}
+.sc-wk-advice-text {
+  font-size: 28px;
+  line-height: 1.35;
+  color: rgba(240, 246, 255, 0.92);
+}
 .sc-wk-missed {
   padding: 18px 24px;
   border-radius: 18px;
@@ -3520,6 +3598,35 @@
   font-size: 36px;
   margin: 8px;
   padding: 0 30px;
+}
+
+/* 战后错因变式提示（N07） */
+.sc-review-cause {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0 8px;
+}
+.sc-review-cause-tag {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(255, 168, 92, 0.22);
+  border: 2px solid rgba(255, 198, 130, 0.7);
+  color: #ffd79a;
+  font-size: 28px;
+  font-weight: 800;
+  margin: 4px 8px;
+}
+.sc-review-cause-note {
+  font-size: 28px;
+  color: #a9d1ff;
+  margin: 4px 8px;
+}
+.sc-review-tip {
+  font-size: 28px;
+  color: rgba(255, 246, 224, 0.9);
+  margin: 4px 0 12px;
 }
 
 .sc-parent-meta-col {

@@ -68,6 +68,11 @@ describe('新手指引同步', () => {
     expect(setup).toContain('启动先选玩家');
     expect(setup).toContain('游客');
     expect(setup).toContain('切换');
+    expect(setup).toContain('继续今日修炼');
+    expect(LESSONS.review.steps.join('')).toContain('错因');
+    expect(LESSONS.review.steps.join('')).toContain('变式');
+    expect(LESSONS.teacher.steps.join('')).toContain('已经稳固');
+    expect(LESSONS.teacher.steps.join('')).toContain('明天做什么');
   });
 
   it('每一关和每个巨龙阶段都有攻略', () => {

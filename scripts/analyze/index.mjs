@@ -17,6 +17,62 @@ function dayKeyOf(ts) {
   return d.getFullYear() + '-' + m + '-' + day;
 }
 
+function dayDiff(dayA, dayB) {
+  const a = Date.parse(dayA + 'T00:00:00Z');
+  const b = Date.parse(dayB + 'T00:00:00Z');
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.round((b - a) / 86400000);
+}
+
+function mergeProfileAgg(prev, next) {
+  if (!prev) return next;
+  if (!next) return prev;
+  const agg = { ...(prev.agg || {}) };
+  const nextAgg = next.agg || {};
+  for (const dk of Object.keys(nextAgg)) {
+    const a = agg[dk];
+    const b = nextAgg[dk];
+    if (!a) agg[dk] = b.slice();
+    else agg[dk] = [Math.max(num(a[0]), num(b[0])), Math.max(num(a[1]), num(b[1])), Math.max(num(a[2]), num(b[2]))];
+  }
+  const unitMap = new Map();
+  const addUnits = (list) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const u = list[i];
+      if (!u || typeof u.k !== 'string') continue;
+      const cur = unitMap.get(u.k);
+      if (!cur) {
+        unitMap.set(u.k, { ...u, ...(u.l7 ? { l7: { ...u.l7 } } : {}) });
+      } else {
+        const fl = cur.fl !== undefined && u.fl !== undefined ? Math.min(cur.fl, u.fl) : (cur.fl ?? u.fl);
+        const l7 = cur.l7 && u.l7 ? (cur.l7.at <= u.l7.at ? cur.l7 : u.l7) : (cur.l7 || u.l7);
+        unitMap.set(u.k, {
+          k: u.k,
+          ...(cur.sk || u.sk ? { sk: cur.sk || u.sk } : {}),
+          ...(fl !== undefined ? { fl } : {}),
+          b: Math.max(num(cur.b), num(u.b)),
+          r: Math.max(num(cur.r), num(u.r)),
+          w: Math.max(num(cur.w), num(u.w)),
+          ...(l7 ? { l7: { ...l7 } } : {}),
+        });
+      }
+    }
+  };
+  addUnits(prev.units);
+  addUnits(next.units);
+  const newest = num(next.updatedAt) >= num(prev.updatedAt) ? next : prev;
+  const units = Array.from(unitMap.values()).sort((a, b) => a.k.localeCompare(b.k));
+  return {
+    agg,
+    items: newest.items || prev.items,
+    ...(units.length ? { units } : {}),
+    days: Math.max(num(prev.days), num(next.days)),
+    stamps: Math.max(num(prev.stamps), num(next.stamps)),
+    updatedAt: Math.max(num(prev.updatedAt), num(next.updatedAt)),
+  };
+}
+
 export function normalizeInput(obj) {
   if (!obj || typeof obj !== 'object') return null;
   if (Array.isArray(obj)) {
@@ -66,6 +122,7 @@ export function mergePackages(inputs) {
   const matchKeys = new Set();
   const events = [];
   const matches = [];
+  const matchInstallMap = {};
   const dailyByInstall = {};
   const masteryByInstall = {};
   const installIds = new Set();
@@ -98,6 +155,7 @@ export function mergePackages(inputs) {
       if (matchKeys.has(mk)) continue;
       matchKeys.add(mk);
       matches.push(m);
+      matchInstallMap[m.id] = p.installId;
     }
     if (!dailyByInstall[p.installId]) dailyByInstall[p.installId] = {};
     const dkeys = Object.keys(p.daily);
@@ -115,22 +173,30 @@ export function mergePackages(inputs) {
     }
     if (p.mastery) {
       const prev = masteryByInstall[p.installId] || { calib: [], profiles: {} };
-      if (Array.isArray(p.mastery.calib)) prev.calib = p.mastery.calib;
+      if (Array.isArray(p.mastery.calib)) {
+        const prevSum = (prev.calib || []).reduce((s, r) => s + num(r && r[1]), 0);
+        const nextSum = p.mastery.calib.reduce((s, r) => s + num(r && r[1]), 0);
+        if (nextSum >= prevSum) prev.calib = p.mastery.calib;
+      }
       if (p.mastery.profiles && typeof p.mastery.profiles === 'object') {
         const pids = Object.keys(p.mastery.profiles);
-        for (let j = 0; j < pids.length; j++) prev.profiles[pids[j]] = p.mastery.profiles[pids[j]];
+        for (let j = 0; j < pids.length; j++) {
+          const pid = pids[j];
+          prev.profiles[pid] = mergeProfileAgg(prev.profiles[pid], p.mastery.profiles[pid]);
+        }
       }
       masteryByInstall[p.installId] = prev;
     }
   }
-  events.sort((a, b) => num(a.t) - num(b.t));
-  matches.sort((a, b) => num(a.at) - num(b.at));
+  events.sort((a, b) => num(a.t) - num(b.t) || String(a.e || '').localeCompare(String(b.e || '')) || String(a.pid || '').localeCompare(String(b.pid || '')));
+  matches.sort((a, b) => num(a.at) - num(b.at) || String(a.id || '').localeCompare(String(b.id || '')));
   return {
     packages,
     skippedDuplicates,
-    installIds: Array.from(installIds),
+    installIds: Array.from(installIds).sort(),
     events,
     matches,
+    matchInstallMap,
     dailyByInstall,
     masteryByInstall,
   };
@@ -269,24 +335,62 @@ export function analyzeData(merged) {
     screenPaths,
   };
 
-  // —— 局后行为 ——
-  let pendingEnd = null;
+  // —— 局后行为（N01 口径对齐：区分首局再战与全部再战，复习分母仅计有错题完赛局） ——
+  const SESSION_GAP_MS = 30 * 60 * 1000;
+  const pgState = {};
+  let firstRematchNum = 0;
+  let firstRematchDen = 0;
   let rematchN = 0;
-  let reviewN = 0;
   let afterN = 0;
+  let reviewNum = 0;
+  let reviewDen = 0;
   const afterActs = {};
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
-    if (ev.e === 'end') pendingEnd = ev.done ? { t: ev.t } : null;
-    else if (ev.e === 'after' && pendingEnd) {
+    const pid = typeof ev.pid === 'string' && ev.pid.trim() ? ev.pid.trim() : '_default';
+    if (!pgState[pid]) pgState[pid] = { lastTs: null, day: null, firstDone: false, pending: null };
+    const st = pgState[pid];
+    const dk = dayKeyOf(num(ev.t));
+    if (ev.e === 'open' || st.day !== dk || (st.lastTs !== null && num(ev.t) - st.lastTs >= SESSION_GAP_MS)) {
+      st.day = dk;
+      st.firstDone = false;
+      st.pending = null;
+    }
+    st.lastTs = num(ev.t);
+    if (ev.e === 'home') {
+      st.pending = null;
+    } else if (ev.e === 'end') {
+      if (ev.done) {
+        const isFirst = !st.firstDone;
+        st.firstDone = true;
+        st.pending = { t: ev.t, missed: num(ev.missed), isFirst };
+      } else {
+        st.pending = null;
+      }
+    } else if (ev.e === 'after' && st.pending) {
       afterN += 1;
       if (ev.act === 'rematch') rematchN += 1;
-      if (ev.act === 'review') reviewN += 1;
+      if (st.pending.isFirst) {
+        firstRematchDen += 1;
+        if (ev.act === 'rematch') firstRematchNum += 1;
+      }
+      if (st.pending.missed > 0) {
+        reviewDen += 1;
+        if (ev.act === 'review') reviewNum += 1;
+      }
       afterActs[ev.act] = (afterActs[ev.act] || 0) + 1;
-      pendingEnd = null;
+      st.pending = null;
     }
   }
-  const postGame = { afterN, rematchRate: pct(rematchN, afterN), reviewRate: pct(reviewN, afterN), afterActs };
+  const postGame = {
+    afterN,
+    firstSessionRematch: { num: firstRematchNum, den: firstRematchDen, rate: pct(firstRematchNum, firstRematchDen) },
+    allMatchRematch: { num: rematchN, den: afterN, rate: pct(rematchN, afterN) },
+    reviewAfterMiss: { num: reviewNum, den: reviewDen, rate: pct(reviewNum, reviewDen) },
+    rematchRate: pct(rematchN, afterN),
+    reviewRate: pct(reviewNum, reviewDen),
+    afterActs,
+  };
 
   // —— 逐题、干扰项、计时 ——
   const players = {};
@@ -528,6 +632,240 @@ export function analyzeData(merged) {
     due: profileList.reduce((n, p) => n + num(p.items && p.items.due), 0),
   };
 
+  // —— 学习效果：L7（第 5～9 天独立验证）、有效学习分钟、学习效率与错误复发率（N02） ——
+  const matchInstallMap = merged.matchInstallMap || {};
+  const playerLearnMap = {};
+  const ensureLearnPlayer = (playerKey, pid) => {
+    if (!playerLearnMap[playerKey]) {
+      playerLearnMap[playerKey] = {
+        key: playerKey,
+        pid,
+        effectiveMs: 0,
+        units: {},
+      };
+    }
+    return playerLearnMap[playerKey];
+  };
+  const ensureUnit = (pl, unitKey, skill) => {
+    if (!pl.units[unitKey]) {
+      pl.units[unitKey] = {
+        key: unitKey,
+        skill: skill || '',
+        firstLearnedAt: null,
+        masteryL7: null,
+        attempts: [],
+      };
+    } else if (skill && !pl.units[unitKey].skill) {
+      pl.units[unitKey].skill = skill;
+    }
+    return pl.units[unitKey];
+  };
+
+  let maxDataTs = 0;
+  let globalMatchEffectiveMs = 0;
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i];
+    const inst = matchInstallMap[m.id] || 'default';
+    const matchEndMs = Math.max(0, num(m.end && m.end.ms) - num(m.end && m.end.pausedMs));
+    globalMatchEffectiveMs += matchEndMs;
+    if (num(m.at) + matchEndMs > maxDataTs) maxDataTs = num(m.at) + matchEndMs;
+    const seenSides = new Set();
+    const skill = Array.isArray(m.cfg && m.cfg.packs) && m.cfg.packs.length ? String(m.cfg.packs[0]) : String((m.cfg && m.cfg.subject) || '');
+    for (let side = 0; side < 2; side++) {
+      const pref = m.players && m.players[side];
+      if (!pref || !pref.pid) continue;
+      if (side === 1 && m.cfg && (m.cfg.ai || m.cfg.solo)) continue;
+      const pk = inst + ':' + pref.pid;
+      if (!seenSides.has(pk)) {
+        seenSides.add(pk);
+        ensureLearnPlayer(pk, pref.pid).effectiveMs += matchEndMs;
+      }
+    }
+    const answers = Array.isArray(m.answers) ? m.answers : [];
+    for (let j = 0; j < answers.length; j++) {
+      const a = answers[j];
+      if (!Array.isArray(a) || a.length < 10) continue;
+      const side = a[1] === 1 ? 1 : 0;
+      if (side === 1 && m.cfg && (m.cfg.ai || m.cfg.solo)) continue;
+      const unitKey = String(a[2] || '');
+      if (!unitKey) continue;
+      const pref = m.players && m.players[side];
+      const pid = pref && pref.pid ? pref.pid : 'unknown';
+      const pk = inst + ':' + pid;
+      const pl = ensureLearnPlayer(pk, pid);
+      const u = ensureUnit(pl, unitKey, skill);
+      const ts = num(m.at) + num(a[0]);
+      if (ts > maxDataTs) maxDataTs = ts;
+      const res = num(a[5]);
+      const distractor = a.length >= 11 ? String(a[7] || '') : '';
+      u.attempts.push({ ts, day: dayKeyOf(ts), res, distractor, matchId: String(m.id || i), seq: j });
+    }
+  }
+
+  for (let i = 0; i < dets.length; i++) {
+    const inst = dets[i];
+    const profiles = merged.masteryByInstall[inst].profiles || {};
+    const pids = Object.keys(profiles).sort();
+    for (let j = 0; j < pids.length; j++) {
+      const pid = pids[j];
+      const prof = profiles[pid];
+      if (!prof) continue;
+      if (num(prof.updatedAt) > maxDataTs) maxDataTs = num(prof.updatedAt);
+      const pk = inst + ':' + pid;
+      const pl = ensureLearnPlayer(pk, pid);
+      const units = Array.isArray(prof.units) ? prof.units : [];
+      for (let k = 0; k < units.length; k++) {
+        const mu = units[k];
+        if (!mu || typeof mu.k !== 'string') continue;
+        const u = ensureUnit(pl, mu.k, mu.sk || '');
+        if (typeof mu.fl === 'number' && Number.isFinite(mu.fl)) {
+          u.firstLearnedAt = u.firstLearnedAt === null ? mu.fl : Math.min(u.firstLearnedAt, mu.fl);
+          if (mu.fl > maxDataTs) maxDataTs = mu.fl;
+        }
+        if (mu.l7 && typeof mu.l7.ok === 'boolean' && typeof mu.l7.at === 'number') {
+          if (!u.masteryL7 || mu.l7.at < u.masteryL7.at) {
+            u.masteryL7 = { at: mu.l7.at, ok: mu.l7.ok, days: num(mu.l7.days) };
+          }
+          if (mu.l7.at > maxDataTs) maxDataTs = mu.l7.at;
+        }
+      }
+    }
+  }
+  for (let i = 0; i < events.length; i++) {
+    if (num(events[i].t) > maxDataTs) maxDataTs = num(events[i].t);
+  }
+  const refDay = maxDataTs > 0 ? dayKeyOf(maxDataTs) : lastDay;
+
+  let learnedUnitsTotal = 0;
+  let l7EligibleTotal = 0;
+  let l7TestedTotal = 0;
+  let l7PassedTotal = 0;
+  let recurTestedTotal = 0;
+  let recurredTotal = 0;
+  const misconceptionRepeatMap = {};
+  const learningByPlayer = [];
+
+  const learnKeys = Object.keys(playerLearnMap).sort();
+  for (let i = 0; i < learnKeys.length; i++) {
+    const pl = playerLearnMap[learnKeys[i]];
+    let learnedUnits = 0;
+    let l7Eligible = 0;
+    let l7Tested = 0;
+    let l7Passed = 0;
+    let recurTested = 0;
+    let recurred = 0;
+    const unitKeys = Object.keys(pl.units).sort();
+    for (let j = 0; j < unitKeys.length; j++) {
+      const u = pl.units[unitKeys[j]];
+      u.attempts.sort((a, b) => a.ts - b.ts || a.matchId.localeCompare(b.matchId) || a.seq - b.seq);
+      let fl = u.firstLearnedAt;
+      for (let k = 0; k < u.attempts.length; k++) {
+        if (u.attempts[k].res === 0) {
+          fl = fl === null ? u.attempts[k].ts : Math.min(fl, u.attempts[k].ts);
+          break;
+        }
+      }
+      if (fl !== null) {
+        learnedUnits += 1;
+        const flDay = dayKeyOf(fl);
+        if (dayDiff(flDay, refDay) >= 5) l7Eligible += 1;
+        let l7Result = u.masteryL7;
+        if (!l7Result) {
+          for (let k = 0; k < u.attempts.length; k++) {
+            const att = u.attempts[k];
+            if (att.ts <= fl) continue;
+            const d = dayDiff(flDay, att.day);
+            if (d >= 5 && d <= 9) {
+              l7Result = { at: att.ts, ok: att.res === 0, days: d };
+              break;
+            }
+          }
+        }
+        if (l7Result) {
+          l7Tested += 1;
+          if (l7Result.ok) l7Passed += 1;
+        }
+      }
+      // 错误复发：首次出错后，在 7 天内的不同对局中是否有后续独立作答，以及是否再次出错
+      let firstErr = null;
+      for (let k = 0; k < u.attempts.length; k++) {
+        if (u.attempts[k].res !== 0) {
+          firstErr = u.attempts[k];
+          break;
+        }
+      }
+      if (firstErr) {
+        let hasFollowup = false;
+        let hasRecurred = false;
+        for (let k = 0; k < u.attempts.length; k++) {
+          const att = u.attempts[k];
+          if (att.ts <= firstErr.ts || att.matchId === firstErr.matchId) continue;
+          const d = dayDiff(firstErr.day, att.day);
+          if (d >= 0 && d <= 7) {
+            hasFollowup = true;
+            if (att.res !== 0) {
+              hasRecurred = true;
+              if (att.res === 1 && att.distractor && firstErr.distractor && att.distractor === firstErr.distractor) {
+                const mk = u.key + '\u0000' + att.distractor;
+                if (!misconceptionRepeatMap[mk]) misconceptionRepeatMap[mk] = { key: u.key, distractor: att.distractor, count: 0 };
+                misconceptionRepeatMap[mk].count += 1;
+              }
+            }
+          }
+        }
+        if (hasFollowup) {
+          recurTested += 1;
+          if (hasRecurred) recurred += 1;
+        }
+      }
+    }
+    const pMin = Math.round((pl.effectiveMs / 60000) * 100) / 100;
+    const pEff = pMin > 0 && l7Tested > 0 ? Math.round((l7Passed / pMin) * 30 * 100) / 100 : null;
+    learnedUnitsTotal += learnedUnits;
+    l7EligibleTotal += l7Eligible;
+    l7TestedTotal += l7Tested;
+    l7PassedTotal += l7Passed;
+    recurTestedTotal += recurTested;
+    recurredTotal += recurred;
+    learningByPlayer.push({
+      pid: pl.pid,
+      learnedUnits,
+      l7Eligible,
+      l7Tested,
+      l7Passed,
+      l7Rate: pct(l7Passed, l7Tested),
+      effectiveMinutes: pMin,
+      efficiencyPer30Min: pEff,
+      errorRecurrence: { recurred, tested: recurTested, rate: pct(recurred, recurTested) },
+    });
+  }
+
+  const effectiveMinutes = globalMatchEffectiveMs > 0
+    ? Math.round((globalMatchEffectiveMs / 60000) * 100) / 100
+    : Math.round(totalMin * 100) / 100;
+  const efficiencyPer30Min = effectiveMinutes > 0 && l7TestedTotal > 0
+    ? Math.round((l7PassedTotal / effectiveMinutes) * 30 * 100) / 100
+    : null;
+  const misconceptionRepeats = Object.keys(misconceptionRepeatMap)
+    .map(k => misconceptionRepeatMap[k])
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  const learning = {
+    learnedUnits: learnedUnitsTotal,
+    l7Eligible: l7EligibleTotal,
+    l7Tested: l7TestedTotal,
+    l7Passed: l7PassedTotal,
+    l7Rate: pct(l7PassedTotal, l7TestedTotal),
+    effectiveMinutes,
+    efficiencyPer30Min,
+    errorRecurrence: {
+      recurred: recurredTotal,
+      tested: recurTestedTotal,
+      rate: pct(recurredTotal, recurTestedTotal),
+    },
+    misconceptionRepeats,
+    byPlayer: learningByPlayer,
+  };
+
   // —— 稳定性 ——
   const errMap = {};
   const perfList = [];
@@ -587,6 +925,12 @@ export function analyzeData(merged) {
   if (retention.northStarInstalls > 0 && retention.northStarRate !== null && retention.northStarRate < 50) {
     addAction((50 - retention.northStarRate) / 10 * retention.northStarInstalls, `近 7 天户均活跃 ${retention.weekActive} 天，北极星达成率 ${retention.northStarRate}%（${retention.northStarHit}/${retention.northStarInstalls}），优先看开局路径和护眼提醒。`, retention.northStarInstalls);
   }
+  if (learning.l7Tested >= 5 && learning.l7Rate !== null && learning.l7Rate < 70) {
+    addAction((70 - learning.l7Rate) / 10 * learning.l7Tested, `第 5～9 天 L7 保持率仅 ${learning.l7Rate}%（${learning.l7Passed}/${learning.l7Tested}），优先强化到期复习与错因变式。`, learning.l7Tested);
+  }
+  if (learning.errorRecurrence.tested >= 5 && learning.errorRecurrence.rate !== null && learning.errorRecurrence.rate > 40) {
+    addAction(learning.errorRecurrence.rate / 10 * learning.errorRecurrence.tested, `7 日错误复发率 ${learning.errorRecurrence.rate}%（${learning.errorRecurrence.recurred}/${learning.errorRecurrence.tested}），需针对高频误选增加错因提示。`, learning.errorRecurrence.tested);
+  }
   actions.sort((a, b) => b.score - a.score);
   const topActions = actions.slice(0, 5);
 
@@ -610,6 +954,7 @@ export function analyzeData(merged) {
     coop,
     memory,
     growth,
+    learning,
     stability,
     topActions,
     dailyRows,
@@ -648,7 +993,23 @@ export function renderMarkdown(report) {
   lines.push('');
   lines.push('## 局后行为');
   lines.push('');
-  lines.push(`- 结算后动作 ${report.postGame.afterN} 次：再战 ${report.postGame.rematchRate ?? '—'}%｜复习 ${report.postGame.reviewRate ?? '—'}%｜分布 ${JSON.stringify(report.postGame.afterActs)}`);
+  lines.push(`- 结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）｜全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）｜分布 ${JSON.stringify(report.postGame.afterActs)}`);
+  lines.push('');
+  lines.push('## 学习效果（L7 与错误复发）');
+  lines.push('');
+  lines.push(`- 已首次学会知识单元：${report.learning.learnedUnits} 个｜进入 5～9 天窗口可检验：${report.learning.l7Eligible} 个｜实际独立验证：${report.learning.l7Tested} 个｜L7 稳固通过：${report.learning.l7Passed} 个（${report.learning.l7Rate !== null ? report.learning.l7Rate + '%' : '暂无'}）`);
+  lines.push(`- 有效学习分钟：${report.learning.effectiveMinutes} 分钟｜每 30 分钟 L7 学习效率：${report.learning.efficiencyPer30Min ?? '暂无'}`);
+  lines.push(`- 7 日错误复发率：${report.learning.errorRecurrence.rate !== null ? report.learning.errorRecurrence.rate + '%' : '暂无'}（${report.learning.errorRecurrence.recurred}/${report.learning.errorRecurrence.tested}）`);
+  if (report.learning.byPlayer.length) {
+    lines.push(mdTable(
+      ['匿名玩家', '首学单元', 'L7 通过/验证', 'L7 保持率', '有效分钟', '每30分L7', '7日错误复发'],
+      report.learning.byPlayer.map(p => [
+        p.pid, p.learnedUnits, `${p.l7Passed}/${p.l7Tested}`, p.l7Rate !== null ? p.l7Rate + '%' : '暂无',
+        p.effectiveMinutes, p.efficiencyPer30Min ?? '暂无',
+        `${p.errorRecurrence.recurred}/${p.errorRecurrence.tested}` + (p.errorRecurrence.rate !== null ? ` (${p.errorRecurrence.rate}%)` : ' (暂无)'),
+      ]),
+    ));
+  }
   lines.push('');
   lines.push('## 题目难度');
   lines.push('');
@@ -713,6 +1074,13 @@ export function buildCsvs(report) {
     'ai-calibration.csv': toCsv(['ai', 'games', 'human_win_rate', 'target', 'deviation'], report.aiCalibration.map(a => [a.ai, a.games, a.humanWinRate ?? '', a.target ?? '', a.deviation ?? ''])),
     'daily.csv': toCsv(['install', 'day', 'min', 'games', 'opens', 'lock_hit', 'bonus_min', 'first_open_hour'], report.dailyRows.map(r => [r.install, r.day, r.min, r.games, r.opens, r.lockHit, r.bonusMin, r.firstOpenHour ?? ''])),
     'timing.csv': toCsv(['group', 'n', 'avg_rt_ms', 'timeout_rate'], report.timing.map(t => [t.group, t.n, t.avgRt ?? '', t.timeoutRate.toFixed(3)])),
+    'learning.csv': toCsv(
+      ['pid', 'learned_units', 'l7_eligible', 'l7_tested', 'l7_passed', 'l7_rate', 'effective_minutes', 'efficiency_per_30min', 'recurred', 'recur_tested', 'recur_rate'],
+      (report.learning ? report.learning.byPlayer : []).map(p => [
+        p.pid, p.learnedUnits, p.l7Eligible, p.l7Tested, p.l7Passed, p.l7Rate ?? '',
+        p.effectiveMinutes, p.efficiencyPer30Min ?? '', p.errorRecurrence.recurred, p.errorRecurrence.tested, p.errorRecurrence.rate ?? '',
+      ]),
+    ),
   };
 }
 
@@ -813,7 +1181,8 @@ ${svgBars('记忆曲线：各档位正确率', memoryItems, { color: '#c58cff', 
 <div class="grid">
 <section class="card"><h2>留存与习惯</h2><p class="note">活跃天数 ${report.retention.activeDays} 天｜近 7 天活跃 ${report.retention.weekActive} 天（北极星 ${report.retention.northStarRate ?? '—'}%）<br>活跃日均 ${report.retention.avgMinPerActiveDay ?? '—'} 分钟｜护眼触发率 ${report.retention.lockHitRate ?? '—'}%（${report.retention.lockHits} 次）</p></section>
 <section class="card"><h2>开局漏斗</h2><p class="note">打开→首题 P50/P90：${report.funnel.startDelayP50 ?? '—'} / ${report.funnel.startDelayP90 ?? '—'} 秒<br>入口：${escHtml(JSON.stringify(report.funnel.entryCounts))}</p></section>
-<section class="card"><h2>局后行为</h2><p class="note">结算后动作 ${report.postGame.afterN} 次｜再战 ${report.postGame.rematchRate ?? '—'}%｜复习 ${report.postGame.reviewRate ?? '—'}%</p></section>
+<section class="card"><h2>局后行为</h2><p class="note">结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）<br>全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）</p></section>
+<section class="card"><h2>学习效果（L7）</h2><p class="note">首学 ${report.learning.learnedUnits} 单元｜L7 稳固 ${report.learning.l7Passed}/${report.learning.l7Tested}（${report.learning.l7Rate !== null ? report.learning.l7Rate + '%' : '暂无'}）<br>有效学习 ${report.learning.effectiveMinutes} 分钟｜每 30 分钟 L7：${report.learning.efficiencyPer30Min ?? '暂无'}｜7 日错误复发 ${report.learning.errorRecurrence.recurred}/${report.learning.errorRecurrence.tested}（${report.learning.errorRecurrence.rate !== null ? report.learning.errorRecurrence.rate + '%' : '暂无'}）</p></section>
 <section class="card"><h2>合作 / 巨龙</h2><p class="note">共 ${report.coop.games} 局，通关率 ${report.coop.clearRate ?? '—'}%<br>${report.coop.modes.map(m => escHtml(m.mode + '：' + m.games + ' 局 / ' + m.clearRate + '%')).join('；') || '暂无'}</p></section>
 <section class="card"><h2>成长节奏</h2><p class="note">档案 ${report.growth.profiles} 个｜均练习 ${report.growth.avgDays ?? '—'} 天｜均题数 ${report.growth.avgItems ?? '—'}｜已掌握 ${report.growth.mastered}｜待复习 ${report.growth.due}</p></section>
 <section class="card"><h2>稳定性</h2><p class="note">FPS P10：${report.stability.perfP10 ?? '—'}｜语音缺失事件 ${report.stability.audioSpeechNone}｜音频片段缺失 ${report.stability.audioClipMiss}</p></section>

@@ -1,5 +1,9 @@
+import { choicePackById } from '../data/choice-packs';
+import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
+import { SAMPLE_LISTS } from '../data/samples';
 import { MASTERED_BOX, dayKey, isDue, type MasteryItem, type MasteryProfile } from './mastery';
-import type { WordEntry } from './types';
+import type { ChoiceSubject, WordEntry } from './types';
+import { diagnoseErrorCause } from './variants';
 
 export interface WeekTotals {
   days: number;
@@ -15,10 +19,22 @@ export interface MissedItemBrief {
   sub: string;
   wrong: number;
   right: number;
+  skill: string;
+  causeTag: string;
   word?: WordEntry;
 }
 
+export interface WeeklyActionAdvice {
+  kind: 'solid' | 'confused' | 'tomorrow';
+  title: '已经稳固' | '正在混淆' | '明天做什么';
+  player: string;
+  items: string[];
+  skills: string[];
+  text: string;
+}
+
 export interface WeeklyReport {
+  playerName: string;
   weekStartDay: string;
   weekEndDay: string;
   thisWeek: WeekTotals;
@@ -33,6 +49,8 @@ export interface WeeklyReport {
   masteredTotal: number;
   topMissed: MissedItemBrief[];
   reviewWords: WordEntry[];
+  /** N08：三条可执行家长行动建议（已经稳固 / 正在混淆 / 明天做什么），每条都可回到具体玩家、知识与技能 */
+  actionAdvice: [WeeklyActionAdvice, WeeklyActionAdvice, WeeklyActionAdvice];
 }
 
 /** 返回 now 所在自然周（周一至周日）的周一本地 0 点时间戳。 */
@@ -84,7 +102,73 @@ function sumWeek(profile: MasteryProfile | undefined, keys: readonly string[]): 
   };
 }
 
+const LIST_NAME_BY_ID: Record<string, string> = {};
+for (let i = 0; i < SAMPLE_LISTS.length; i++) LIST_NAME_BY_ID[SAMPLE_LISTS[i].id] = SAMPLE_LISTS[i].name;
+for (let i = 0; i < ENGLISH_GRADE_LISTS.length; i++) LIST_NAME_BY_ID[ENGLISH_GRADE_LISTS[i].id] = ENGLISH_GRADE_LISTS[i].name;
+
+function inferSubjectFromItem(key: string, item: MasteryItem): ChoiceSubject | 'english' {
+  if (key.indexOf('w:') === 0 || item.en) return 'english';
+  const src = item.src || '';
+  if (src) {
+    const pack = choicePackById(src);
+    if (pack) return pack.subject;
+    if (src.indexOf('math') >= 0) return 'math';
+    if (src.indexOf('chinese') >= 0) return 'chinese';
+    if (src.indexOf('science') >= 0) return 'science';
+  }
+  const qid = (item.e?.id || '').toLowerCase();
+  if (qid.indexOf('math') === 0) return 'math';
+  if (qid.indexOf('zh') === 0) return 'chinese';
+  if (qid.indexOf('builtin-science') === 0) return 'science';
+  return 'math';
+}
+
+function skillLabelForItem(key: string, item: MasteryItem): string {
+  const src = item.src || '';
+  if (src) {
+    const pack = choicePackById(src);
+    if (pack) return pack.name;
+    if (LIST_NAME_BY_ID[src]) return LIST_NAME_BY_ID[src];
+    if (src.indexOf('builtin-cambridge-') === 0) return '剑桥英语';
+  }
+  const subj = inferSubjectFromItem(key, item);
+  if (subj === 'english') return '英语词汇';
+  return diagnoseErrorCause(subj, { prompt: item.e?.prompt, answer: item.e?.answer, id: item.e?.id }).tag;
+}
+
+function causeTagForItem(key: string, item: MasteryItem): string {
+  if (item.vr?.cause) return item.vr.cause;
+  const subj = inferSubjectFromItem(key, item);
+  return diagnoseErrorCause(subj, {
+    en: item.en,
+    zh: item.zh,
+    prompt: item.e?.prompt,
+    answer: item.e?.answer,
+    id: item.e?.id,
+  }).tag;
+}
+
+function shortLabelForItem(item: MasteryItem): string {
+  if (item.en) return item.en;
+  if (item.e) {
+    const p = item.e.prompt.trim();
+    return p.length > 16 ? p.slice(0, 16) + '…' : p;
+  }
+  return '';
+}
+
+function uniqueStrings(list: readonly string[], limit: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < list.length && out.length < limit; i++) {
+    const s = list[i].trim();
+    if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
 function toBrief(key: string, item: MasteryItem): MissedItemBrief | null {
+  const skill = skillLabelForItem(key, item);
+  const causeTag = causeTagForItem(key, item);
   if (item.en && item.zh) {
     return {
       key,
@@ -92,6 +176,8 @@ function toBrief(key: string, item: MasteryItem): MissedItemBrief | null {
       sub: item.zh,
       wrong: item.w,
       right: item.r,
+      skill,
+      causeTag,
       word: { en: item.en, zh: item.zh, ...(item.src ? { src: item.src } : {}) },
     };
   }
@@ -102,12 +188,19 @@ function toBrief(key: string, item: MasteryItem): MissedItemBrief | null {
       sub: item.e.answer,
       wrong: item.w,
       right: item.r,
+      skill,
+      causeTag,
     };
   }
   return null;
 }
 
-export function weeklyReport(profile: MasteryProfile | undefined, now = Date.now()): WeeklyReport {
+export function weeklyReport(
+  profile: MasteryProfile | undefined,
+  now = Date.now(),
+  playerName = '',
+): WeeklyReport {
+  const displayPlayer = playerName.trim() || '当前玩家';
   const thisMon = startOfWeek(now);
   const lastMonDate = new Date(thisMon);
   const lastMon = new Date(
@@ -131,14 +224,27 @@ export function weeklyReport(profile: MasteryProfile | undefined, now = Date.now
   let masteredTotal = 0;
   const weekMissed: MissedItemBrief[] = [];
   const allMissed: MissedItemBrief[] = [];
+  const solidEntries: Array<{ label: string; skill: string; score: number }> = [];
+  const tomorrowEntries: Array<{ label: string; skill: string; score: number }> = [];
+  const tomorrowEnd = now + 2 * 86400000;
 
   if (profile) {
     const itemKeys = Object.keys(profile.items);
     for (let i = 0; i < itemKeys.length; i++) {
       const k = itemKeys[i];
       const item = profile.items[k];
+      const label = shortLabelForItem(item);
+      const skill = skillLabelForItem(k, item);
       if (item.b >= MASTERED_BOX) masteredTotal++;
       if (isDue(item, now)) dueNow++;
+      if (label && (item.l7?.ok || item.b >= MASTERED_BOX - 1)) {
+        const solidScore = (item.l7?.ok ? 20 : 0) + item.b * 3 + item.r;
+        solidEntries.push({ label, skill, score: solidScore });
+      }
+      if (label && (item.d <= tomorrowEnd || item.w > 0)) {
+        const dueScore = (item.d <= now ? 12 : item.d <= tomorrowEnd ? 6 : 0) + item.w * 3 + (MASTERED_BOX - item.b);
+        tomorrowEntries.push({ label, skill, score: dueScore });
+      }
       if (item.w > 0) {
         const brief = toBrief(k, item);
         if (brief) {
@@ -154,6 +260,8 @@ export function weeklyReport(profile: MasteryProfile | undefined, now = Date.now
 
   sortMissed(weekMissed);
   sortMissed(allMissed);
+  solidEntries.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
+  tomorrowEntries.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label));
 
   const picked = weekMissed.length ? weekMissed.slice(0, 5) : allMissed.slice(0, 5);
   const reviewWords: WordEntry[] = [];
@@ -168,7 +276,50 @@ export function weeklyReport(profile: MasteryProfile | undefined, now = Date.now
     reviewWords.push(w);
   }
 
+  // N08：生成三条回到具体玩家、知识和技能的行动建议
+  const solidItems = uniqueStrings(solidEntries.map((x) => x.label), 3);
+  const solidSkills = uniqueStrings(solidEntries.map((x) => x.skill), 2);
+  const solidAdvice: WeeklyActionAdvice = {
+    kind: 'solid',
+    title: '已经稳固',
+    player: displayPlayer,
+    items: solidItems,
+    skills: solidSkills.length ? solidSkills : ['基础积累'],
+    text: solidItems.length
+      ? `${displayPlayer}已稳固 ${solidEntries.length} 项（如 ${solidItems.join('、')}），集中在「${solidSkills.join(' / ')}」，本周新掌握 ${thisWeek.newlyMastered} 项。`
+      : `${displayPlayer}本周已练 ${thisWeek.answered} 题，正在建立第一批稳固记忆，先保持短时高频。`,
+  };
+
+  const confusedTop = picked.slice(0, 3);
+  const confusedItems = uniqueStrings(confusedTop.map((m) => (m.label.length > 16 ? m.label.slice(0, 16) + '…' : m.label)), 3);
+  const confusedSkills = uniqueStrings(confusedTop.map((m) => `${m.skill}·${m.causeTag}`), 2);
+  const confusedAdvice: WeeklyActionAdvice = {
+    kind: 'confused',
+    title: '正在混淆',
+    player: displayPlayer,
+    items: confusedItems,
+    skills: confusedSkills.length ? confusedSkills : ['错题清零'],
+    text: confusedItems.length
+      ? `${displayPlayer}易混淆「${confusedItems.join('、')}」（${confusedSkills.join('；')}），建议战后先完成 1～2 题错因变式。`
+      : `${displayPlayer}本周暂无高频错题，可继续按节奏推进或在家长中心适当提升一档难度。`,
+  };
+
+  const tomorrowTop = tomorrowEntries.slice(0, 3);
+  const tomorrowItems = uniqueStrings(tomorrowTop.map((x) => x.label), 3);
+  const tomorrowSkills = uniqueStrings(tomorrowTop.map((x) => x.skill), 2);
+  const tomorrowAdvice: WeeklyActionAdvice = {
+    kind: 'tomorrow',
+    title: '明天做什么',
+    player: displayPlayer,
+    items: tomorrowItems,
+    skills: tomorrowSkills.length ? tomorrowSkills : ['今日修炼'],
+    text: tomorrowItems.length
+      ? `明天请${displayPlayer}点首页「继续今日修炼」，优先复习「${tomorrowSkills.join(' / ')}」中的 ${tomorrowItems.join('、')}（8～12 分钟）。`
+      : `明天请${displayPlayer}点首页「继续今日修炼」，完成 3 题点亮星章并打 1 局巩固新内容。`,
+  };
+
   return {
+    playerName: displayPlayer,
     weekStartDay: thisKeys[0],
     weekEndDay: thisKeys[6],
     thisWeek,
@@ -183,5 +334,6 @@ export function weeklyReport(profile: MasteryProfile | undefined, now = Date.now
     masteredTotal,
     topMissed: picked,
     reviewWords,
+    actionAdvice: [solidAdvice, confusedAdvice, tomorrowAdvice],
   };
 }

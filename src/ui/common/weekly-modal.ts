@@ -45,7 +45,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
   const render = () => {
     modal.innerHTML = '';
     const profile = selected ? store.players[selected] : undefined;
-    const report = weeklyReport(profile, Date.now());
+    const report = weeklyReport(profile, Date.now(), selected || '当前玩家');
 
     const titleRow = h(
       'div',
@@ -96,6 +96,19 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
       kpiCard('新掌握', `${report.thisWeek.newlyMastered} 项`, `累计掌握 ${report.masteredTotal} · 待复习 ${report.dueNow}`, deltaClass(report.delta.newlyMastered)),
     );
 
+    const adviceBox = h('div', { class: 'sc-wk-advice' });
+    for (let i = 0; i < report.actionAdvice.length; i++) {
+      const a = report.actionAdvice[i];
+      adviceBox.appendChild(
+        h(
+          'div',
+          { class: 'sc-wk-advice-item is-' + a.kind },
+          h('div', { class: 'sc-wk-advice-title cn-strong' }, a.title),
+          h('div', { class: 'sc-wk-advice-text' }, a.text),
+        ),
+      );
+    }
+
     const missedList = h('div', { class: 'sc-wk-missed' });
     missedList.appendChild(h('div', { class: 'sc-wk-sec-title cn-strong' }, '高频易错 Top 5'));
     if (!report.topMissed.length) {
@@ -109,7 +122,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
             { class: 'sc-wk-row' },
             h('span', { class: 'sc-wk-rank display' }, String(i + 1)),
             h('span', { class: 'sc-wk-word cn-strong' }, m.label),
-            h('span', { class: 'sc-wk-sub dim' }, m.sub),
+            h('span', { class: 'sc-wk-sub dim' }, `${m.sub} · ${m.causeTag}`),
             h('span', { class: 'sc-wk-cnt' }, `错 ${m.wrong} 次`),
           ),
         );
@@ -140,6 +153,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
     modal.appendChild(titleRow);
     modal.appendChild(tabs);
     modal.appendChild(kpis);
+    modal.appendChild(adviceBox);
     modal.appendChild(missedList);
     modal.appendChild(h('div', { class: 'sc-wk-foot' }, reviewBtn, closeBtn));
   };

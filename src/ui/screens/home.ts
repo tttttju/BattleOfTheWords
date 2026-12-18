@@ -7,6 +7,7 @@ import { REVIEW_MIN } from '../../core/modes';
 import { getPlaytimeStatus } from '../../core/playtime';
 import { track } from '../../core/metrics';
 import { quickBattle } from '../../core/quick';
+import { buildTodayPlan, resolveTodayPlanLaunch } from '../../core/today-plan';
 import {
   getUnlockProfile,
   pendingUnlockBadgeCount,
@@ -169,6 +170,37 @@ export const mountHome: MountFn = (root, ctx) => {
     }
     launch();
   };
+
+  /* 首页唯一推荐主行动：继续今日修炼（复用既有复习 / 每日修炼 / 实战模式） */
+  const todayPlan = buildTodayPlan(ctx.settings);
+  const todayBtn = h(
+    'button',
+    {
+      class: 'btn sc-home-today' + (todayPlan.stage === 'done' ? ' is-done' : ''),
+      type: 'button',
+      'data-stage': todayPlan.stage,
+    },
+    icon('moonStar', 40),
+    h(
+      'span',
+      { class: 'sc-home-today-copy' },
+      h('strong', { class: 'sc-home-today-title cn-strong' }, todayPlan.title),
+      h('small', { class: 'sc-home-today-sub' }, todayPlan.subtitle),
+    ),
+    h('span', { class: 'sc-home-today-tag' }, todayPlan.stage === 'done' ? '已达标' : '推荐'),
+  );
+  onTap(todayBtn, () => {
+    ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'today-plan' });
+    const launch = resolveTodayPlanLaunch(todayPlan, ctx.settings);
+    if (launch.kind === 'daily') {
+      daily();
+    } else if (launch.kind === 'review') {
+      guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, launch.dueWords)));
+    } else {
+      guarded(() => ctx.go('battle', launch.params));
+    }
+  });
 
   /* 孩子主操作：一个人打 / 两个人打（直接进战斗） */
   const soloBtn = h(
@@ -361,6 +393,7 @@ export const mountHome: MountFn = (root, ctx) => {
       h(
         'div',
         { class: 'sc-home-actions' },
+        todayBtn,
         h('div', { class: 'sc-home-quick-row' }, soloBtn, duoBtn),
         h('div', { class: 'sc-home-sub-row' }, duelSetupBtn, reviewBtn, dailyBtn, forestBtn, coopBtn, roomBtn),
       ),

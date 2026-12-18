@@ -1,0 +1,211 @@
+﻿学科,题包ID,题包名,题号,难度,题干,标注答案,干扰项,解析,自动标疑,抽检原因,审核人A结论(通过/疑点/错误),审核人A备注,审核人B结论(通过/疑点/错误),审核人B备注,最终状态
+chinese,builtin-chinese-language,字词与古诗,8,basic,「她担心会迟到」中，「担」读什么？,dān,dàn / dǎn / dán,「担心」中的「担」读 dān，「一担水」中的「担」读 dàn。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-language,字词与古诗,9,intermediate,「我读到有趣的地方，忍不住笑了。」哪个词最贴切？,忍俊不禁,闷闷不乐 / 目瞪口呆 / 犹豫不决,「忍俊不禁」指忍不住发笑，符合句中的反应。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-language,字词与古诗,23,challenge,「遥知不是雪，为有暗香来」是凭什么辨出梅花的？,淡淡的香气,落下的声音 / 树枝的形状 / 花瓣的颜色,「暗香」指若有若无的清香，诗人凭香气认出梅花。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-initials-「qiú」的声母是哪个？,basic,「qiú」的声母是哪个？,q,k / h / j,「qiú」开头的声母是 q。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-finals-「lù」的韵母是哪个？,intermediate,「lù」的韵母是哪个？,u,o / e / i,去掉「lù」的声母，韵母是 u。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-opposites-和「热」意思相反的是？,challenge,和「热」意思相反的是？,冷,近 / 轻 / 旧,「热」和「冷」表示相反的意思。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「土」一共有几画？,intermediate,「土」一共有几画？,3画,7画 / 4画 / 5画,按笔顺逐笔数，「土」一共有3画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「月」一共有几画？,intermediate,「月」一共有几画？,4画,5画 / 6画 / 7画,按笔顺逐笔数，「月」一共有4画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「kù」是第几声？,basic,「kù」是第几声？,四声,二声 / 三声 / 一声,按「kù」上面的调号读，是四声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「qǐng」是第几声？,basic,「qǐng」是第几声？,三声,四声 / 一声 / 二声,按「qǐng」上面的调号读，是三声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-initials-「dà」的声母是哪个？,basic,「dà」的声母是哪个？,d,p / m / f,「dà」开头的声母是 d。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-initials-「huā」的声母是哪个？,basic,「huā」的声母是哪个？,h,l / g / k,「huā」开头的声母是 h。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「dōng」是第几声？,basic,「dōng」是第几声？,一声,二声 / 三声 / 四声,按「dōng」上面的调号读，是一声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「gāo」是第几声？,basic,「gāo」是第几声？,一声,二声 / 三声 / 四声,按「gāo」上面的调号读，是一声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「fěi」是第几声？,basic,「fěi」是第几声？,三声,二声 / 四声 / 一声,按「fěi」上面的调号读，是三声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-finals-「pó」的韵母是哪个？,intermediate,「pó」的韵母是哪个？,o,ao / ou / a,去掉「pó」的声母，韵母是 o。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-finals-「měi」的韵母是哪个？,intermediate,「měi」的韵母是哪个？,ei,ü / an / en,去掉「měi」的声母，韵母是 ei。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-initials-「zǒu」的声母是哪个？,basic,「zǒu」的声母是哪个？,z,j / q / x,「zǒu」开头的声母是 z。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-initials-「tī」的声母是哪个？,basic,「tī」的声母是哪个？,t,n / l / g,「tī」开头的声母是 t。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-opposites-和「进」意思相反的是？,challenge,和「进」意思相反的是？,出,薄 / 虚 / 松,「进」和「出」表示相反的意思。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「见」一共有几画？,intermediate,「见」一共有几画？,4画,7画 / 3画 / 5画,按笔顺逐笔数，「见」一共有4画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「tàng」是第几声？,basic,「tàng」是第几声？,四声,三声 / 一声 / 二声,按「tàng」上面的调号读，是四声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-measure-words-一（ ）油画,challenge,一（ ）油画,幅,条 / 把 / 粒,成张的图画常用「幅」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-measure-words-一（ ）小河,challenge,一（ ）小河,条,顶 / 件 / 盏,细长蜿蜒的河流常用「条」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「我」一共有几画？,intermediate,「我」一共有几画？,7画,6画 / 3画 / 4画,按笔顺逐笔数，「我」一共有7画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「飞」一共有几画？,intermediate,「飞」一共有几画？,3画,7画 / 4画 / 5画,按笔顺逐笔数，「飞」一共有3画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-strokes-「上」一共有几画？,intermediate,「上」一共有几画？,3画,7画 / 4画 / 5画,按笔顺逐笔数，「上」一共有3画。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-measure-words-一（ ）明月,challenge,一（ ）明月,轮,把 / 棵 / 件,圆圆的太阳或月亮常用「轮」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-tones-「huà」是第几声？,basic,「huà」是第几声？,四声,三声 / 一声 / 二声,按「huà」上面的调号读，是四声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-1,一年级,zh-opposites-和「升」意思相反的是？,challenge,和「升」意思相反的是？,降,输 / 闭 / 出,「升」和「降」表示相反的意思。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-character-structure-「床」是什么结构？,basic,「床」是什么结构？,半包围,全包围 / 左右 / 上下,按部件的组合方式看，「床」是半包围结构。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-polyphones-「车轮转了一圈」的「转」怎么读？,intermediate,「车轮转了一圈」的「转」怎么读？,zhuàn,zhuǎn / zhuān / zhuán,车轮绕轴旋转，读 zhuàn。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-同学们正在（ ）地听讲。,challenge,同学们正在（ ）地听讲。,专心,粗糙 / 宽阔 / 香甜,专心形容注意力十分集中。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-similar-characters-小（ ）在路旁吃青草。,intermediate,小（ ）在路旁吃青草。,羊,洋 / 样 / 详,表示这种动物用「羊」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-polyphones-「背面」的「背」怎么读？,intermediate,「背面」的「背」怎么读？,bèi,bēi / béi / běi,表示物体的反面时，读 bèi。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-end-marks-句末填什么？今天的晚霞多美呀（ ）,challenge,句末填什么？今天的晚霞多美呀（ ）,！,， / 。 / ？,根据整句话的语气，句末应该用「！」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-character-structure-「同」是什么结构？,basic,「同」是什么结构？,半包围,独体 / 全包围 / 左右,按部件的组合方式看，「同」是半包围结构。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-雨点（ ）地敲打着窗玻璃。,challenge,雨点（ ）地敲打着窗玻璃。,噼里啪啦,静悄悄 / 慢吞吞 / 绿油油,噼里啪啦拟声形容雨点敲击声。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-她（ ）地扶起摔倒的同学。,challenge,她（ ）地扶起摔倒的同学。,轻轻,宽阔 / 粗糙 / 香甜,轻轻形容动作温柔小心。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-polyphones-「倒水」的「倒」怎么读？,intermediate,「倒水」的「倒」怎么读？,dào,dǎo / dāo / dáo,把容器倾斜倾出液体读 dào。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-门口停着一排（ ）的自行车。,challenge,门口停着一排（ ）的自行车。,整齐,香甜 / 圆圆 / 安静,整齐形容排列有秩序。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-end-marks-句末填什么？明天我们几点集合（ ）,challenge,句末填什么？明天我们几点集合（ ）,？,！ / ， / 。,根据整句话的语气，句末应该用「？」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-end-marks-句末填什么？快来呀，花开了（ ）,challenge,句末填什么？快来呀，花开了（ ）,！,。 / ？ / ，,根据整句话的语气，句末应该用「！」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-dictionary-initial-用音序查「gǒu」，先找哪个大写字母？,basic,用音序查「gǒu」，先找哪个大写字母？,G,E / F / H,音序取音节的第一个字母并写成大写，所以找 G。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-dictionary-initial-用音序查「wén」，先找哪个大写字母？,basic,用音序查「wén」，先找哪个大写字母？,W,O / P / Q,音序取音节的第一个字母并写成大写，所以找 W。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-character-structure-「团」是什么结构？,basic,「团」是什么结构？,全包围,上下 / 独体 / 半包围,按部件的组合方式看，「团」是全包围结构。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-character-structure-「田」是什么结构？,basic,「田」是什么结构？,独体,左右 / 上下 / 全包围,按部件的组合方式看，「田」是独体结构。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-dictionary-initial-用音序查「hǎi」，先找哪个大写字母？,basic,用音序查「hǎi」，先找哪个大写字母？,H,F / G / J,音序取音节的第一个字母并写成大写，所以找 H。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-dictionary-initial-用音序查「tiān」，先找哪个大写字母？,basic,用音序查「tiān」，先找哪个大写字母？,T,N / O / P,音序取音节的第一个字母并写成大写，所以找 T。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-polyphones-「朝阳」的「朝」怎么读？,intermediate,「朝阳」的「朝」怎么读？,zhāo,cháo / zháo / chāo,表示早晨时，「朝」读 zhāo。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-polyphones-「首都」的「都」怎么读？,intermediate,「首都」的「都」怎么读？,dū,dōu / dú / dǔ,表示大城市或国都时，「都」读 dū。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-阳光把教室照得很（ ）。,challenge,阳光把教室照得很（ ）。,明亮,香甜 / 宽阔 / 粗糙,明亮形容光线充足。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-dictionary-initial-用音序查「lán」，先找哪个大写字母？,basic,用音序查「lán」，先找哪个大写字母？,L,E / F / G,音序取音节的第一个字母并写成大写，所以找 L。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-end-marks-句末填什么？快看，流星划过天空啦（ ）,challenge,句末填什么？快看，流星划过天空啦（ ）,！,， / 。 / ？,根据整句话的语气，句末应该用「！」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-character-structure-「圆」是什么结构？,basic,「圆」是什么结构？,全包围,独体 / 半包围 / 左右,按部件的组合方式看，「圆」是全包围结构。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-word-pairing-哪个词最适合形容「溪水」？,challenge,哪个词最适合形容「溪水」？,清澈,厚重 / 热烈 / 坚硬,清澈形容水流透明见底。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-2,二年级,zh-end-marks-句末填什么？加油，马上就到终点啦（ ）,challenge,句末填什么？加油，马上就到终点啦（ ）,！,， / 。 / ？,根据整句话的语气，句末应该用「！」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-synonyms-「宽阔」的近义词是？,basic,「宽阔」的近义词是？,宽广,狭窄 / 细小 / 拥挤,宽阔和宽广都形容面积大、开阔。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-虽然下着小雨，（ ）大家依然准时到了。,intermediate,虽然下着小雨，（ ）大家依然准时到了。,但是,所以 / 因为 / 如果,「虽然……但是……」表示转折关系。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-facts-美术课需要带剪刀和胶棒。不需带什么？,challenge,美术课需要带剪刀和胶棒。不需带什么？,跳绳,剪刀 / 胶棒 / 无明确项,原句要求带剪刀和胶棒，没提跳绳。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-facts-小猫躲在绿色沙发后面。小猫藏在哪里？,challenge,小猫躲在绿色沙发后面。小猫藏在哪里？,沙发后面,床底下 / 衣柜里 / 阳台上,「绿色沙发后面」是小猫的位置。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-facts-公交车每十分钟发一班。间隔多久发车？,challenge,公交车每十分钟发一班。间隔多久发车？,十分钟,五分钟 / 十五分钟 / 半小时,原句写明「每十分钟发一班」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-synonyms-「安静」的近义词是？,basic,「安静」的近义词是？,宁静,喧闹 / 吵杂 / 繁忙,安静和宁静都形容没有声音、平和。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-姐姐把湿头发用毛巾（ ）干。,intermediate,姐姐把湿头发用毛巾（ ）干。,裹,切 / 钉 / 舀,用布包住包裹起来叫「裹」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-synonyms-「简单」的近义词是？,basic,「简单」的近义词是？,容易,复杂 / 明亮 / 珍贵,形容事情不难时，简单和容易意思相近。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-我不仅喜欢画画，（ ）喜欢做手工。,intermediate,我不仅喜欢画画，（ ）喜欢做手工。,还,却 / 才 / 但,「不仅……还……」表示递进关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-渔民撒开大网（ ）起一网鱼。,intermediate,渔民撒开大网（ ）起一网鱼。,捞,拍 / 吹 / 贴,从水里把东西取上来叫「捞」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-simile-personification-怎么写的？「桃花偷偷探出脑袋。」,challenge,怎么写的？「桃花偷偷探出脑袋。」,拟人,直述 / 疑问 / 比喻,用人的动作「探出脑袋」写桃花。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-雨停了，他（ ）去玻璃上的水珠。,intermediate,雨停了，他（ ）去玻璃上的水珠。,擦,切 / 拧 / 搭,用布等拭掉水珠叫「擦」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-小猫灵活地（ ）上了矮墙。,intermediate,小猫灵活地（ ）上了矮墙。,跃,浇 / 撕 / 舀,轻快地跳上去叫「跃」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-（ ）经过反复练习，才能游得这么好。,intermediate,（ ）经过反复练习，才能游得这么好。,只有,只要 / 如果 / 虽然,和后文的「才」搭配用「只有」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-aabb-words-把「认真」按AABB式重叠。,basic,把「认真」按AABB式重叠。,认认真真,仔仔细细 / 方方正正 / 严严实实,把「认真」的两个字分别重叠，得到「认认真真」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-aabb-words-把「冷清」按AABB式重叠。,basic,把「冷清」按AABB式重叠。,冷冷清清,密密麻麻 / 整整齐齐 / 干干净净,把「冷清」的两个字分别重叠，得到「冷冷清清」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-facts-这趟火车一共经过四个站点。经过几站？,challenge,这趟火车一共经过四个站点。经过几站？,四个,两个 / 三个 / 五个,原句写明「经过四个站点」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-她把彩色丝带（ ）成一个蝴蝶结。,intermediate,她把彩色丝带（ ）成一个蝴蝶结。,系,敲 / 划 / 舀,把带子打结拴住叫「系」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-simile-personification-怎么写的？「荷叶像一个个碧绿的大圆盘。」,challenge,怎么写的？「荷叶像一个个碧绿的大圆盘。」,比喻,疑问 / 拟人 / 直述,把圆圆的荷叶比作大圆盘。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-（ ）你的帮忙，这朵纸花才做得这么好。,intermediate,（ ）你的帮忙，这朵纸花才做得这么好。,多亏,假如 / 尽管 / 难道,「多亏」表示由感谢的原因带来好结果。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-simile-personification-怎么写的？「秋风轻轻抚摸着稻穗的脸。」,challenge,怎么写的？「秋风轻轻抚摸着稻穗的脸。」,拟人,疑问 / 比喻 / 直述,用「抚摸」「脸」把秋风和稻穗拟人化。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-既然答应了别人，（ ）应该说话算话。,intermediate,既然答应了别人，（ ）应该说话算话。,就,却 / 但 / 或,「既然……就……」表示推论因果关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-aabb-words-把「马虎」按AABB式重叠。,basic,把「马虎」按AABB式重叠。,马马虎虎,大大方方 / 客客气气 / 亲亲热热,把「马虎」的两个字分别重叠，得到「马马虎虎」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-simile-personification-怎么写的？「露珠像一颗颗晶莹的水晶。」,challenge,怎么写的？「露珠像一颗颗晶莹的水晶。」,比喻,直述 / 疑问 / 拟人,把透明闪亮的露珠比作水晶。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-奶奶把毛线（ ）成圆圆的线团。,intermediate,奶奶把毛线（ ）成圆圆的线团。,绕,切 / 舀 / 拍,把线一圈圈缠起来叫「绕」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-sentence-connectors-（ ）明天下雨，运动会就改到室内举行。,intermediate,（ ）明天下雨，运动会就改到室内举行。,假如,虽然 / 因为 / 既然,「假如……就……」表示假设关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-3,三年级,zh-action-verbs-他把小纸条（ ）进信封里。,intermediate,他把小纸条（ ）进信封里。,塞,跳 / 吹 / 指,把纸条轻轻送入信封可以用「塞」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「她做事总是留有余地」的「余地」指？,challenge,「她做事总是留有余地」的「余地」指？,回旋空间,多余土地 / 剩下的时间 / 空闲房间,比喻言行不做得太绝，留出调整空间。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-idiom-meanings-「齐心协力」是什么意思？,basic,「齐心协力」是什么意思？,大家同心共同努力,排成整齐的队伍 / 比拼谁力气最大 / 各自做自己的事,形容认识一致，共同出力完成任务。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-types-这是什么句？「书架上摆着许多绘本。」,intermediate,这是什么句？「书架上摆着许多绘本。」,陈述句,感叹句 / 疑问句 / 反问句,根据句子的意思和语气，可以判断是陈述句。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-summary-春雨滋润了泥土，嫩绿的小草冒出头。重点是？,challenge,春雨滋润了泥土，嫩绿的小草冒出头。重点是？,春雨让小草发芽,泥土变得更干 / 小草全部枯萎 / 夏天来了下暴雨,写春雨带来生机、小草长出。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-summary-小猫踮起脚尖，悄悄靠近跳动的蚂蚱。重点是？,challenge,小猫踮起脚尖，悄悄靠近跳动的蚂蚱。重点是？,小猫悄悄接近蚂蚱,蚂蚱飞上天空了 / 小猫睡得很香 / 小猫大声叫唤,写小猫轻手轻脚准备捕捉。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「别在细节上钻牛角尖」的「钻牛角尖」指？,challenge,「别在细节上钻牛角尖」的「钻牛角尖」指？,固执费力无解,研究动物角 / 画画很认真 / 做事很仔细,比喻死抠无意义或不通的问题。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「这条消息不胫而走」的「走」指？,challenge,「这条消息不胫而走」的「走」指？,迅速传开,用脚走路 / 离开家乡 / 跑得很快,没有腿却传开了，形容消息传播极快。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-idiom-meanings-「目瞪口呆」形容什么样子？,basic,「目瞪口呆」形容什么样子？,惊呆说不出话,眼睛很大很亮 / 专心盯着黑板 / 困得打起哈欠,形容因吃惊或害怕而发愣的样子。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-idiom-meanings-「一丝不苟」是什么意思？,basic,「一丝不苟」是什么意思？,做事非常认真细致,一点都不肯帮忙 / 一根丝线都没有 / 说话非常简短,形容连最细微之处也不马虎。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「他把规则吃透了」的「吃透」指？,challenge,「他把规则吃透了」的「吃透」指？,彻底理解掌握,把纸吃下去 / 看了一遍 / 背下来就行,形容研究得很透彻、完全掌握。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-idiom-meanings-「不耻下问」赞扬什么品质？,basic,「不耻下问」赞扬什么品质？,虚心向不如己者请教,从来不问别人问题 / 只向老师请教问题 / 回答问题不害羞,不以向地位或学问不如自己的人请教为耻。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-order-听写：①核对订正 ②认真听词 ③写在本上,intermediate,听写：①核对订正 ②认真听词 ③写在本上,②③①,①②③ / ③①② / ②①③,先听清词语，再书写，最后核对订正。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-semantic-radicals-形声字「快」的形旁是？,basic,形声字「快」的形旁是？,竖心旁,言字旁 / 目字旁 / 提手旁,「快」原指心里高兴，形旁是竖心旁。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-summary-他把捡到的手表交给了值日老师。重点是？,challenge,他把捡到的手表交给了值日老师。重点是？,他拾金不昧交还表,他买了一块新表 / 老师丢了手表 / 手表已经坏掉了,核心行为是捡到财物主动上交。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-semantic-radicals-形声字「栋」的形旁是？,basic,形声字「栋」的形旁是？,木字旁,火字旁 / 日字旁 / 金字旁,「栋」原指房屋的正梁，形旁是木字旁。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-summary-经过反复排练，合唱团终于演出成功。重点是？,challenge,经过反复排练，合唱团终于演出成功。重点是？,刻苦排练赢得成功,合唱团取消演出 / 大家没时间排练 / 演出临时改期,「反复排练」「终于成功」点明因果。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-semantic-radicals-形声字「怕」的形旁是？,basic,形声字「怕」的形旁是？,竖心旁,食字旁 / 三点水 / 言字旁,「怕」是心理感受，形旁是竖心旁。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「大家对他的建议一致叫好」的「叫好」指？,challenge,「大家对他的建议一致叫好」的「叫好」指？,称赞赞同,大声喊名字 / 叫人起床 / 说话好听,表示赞赏和同意。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-types-这是什么句？「这只熊猫真可爱呀！」,intermediate,这是什么句？「这只熊猫真可爱呀！」,感叹句,疑问句 / 反问句 / 陈述句,根据句子的意思和语气，可以判断是感叹句。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「他一开口就切中要害」的「要害」指？,challenge,「他一开口就切中要害」的「要害」指？,最关键之处,危险的地方 / 身体受伤 / 害怕的事,指问题的核心和关键所在。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-summary-大风刮倒了小树，路人一起把它扶正。重点是？,challenge,大风刮倒了小树，路人一起把它扶正。重点是？,路人合力扶起小树,风把路人吹跑了 / 小树本来就歪着 / 没人路过这里,重点是众人帮忙把小树扶正。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-word-in-context-「大家替他捏把汗」指的是什么感受？,challenge,「大家替他捏把汗」指的是什么感受？,为他担心,觉得很凉 / 替他高兴 / 刚做完运动,「捏把汗」形容心里紧张担忧。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-types-这是什么句？「春天的风多暖和呀！」,intermediate,这是什么句？「春天的风多暖和呀！」,感叹句,反问句 / 陈述句 / 疑问句,根据句子的意思和语气，可以判断是感叹句。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-order-寄包裹：①快递员取走 ②装盒封口 ③填好地址,intermediate,寄包裹：①快递员取走 ②装盒封口 ③填好地址,②③①,①②③ / ③①② / ②①③,先装箱封口，再写地址，最后交给快递。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-sentence-types-这是什么句？「这么好的机会，谁愿意错过呢？」,intermediate,这是什么句？「这么好的机会，谁愿意错过呢？」,反问句,感叹句 / 陈述句 / 疑问句,用反问强调谁都不愿意错过。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-semantic-radicals-形声字「推」的形旁是？,basic,形声字「推」的形旁是？,提手旁,目字旁 / 竖心旁 / 木字旁,「推」是用手向前施力，形旁是提手旁。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-idiom-meanings-「聚精会神」形容什么状态？,basic,「聚精会神」形容什么状态？,非常专注认真,大家聚会聊天 / 休息养足精神 / 到处游玩观光,形容集中全部精神和注意力。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-4,四年级,zh-semantic-radicals-形声字「炒」的形旁是？,basic,形声字「炒」的形旁是？,火字旁,日字旁 / 金字旁 / 虫字旁,「炒」与火和加热有关，形旁是火字旁。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-他做事总是虎头蛇尾，刚坚持两天就放弃了。该用？,basic,他做事总是虎头蛇尾，刚坚持两天就放弃了。该用？,半途而废,持之以恒 / 坚持不懈 / 水滴石穿,中途停止放弃，叫「半途而废」。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-遇到不懂的词语，他马上翻字典查明白，绝不敷衍。该用？,basic,遇到不懂的词语，他马上翻字典查明白，绝不敷衍。该用？,追根究底,不求甚解 / 走马观花 / 浅尝辄止,追究事物的根源和究竟，用「追根究底」。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-sentence-core-缩句：满头白发的爷爷仔细地修理木凳。,intermediate,缩句：满头白发的爷爷仔细地修理木凳。,爷爷修理木凳,爷爷满头白发 / 爷爷仔细 / 修理木凳,「爷爷」是主体，「修理木凳」是所做的事。,explanation_mismatch(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？我暗暗下定决心，一定要把字练工整。,intermediate,用了哪种人物描写？我暗暗下定决心，一定要把字练工整。,心理描写,外貌描写 / 动作描写 / 语言描写,句子主要通过心理描写表现人物。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-reading-inference-窗玻璃上结了一层厚厚的冰花。室外气温一定？,challenge,窗玻璃上结了一层厚厚的冰花。室外气温一定？,在零度以下,超过三十度 / 温暖如春天 / 非常潮湿热,玻璃结冰花说明室外寒冷在冰点以下。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？向日葵总是笑眯眯地仰望着太阳。,challenge,主要用了什么修辞？向日葵总是笑眯眯地仰望着太阳。,拟人,比喻 / 排比 / 夸张,把向日葵写成「笑眯眯」的样子。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-这次比赛对手实力很强，双方打得难分胜负。该用？,basic,这次比赛对手实力很强，双方打得难分胜负。该用？,旗鼓相当,天壤之别 / 相差悬殊 / 不堪一击,比喻双方力量不相上下，用「旗鼓相当」。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-sentence-core-缩句：勇敢的消防员迅速扑灭了熊熊大火。,intermediate,缩句：勇敢的消防员迅速扑灭了熊熊大火。,消防员扑灭了大火,勇敢的消防员 / 消防员迅速扑灭 / 大火被迅速扑灭,保留主语、谓语（含「了」）和宾语。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？读一本好书，能开阔眼界，能增长智慧，能陶冶情操。,challenge,主要用了什么修辞？读一本好书，能开阔眼界，能增长智慧，能陶冶情操。,排比,拟人 / 夸张 / 比喻,三个结构相近的分句并列，构成排比。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-reading-inference-小辉把泳镜和泳帽装进背包。他接下来最可能去？,challenge,小辉把泳镜和泳帽装进背包。他接下来最可能去？,游泳馆,图书馆 / 电影院 / 音乐厅,泳镜和泳帽是去游泳的必备装备。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？除非提前预约，否则周末很难买到门票。,basic,前后什么关系？除非提前预约，否则周末很难买到门票。,条件,转折 / 递进 / 因果,结合句意和关联词判断，前后是条件关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-reading-inference-他把书签夹在第八十页，轻轻合上书。下次他会从哪读？,challenge,他把书签夹在第八十页，轻轻合上书。下次他会从哪读？,第八十页附近,第一页重头读 / 最后一页倒读 / 不再继续读了,夹书签是为了标记下次接着读的位置。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-小舟每天都练字，遇到难写的字也不放弃。该用？,basic,小舟每天都练字，遇到难写的字也不放弃。该用？,锲而不舍,知难而退 / 浅尝辄止 / 得过且过,坚持做事、不放弃，就是「锲而不舍」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？这个方案不仅省时，而且大大降低了成本。,basic,前后什么关系？这个方案不仅省时，而且大大降低了成本。,递进,因果 / 转折 / 条件,结合句意和关联词判断，前后是递进关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？因为水土保持得好，河水变得清澈起来。,basic,前后什么关系？因为水土保持得好，河水变得清澈起来。,因果,递进 / 转折 / 条件,结合句意和关联词判断，前后是因果关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？不管遇到多大阻力，我们都要把实验做完。,basic,前后什么关系？不管遇到多大阻力，我们都要把实验做完。,条件,递进 / 因果 / 转折,结合句意和关联词判断，前后是条件关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？一轮月亮像船，停在夜空中。,challenge,主要用了什么修辞？一轮月亮像船，停在夜空中。,比喻,拟人 / 排比 / 夸张,把弯月比作小船。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？小宇蹲下身子，小心翼翼地扶起幼苗。,intermediate,用了哪种人物描写？小宇蹲下身子，小心翼翼地扶起幼苗。,动作描写,外貌描写 / 语言描写 / 心理描写,句子主要通过动作描写表现人物。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？我忐忑不安地想着，老师会怎么评价呢？,intermediate,用了哪种人物描写？我忐忑不安地想着，老师会怎么评价呢？,心理描写,动作描写 / 语言描写 / 外貌描写,句子主要通过心理描写表现人物。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-他们本来要去北方，却一直往南开，离目标越来越远。该用？,basic,他们本来要去北方，却一直往南开，离目标越来越远。该用？,南辕北辙,顺理成章 / 殊途同归 / 一帆风顺,行动和目的正好相反，叫「南辕北辙」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？他穿着一件洗得发白的蓝色粗布外套。,intermediate,用了哪种人物描写？他穿着一件洗得发白的蓝色粗布外套。,外貌描写,语言描写 / 心理描写 / 动作描写,句子主要通过外貌描写表现人物。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？凡是按时交回的图书，都不收滞纳金。,basic,前后什么关系？凡是按时交回的图书，都不收滞纳金。,条件,因果 / 转折 / 递进,结合句意和关联词判断，前后是条件关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？秋风扫过，落叶依依不舍地告别大树。,challenge,主要用了什么修辞？秋风扫过，落叶依依不舍地告别大树。,拟人,比喻 / 排比 / 夸张,用「依依不舍」「告别」赋予落叶情感。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-idioms-in-context-面对突如其来的停电，班长冷静地组织大家排队。该用？,basic,面对突如其来的停电，班长冷静地组织大家排队。该用？,临危不惧,惊慌失措 / 手足无措 / 六神无主,遇险不慌、沉着应对，叫「临危不惧」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-logical-connectors-前后什么关系？由于准备得不够充分，他在台上略显紧张。,basic,前后什么关系？由于准备得不够充分，他在台上略显紧张。,因果,条件 / 递进 / 转折,结合句意和关联词判断，前后是因果关系。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-sentence-core-缩句：清凉的河水轻轻拍打两岸的卵石。,intermediate,缩句：清凉的河水轻轻拍打两岸的卵石。,河水拍打卵石,河水很清凉 / 两岸的卵石 / 拍打又清又凉,保留「河水」「拍打」「卵石」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-reading-inference-他摘下湿透的雨衣，抖了抖水挂在阳台。刚才他可能？,challenge,他摘下湿透的雨衣，抖了抖水挂在阳台。刚才他可能？,冒雨骑车回来,在屋里看电视 / 在泳池游完泳 / 刚洗完澡出来,湿透的雨衣说明刚在雨中外出归来。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-sentence-core-缩句：鲜艳的红领巾在胸前迎风飘扬。,intermediate,缩句：鲜艳的红领巾在胸前迎风飘扬。,红领巾飘扬,鲜艳的红领巾 / 红领巾在胸前 / 红领巾迎风飘,保留主语「红领巾」与谓语「飘扬」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？这里有清新的空气，有开阔的田野，有蜿蜒的河。,challenge,主要用了什么修辞？这里有清新的空气，有开阔的田野，有蜿蜒的河。,排比,夸张 / 比喻 / 拟人,三个结构相近的分句并列，构成排比。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？他暗暗担心自己会忘掉开场白。,intermediate,用了哪种人物描写？他暗暗担心自己会忘掉开场白。,心理描写,语言描写 / 外貌描写 / 动作描写,句子主要通过心理描写表现人物。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-rhetorical-devices-主要用了什么修辞？飞流直下三千尺，疑是银河落九天。,challenge,主要用了什么修辞？飞流直下三千尺，疑是银河落九天。,夸张,比喻 / 拟人 / 排比,极度夸大瀑布的落差和气势。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-reading-inference-餐盒还热，饭桌上摆了两副碗筷。接下来最可能做什么？,challenge,餐盒还热，饭桌上摆了两副碗筷。接下来最可能做什么？,两人准备吃饭,开始收衣服 / 把桌子搬走 / 把灯都关上,热饭和两副碗筷都指向即将开饭。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-5,五年级,zh-character-description-用了哪种人物描写？小刚心里美滋滋的，比吃了蜜还甜。,intermediate,用了哪种人物描写？小刚心里美滋滋的，比吃了蜜还甜。,心理描写,外貌描写 / 动作描写 / 语言描写,句子主要通过心理描写表现人物。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-sentence-errors-这句有什么问题？我们一定要爱护公共财物和环境卫生。,basic,这句有什么问题？我们一定要爱护公共财物和环境卫生。,搭配不当,成分残缺 / 前后矛盾 / 语意重复,「爱护」不能直接搭配「环境卫生」，应分别搭配。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-sentence-errors-这句有什么问题？他一贯从不迟到，偶尔迟到一两次。,basic,这句有什么问题？他一贯从不迟到，偶尔迟到一两次。,前后矛盾,搭配不当 / 语意重复 / 成分残缺,「从不迟到」与「偶尔迟到」矛盾。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-sentence-errors-这句有什么问题？我估计他一定能拿到冠军。,basic,这句有什么问题？我估计他一定能拿到冠军。,前后矛盾,语意重复 / 成分残缺 / 搭配不当,「估计」表示推测，「一定」表示肯定，矛盾。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-explanation-methods-用了什么说明方法？操场一圈长两百米。,basic,用了什么说明方法？操场一圈长两百米。,列数字,作比较 / 打比方 / 举例子,抓住说明对象和具体写法，可以判断是列数字。,,分层随机抽检(basic),,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-reading-main-idea-她虽然起跑落后，但稳住节奏一步步追回奖牌。突出？,intermediate,她虽然起跑落后，但稳住节奏一步步追回奖牌。突出？,沉着坚持不轻言弃,起跑快就一定赢 / 比赛规则不公平 / 跑步只需靠运气,落后仍坚持追赶体现顽强毅力。,,分层随机抽检(intermediate),,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「种植绿植能美化室内环境」，哪条合适？,challenge,要说明「种植绿植能美化室内环境」，哪条合适？,摆绿植后屋里生机,花盆是陶瓷做成的 / 阳台朝向正南方向 / 浇水壶装满了清水,室内充满生机直接支持美化环境的观点。,,分层随机抽检(challenge),,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-appropriate-expression-小组展示时忘记带道具，怎么向老师说明？,challenge,小组展示时忘记带道具，怎么向老师说明？,对不起，我们疏忽忘带了。,都怪小明没装进书包！ / 没道具也能讲无所谓吧。 / 要不今天我们不讲了。,勇于承担团队责任，不推诿指责。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「运动前热身能预防扭伤」，哪条最切题？,challenge,要说明「运动前热身能预防扭伤」，哪条最切题？,热身后拉伤明显少,运动鞋颜色很鲜艳 / 操场塑胶跑道很新 / 体育课安排在下午,拉伤减少直接证明热身的预防作用。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「举例能把抽象道理讲清楚」，该用哪条？,challenge,要说明「举例能把抽象道理讲清楚」，该用哪条？,听完例子就能复述,书里的句子都很短 / 每一页都配有插图 / 有人把题目抄端正,能复述内容表明借助实例理解了道理。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-appropriate-expression-向新来的转学生介绍自己，怎么说最友善？,challenge,向新来的转学生介绍自己，怎么说最友善？,你好，我叫小星，有事找我！,你从哪转来的成绩好吗？ / 我们班规矩多你小心点。 / 离我远点我喜欢安静。,主动自我介绍并表达愿意帮助。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-appropriate-expression-想请老师帮你看题，怎么开口合适？,challenge,想请老师帮你看题，怎么开口合适？,老师，方便帮我看题吗？,请把答案立刻告诉我吧。 / 这题你现在必须帮我写。 / 快点把这题给我讲完吧！,用尊称，礼貌说明自己想请对方帮忙。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「先易后难能稳住考试心态」，该选哪条？,challenge,要说明「先易后难能稳住考试心态」，该选哪条？,先拿基础分更从容,试卷一共有正反面 / 考场时钟挂在黑板 / 铅笔提前削得很尖,先拿稳分数心态从容直接印证观点。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「团队沟通能避免重复劳动」，哪条切题？,challenge,要说明「团队沟通能避免重复劳动」，哪条切题？,先商量不再重做,大家坐在一张桌旁 / 教室黑板擦得很净 / 小组一共有五个人,商量后减少重做直接证明沟通的作用。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-sentence-errors-这句有什么问题？由于天气原因，导致航班延误了。,basic,这句有什么问题？由于天气原因，导致航班延误了。,成分残缺,语意重复 / 搭配不当 / 前后矛盾,「由于」和「导致」连用造成主语残缺。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-appropriate-expression-同学正在做题，你想借用尺子。怎么说合适？,challenge,同学正在做题，你想借用尺子。怎么说合适？,用完能借我一下吗？,快把尺子递给我吧！ / 你别再继续使用了。 / 我直接顺手拿走了。,先尊重同学的需要，再有礼貌地询问。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「遮阳能帮教室降温」，该用哪条？,challenge,要说明「遮阳能帮教室降温」，该用哪条？,拉上窗帘后更凉快,窗帘比黑板还要宽 / 教室门口有一架钟 / 新书桌摆得很整齐,在其他条件相同时，遮阳前后温度差可作证据。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-punctuation-functions-这首乐曲叫《茉莉花》。书名号标明？,intermediate,这首乐曲叫《茉莉花》。书名号标明？,乐曲名称,花卉品种 / 演奏地点 / 乐器名称,音乐作品名称使用书名号。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-reading-main-idea-小路修平后，老人推车方便，孩子骑车也稳了。重点是什么？,intermediate,小路修平后，老人推车方便，孩子骑车也稳了。重点是什么？,修路便利了出行,车辆容易损坏 / 老人爱晨练 / 孩子学会骑车,老人和孩子出行的改善，都与路修平有关。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-sentence-errors-这句有什么问题？广场上举行了盛大的开幕。,basic,这句有什么问题？广场上举行了盛大的开幕。,成分残缺,搭配不当 / 前后矛盾 / 语意重复,缺少宾语中心语「仪式」。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「公开透明能让评选更服众」，该选哪条？,challenge,要说明「公开透明能让评选更服众」，该选哪条？,亮出细则大家认可,奖状印着金色花边 / 颁奖仪式在礼堂办 / 评委一共有五位,公开细则赢得认可直接支撑观点。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「借阅登记方便追踪去向」，该选哪条？,challenge,要说明「借阅登记方便追踪去向」，该选哪条？,凭记录查到借书人,图书来自不同地方 / 登记本用的方格纸 / 大家都爱读课外书,借阅记录记录了书籍去向，因此能查到是谁借走的。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-appropriate-expression-想请爷爷讲讲他小时候的故事，怎么开口？,challenge,想请爷爷讲讲他小时候的故事，怎么开口？,爷爷，有空讲讲您小时候吗？,快给我讲个故事解解闷！ / 你小时候肯定特别无聊吧。 / 现在就讲，我命令你！,尊重长辈时间，用亲切商量的口吻。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-explanation-methods-用了什么说明方法？这张木桌长一米二，宽六十厘米。,basic,用了什么说明方法？这张木桌长一米二，宽六十厘米。,列数字,举例子 / 作比较 / 打比方,抓住说明对象和具体写法，可以判断是列数字。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-punctuation-functions-门铃响了，后来又安静下来。逗号有何作用？,intermediate,门铃响了，后来又安静下来。逗号有何作用？,表示句中停顿,标出书名 / 表示疑问 / 引出直接引用,逗号表示句子内部的停顿。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-explanation-methods-用了什么说明方法？生活中常见简单机械，例如剪刀和门把手。,basic,用了什么说明方法？生活中常见简单机械，例如剪刀和门把手。,举例子,打比方 / 列数字 / 作比较,抓住说明对象和具体写法，可以判断是举例子。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-reading-main-idea-她把零花钱分成储蓄、学习和公益三份来管理。突出？,intermediate,她把零花钱分成储蓄、学习和公益三份来管理。突出？,从小培养理财意识,零花钱越多越好 / 不必把钱存起来 / 买玩具最重要,学会有计划地分配和使用金钱。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-explanation-methods-用了什么说明方法？电子书比厚重的纸质书更便于随身携带。,basic,用了什么说明方法？电子书比厚重的纸质书更便于随身携带。,作比较,举例子 / 打比方 / 列数字,抓住说明对象和具体写法，可以判断是作比较。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-punctuation-functions-哇，这幅画真好看！叹号表达了什么？,intermediate,哇，这幅画真好看！叹号表达了什么？,赞叹语气,犹豫不决 / 列举事物 / 平静陈述,这里用叹号加强赞美、惊喜的语气。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-argument-evidence-要说明「实验对照能排除其他干扰」，选哪条？,challenge,要说明「实验对照能排除其他干扰」，选哪条？,控单变量结论可靠,实验器材摆在桌上 / 白大褂洗得很洁白 / 实验室在教学四楼,控制单一变量得出可靠结论直接契合。,,分层随机抽检,,,,,待双人审核
+chinese,builtin-chinese-grade-6,六年级,zh-reading-main-idea-老匠人收徒传艺，把百年木雕手艺教给年轻人。主题？,intermediate,老匠人收徒传艺，把百年木雕手艺教给年轻人。主题？,传承传统工艺,木头价格上涨 / 年轻人只爱玩耍 / 旧东西该丢掉,突出匠心守护与非遗传承。,,分层随机抽检,,,,,待双人审核
+science,builtin-science-state-changes,物态变化,8,basic,清晨草叶上的露珠主要是哪种状态的水？,液态,固态 / 气态 / 两种都有,露珠是一颗颗液态水滴。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-state-changes,物态变化,16,intermediate,同样条件下，哪一项通常能使水蒸发更快？,提高水温,降低水温 / 缩小水面 / 盖紧容器,其他条件相同时，水温较高，蒸发通常较快。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-state-changes,物态变化,23,challenge,湿布敷皮肤觉得发凉，水蒸发时发生了？,从皮肤吸热,向皮肤放热 / 把皮肤凝固 / 使皮肤熔化,水蒸发需要吸收热量，其中一部分热量来自皮肤。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-life,动物与植物,builtin-science-life-4,basic,种子发芽一定需要的条件是？,水分,肥料 / 泥土 / 花盆,种子发芽需要适宜的温度、水分和空气。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-life,动物与植物,builtin-science-life-8,basic,下面哪项属于鸟类的共同特征？,体表有羽毛,用鳃来呼吸 / 靠胎生繁殖 / 有六条细腿,体表覆盖羽毛是鸟类区别于其他动物的显著特征。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-life,动物与植物,builtin-science-life-11,intermediate,苍耳果实表面带钩刺，主要靠什么传播？,动物毛皮,随风飘散 / 溪水漂流 / 果皮弹射,苍耳的钩刺会挂在动物皮毛或衣服上被带到远处。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-life,动物与植物,builtin-science-life-17,challenge,把一盆绿植放进暗箱几天，叶片会怎样？,逐渐发黄,变得更绿 / 马上开花 / 长出新根,缺少阳光无法合成叶绿素和养分，叶片会发黄变弱。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-electric,电与磁,builtin-science-electric-6,basic,指南针的小磁针静止时，一端总是指向？,南方,东方 / 西方 / 东南,受地球磁场影响，自由转动的磁针静止时总是指示南北。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-electric,电与磁,builtin-science-electric-1,basic,磁铁磁性最强的部位叫什么？,磁极,磁心 / 磁面 / 磁边,条形磁铁两端磁性最强，称为南极（S）和北极（N）。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-electric,电与磁,builtin-science-electric-9,intermediate,发现有人用湿手摸插座，最应该提醒？,湿手容易导电,插座会生铁锈 / 湿手会把电吸走 / 塑料遇水会熔化,生活用水含有杂质会导电，湿手碰插座极易发生触电危险。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-electric,电与磁,builtin-science-electric-17,challenge,想让电磁铁吸起更多大头针，可以怎么做？,增加线圈匝数,换成塑料芯杆 / 减少电池节数 / 把导线全部剪断,增加线圈匝数或增大电流，都能明显增强电磁铁的磁性。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-force,力与运动,builtin-science-force-1,basic,熟透的苹果总是落向地面，是受什么力？,重力,弹力 / 浮力 / 推力,地球对周围一切物体都有向下的吸引力，这就是重力。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-force,力与运动,builtin-science-force-5,basic,木块放在水面上会漂浮，是因为水有？,浮力,重力 / 弹力 / 拉力,浸在液体中的物体会受到液体向上的托力，叫浮力。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-force,力与运动,builtin-science-force-13,intermediate,升国旗时旗杆顶部的定滑轮，作用是？,改变用力方向,省一半的力气 / 让旗子变很轻 / 消除绳子摩擦,定滑轮不省力，但可以让我们站在地面向下拉就把红旗升上去。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-force,力与运动,builtin-science-force-19,challenge,同一块砖平放和竖放在同一桌面拖动，摩擦力？,基本相同,平放更大 / 竖放更大 / 竖放为零,滑动摩擦力主要与压力大小和接触面粗糙程度有关，与接触面积基本无关。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-space,地球与太阳系,builtin-science-space-3,basic,地球唯一的天然卫星是？,月球,火星 / 金星 / 太阳,月球围绕地球运转，是地球唯一的天然卫星。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-space,地球与太阳系,builtin-science-space-6,basic,每天早晨太阳总是从哪个方向升起？,东方,西方 / 南方 / 北方,因为地球自西向东自转，我们看到太阳每天东升西落。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-space,地球与太阳系,builtin-science-space-8,basic,太阳系中拥有最显著宽大光环的行星是？,土星,水星 / 金星 / 火星,土星周围环绕着由冰块和岩石碎屑组成的壮观光环。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-space,地球与太阳系,builtin-science-space-9,intermediate,月球表面布满大大小小的圆形凹坑，叫？,环形山,火山口 / 小峡谷 / 大平原,月球上的环形山主要是由远古时期陨石高速撞击形成的。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-space,地球与太阳系,builtin-science-space-19,challenge,北半球的夏季时，南半球正处于什么季节？,冬季,夏季 / 春季 / 秋季,由于地轴倾斜，南北半球的季节正好相反。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-light-sound,光与声音,builtin-science-light-sound-17,challenge,雷雨天总是先看到闪电后听到雷声，因为？,光速远大于声速,先打闪后打雷 / 眼睛比耳朵快 / 云层挡住声音,闪电和雷声几乎同时发生，但光速约每秒 30 万千米，远快于声速。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-light-sound,光与声音,builtin-science-light-sound-8,basic,雨后天空出现彩虹，说明太阳光是？,七色光混合,纯白色单光 / 纯蓝色单光 / 纯黄色单光,太阳光经空气中的小水滴折射色散后，会分解成红橙黄绿蓝靛紫七色光。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-light-sound,光与声音,builtin-science-light-sound-16,intermediate,医生用听诊器听心跳，主要利用了什么？,减少声音分散,放大电流信号 / 利用磁铁吸引 / 加快心跳速度,听诊器通过橡胶管把微弱的声音集中传到耳朵，减少能量向四周散失。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-light-sound,光与声音,builtin-science-light-sound-22,challenge,在树荫下常看到地上有很多圆形光斑，它们是？,太阳的像,树叶的影子 / 水滴的形状 / 地上的花纹,阳光透过树叶间的小缝隙发生小孔成像，形成一个个圆形的太阳像。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-body,人体与健康,builtin-science-body-6,basic,下面哪类食物主要为人体提供丰富的蛋白质？,鱼肉和鸡蛋,白糖和糖果 / 清水和食盐 / 食用植物油,鱼、瘦肉、蛋、奶和豆制品富含蛋白质，是长身体的重要原料。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-body,人体与健康,builtin-science-body-9,intermediate,剧烈跑步后呼吸和心跳都会加快，主要是为了？,多运送氧气,减少体热量 / 让肺部休息 / 加快长高些,运动时肌肉消耗更多能量，需要呼吸和血液循环加快来供应氧气。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-body,人体与健康,builtin-science-body-24,challenge,长时间弯腰驼背写字，最容易影响哪个系统发育？,脊柱与骨骼,听觉系统 / 消化吸收 / 皮肤汗腺,儿童骨骼仍在发育，长期不良坐姿容易导致脊柱侧弯或驼背。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-material,材料与化学变化,builtin-science-material-3,basic,把纸折成纸飞机，纸本身有没有变成新物质？,没有,变成了塑料 / 变成了灰烬 / 变成了铁片,折纸只改变了形状，没有生成新物质，属于物理变化。,option_length_anomaly(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-material,材料与化学变化,builtin-science-material-16,intermediate,在一定量的水中不断加食盐，最终杯底留有盐粒，说明？,溶解是有一定限度的,水已经全部蒸发了 / 食盐变成了细沙子 / 盐粒变大了不溶,一定温度下，一定量的水只能溶解有限量的食盐，达到饱和后就不再溶解。,absolute_wording(warn),自动标疑复核,,,,,待双人审核
+science,builtin-science-material,材料与化学变化,builtin-science-material-1,basic,把一勺白糖放进清水里搅拌，白糖不见了，这是？,溶解,熔化 / 燃烧 / 生锈,白糖均匀分散到水中形成透明糖水，这一过程叫溶解。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-material,材料与化学变化,builtin-science-material-13,intermediate,小苏打和白醋反应产生的气体能使燃着的火柴熄灭，它是？,二氧化碳,氧气 / 水蒸气 / 氢气,二氧化碳不支持燃烧且比空气重，能盖住火焰使其熄灭。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-material,材料与化学变化,builtin-science-material-17,challenge,蜡烛燃烧时，既有蜡油流下，又有黑烟和水蒸气，说明？,同时有物理和化学变化,只有纯粹的物理变化 / 只有纯粹的化学变化 / 什么变化都没有发生,蜡受热熔化是物理变化，蜡燃烧生成二氧化碳和水是化学变化。,,分层随机抽检(challenge),,,,,待双人审核
+science,builtin-science-weather,天气与水循环,builtin-science-weather-8,basic,测量校园气温时，气温计应该放在？,室外阴凉通风处,太阳直射操场上 / 紧贴教室暖气旁 / 密封塑料袋里面,室外阴凉通风处测出的才是真实的大气温度，避免阳光直射偏高。,,分层随机抽检(basic),,,,,待双人审核
+science,builtin-science-weather,天气与水循环,builtin-science-weather-9,intermediate,自然界中推动水循环不断进行的主要能量来自？,太阳,月亮 / 风车 / 电池,太阳照射使江河湖海的水蒸发上升，驱动整个地球水循环。,,分层随机抽检(intermediate),,,,,待双人审核
+science,builtin-science-weather,天气与水循环,builtin-science-weather-19,challenge,沿海地区白天海风通常从大海吹向陆地，因为白天？,陆地升温比海快,大海升温比陆快 / 大海没有空气流 / 太阳只照着大海,陆地升温快、热空气上升，海面较冷空气流向陆地形成海风。,,分层随机抽检(challenge),,,,,待双人审核

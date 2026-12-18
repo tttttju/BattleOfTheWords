@@ -35,7 +35,7 @@ import { requestPersist } from '../../core/backup';
 import { track } from '../../core/metrics';
 import { choiceKey, isDue, loadMastery, MasterySession, wordKey } from '../../core/mastery';
 import { recordPlaytime } from '../../core/playtime';
-import { MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/match-log';
+import { matchModeFor, MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/match-log';
 import { recordDailyGame } from '../../core/daily-summary';
 import { isBattlePackGraduated, tierForBattleQuestion } from '../../core/tier';
 import { mulberry32 } from '../../core/rng';
@@ -314,11 +314,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const actions = actionCounts();
   const recorder = new MatchRecorder(params);
   const settle = collectionSettlement(params);
-  const metricMode = params.config.dragon ? 'dragon' : (params.playMode || 'duel');
+  const metricMode = matchModeFor(params);
   const metricSubject = params.choicePack ? params.choicePack.subject : 'english';
+  const metricPid = recorder.playerRefs[0].pid;
   let metricEnded = false;
   if (!params.trial) {
-    track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick) });
+    track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick), pid: metricPid });
   }
   const complete = (summary: BattleSummary | CoopSummary) => {
     if (metricEnded) return;
@@ -357,6 +358,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         sec: log.cfg.secPerQ,
         ai: params.ai ?? null,
         sudden: log.end.sudden,
+        pid: metricPid,
       });
     }
     const unlocks = settleUnlocks(params, summary, Date.now(), mastery.participation);
@@ -1562,7 +1564,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     comboIntensity.p1 = 0; comboIntensity.p2 = 0;
     syncBgmIntensity();
     events(coop ? coop.start(performance.now()) : engine.start(performance.now()));
-    if (!params.trial) track({ e: 'first-q' });
+    if (!params.trial) track({ e: 'first-q', pid: metricPid });
   }, 3900);
 
   const auto = !params.trial && !isCoop && /(^|&)demo=auto(?:&|$)/.test(location.hash.split('?')[1] || '');
@@ -1644,6 +1646,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         sec: quitLog ? quitLog.cfg.secPerQ : params.config.timePerQuestion,
         ai: params.ai ?? null,
         sudden: recorder.enteredSudden,
+        pid: metricPid,
       });
     }
     saveMastery(null, false);

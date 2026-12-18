@@ -2,17 +2,28 @@
 // 包内不能出现任何真实姓名：掌握度按 pid 哈希归组，单词只保留 key/统计。
 import { loadDailySummary, localDayKey, type DailySummaryStore } from './daily-summary';
 import { ensureInstall, pidForName, type InstallInfo } from './install';
-import { loadMatchLogs, type MatchLog } from './match-log';
-import { loadEvents, summarize, formatSummaryText, type MetricEvent } from './metrics';
-import { loadMastery, type MasteryStore } from './mastery';
+import { loadMatchLogs, packIdFor, type MatchLog } from './match-log';
+import { loadEvents, summarize, formatSummaryText, type MetricEvent, type MetricSummary } from './metrics';
+import { loadMastery, type L7Check, type MasteryStore } from './mastery';
 import { utf8Bytes } from './zip';
 
 export const ANALYSIS_SCHEMA = 2;
 export const APP_VERSION = '0.1.0';
 
+export interface AnalysisUnitSummary {
+  k: string;
+  sk?: string;
+  fl?: number;
+  b: number;
+  r: number;
+  w: number;
+  l7?: L7Check;
+}
+
 export interface AnalysisProfileAgg {
   agg: Record<string, [number, number, number]>;
   items: { total: number; boxes: number[]; due: number };
+  units?: AnalysisUnitSummary[];
   days: number;
   stamps: number;
   updatedAt: number;
@@ -27,6 +38,7 @@ export interface AnalysisPackage {
   exportedAt: number;
   days: number;
   install: { id: string };
+  summary?: MetricSummary;
   summaryText: string;
   metrics: MetricEvent[];
   matches: MatchLog[];
@@ -89,17 +101,25 @@ function aggregateMastery(store: MasteryStore, cutoffDay: string | null, install
     }
     const boxes = [0, 0, 0, 0, 0, 0];
     let due = 0;
-    const keys = Object.keys(profile.items);
+    const units: AnalysisUnitSummary[] = [];
+    const keys = Object.keys(profile.items).sort();
     for (let j = 0; j < keys.length; j++) {
-      const item = profile.items[keys[j]];
+      const k = keys[j];
+      const item = profile.items[k];
       if (!item) continue;
       const b = Math.max(0, Math.min(boxes.length - 1, Math.floor(item.b)));
       boxes[b] += 1;
       if (item.d <= now) due += 1;
+      const unit: AnalysisUnitSummary = { k, b, r: item.r, w: item.w };
+      if (item.src) unit.sk = packIdFor(item.src);
+      if (typeof item.fl === 'number' && Number.isFinite(item.fl)) unit.fl = item.fl;
+      if (item.l7) unit.l7 = { at: item.l7.at, ok: item.l7.ok, days: item.l7.days };
+      units.push(unit);
     }
     profiles[pid] = {
       agg,
       items: { total: keys.length, boxes, due },
+      units,
       days: (profile.days || []).length,
       stamps: (profile.stamps || []).length,
       updatedAt: profile.updatedAt || 0,
@@ -143,6 +163,7 @@ export function buildAnalysisPackageData(input: BuildInput): AnalysisPackage {
     exportedAt: input.now,
     days: input.days > 0 ? input.days : 0,
     install: { id: input.install.id },
+    summary,
     summaryText: lines.join('\n'),
     metrics: events,
     matches,

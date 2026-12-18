@@ -6,6 +6,9 @@ import { isStarDuel } from '../battle/star-duel';
 import { icon } from '../common/icons';
 import { renderResultUnlocks } from '../common/unlock-modals';
 import { track } from '../../core/metrics';
+import { pidForName } from '../../core/install';
+import { loadMastery } from '../../core/mastery';
+import { buildPostBattleVariants, recordVariantRepair } from '../../core/variants';
 import { nextTierTarget } from '../../core/tier';
 import type { UnlockSettlement } from '../../core/unlocks';
 import { maybeAutoSnapshot } from '../../core/snapshots';
@@ -256,7 +259,7 @@ function mergeMissed(pair: MissedPair): { missed: WordEntry[]; missedChoices: Ch
   return { missed, missedChoices: Array.from(choicesById.values()) };
 }
 
-/** 复习弹窗：逐题展示、即时判定、显示解析。对战与合作共用。 */
+/** 战后错因变式修复弹窗（N07）：按错因给 1～2 道非原题变式，同题背答案不计为修复，通过后记入档案供 7 天后复验。 */
 function openReviewDialog(
   root: HTMLElement,
   ctx: { audio: { play(name: string): void }; settings: { muted: boolean } },
@@ -264,30 +267,54 @@ function openReviewDialog(
   returnFocus: HTMLElement,
 ): void {
   const isChoice = Boolean(opts.battle.choicePack);
-  const reviewCount = isChoice ? opts.missedChoices.length : opts.missed.length;
-  if (!reviewCount) return;
+  const variants = buildPostBattleVariants({
+    battle: opts.battle,
+    missedWords: opts.missed,
+    missedChoices: opts.missedChoices,
+    seed: Date.now() & 0xffff,
+    maxCount: 2,
+  });
+  const total = variants.length;
+  if (!total) return;
   ctx.audio.play('tap');
-  const deck = isChoice ? null : new QuestionDeck(opts.battle.words, opts.battle.config.mode, Math.random);
   const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': opts.label });
   const mask = h('div', { class: 'sc-review-mask' }, dialog);
   const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
   onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); mask.remove(); returnFocus.focus(); });
+  const store = loadMastery();
+  const p1Name = (opts.battle.names?.p1 || '').trim();
   let index = 0;
   let correct = 0;
+  let repairedCount = 0;
   const render = () => {
     dialog.textContent = '';
-    if (index === reviewCount) {
-      dialog.appendChild(h('h2', null, '练习完成 · 答对 ' + correct + ' / ' + index));
+    if (index === total) {
+      dialog.appendChild(h('h2', null, '变式修复完成 · 答对 ' + correct + ' / ' + total));
+      dialog.appendChild(
+        h(
+          'p',
+          { class: 'sc-review-explanation' },
+          repairedCount > 0
+            ? `已用变式修复 ${repairedCount} 个错因，5～9 天后再练可检验真正稳固。`
+            : '没关系，系统已把这些易错点记入下次复习，7 天内会再次出变式检验。',
+        ),
+      );
     } else {
-      const q = deck
-        ? deck.forWord(opts.missed[index], index)
-        : makeChoiceQuestion(opts.missedChoices[index], index, Math.random);
+      const item = variants[index];
+      const q = item.question;
+      const causeBanner = h(
+        'div',
+        { class: 'sc-review-cause' },
+        h('span', { class: 'sc-review-cause-tag' }, '错因：' + item.cause.tag),
+        h('span', { class: 'sc-review-cause-note' }, item.variantNote),
+      );
+      const causeTip = h('p', { class: 'sc-review-tip' }, item.cause.tip);
       const feedback = h('p', { 'aria-live': 'polite' });
-      const explanation = q.mode === 'choice' && q.entry.explanation
-        ? h('p', { class: 'sc-review-explanation', hidden: true }, q.entry.explanation)
+      const explanation = item.explanation
+        ? h('p', { class: 'sc-review-explanation', hidden: true }, item.explanation)
         : null;
       const choices = h('div', { class: 'sc-review-options' });
-      const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === reviewCount ? '看结果' : '下一题');
+      const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === total ? '看结果' : '下一题');
       onTap(next, () => { if (!next.disabled) { stopSpeaking(); ctx.audio.play('tap'); index++; render(); } });
       const word = q.mode === 'choice' ? '' : (q as { word: WordEntry }).word.en;
       const speakBtn = word && canSpeak(word)
@@ -305,11 +332,17 @@ function openReviewDialog(
           const matched = choice === q.answerIndex;
           ctx.audio.play(matched ? 'correct' : 'wrong');
           choices.children[q.answerIndex].classList.add('sc-review-correct');
-          if (matched) correct++;
-          else button.classList.add('sc-review-wrong');
-          feedback.textContent = choice === q.answerIndex ? '答对了！' : '正确答案：' + q.options[q.answerIndex];
+          if (matched) {
+            correct++;
+            const rep = recordVariantRepair(store, p1Name, item.originalKey, item.cause.tag, item.isVariant, true);
+            if (rep.repaired) repairedCount++;
+            feedback.textContent = item.isVariant ? '变式答对了！已记入错因修复。' : '答对了（原题重做不计入变式修复）。';
+          } else {
+            button.classList.add('sc-review-wrong');
+            feedback.textContent = '正确答案：' + q.options[q.answerIndex] + ' · ' + item.cause.tip;
+          }
           if (explanation) explanation.hidden = false;
-          choices.querySelectorAll('button').forEach(item => { item.disabled = true; });
+          choices.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
           next.disabled = false;
         });
         choices.appendChild(button);
@@ -318,8 +351,21 @@ function openReviewDialog(
       const promptNode = picSrc
         ? h('div', { class: 'sc-review-pic-wrap' }, h('img', { class: 'sc-review-pic', src: picSrc, alt: '', draggable: 'false' }))
         : h('h2', null, q.prompt);
-      dialog.appendChild(h('div', { class: isChoice ? 'sc-review-choice' : undefined }, h('p', { class: 'sc-review-counter' }, opts.label + ' ' + (index + 1) + ' / ' + reviewCount),
-        promptNode, speakBtn, choices, feedback, explanation, next));
+      dialog.appendChild(
+        h(
+          'div',
+          { class: isChoice ? 'sc-review-choice' : undefined },
+          h('p', { class: 'sc-review-counter' }, opts.label + '（变式 ' + (index + 1) + ' / ' + total + '）'),
+          causeBanner,
+          causeTip,
+          promptNode,
+          speakBtn,
+          choices,
+          feedback,
+          explanation,
+          next,
+        ),
+      );
     }
     dialog.appendChild(close);
   };
@@ -440,13 +486,14 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
   const added = saved.added;
+  const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
-    track({ e: 'after', act: 'review' });
+    track({ e: 'after', act: 'review', pid: metricPid });
     openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
   });
   onTap(again, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'rematch' });
+    track({ e: 'after', act: 'rematch', pid: metricPid });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onUnlocked: () => {
@@ -462,12 +509,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'setup' });
+    track({ e: 'after', act: 'setup', pid: metricPid });
     ctx.go('setup');
   });
   onTap(home, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'home' });
+    track({ e: 'after', act: 'home', pid: metricPid });
     ctx.go('home');
   });
 
@@ -581,7 +628,7 @@ function nextTierButton(ctx: AppContext, battle: BattleParams, unlocks?: UnlockS
   const btn = h('button', { class: 'btn btn-primary sc-next-tier', type: 'button' }, icon('sparkle', 34), '挑战下一级 · ' + target.name) as HTMLButtonElement;
   onTap(btn, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'next' });
+    track({ e: 'after', act: 'next', pid: pidForName((battle.names?.p1 || '').trim()) });
     const patch: Partial<Settings> = { subject: target.subject };
     if (target.subject === 'english') {
       if (target.listId) patch.lastListId = target.listId;
@@ -654,8 +701,9 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const review = h('button', { class: 'btn btn-primary', type: 'button' }, reviewLabel);
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
+  const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
-    track({ e: 'after', act: 'review' });
+    track({ e: 'after', act: 'review', pid: metricPid });
     openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
   });
 
@@ -668,7 +716,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   };
   onTap(again, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'rematch' });
+    track({ e: 'after', act: 'rematch', pid: metricPid });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onUnlocked: () => {
@@ -684,12 +732,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: next !== undefined ? 'next' : 'setup' });
+    track({ e: 'after', act: next !== undefined ? 'next' : 'setup', pid: metricPid });
     ctx.go('setup', { level: next ?? level, solo });
   });
   onTap(home, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'home' });
+    track({ e: 'after', act: 'home', pid: metricPid });
     if (award) ctx.go('forest', { level: next ?? level, solo });
     else ctx.go('home');
   });
