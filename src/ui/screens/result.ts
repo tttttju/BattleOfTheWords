@@ -482,7 +482,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   });
   const reviewCount = isChoice ? missedChoices.length : missed.length;
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
-  const review = h('button', { class: 'btn btn-primary', type: 'button' }, reviewLabel);
+  const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
   const added = saved.added;
@@ -698,7 +698,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const { missed, missedChoices } = mergeMissed({ a: coop.players.p1, b: coop.players.p2 });
   const reviewCount = isChoice ? missedChoices.length : missed.length;
   const reviewLabel = isChoice ? '练本局错题' : '练本局错词';
-  const review = h('button', { class: 'btn btn-primary', type: 'button' }, reviewLabel);
+  const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());

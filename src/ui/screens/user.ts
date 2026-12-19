@@ -49,6 +49,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
       grid.appendChild(btn);
     }
   } else {
+    // V07：空名单一行简短提示，用同一印记的简化版，输入框与游客入口保持在首屏
     grid.appendChild(h('p', { class: 'sc-user-empty' }, '名单里还没有人，输入一个新名字，或者直接当游客。'));
   }
 
@@ -82,7 +83,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
 
   const guestBtn = h(
     'button',
-    { class: 'btn btn-primary sc-user-guest' + (current && current.guest ? ' is-current' : ''), type: 'button' },
+    { class: 'btn sc-user-guest' + (current && current.guest ? ' is-current' : ''), type: 'button' },
     icon('sparkle', 38),
     GUEST_NAME,
   );

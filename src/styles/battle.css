@@ -145,18 +145,6 @@
   border-color: rgba(255, 248, 224, 0.88);
   box-shadow: inset 0 3px 6px rgba(10, 28, 24, 0.46), 0 6px 16px rgba(18, 44, 38, 0.28);
 }
-.bt-health::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 48%;
-  border-radius: 16px 16px 6px 6px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent);
-  pointer-events: none;
-  z-index: 3;
-}
 .bt-health.bt-low {
   border-color: #ff7e8a;
   animation: bt-low-health 0.75s ease-in-out infinite alternate;
@@ -167,8 +155,7 @@
 }
 
 .bt-hp-fill,
-.bt-hp-trail,
-.bt-hp-stripes {
+.bt-hp-trail {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -177,37 +164,33 @@
 .bt-hud-p1 .bt-hp-trail { left: 0; }
 .bt-hud-p2 .bt-hp-fill,
 .bt-hud-p2 .bt-hp-trail { right: 0; }
+/* 血量填充：角色实色 + 一条暗下缘（V03：去白带与密纹） */
 .bt-hp-fill {
   z-index: 1;
   width: 100%;
-  background: linear-gradient(180deg, #ffffff 0%, var(--p1-glow) 10%, var(--p1) 52%, #7a2638 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.34);
   transition: width 0.28s cubic-bezier(0.15, 0.7, 0.2, 1);
 }
-.bt-hud-p2 .bt-hp-fill {
-  background: linear-gradient(180deg, #ffffff 0%, var(--p2-glow) 10%, var(--p2) 52%, #1d3c6e 100%);
-}
+.bt-hud-p1 .bt-hp-fill { background: var(--p1); }
+.bt-hud-p2 .bt-hp-fill { background: var(--p2); }
 .bt-hp-trail {
   z-index: 0;
   width: 100%;
   background: rgba(255, 245, 224, 0.88);
   transition: width 0.36s ease-out;
 }
-.bt-hp-stripes {
-  z-index: 2;
-  left: 0;
-  right: 0;
-  opacity: 0.16;
-  background: repeating-linear-gradient(115deg, transparent 0 14px, #fff 15px 18px, transparent 19px 30px);
-  pointer-events: none;
-}
+/* 数字垫在稳定深底上，满血到空血跨越填充边缘都清晰 */
 .bt-hp-text {
   position: absolute;
   z-index: 4;
   top: 4px;
-  left: 18px;
+  left: 14px;
+  padding: 1px 10px;
+  border-radius: 10px;
+  background: rgba(6, 10, 24, 0.62);
   color: #fff;
   font: 800 24px/32px var(--font-ui);
-  text-shadow: 0 2px 5px rgba(8, 12, 28, 0.85);
+  text-shadow: 0 1px 3px rgba(8, 12, 28, 0.6);
 }
 .bt-hud-p2 .bt-hp-text {
   left: auto;
@@ -483,16 +466,20 @@
 .bt-floor-p1 { left: 200px; }
 .bt-floor-p2 { right: 200px; }
 
-/* ---------- 下半区立体键帽答题台 ---------- */
+/* ---------- 下半区答题台（V03：稳定实色承托题干，题干背后保持纯净） ---------- */
 .bt-question-panel {
   position: absolute;
   z-index: 6;
   top: 606px;
   width: 900px;
   height: 440px;
-  padding: 18px 26px 20px;
+  padding: 18px 24px 20px;
   overflow: hidden;
   border-top: 4px solid var(--bt-accent);
+  background: var(--panel-solid);
+}
+.bt-question-panel::before {
+  content: none;
 }
 .bt-panel-p1 { left: 40px; --bt-accent: var(--p1); --bt-glow: var(--p1-glow); }
 .bt-panel-p2 { left: 980px; --bt-accent: var(--p2); --bt-glow: var(--p2-glow); }
@@ -544,11 +531,11 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 3px 0 var(--btn-lip);
+  box-shadow: none;
   transition: transform 0.08s ease;
 }
 .bt-speak-btn:active {
-  transform: translateY(2px);
+  transform: translateY(1px);
 }
 .bt-speak-btn.bt-hidden {
   visibility: hidden;
@@ -669,12 +656,13 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
-  grid-gap: 14px 18px;
-  gap: 14px 18px;
+  grid-gap: 16px;
+  gap: 16px;
   width: 100%;
   height: 196px;
   margin-top: 12px;
 }
+/* 选项（V03）：一道轮廓 + 短侧色条，按下用位移，正确/错误用勾叉与色边 */
 .bt-option {
   position: relative;
   width: 100%;
@@ -686,7 +674,7 @@
   border: 1.5px solid var(--line-strong);
   color: var(--text);
   background: var(--panel-2);
-  box-shadow: inset 0 1px 0 var(--specular), 0 4px 0 var(--btn-lip), 0 8px 16px var(--shadow-elev);
+  box-shadow: none;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease, border-color 0.12s ease;
@@ -703,10 +691,16 @@
   opacity: 0.85;
 }
 .bt-option:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: inset 0 1px 0 var(--specular), 0 1px 0 var(--btn-lip);
+  transform: translateY(2px);
+  box-shadow: none;
 }
 .bt-option:disabled { cursor: default; }
+/* 切题/锁手时的禁用：安静底色，但不掩盖对错反馈 */
+.bt-option:disabled:not(.bt-correct):not(.bt-answer):not(.bt-wrong) {
+  color: var(--text-mute);
+  border-color: var(--line);
+  box-shadow: none;
+}
 .bt-panel-ai .bt-option { pointer-events: none; }
 
 .bt-option-copy {
@@ -750,16 +744,16 @@
   top: 50%;
   transform: translateY(-50%) scale(0.7);
   opacity: 0;
-  color: #fff;
+  color: var(--text);
   display: inline-flex;
   align-items: center;
 }
 .bt-option.bt-correct,
 .bt-option.bt-answer {
-  border-color: #69f5ae;
-  color: #ffffff;
-  background: linear-gradient(135deg, #1b9968, #0f6b4b);
-  box-shadow: inset 0 1px 0 rgba(200, 255, 224, 0.5), 0 4px 0 #0a4733, 0 0 22px rgba(42, 232, 144, 0.28);
+  border-color: var(--good);
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--good);
 }
 .bt-option.bt-correct .bt-key,
 .bt-option.bt-answer .bt-key,
@@ -775,10 +769,10 @@
   transform: translateY(-50%) scale(1);
 }
 .bt-option.bt-wrong {
-  border-color: #ff7a90;
-  color: #fff0f2;
-  background: linear-gradient(135deg, #b83353, #7a1c36);
-  box-shadow: inset 0 1px 0 rgba(255, 200, 210, 0.35), 0 4px 0 #521024;
+  border-color: var(--bad);
+  color: var(--text);
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--bad);
 }
 
 .bt-feedback {

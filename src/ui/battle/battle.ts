@@ -94,7 +94,7 @@ function healthHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const fill = h('div', { class: 'bt-hp-fill' });
   const trail = h('div', { class: 'bt-hp-trail' });
   const hpText = h('span', { class: 'bt-hp-text' }, `${params.config.maxHp} / ${params.config.maxHp}`);
-  const health = h('div', { class: 'bt-health' }, trail, fill, h('div', { class: 'bt-hp-stripes' }), hpText);
+  const health = h('div', { class: 'bt-health' }, trail, fill, hpText);
   const identity = h('div', { class: 'bt-identity' },
     h('strong', { class: 'bt-char-zh' }, char.nameZh),
     h('div', { class: 'bt-char-copy' }, h('span', { class: 'bt-char-en display' }, char.nameEn), h('small', null, params.names[player] || (player === 'p1' ? '玩家一' : '玩家二'))),
@@ -123,7 +123,7 @@ function coopHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   const maxHp = params.config.maxHp;
   const hpText = h('span', { class: 'bt-hp-text display' }, `${maxHp} / ${maxHp}`);
   const health = h('div', { class: 'bt-health bt-coop-health' },
-    trail, fill, h('div', { class: 'bt-hp-stripes' }), hpText,
+    trail, fill, hpText,
   );
   const shields = h('div', { class: 'bt-shields' });
   for (let i = 0; i < params.config.shields; i += 1) shields.appendChild(h('i', { class: 'bt-shield' }, icon('shield', 24)));

@@ -59,7 +59,10 @@
   display: flex;
   align-items: center;
   margin-bottom: 18px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
 }
+/* 学院印记：平面徽记（V04：不再像第二枚金色按钮） */
 .sc-user-crest {
   width: 108px;
   height: 108px;
@@ -68,9 +71,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #241604;
-  background: linear-gradient(180deg, #ffeaa6 0%, #e6a53c 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 253, 240, 0.85), 0 6px 16px var(--shadow-elev);
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1.5px solid var(--filigree);
+  box-shadow: none;
   flex-shrink: 0;
 }
 .sc-user-head-text {
@@ -154,15 +158,28 @@
   align-items: center;
   margin-top: 22px;
 }
+/* 游客入口：描边按钮（V04：与主色确认动作区分，避免两个主操作） */
 .sc-user-guest {
   min-width: 320px;
   min-height: 100px;
   font-size: 40px;
   padding: 0 40px;
   flex-shrink: 0;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--line-strong);
+  box-shadow: none;
+}
+.sc-user-guest::after {
+  content: none;
+}
+.sc-user-guest:active,
+.sc-user-guest.pressed {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 .sc-user-guest.is-current {
-  box-shadow: inset 0 0 0 3px var(--gold), 0 5px 0 var(--btn-primary-lip), 0 14px 28px rgba(176, 108, 18, 0.32);
+  box-shadow: inset 0 0 0 3px var(--gold);
 }
 .sc-user-tip {
   margin: 0 0 0 24px;

@@ -34,6 +34,10 @@
   --gold: #f5cb78;
   --gold-2: #df9427;
   --gold-soft: rgba(245, 203, 120, 0.15);
+  --action-face: #d9b673;
+  --action-ink: #241604;
+  --action-edge: #906735;
+  --focus-ring: #aee2ff;
   --good: #3ddc84;
   --bad: #ff5872;
   --heal: #5dffb0;
@@ -78,6 +82,10 @@
   --gold: #c6720f;
   --gold-2: #e39622;
   --gold-soft: rgba(214, 134, 28, 0.14);
+  --action-face: #245e50;
+  --action-ink: #fff9ed;
+  --action-edge: #123e35;
+  --focus-ring: #1c574b;
   --good: #167a54;
   --bad: #c43248;
   --heal: #188a5d;
@@ -112,6 +120,11 @@
   --gold: #ffbe6b;
   --gold-2: #e67e45;
   --gold-soft: rgba(255, 190, 107, 0.16);
+  --action-face: #e6b879;
+  --action-ink: #301a17;
+  --action-edge: #8c4814;
+  --focus-ring: #ffd9a8;
+  --skip-ink: #ffd29a;
   --good: #45e08e;
   --bad: #ff647c;
   --heal: #6affb8;
@@ -271,19 +284,28 @@ select {
 }
 .btn[disabled],
 .btn.disabled {
-  opacity: 0.42;
+  color: var(--text-mute);
+  background: var(--panel-2);
+  border-color: var(--line);
+  box-shadow: none;
+  transform: none;
   pointer-events: none;
 }
 
+/* 主操作：哑光实色（V02 转正，变量见三主题语义色盘），靠边缘与明暗转折表现 */
 .btn-primary {
-  color: #241604;
-  border-color: rgba(255, 240, 190, 0.78);
-  background: linear-gradient(180deg, #ffeaa6 0%, #f5c25c 52%, #e09628 100%);
-  box-shadow: inset 0 1.5px 0 rgba(255, 253, 240, 0.85), 0 5px 0 var(--btn-primary-lip), 0 14px 28px rgba(176, 108, 18, 0.32);
+  color: var(--action-ink);
+  border-color: var(--action-edge);
+  background: var(--action-face);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 0 var(--action-edge), 0 7px 14px var(--shadow-elev);
+}
+.btn-primary::after {
+  content: none;
 }
 .btn-primary:active,
 .btn-primary.pressed {
-  box-shadow: inset 0 1px 0 rgba(255, 253, 240, 0.75), 0 2px 0 var(--btn-primary-lip), 0 6px 12px rgba(176, 108, 18, 0.26);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--action-edge), 0 3px 6px var(--shadow-elev);
 }
 .btn-danger {
   color: #fff8f8;
@@ -294,6 +316,11 @@ select {
 .btn-danger:active,
 .btn-danger.pressed {
   box-shadow: inset 0 1px 0 rgba(255, 224, 228, 0.35), 0 2px 0 var(--btn-danger-lip), 0 5px 10px var(--shadow-elev);
+}
+/* 焦点：键盘操作时用 4px 高对比外环，鼠标点击不出现（Chrome 61+ 支持 :focus-visible） */
+button:focus-visible {
+  outline: 4px solid var(--focus-ring);
+  outline-offset: 4px;
 }
 .btn-ghost {
   background: var(--panel-2);
@@ -380,17 +407,16 @@ select {
 .chip:active {
   transform: scale(0.97);
 }
+/* 选中项：细线 + 语义色勾形标记（V04：与按钮、选项同一套边线语言） */
 .chip.on {
-  color: #261805;
-  border-color: rgba(255, 240, 190, 0.72);
-  background: linear-gradient(180deg, #ffe599 0%, #f1bc5a 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 253, 240, 0.85), 0 3px 0 #9e6a1d, 0 6px 14px rgba(176, 108, 18, 0.25);
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  box-shadow: none;
 }
-.academy .chip.on {
-  color: #fffaf0;
-  border-color: #1c574b;
-  background: linear-gradient(180deg, #2d7d6c 0%, #1e5e51 100%);
-  box-shadow: inset 0 1px 0 rgba(182, 232, 218, 0.45), 0 3px 0 #123e35, 0 6px 14px rgba(24, 78, 66, 0.22);
+.chip.on::before {
+  content: '✓ ';
+  color: var(--good);
 }
 
 /* ---------- 弹窗家族 ---------- */
