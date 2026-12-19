@@ -92,6 +92,12 @@ async function main() {
     assert.equal(metrics.ptRadius, '999px', '剩余时长应为信息药丸标签')
     assert.equal(metrics.ptShadow, 'none', '信息标签不应有厚底边')
     assert.equal(metrics.fightBg, 'rgb(217, 182, 115)', '开战应为唯一哑光主色')
+    // 质量收尾（评审 P0-1）：词表两列不得横向裁切
+    const gridOverflow = await setup.evaluate(() => {
+      const g = document.querySelector('.sc-list-grid')
+      return { overflowX: g.scrollWidth - g.clientWidth, clipped: [...g.querySelectorAll('.sc-list-card')].filter(c => c.getBoundingClientRect().right > g.getBoundingClientRect().right + 1).length }
+    })
+    assert.ok(gridOverflow.overflowX <= 1 && gridOverflow.clipped === 0, '词表区不得横向裁切（超出 ' + gridOverflow.overflowX + 'px，裁切 ' + gridOverflow.clipped + ' 张）')
     await shot(setup, 'setup')
     // 滚动可达：右栏滚到底后最后一项完整在底栏之上
     const scroll = await setup.evaluate(() => {

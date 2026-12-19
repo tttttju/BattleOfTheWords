@@ -675,7 +675,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0,1fr)：词表卡内容再长也压回列宽，不再横向裁切（同 forest.css 做法） */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-gap: 14px;
   gap: 14px;
   padding: 2px 8px 6px 2px;
@@ -691,6 +692,7 @@
 
 .sc-list-card {
   position: relative;
+  min-width: 0;
   min-height: 124px;
   padding: 16px 20px;
   border-radius: 18px;
@@ -4037,7 +4039,8 @@
   flex-direction: column;
   align-items: center;
   max-height: 194px;
-  overflow: hidden;
+  overflow-y: auto; /* 质量收尾（评审 P1-5）：极端奖励组合可滚动，不再静默截断 */
+  overflow-x: hidden;
 }
 .sc-result-band .sc-score-break {
   position: static;
@@ -4109,7 +4112,7 @@ html.low-fx .sc-result-band .ul-banner {
   align-items: center;
 }
 .sc-result .sc-result-band .ul-result-chest {
-  min-height: 80px;
+  min-height: 90px; /* 质量收尾（评审 P1-5）：恢复 90px 最小触控高度 */
   margin: 0 10px;
 }
 .sc-result .sc-result-band .ul-result-chips {
@@ -4155,4 +4158,18 @@ html.low-fx .sc-result-band .ul-banner {
 .sc-result .sc-stat {
   padding: 3px 10px;
   font-size: 23px;
+}
+
+/* 质量收尾（评审 P0-2）：头部整体收进 0–208，副标不与成绩卡相交 */
+.sc-result-head {
+  top: 0;
+  height: 208px;
+}
+.sc-result-sub {
+  margin-top: 0;
+  padding: 4px 32px;
+}
+.sc-result:not(.fr-result) .sc-result-big {
+  font-size: 116px; /* 质量收尾（评审 P0-2）：英文 VICTORY 同样收进头部区 */
+  line-height: 1.05;
 }

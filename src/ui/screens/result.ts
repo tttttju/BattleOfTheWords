@@ -1,5 +1,6 @@
 import { resultPose } from '../common/awakening';
 import { resultCollection } from './collection';
+import { resultFeedback } from '../../core/result-feedback';
 import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
@@ -87,15 +88,35 @@ function playerLabel(id: PlayerId, battle: BattleParams): string {
   return characterFor(battle.chars[id]).nameZh;
 }
 
+
+/** 结算进度条（评审 P1-2 抽取共用）：300ms 后 450ms 内到位；减少动态/低特效直接终态。返回取消函数。 */
+function animateResultProgress(root: HTMLElement): () => void {
+  const apply = () => {
+    const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
+    for (let i = 0; i < fills.length; i++) {
+      const el = fills[i] as HTMLElement;
+      if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
+    }
+  };
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || root.classList.contains('low-fx') || document.documentElement.classList.contains('low-fx')) {
+    apply();
+    return () => undefined;
+  }
+  const timer = window.setTimeout(apply, 300);
+  return () => window.clearTimeout(timer);
+}
+
 function pct(n: number): string {
   return Math.round(n * 100) + '%';
 }
 
 /** 错题/错词区：结算页与复习弹窗共用同一份清单。 */
-function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: boolean): HTMLElement[] {
+function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: boolean, answered: number, correct: number): HTMLElement[] {
   const body: HTMLElement[] = [];
   if (!missed.length && !missedChoices.length) {
-    body.push(h('div', { class: 'sc-miss-empty' }, '全对，太强了！'));
+    // 质量收尾（评审 P0-3）：按真实作答数判断，零答题不再显示「全对」
+    body.push(h('div', { class: 'sc-miss-empty' }, resultFeedback(answered, correct)));
     return body;
   }
   const shown = missed.slice(0, 12);
@@ -162,7 +183,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   hpFill.dataset.targetWidth = hpPct + '%';
   hpFill.style.background = ch.color;
 
-  const missBody = missList(missed, missedChoices, muted);
+  const missBody = missList(missed, missedChoices, muted, sum.answered, sum.correct);
 
   const card = h('div', { class: 'panel sc-score-card sc-score-' + id + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
     isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, academyCrestSvg(34), 'WIN') : null, // V07：胜者徽章沿用星与弧
@@ -231,7 +252,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
     ),
     h('div', { class: 'sc-miss' },
       h('div', { class: 'sc-miss-title' }, battle.choicePack ? '要再练的题' : '要再练的词'),
-      missList(sum.missedWords || [], sum.missedChoices || [], false),
+      missList(sum.missedWords || [], sum.missedChoices || [], false, sum.answered, sum.correct),
     ),
   );
   card.style.setProperty('--card-accent', ch.color);
@@ -553,40 +574,24 @@ export const mountResult: MountFn = (root, ctx, params) => {
   root.appendChild(
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, defend, again, setup, home),
   );
-  root.appendChild(h('div', { class: 'sc-result-band' })); // V09：724–918 奖励带
+  const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
+  root.appendChild(rewardBand)
 
   resultCollection(root, ctx, data.battle, data.collection);
-  renderScoringBreakdown(root, data.battle, data.unlocks);
-  renderResultUnlocks(root, ctx, data.battle, data.unlocks);
-  let raf1 = 0;
-  let raf2 = 0;
-  let fillTimer = 0;
-  const applyFills = () => {
-    const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
-    for (let i = 0; i < fills.length; i++) {
-      const el = fills[i] as HTMLElement;
-      if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
-    }
-  };
-  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion || root.classList.contains('low-fx') || document.documentElement.classList.contains('low-fx')) {
-    applyFills(); // 减少动态效果：直接显示完整终态
-  } else {
-    fillTimer = window.setTimeout(applyFills, 300); // 300–750ms：正确率与成长进度条到位
-  }
+  renderScoringBreakdown(root, data.battle, data.unlocks, rewardBand);
+  renderResultUnlocks(root, ctx, data.battle, data.unlocks, rewardBand);
+  const stopFills = animateResultProgress(root);
 
   return () => {
     window.clearTimeout(bgmTimer);
-    window.clearTimeout(fillTimer);
-    if (raf1) window.cancelAnimationFrame(raf1);
-    if (raf2) window.cancelAnimationFrame(raf2);
+    stopFills();
     stopSpeaking();
   };
 };
 
 
 /** 本局积分明细：新题与复习 / 熟题热身 / 熟题已满级 / 跃级突破。 */
-function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks?: UnlockSettlement): void {
+function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks?: UnlockSettlement, rewardContainer?: HTMLElement | null): void {
   if (!unlocks) return;
   const sides: PlayerId[] = (['p1', 'p2'] as PlayerId[]).filter(side => unlocks.players[side]?.glory?.breakdown);
   if (!sides.length) return;
@@ -616,7 +621,7 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
   if (showTip) {
     panel.appendChild(h('div', { class: 'sc-break-tip cn-strong' }, '这组题已经练透啦！去下一级拿更多星火吧'));
   }
-  const band = root.querySelector('.sc-result-band');
+  const band = rewardContainer !== undefined ? rewardContainer : root.querySelector('.sc-result-band');
   if (band) band.appendChild(panel);
   else {
     const foot = root.querySelector('.sc-result-foot');
@@ -794,32 +799,16 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, again, setup, home),
   );
 
-  root.appendChild(h('div', { class: 'sc-result-band' })); // V09：724–918 奖励带
+  const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
+  root.appendChild(rewardBand)
   resultCollection(root, ctx, data.battle, data.collection);
-  renderScoringBreakdown(root, data.battle, data.unlocks);
-  renderResultUnlocks(root, ctx, data.battle, data.unlocks);
-  let raf1 = 0;
-  let raf2 = 0;
-  let fillTimer = 0;
-  const applyFills = () => {
-    const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
-    for (let i = 0; i < fills.length; i++) {
-      const el = fills[i] as HTMLElement;
-      if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
-    }
-  };
-  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduceMotion || root.classList.contains('low-fx') || document.documentElement.classList.contains('low-fx')) {
-    applyFills(); // 减少动态效果：直接显示完整终态
-  } else {
-    fillTimer = window.setTimeout(applyFills, 300); // 300–750ms：正确率与成长进度条到位
-  }
+  renderScoringBreakdown(root, data.battle, data.unlocks, rewardBand);
+  renderResultUnlocks(root, ctx, data.battle, data.unlocks, rewardBand);
+  const stopFills = animateResultProgress(root);
 
   return () => {
     window.clearTimeout(bgmTimer);
-    window.clearTimeout(fillTimer);
-    if (raf1) window.cancelAnimationFrame(raf1);
-    if (raf2) window.cancelAnimationFrame(raf2);
+    stopFills();
     stopSpeaking();
   };
 }

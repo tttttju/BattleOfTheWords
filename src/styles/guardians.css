@@ -53,7 +53,7 @@
   width: 402px; flex-direction: column; align-items: stretch;
 }
 .sc-result .ul-result-chest { margin: 0 0 10px; padding: 0 4px; }
-.sc-result:not(.fr-result) .sc-result-big.cn-strong { font-size: 124px; line-height: 1.2; }
+.sc-result:not(.fr-result) .sc-result-big.cn-strong { font-size: 116px; line-height: 1.05; } /* V09 收尾：头部 0–208 内放下胜负大字与副标，不与成绩卡相交 */
 .gg-orbit i { position: absolute; top: 50%; left: 50%; width: 64px; margin: -32px; line-height: 64px; font-style: normal; font-size: 42px; text-shadow: 0 0 8px var(--halo); }
 .bt-char-copy .bt-char-en { font: 800 28px/30px var(--font-cn); }
 .gg-panel .ul-result-chips { white-space: normal; }

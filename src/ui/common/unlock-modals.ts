@@ -267,6 +267,7 @@ export function renderResultUnlocks(
   ctx: AppContext,
   battle: BattleParams,
   unlocks?: UnlockSettlement,
+  rewardContainer?: HTMLElement | null,
 ): void {
   if (!unlocks) return;
   const p1Gain = unlocks.players.p1;
@@ -298,7 +299,7 @@ export function renderResultUnlocks(
     showUnlockBanner(root, chips.slice(1).join(' · ') || chips[0]);
   }
 
-  const band = root.querySelector('.sc-result-band');
+  const band = rewardContainer !== undefined ? rewardContainer : root.querySelector('.sc-result-band');
   const foot = root.querySelector('.sc-result-foot');
   if (!band && !foot) return;
 

@@ -150,9 +150,17 @@ async function main() {
     await page.waitForTimeout(900)
     const settled = await page.evaluate(() => {
       const el = document.querySelector('.sc-acc-fill')
-      return { width: el.style.width, target: el.dataset.targetWidth }
+      const bar = el.parentElement.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
+      return {
+        width: el.style.width,
+        target: el.dataset.targetWidth,
+        renderedRatio: bar.width ? rect.width / bar.width : 0, // 质量收尾（评审 P1-1）：实际渲染宽度比
+      }
     })
     assert.ok(settled.width !== '' && settled.width === settled.target, '750ms 内进度条应到位（目标 ' + settled.target + '）')
+    const targetRatio = parseFloat(settled.target) / 100
+    assert.ok(Math.abs(settled.renderedRatio - targetRatio) < 0.02, '进度条实际渲染宽度应达到目标（' + (settled.renderedRatio * 100).toFixed(1) + '% vs ' + settled.target + '）')
     // 四区几何：头部 0–230 / 成绩卡 208–724 / 奖励带 724–918 / 底栏 918–1080
     const zones = await page.evaluate(() => {
       const r = sel => {
@@ -167,6 +175,8 @@ async function main() {
     assert.ok(Math.abs(zones.cols.top - 208) < 2 && Math.abs(zones.cols.bottom - 724) < 3, '成绩卡区应在 208–724（实测 ' + zones.cols.top.toFixed(0) + '–' + zones.cols.bottom.toFixed(0) + '）')
     assert.ok(zones.foot.top >= 916, '固定操作区应在 918 之下开始（实测 ' + zones.foot.top.toFixed(0) + '）')
     assert.ok(zones.band.top >= 718 && zones.band.bottom <= zones.foot.top, '奖励带应落在成绩卡与底栏之间（实测 ' + zones.band.top.toFixed(0) + '–' + zones.band.bottom.toFixed(0) + '，底栏上缘 ' + zones.foot.top.toFixed(0) + '）')
+    const subBottom = await page.evaluate(() => document.querySelector('.sc-result-sub').getBoundingClientRect().bottom)
+    assert.ok(subBottom <= zones.cols.top + 1, '胜负副标不得被成绩卡遮挡（副标下缘 ' + subBottom.toFixed(1) + ' vs 成绩卡上缘 ' + zones.cols.top.toFixed(0) + '）')
     await shot(page, 'result-win')
     const footInfo = await page.evaluate(() => {
       const btns = [...document.querySelectorAll('.sc-result-foot .btn')]
@@ -179,22 +189,34 @@ async function main() {
     if (footInfo.tier) assert.equal(footInfo.tier, 'rgb(27, 43, 89)', '挑战下一级应为描边底色')
     await page.context().close()
 
-    /* 2) 奖励带不压标题（真实解锁存档）：收获条汇总，庆祝横幅不再弹出到结算 */
+    /* 2) 奖励带不压标题（真实解锁存档）：收获条汇总，庆祝横幅不再弹出到结算
+       FAULT=banner：注入独立庆祝横幅，本组断言必须失败（验证测试有效性） */
     const reward = await openPage(browser)
     const cdp2 = await reward.context().newCDPSession(reward)
     await winDuel(reward, cdp2, words)
+    if (process.env.FAULT === 'banner') {
+      await reward.evaluate(() => {
+        const loose = document.createElement('div')
+        loose.className = 'ul-banner'
+        loose.textContent = '故障注入：独立庆祝横幅'
+        document.querySelector('.sc-result').appendChild(loose)
+      })
+      await reward.waitForTimeout(200)
+    }
     const overlap = await reward.evaluate(() => {
       const big = document.querySelector('.sc-result-big')
       const chips = document.querySelector('.sc-result-band .ul-result-chips')
-      const loose = document.querySelector('.sc-result .ul-banner')
-      if (!big || !chips) return { big: !!big, chips: !!chips, overlap: true }
+      // 独立横幅 = 挂在 .sc-result 根下、不在奖励带内的 .ul-banner
+      const loose = [...document.querySelectorAll('.sc-result .ul-banner')]
+        .some(el => !el.closest('.sc-result-band'))
+      if (!big || !chips) return { big: !!big, chips: !!chips, loose, overlap: true }
       const a = big.getBoundingClientRect()
       const b = chips.getBoundingClientRect()
-      return { big: true, chips: true, overlap: !(b.bottom < a.top || b.top > a.bottom) }
+      return { big: true, chips: true, loose, overlap: !(b.bottom < a.top || b.top > a.bottom) }
     })
     assert.ok(overlap.big && overlap.chips, '本局应有收获条汇总')
     assert.ok(!overlap.overlap, '收获条不得覆盖胜负标题')
-    assert.ok(!overlap.loose === false || !overlap.loose, '结算页不应再弹出独立庆祝横幅')
+    assert.equal(overlap.loose, false, '结算页不应出现独立庆祝横幅（质量收尾 · 评审 P0-4）')
     await shot(reward, 'result-rewards')
     await reward.context().close()
 
