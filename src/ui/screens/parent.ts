@@ -188,7 +188,7 @@ export const mountParent: MountFn = (root, ctx) => {
 
   // 5. 教师工具（收在最后）
   const gTeacher = makeGroup('其他（教师工具）');
-  const classroomLabel = () => classroom.open ? '关闭课堂体验' : '课堂体验';
+  const classroomLabel = () => classroom.open ? '结束临时解锁' : '临时解锁全部英雄';
   const toggle = gTeacher.add(classroomLabel(), 'sparkle', () => {
     classroom.open = !classroom.open;
     toggle.querySelector('span')!.textContent = classroomLabel();

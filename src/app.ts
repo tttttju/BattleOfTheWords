@@ -1,3 +1,4 @@
+import { stopName } from './audio/beast';
 import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
 import { mountTrial } from './ui/screens/trial';
@@ -202,6 +203,7 @@ export function startApp(host: HTMLElement): AppContext {
       stage.innerHTML = '';
       stage.className = `screen-${screen}`;
       const root = document.createElement('div');
+      stopName();
       root.className = `screen screen-${screen}`;
       stage.appendChild(root);
       unmount = SCREENS[screen](root, ctx, params);
@@ -242,6 +244,7 @@ export function startApp(host: HTMLElement): AppContext {
       }
       syncTheme();
       saveSettings(settings);
+      if (patch.muted) stopName();
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
       if (patch.lowFx !== undefined) audio.setLowFx(Boolean(settings.lowFx));

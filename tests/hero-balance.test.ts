@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createBattle } from '../src/core/engine';
 import { createAiPlayer } from '../src/core/ai';
-import { HERO_TRAITS } from '../src/core/heroes';
+import { BEAST_TALENTS, HERO_TRAITS } from '../src/core/heroes';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, PLAYERS, type CharacterId } from '../src/core/types';
 
@@ -29,18 +29,18 @@ function simulate(p1: CharacterId, p2: CharacterId, seed: number) {
   return {winner:state.winner,seconds:state.endedAt!/1000};
 }
 
-it('十二英雄轮换左右，记录标准 AI 胜率和平均局长', () => {
-  const ids = Object.keys(HERO_TRAITS) as CharacterId[];
+it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率和平均局长', () => {
+  const ids = Object.keys({...HERO_TRAITS,...BEAST_TALENTS}) as CharacterId[];
   const stats = ids.map(() => ({wins:0, seconds:0, rounds:0}));
   for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) {
     for(let seed=1;seed<=20;seed++) for(const [left,right] of [[i,j],[j,i]]) {
-      const r = simulate(ids[left],ids[right],seed+100*(i*12+j));
+      const r = simulate(ids[left],ids[right],seed+100*(i*ids.length+j));
       stats[r.winner==='p1'?left:right].wins++;
       for(const n of [left,right]) { stats[n].seconds+=r.seconds; stats[n].rounds++; }
     }
   }
   stats.forEach(({wins,seconds,rounds},i) => {
-    expect(rounds).toBe(440);
+    expect(rounds).toBe(40*(ids.length-1));
     console.log(ids[i], wins, (100*wins/rounds).toFixed(1)+'%',(seconds/rounds).toFixed(1)+'s');
   });
-});
+}, 20000);

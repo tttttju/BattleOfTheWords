@@ -1,3 +1,4 @@
+import { MAX_LEVEL } from './collection';
 import { applyAnswer, defaultMasteryStore, ensureProfile, starState } from './mastery';
 import type { BattleEvent, BattleQuestion } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
@@ -78,4 +79,8 @@ export function fusionPractice() {
     }
   }
   return game;
+}
+
+export function nextPracticeLevel(level: number) {
+  return level >= MAX_LEVEL ? 1 : level + 1;
 }

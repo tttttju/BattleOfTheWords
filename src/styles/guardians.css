@@ -20,9 +20,9 @@
 .gg-btn.gg-on { color: #352006; background: linear-gradient(#fff5bc,#ffc458); border-color: #fff3b1; }
 .gg-card { width: 365px; display: flex; align-items: center; justify-content: space-evenly; padding: 6px; }
 .gg-card img { width: 110px; height: 110px; object-fit: contain; }
-.gg-card small { display: block; font-size: 28px; margin-top: 10px; }
+.gg-card small { display: block; font-size: 28px; margin-top: 3px; }
 .gg-shadow, .cl-hero img.gg-shadow { filter: brightness(.12) drop-shadow(0 0 3px #94e7ff); }
-.gg-stage { height: 350px; background: radial-gradient(ellipse at center bottom,#83e1ff66,transparent 64%); }
+.gg-stage { height: 310px; background: radial-gradient(ellipse at center bottom,#83e1ff66,transparent 64%); }
 .gg-stage img, .gg-stage canvas { height: 100%; object-fit: contain; }
 .gg-gain { width: 730px; padding: 40px 18px; background: #09142caa; border-radius: 30px; }
 .gg-gain p { font-size: 30px; line-height: 1.7; }
@@ -41,12 +41,12 @@
 .low-fx .gg-meter i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .gg-meter i { animation: none; } }
 .sc-hero-pick .sc-group-btn { white-space: nowrap; }
-.sc-hero-pick .sc-char-row-guardians { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.sc-hero-pick .sc-char-row-guardians { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .sc-char-row-guardians strong { grid-column: 1 / -1; font-size: 28px; text-align: center; }
 .sc-char-row-guardians .gg-btn { padding: 4px; }
 .sc-char-row-guardians img { display: block; width: 100%; height: 82px; object-fit: contain; }
-.gg-open { width: 100%; margin-top: 10px; }
-.cl-roster .cl-heroes { grid-auto-rows: 138px; grid-gap: 8px; margin-top: 10px; }
+.gg-open { width: 100%; margin-top: 3px; }
+.cl-roster .cl-heroes { grid-auto-rows: 138px; grid-gap: 8px; margin-top: 3px; }
 .cl-roster .cl-hero img { height: 88px; }
 .sc-result .ul-result-bar {
   position: absolute; top: 4px; left: 30px; margin: 0; z-index: 5;
@@ -57,3 +57,5 @@
 .gg-orbit i { position: absolute; top: 50%; left: 50%; width: 64px; margin: -32px; line-height: 64px; font-style: normal; font-size: 42px; text-shadow: 0 0 8px var(--halo); }
 .bt-char-copy .bt-char-en { font: 800 28px/30px var(--font-cn); }
 .gg-panel .ul-result-chips { white-space: normal; }
+.gg-panel .gg-row > .gg-btn { padding-inline: 12px; }
+.pixiu.look-tint .bt-actor-inner, .pixiu.look-tint .cl-model { filter: drop-shadow(0 0 10px #78fff8) drop-shadow(0 0 15px #cf87ff); }

@@ -1,4 +1,4 @@
-export const GUARDIANS = [
+export const BOOK_ORDER = [
   { id: 'tuantuan', name: '团团', score: 20, series: '萌趣伙伴', move: '无敌滚滚球', element: 'pebble', line: '戴拳套的圆滚滚仓鼠' },
   { id: 'paopao', name: '泡泡', score: 50, series: '萌趣伙伴', move: '七彩泡泡雨', element: 'water', line: '穿雨衣的青蛙魔法师' },
   { id: 'tangtang', name: '糖糖', score: 100, series: '萌趣伙伴', move: '糖果大爆炸', element: 'chime', line: '棉花糖尾巴的小狐狸' },
@@ -15,7 +15,16 @@ export const GUARDIANS = [
   { id: 'vermilion', name: '朱雀', score: 3200, series: '传说神兽', move: '凤凰涅槃', element: 'dance', line: '金红羽翼，浴火重生' },
   { id: 'basalt', name: '玄武', score: 4000, series: '传说神兽', move: '万古守护', element: 'ice', line: '水晶重甲，背负山岳' },
   { id: 'emperor', name: '星耀龙皇', score: 5000, series: '传说神兽', move: '宇宙星爆', element: 'echo', line: '金色龙甲、银河披风、星辰王冠' },
+  { id: 'pixiu', name: '貔貅', score: 100, series: '上古瑞兽一', move: '吞天聚宝', element: 'pebble', line: '金影冲锋', pinyin: 'pí xiū', color: '#ffbf32' },
+  { id: 'qilin', name: '麒麟', score: 300, series: '上古瑞兽一', move: '麒麟踏天', element: 'lotus', line: '步步金莲', pinyin: 'qí lín', color: '#29d9c0' },
+  { id: 'baize', name: '白泽', score: 600, series: '上古瑞兽一', move: '万灵天书', element: 'ink', line: '灵卷飞字', pinyin: 'bái zé', color: '#93dcff' },
+  { id: 'jiuwei', name: '九尾狐', score: 1200, series: '上古瑞兽一', move: '九尾幻月', element: 'moon', line: '九道月弧', pinyin: 'jiǔ wěi hú', color: '#ff9ed2' },
+  { id: 'suanni', name: '狻猊', score: 2200, series: '上古瑞兽二', move: '焚天狮吼', element: 'fire', line: '烈焰声浪', pinyin: 'suān ní', color: '#ff6338' },
+  { id: 'xiezhi', name: '獬豸', score: 3000, series: '上古瑞兽二', move: '神角裁决', element: 'horn', line: '金角破阵', pinyin: 'xiè zhì', color: '#e5a533' },
+  { id: 'diting', name: '谛听', score: 4500, series: '上古瑞兽二', move: '万象回音', element: 'echo', line: '铃音回荡', pinyin: 'dì tīng', color: '#ad8aff' },
+  { id: 'yinglong', name: '应龙', score: 6000, series: '上古瑞兽二', move: '天翼龙陨', element: 'dragon', line: '雷云俯冲', pinyin: 'yìng lóng', color: '#5299ff' },
 ] as const;
+export const GUARDIANS = [...BOOK_ORDER].sort((a,b) => a.score - b.score);
 export type GuardianId = typeof GUARDIANS[number]['id'];
 export function guardian(id: unknown) { return GUARDIANS.find(g => g.id === id); }
 export const classroom = { open: false };

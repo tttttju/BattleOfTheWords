@@ -36,7 +36,7 @@ export interface Shelf {
 }
 export interface CollectionResult {
   saved: boolean;
-  players: Partial<Record<PlayerId, { gained: number; level: number; unlocks: Reward[]; cups: Trophy[] }>>;
+  players: Partial<Record<PlayerId, { gained: number; before: number; level: number; unlocks: Reward[]; cups: Trophy[] }>>;
 }
 
 export function levelOf(xp: number): number {
@@ -129,7 +129,7 @@ export function collectionSettlement(battle: BattleParams) {
       const level = levelOf(figure.xp + gained);
       const unlocks = REWARDS.filter(r => r.level > before && r.level <= level);
       const cups: Trophy[] = [];
-      players[side] = { gained, level, unlocks, cups };
+      players[side] = { gained, before, level, unlocks, cups };
       if (!gained) continue;
       changed = true;
       figure.xp += gained;

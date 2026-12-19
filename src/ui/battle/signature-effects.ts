@@ -680,6 +680,59 @@ function starFinale(c: Brush, t: number, flame: boolean) {
   c.restore();
 }
 
+// 瑞兽的标志物围绕出招立绘运动，坐标随左右战场一起镜像。
+function beastMotif(c: Brush, id: string, t: number, a: number, i: number) {
+  c.save();
+  c.rotate(a);
+  c.translate(94, 0);
+  switch (id) {
+    case 'pixiu':
+      c.translate(155 * (1 - phase(t,0,.55)) - 56 * phase(t,0,.55),0);
+      c.scale(.65 + .35*Math.cos(t*14+i),1);
+      disc(c,0,0,15,'#be6414');
+      disc(c,0,-2,13,'#ffdb49');
+      c.fillStyle = '#8b4512';
+      c.fillRect(-4,-6,8,8);
+      break;
+    case 'qilin':
+      c.fillStyle = '#ffda66';
+      c.beginPath();
+      c.ellipse(0,0,25,8,0,0,tau);
+      c.fill();
+      break;
+    case 'baize':
+      c.rotate(-a);
+      c.fillStyle = '#eafaff';
+      c.fillRect(-13,-17,26,34);
+      c.fillStyle = '#2167ad';
+      for (let j = -1; j <= 1; j++) c.fillRect(-8,j*7,16,3);
+      break;
+    case 'jiuwei':
+      disc(c,0,0,16,'#ffeaf7');
+      disc(c,-6,-4,14,'#bb599d');
+      break;
+    case 'suanni':
+    case 'diting':
+      if (i < 3) {
+        c.strokeStyle = id === 'suanni' ? '#ff9933' : '#b092ff';
+        c.lineWidth = 5;
+        c.beginPath();
+        c.arc(-94,0,54+((i*38+t*105)%114),0,tau);
+        c.stroke();
+      }
+      break;
+    case 'xiezhi':
+    case 'yinglong':
+      c.strokeStyle = id === 'xiezhi' ? '#ffc445' : '#aeecff';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(-20,0); c.lineTo(10,-9); c.lineTo(5,5); c.lineTo(58,0);
+      c.stroke();
+      break;
+  }
+  c.restore();
+}
+
 export function animateSignature(canvas: HTMLCanvasElement, signature: Signature, starDuel = false, actor?: CharacterDef) {
   const render: Painting = starDuel
     ? (brush, t) => starFinale(brush, t, signature === 'fire')
@@ -702,8 +755,13 @@ export function animateSignature(canvas: HTMLCanvasElement, signature: Signature
     const y = 128 - 40 * Math.sin(progress * Math.PI);
     c.save();
     c.translate(x,y);
-    for (let i = 0; i < 8; i++) {
-      const a = angle + tau * i / 8;
+    const count = hero.id === 'jiuwei' ? 9 : 8;
+    for (let i = 0; i < count; i++) {
+      const a = angle + tau * i / count;
+      if ('pinyin' in hero) {
+        beastMotif(c, hero.id, t, a, i);
+        continue;
+      }
       const r = 78 + phase(t,1.25,.25) * 130;
       star(c, Math.cos(a)*r, Math.sin(a)*r, .5, a);
     }

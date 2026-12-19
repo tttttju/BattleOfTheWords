@@ -3,7 +3,7 @@ import { characterFor, CHARACTER_IDS, FREE_IDS } from '../src/characters';
 import { applyBackup, buildBackup } from '../src/core/backup';
 import { profileKey } from '../src/core/collection';
 import { awardGlory, readGlory, POINTS } from '../src/core/glory';
-import { available, classroom, GUARDIANS, progress } from '../src/core/guardians';
+import { available, classroom, guardian, GUARDIANS, progress } from '../src/core/guardians';
 import { LESSONS } from '../src/core/guide';
 import { createPractice } from '../src/core/guide-practice';
 import { readKey, removeKey, writeKey } from '../src/core/kv';
@@ -21,8 +21,8 @@ const player = { correct: 12, wrong: 0, timeouts: 0, answered: 12, maxCombo: 5, 
 const duel: BattleSummary = { players: { p1: player, p2: player }, winner: 'p1', durationMs: 60000 };
 beforeEach(() => { removeKey(UNLOCKS_KEY); classroom.open = false; });
 
-it('四组共 44 位，守护者六张图齐全，门槛逐个生效', () => {
-  expect(new Set(CHARACTER_IDS).size).toBe(44);
+it('四组共 52 位，守护者六张图齐全，门槛逐个生效', () => {
+  expect(new Set(CHARACTER_IDS).size).toBe(52);
   expect(FREE_IDS).toHaveLength(28);
   for (const id of FREE_IDS) expect(available(id,0)).toBe(true);
   const art: (string | undefined)[] = [];
@@ -33,15 +33,15 @@ it('四组共 44 位，守护者六张图齐全，门槛逐个生效', () => {
     art.push(c.idle,c.win,c.hit,c.attack,c.portrait,awakened(id));
   }
   expect(art.every(Boolean)).toBe(true);
-  expect(new Set(art).size).toBe(96);
-  expect(progress(5000).hint).toContain('宇宙至尊');
+  expect(new Set(art).size).toBe(144);
+  expect(progress(6000).hint).toContain('宇宙至尊');
   expect(progress(10000).goal).toBeUndefined();
 });
 
 it('308 → 370（含首次 T2 跃级突破 +20），换边跟随姓名，同名按右座区分', () => {
   const state = readGlory({ v:1, total:308 });
   expect(awardGlory(state,battle,duel,'p1')?.total).toBe(370);
-  expect(progress(350)).toMatchObject({ owned:5, rank:'白银骑士', next:{ name:'鲨闪',score:400 } });
+  expect(progress(350)).toMatchObject({ owned:7, rank:'白银骑士', next:{ name:'鲨闪',score:400 } });
   const gains = settleUnlocks(battle,duel);
   expect(gains.players.p1?.glory?.total).toBe(62);
   expect(gains.players.p2?.glory?.total).toBe(57);
@@ -112,7 +112,7 @@ it('修炼按本人每天一次，复习到期错题去重，图鉴练习不写�
   session.record('p1',first,true,true);
   session.save({fair:false,weak:null,winner:null});
   expect(session.participation.p1.reviewed).toBe(1);
-  expect(JSON.stringify(LESSONS.collection)).toContain(GUARDIANS[0].score+' 分召唤团团');
+  expect(JSON.stringify(LESSONS.collection)).toContain(guardian('tuantuan')!.score+' 分召唤团团');
 });
 
 it('每日修炼纠错和星章同次跨过解锁线，星章当天只发一次', () => {
@@ -124,4 +124,19 @@ it('每日修炼纠错和星章同次跨过解锁线，星章当天只发一次'
   expect(reward.hero?.id).toBe('tuantuan');
   expect(recordDailyStampUnlock(key, now).gained).toBe(0);
   expect(getUnlockProfile(key).glory.total).toBe(21);
+});
+
+it('瑞兽积分顺序与图鉴分组独立，瑞兽需要解锁，家长可临时开放', () => {
+  expect(progress(0).owned).toBe(0);
+  const beasts = GUARDIANS.filter(g => 'pinyin' in g);
+  expect(beasts).toHaveLength(8);
+  for (const hero of beasts) expect(available(hero.id, 0)).toBe(false);
+  classroom.open = true;
+  for (const hero of beasts) expect(available(hero.id, 0)).toBe(true);
+  expect(progress(0).owned).toBe(0);
+  classroom.open = false;
+  for (const hero of beasts) expect(available(hero.id, 0)).toBe(false);
+  expect(available('pixiu', 100)).toBe(true);
+  expect(progress(280).next?.id).toBe('qilin');
+  expect(progress(5000).next?.id).toBe('yinglong');
 });

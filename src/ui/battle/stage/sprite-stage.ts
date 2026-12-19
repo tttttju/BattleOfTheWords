@@ -1,3 +1,4 @@
+import { paintPixiu } from '../../common/pixiu';
 import type { CharacterDef } from '../../../characters';
 import type { PlayerId } from '../../../core/types';
 import { h } from '../../common/dom';
@@ -75,6 +76,10 @@ export class SpriteStage implements StageRenderer {
     if (setup.armor) {
       a.inner.classList.add('lg-equipped');
       a.inner.appendChild(h('img', { class: 'lg-armor', src: setup.armor, alt: '' }));
+    }
+    if (setup.heroId === 'pixiu') {
+      a.actor.classList.add('pixiu');
+      a.inner.querySelectorAll('img').forEach(img => paintPixiu(img, setup.lookLevel));
     }
     if (setup.costume) {
       a.inner.classList.add('ft-dressed');

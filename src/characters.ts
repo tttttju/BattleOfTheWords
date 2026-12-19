@@ -30,9 +30,9 @@ export interface CharacterDef {
 }
 
 export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
-  ...GUARDIANS.reduce((defs, g, i) => {
-    const color = ['#22cf88','#24aaff','#ac68ff','#ffa923'][Math.floor(i/4)];
-    defs[g.id] = { id: g.id, nameZh: g.name, nameEn: g.id.toUpperCase(), title: g.series,
+  ...GUARDIANS.reduce((defs, g) => {
+    const color = 'color' in g ? g.color : { 萌趣伙伴:'#22cf88', 超能战队:'#24aaff', 幻兽骑士:'#ac68ff', 传说神兽:'#ffa923' }[g.series];
+    defs[g.id] = { id: g.id, nameZh: g.name, nameEn: 'pinyin' in g ? g.pinyin : g.id.toUpperCase(), title: g.series,
       color, glow: '#fff1ac', element: g.element, superZh: g.move, superEn: g.series,
       superLine: g.line, ...poses(g.id) };
     return defs;

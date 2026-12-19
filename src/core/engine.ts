@@ -238,7 +238,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const before = foe.hp;
     const bonus = p.talent?.hero === 'chime' ? 50 : 0;
     if (bonus) events.push({ type: 'talent', player, label: '音浪 +50' });
-    foe.hp = Math.max(0, foe.hp - absorb(foe, base + bonus, now, events));
+    foe.hp = Math.max(0, foe.hp - absorb(foe, base + bonus, now, events, p));
     const actual = before - foe.hp;
     p.damageDealt += actual;
     events.push(
@@ -427,7 +427,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       p.boostLeft -= 1;
       events.push({ type: 'boost', player, questionsLeft: p.boostLeft, multiplier });
     }
-    this.applyAttack(player, foe, absorb(foe, damage + bonus.damage, now, events), tier, events);
+    this.applyAttack(player, foe, absorb(foe, damage + bonus.damage, now, events, p), tier, events);
     if (!boosted) {
       p.charge = Math.min(p.charge + 1 + bonus.charge, cfg.superCharge);
       if (p.charge >= cfg.superCharge) p.superReady = true;

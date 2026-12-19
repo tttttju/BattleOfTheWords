@@ -1,5 +1,8 @@
+import { simpleFx } from '../common/legend';
+import { speakName, stopName } from '../../audio/beast';
+import { paintPixiu, pixiuLevel, PALETTE } from '../common/pixiu';
 import { heroBook } from '../common/guardian-book';
-import { GUARDIANS, progress } from '../../core/guardians';
+import { BOOK_ORDER as GUARDIANS, available, progress } from '../../core/guardians';
 import { costume } from '../common/festival';
 import type { AppContext } from '../../app';
 import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
@@ -113,6 +116,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const earned = cup?.earned;
     head.textContent = '';
     const close = button('返回', () => {
+      stopName();
       room.remove();
       behind.forEach(el => el.removeAttribute('inert'));
       ctx.audio.startBgm('lobby');
@@ -150,10 +154,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       () => heroBook(root, ctx, key, Math.max(0, GUARDIANS.findIndex(g => g.id === hero))), 'gg-open'));
     roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {
       const c = characterFor(id);
-      const b = button('', () => locked ? heroBook(root, ctx, key, GUARDIANS.findIndex(g => g.id === id)) : select(id), 'cl-hero' + (hero === id ? ' is-on' : ''));
-      const guard = GUARDIANS.find(g => g.id === id);
-      const locked = guard && guard.score > prof.glory.total;
+      const locked = !available(id, prof.glory.total);
+      const b = button('', () => {
+        speakName(id,ctx.settings.muted);
+        if (locked) heroBook(root,ctx,key,GUARDIANS.findIndex(g => g.id === id));
+        else select(id);
+      }, 'cl-hero' + (hero === id ? ' is-on' : ''));
       b.appendChild(h('img', { src: c.portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
+      if (id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
       b.appendChild(h('span', null, c.nameZh));
       b.appendChild(h('b', null, String(levelOf(shelf.heroes[id]?.xp ?? 0))));
       return b;
@@ -162,10 +170,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     stand.textContent = '';
     const art = h('div', { class: 'cl-figure' },
       h('img', { class: 'cl-model', src: preview?.id === 'jump' ? char.win : preview?.id === 'trail' ? char.attack : char.idle, alt: char.nameZh }));
+    if (hero === 'pixiu') {
+      art.classList.add('pixiu');
+      paintPixiu(art.querySelector('img')!,preview?.level ?? (original ? 1 : level));
+    }
     const suit = costume(prof.equipped.costume);
     if (suit) art.appendChild(suit);
     decorateHero(art, preview?.level ?? (original ? 1 : level), preview);
-    const msg = preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
+    const msg = hero === 'pixiu' && !preview && !original ? '貔貅 · ' + PALETTE[level-1][0] : preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
     const caption = h('div', { class: 'cl-caption' }, temporary ? '本次有效 · 浏览器未保存' : msg);
     const toggle = button(preview ? '结束预览' : original ? '穿上外观' : '换回原貌', () => {
       if (preview) preview = undefined;
@@ -268,9 +280,23 @@ export function resultCollection(root: HTMLElement, ctx: AppContext, battle: Bat
     const gain = result.players[side];
     const pose = root.querySelector('.sc-score-' + side + ' .sc-score-pose');
     if (!gain || !pose) continue;
+    const pixiu = battle.chars[side] === 'pixiu';
+    const img = pose.querySelector<HTMLImageElement>('.sc-score-img');
+    const upgraded = pixiu && gain.before < gain.level;
+    if (pixiu && img) {
+      const src = img.src;
+      const show = (step: number) => {
+        if (!img || !pose?.isConnected) return;
+        img.src = src;
+        paintPixiu(img,step);
+        if (step < gain.level) window.setTimeout(() => show(step+1), 280);
+      };
+      const start = simpleFx() ? gain.level : gain.before;
+      show(start);
+    }
     const recent = gain.unlocks[gain.unlocks.length - 1];
     const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side), 'cl-result');
-    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : recent ? '解锁' + recent.kind
+    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : recent ? '解锁' + recent.kind
       : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));
     btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室');
     pose.classList.add('cl-gain');

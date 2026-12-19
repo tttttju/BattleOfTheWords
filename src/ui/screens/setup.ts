@@ -1,5 +1,7 @@
+import { speakName } from '../../audio/beast';
+import { paintPixiu, pixiuLevel } from '../common/pixiu';
 import { profileKey } from '../../core/collection';
-import { GUARDIANS, progress, available } from '../../core/guardians';
+import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/guardians';
 import { getUnlockProfile } from '../../core/unlocks';
 import { heroBook } from '../common/guardian-book';
 import { guideFor } from '../../core/guide';
@@ -246,6 +248,9 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     matchupP2Card.hidden = solo;
     matchupP1Img.src = c1.portrait;
     matchupP2Img.src = c2.portrait;
+    const seats = { names: { p1: nameP1, p2: nameP2 }, ai: aiMode };
+    if (c1.id === 'pixiu') paintPixiu(matchupP1Img, pixiuLevel(profileKey(seats,'p1')));
+    if (c2.id === 'pixiu' && !aiMode) paintPixiu(matchupP2Img, pixiuLevel(profileKey(seats,'p2')));
     matchupP1Card.style.setProperty('--vs-accent', c1.color);
     matchupP2Card.style.setProperty('--vs-accent', c2.color);
     matchupP1Name.textContent = nameP1.trim() || c1.nameZh;
@@ -831,13 +836,17 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           const group = GUARDIANS.slice(i, i+4);
           const hero = group.find(g => g.id === get()) ?? group[0];
           const b = h('button', { type: 'button', class: 'gg-btn' + (hero.id === get() ? ' gg-on' : '') },
-            h('img', { src: CHARACTERS[hero.id].portrait, alt: '', class: score < hero.score ? 'gg-shadow' : '' }),
-            hero.series);
-          onTap(b, () => heroBook(root, ctx, key, GUARDIANS.indexOf(hero), id => {
-            set(id);
-            persist();
-            render();
-          }));
+            h('img', { src: CHARACTERS[hero.id].portrait, alt: '', class: !available(hero.id,score) ? 'gg-shadow' : '' }),
+            hero.series.slice(0,2), h('br'), hero.series.slice(2));
+          if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
+          onTap(b, () => {
+            speakName(hero.id, ctx.settings.muted);
+            heroBook(root, ctx, key, GUARDIANS.indexOf(hero), id => {
+              set(id);
+              persist();
+              render();
+            });
+          });
           row.appendChild(b);
         }
       } else for (let i = 0; i < group.ids.length; i++) {

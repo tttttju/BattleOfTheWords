@@ -8,13 +8,19 @@ export const HERO_TRAITS: Partial<Record<CharacterId, string>> = {
   dune: '挡住攻击后下次加 120', ink: '每答对四题追加半招',
   chime: '大招额外造成 50 伤害', luna: '半血及以下多攒 1 珠',
 };
-export const trait = (hero: CharacterId) => HERO_TRAITS[hero] || '每答对三题加 55 伤害';
+// 瑞兽沿用已验证的天赋规则，经典模式不创建天赋。
+export const BEAST_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
+  pixiu: 'volt', qilin: 'frost', baize: 'ink', jiuwei: 'blaze',
+  suanni: 'tide', xiezhi: 'xiezhi', diting: 'dune', yinglong: 'chime',
+};
+export const PIERCE = 80;
+export const trait = (hero: CharacterId) => hero === 'xiezhi' ? '破盾额外消耗 ' + PIERCE + ' 护盾' : HERO_TRAITS[BEAST_TALENTS[hero] ?? hero] || '每答对三题加 55 伤害';
 export const GUARD_MS = 8000;
 export const GUARD_HP = 420;
 
 export function createTalent(hero: CharacterId) {
   return {
-    hero: HERO_TRAITS[hero] ? hero : 'tide', used: false, reserve: 0, previous: 0,
+    hero: BEAST_TALENTS[hero] ?? (HERO_TRAITS[hero] ? hero : 'tide'), used: false, reserve: 0, previous: 0,
     barrier: 0, until: 0, ice: 0, counter: false,
   };
 }
@@ -72,9 +78,16 @@ export function strikeBonus(p: PlayerState, base: number, boosted: boolean, even
 }
 
 // 守护先吸收，再结算冰盾或钢的减伤，最后由引擎判断普通攻击的保命盾。
-export function absorb(p: PlayerState, incoming: number, now: number, events: BattleEvent[]) {
+export function absorb(p: PlayerState, incoming: number, now: number, events: BattleEvent[], attacker?: PlayerState) {
   const t = p.talent;
   if (!t) return incoming;
+  if (attacker?.talent?.hero === 'xiezhi' && incoming > 0) {
+    const barrier = now < t.until ? Math.min(t.barrier, PIERCE) : 0;
+    const frost = Math.min(t.ice, PIERCE - barrier);
+    t.barrier -= barrier;
+    t.ice -= frost;
+    if (barrier + frost) trigger(attacker, events, '破盾 ' + (barrier + frost));
+  }
   const block = now < t.until ? Math.min(t.barrier, incoming) : 0;
   t.barrier -= block;
   const ice = Math.min(t.ice, incoming - block);

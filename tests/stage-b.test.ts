@@ -199,3 +199,17 @@ describe('云海巨龙', () => {
     expect(e.state.outcome).toBe('cleared');
   });
 });
+
+it('獬豸只消耗现有护盾，额外破盾不扣生命', () => {
+  const e = duel('xiezhi','frost');
+  const f = e.state.players.p2;
+  f.talent!.barrier = 400;
+  f.talent!.until = 9999;
+  const normal = duel('tide','frost');
+  normal.state.players.p2.talent!.barrier = 400;
+  normal.state.players.p2.talent!.until = 9999;
+  play(e,'p1',1);
+  play(normal,'p1',1);
+  expect(f.hp).toBe(normal.state.players.p2.hp);
+  expect(normal.state.players.p2.talent!.barrier-f.talent!.barrier).toBe(80);
+});

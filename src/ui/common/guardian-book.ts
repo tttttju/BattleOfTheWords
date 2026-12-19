@@ -1,10 +1,12 @@
+import { speakName, stopName } from '../../audio/beast';
+import { paintPixiu, pixiuLevel, PALETTE } from './pixiu';
 import type { AppContext } from '../../app';
 import { characterFor, FREE_IDS } from '../../characters';
 import { profileKey, profileName } from '../../core/collection';
-import { GUARDIANS, available, progress, type GuardianId } from '../../core/guardians';
+import { BOOK_ORDER as GUARDIANS, available, progress, type GuardianId } from '../../core/guardians';
 import { getPlaytimeStatus } from '../../core/playtime';
 import { openRestLockModal } from './playtime-modal';
-import { createPractice } from '../../core/guide-practice';
+import { createPractice, nextPracticeLevel } from '../../core/guide-practice';
 import { getUnlockProfile, type UnlockSettlement } from '../../core/unlocks';
 import type { BattleParams, PlayerId } from '../../core/types';
 import { animateSignature, signatureFor, SUPER_END_MS } from '../battle/signature-effects';
@@ -31,6 +33,13 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     const canUse = available(g.id, score);
     const group = Math.floor(index / 4);
     const pic = h('img', { src: ch.idle, alt: g.name });
+    let level = g.id === 'pixiu' ? pixiuLevel(key) : 1;
+    const showPose = (src: string) => {
+      pic.src = src;
+      if (g.id === 'pixiu') paintPixiu(pic, level);
+    };
+    showPose(ch.idle);
+    if ('pinyin' in g) onTap(pic, () => speakName(g.id, ctx.settings.muted));
     const stage = h('div', { class: 'gg-stage' }, pic);
     const controls = h('div', { class: 'gg-row' });
     const panel = h('div', { class: 'gg-panel' });
@@ -38,15 +47,16 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(h('div', { class: 'gg-row' },
       h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
       h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀'),
-      button('返回', () => book.remove())));
-    panel.appendChild(h('div', { class: 'gg-row' }, [0,1,2,3].map(i =>
-      button(GUARDIANS[i*4].series, () => browse(i*4), i === group ? 'gg-on' : ''))));
+      button('返回', () => { stopName(); book.remove(); })));
+    panel.appendChild(h('div', { class: 'gg-row' }, Array.from({length: GUARDIANS.length / 4}, (_,i) =>
+      button(GUARDIANS[i*4].series, () => { stopName(); browse(i*4); }, i === group ? 'gg-on' : ''))));
     panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {
-      const locked = score < hero.score;
-      const b = button('', () => browse(group*4+i), 'gg-card' + (hero === g ? ' gg-on' : ''));
+      const locked = !available(hero.id, score);
+      const b = button('', () => { speakName(hero.id, ctx.settings.muted); browse(group*4+i); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
       b.appendChild(h('img', { src: characterFor(hero.id).portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
-      b.appendChild(h('span', null, hero.name, h('small', null, locked ?
-        hero.score + ' 分 · 还差 ' + (hero.score-score) : '已拥有')));
+      if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!, pixiuLevel(key));
+      b.appendChild(h('span', null, hero.name, 'pinyin' in hero ? h('small', null, hero.pinyin) : null, h('small', null, locked ?
+        '还差 ' + (hero.score-score) + ' 分' : score < hero.score ? '课堂体验' : '已拥有')));
       return b;
     })));
     panel.appendChild(stage);
@@ -55,6 +65,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(controls);
     let armor = false;
     function cast() {
+      stopName();
       const canvas = h('canvas');
       stage.textContent = '';
       stage.appendChild(canvas);
@@ -74,6 +85,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       requestAnimationFrame(frame);
     }
     function practice() {
+      stopName();
       const game = createPractice('duel');
       function draw() {
         controls.textContent = '';
@@ -84,10 +96,10 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
         if (q) q.options.forEach((o,i) => controls.appendChild(button(o, () => {
           game.answer(q.id, i);
           const now = game.state();
-          pic.src = q.answerIndex === i ? ch.attack : ch.hit;
+          showPose(q.answerIndex === i ? ch.attack : ch.hit);
           draw();
           if (now.done && q.answerIndex === i) {
-            pic.src = ch.win;
+            showPose(ch.win);
             cast();
           }
         }, s.hint && i === q.answerIndex ? 'gg-on' : '')));
@@ -97,10 +109,15 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     }
     const change = button('看觉醒', () => {
       armor = !armor;
-      pic.src = armor ? awakened(g.id)! : ch.idle;
+      showPose(armor ? awakened(g.id)! : ch.idle);
       change.textContent = armor ? '看原貌' : '看觉醒';
     });
     controls.appendChild(change);
+    if (g.id === 'pixiu') controls.appendChild(button('试试升级', () => {
+      level = nextPracticeLevel(level);
+      showPose(armor ? awakened(g.id)! : ch.idle);
+      caption.textContent = '预览 · ' + level + '级 ' + PALETTE[level-1][0];
+    }));
     controls.appendChild(button('看大招', cast));
     const tryIt = button('免费练习', practice);
     if (getPlaytimeStatus().locked) {
@@ -109,7 +126,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     }
     controls.appendChild(tryIt);
     if (select && canUse) controls.appendChild(button(score >= g.score ? '选我出战' : '课堂体验',
-      () => { book.remove(); select(g.id); }, 'gg-on'));
+      () => { stopName(); book.remove(); select(g.id); }, 'gg-on'));
   }
   browse(start);
 }
@@ -185,7 +202,7 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
 export function summonScene(root: HTMLElement, layer: HTMLElement, ctx: AppContext, key: string,
   hero: typeof GUARDIANS[number], label: string, next: () => void, fight?: () => void) {
   const family = Math.floor(GUARDIANS.indexOf(hero)/4);
-  const motes = ['✿✦❀','ϟ⚙ϟ','✧✵✧','★✦★'][family];
+  const motes = ['✿✦❀','ϟ⚙ϟ','✧✵✧','★✦★'][family] ?? '✧◆✦';
   const scene = h('div', { class: 'gg-summon' + (simpleFx() ? ' gg-still' : '') },
     h('strong', null, profileName(key), ' · 恭喜解锁新英雄！'),
     h('div', { class: 'gg-orbit', 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_,j) =>
