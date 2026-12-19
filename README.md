@@ -103,7 +103,7 @@ npm run analyze -- exports/*.json  # 合并匿名分析包并生成离线报告
 npm run preview     # 本地预览构建成品
 ```
 
-`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html` 和 `docs/index.html`。每份成品都是自包含的 HTML（完整版约 27 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 21 MB；运行 `node scripts/size-report.mjs` 可刷新体积报表）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
+`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html` 和 `docs/index.html`。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 26 MB；运行 `node scripts/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
 
 ## 项目文档
 

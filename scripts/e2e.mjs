@@ -373,6 +373,15 @@ async function startStaticServer(rootDir) {
   return { server, url: `http://127.0.0.1:${port}/` };
 }
 
+// 打开速度门禁：不限制文件体积，改为限制打开耗时（本机 Chrome 口径）。
+// bootMs 是从打开页面到可以选玩家的耗时；firstQuestionMs 是从点「一个人打」到首题出现的耗时。
+export const OPEN_SPEED_LIMITS = { bootMs: 2000, firstQuestionMs: 5000 };
+
+function assertOpenSpeed(build, bootMs, firstQuestionMs) {
+  assert.ok(bootMs <= OPEN_SPEED_LIMITS.bootMs, `${build} 打开到可选玩家 ${bootMs}ms 超过 ${OPEN_SPEED_LIMITS.bootMs}ms`);
+  assert.ok(firstQuestionMs <= OPEN_SPEED_LIMITS.firstQuestionMs, `${build} 首页到首题 ${firstQuestionMs}ms 超过 ${OPEN_SPEED_LIMITS.firstQuestionMs}ms`);
+}
+
 async function runFullBuild(chromePath, fullHtml) {
   const tStart = Date.now();
   const checks = [];
@@ -386,8 +395,11 @@ async function runFullBuild(chromePath, fullHtml) {
     });
 
     console.log('[full 1/5] 断网打开 dist/单词擂台.html，选择游客进入首页 ...');
+    const tBoot = Date.now();
     await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
     await waitFor(cdp, "Boolean(document.querySelector('.sc-user-guest'))", 10000, '启动选人页');
+    const bootMs = Date.now() - tBoot;
+    console.log(`           打开到可选玩家 ${bootMs}ms`);
     assert.equal(await cdp.eval("Boolean(document.querySelector('.sc-home-solo'))"), false, '未选择玩家不应直接进入大厅');
     assert.equal(await cdp.eval("localStorage.getItem('wordarena.user.v1')"), null, '启动前不应已有玩家记录');
     await tapSelector(cdp, '.sc-user-guest');
@@ -439,6 +451,8 @@ async function runFullBuild(chromePath, fullHtml) {
     firstQuestionMs = Date.now() - t0;
     fps = await sampleFps(cdp, 800);
     console.log(`           首题耗时 ${firstQuestionMs}ms，采样帧率 ${fps} FPS`);
+    assertOpenSpeed('完整版', bootMs, firstQuestionMs);
+    checks.push('open-speed');
     await tapSelector(cdp, '.bt-panel-p1 .bt-option');
     await sleep(300);
 
@@ -532,6 +546,7 @@ async function runFullBuild(chromePath, fullHtml) {
       status: 'passed',
       artifact: fullHtml,
       bytes,
+      bootMs,
       firstQuestionMs,
       fps,
       durationMs: Date.now() - tStart,
@@ -551,8 +566,11 @@ async function runLiteBuild(chromePath, liteHtml) {
       offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
     });
     console.log('[lite 1/2] 断网打开 dist/单词擂台-精简版.html，选择游客进入首页 ...');
+    const tBoot = Date.now();
     await cdp.send('Page.navigate', { url: pathToFileURL(liteHtml).href });
     await waitFor(cdp, "Boolean(document.querySelector('.sc-user-guest'))", 10000, '精简版启动选人页');
+    const bootMs = Date.now() - tBoot;
+    console.log(`           打开到可选玩家 ${bootMs}ms`);
     await tapSelector(cdp, '.sc-user-guest');
     await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '精简版首页');
     checks.push('offline-boot-and-home');
@@ -569,6 +587,8 @@ async function runLiteBuild(chromePath, liteHtml) {
     const firstQuestionMs = Date.now() - t0;
     const fps = await sampleFps(cdp, 800);
     console.log(`           精简版首题耗时 ${firstQuestionMs}ms，采样帧率 ${fps} FPS`);
+    assertOpenSpeed('精简版', bootMs, firstQuestionMs);
+    checks.push('open-speed');
     await tapSelector(cdp, '.bt-panel-p1 .bt-option');
     await sleep(250);
     checks.push('quick-start-and-answer');
@@ -579,6 +599,7 @@ async function runLiteBuild(chromePath, liteHtml) {
       status: 'passed',
       artifact: liteHtml,
       bytes,
+      bootMs,
       firstQuestionMs,
       fps,
       durationMs: Date.now() - tStart,
@@ -633,8 +654,11 @@ async function runHostedBuild(chromePath, hostedDir) {
       await cdp.send('Network.emulateNetworkConditions', {
         offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
       });
+      const tBoot = Date.now();
       await cdp.send('Page.reload', { ignoreCache: false });
       await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '断网重载托管版首页');
+      const bootMs = Date.now() - tBoot;
+      console.log(`             托管版断网打开到首页 ${bootMs}ms`);
       checks.push('offline-reload-ok');
 
       console.log('[hosted 3/3] 托管版断网快速开局 → 首题出现 → 答题与帧率采样 ...');
@@ -649,6 +673,8 @@ async function runHostedBuild(chromePath, hostedDir) {
       const firstQuestionMs = Date.now() - t0;
       const fps = await sampleFps(cdp, 800);
       console.log(`             托管版首题耗时 ${firstQuestionMs}ms，采样帧率 ${fps} FPS`);
+      assertOpenSpeed('托管版', bootMs, firstQuestionMs);
+      checks.push('open-speed');
       await tapSelector(cdp, '.bt-panel-p1 .bt-option');
       await sleep(250);
       checks.push('offline-quick-start-and-answer');
@@ -662,6 +688,7 @@ async function runHostedBuild(chromePath, hostedDir) {
         htmlBytes,
         swRegistered: pwaInfo.swReady,
         offlineReloadOk: true,
+        bootMs,
         firstQuestionMs,
         fps,
         durationMs: Date.now() - tStart,
@@ -709,7 +736,7 @@ async function main() {
     }
     try {
       reports[name] = await run();
-      console.log(`[${name}] PASSED (${reports[name].checks.length} 项检查，首题 ${reports[name].firstQuestionMs}ms，${reports[name].fps} FPS)`);
+      console.log(`[${name}] PASSED (${reports[name].checks.length} 项检查，打开 ${reports[name].bootMs}ms，首题 ${reports[name].firstQuestionMs}ms，${reports[name].fps} FPS)`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`[${name}] FAILED — ${msg}`);

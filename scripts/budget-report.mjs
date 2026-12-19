@@ -1,5 +1,6 @@
 // N09：三构建资源预算检查（full / lite / hosted）
 // 用法：npm run budget:check [--out _reports/budget-report.json]
+// 单文件体积只记录、不设上限（2026-12-19 决定）；打开速度由 npm run e2e 的 OPEN_SPEED_LIMITS 检查。
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +13,6 @@ const MB = 1024 * 1024;
 const KB = 1024;
 
 export const DEFAULT_BUDGETS = {
-  fullMaxBytes: 35 * MB,
-  liteMaxBytes: 26 * MB,
   hostedHtmlMaxBytes: 8 * KB,
   hostedFirstScreenGzipMaxBytes: 6 * MB,
   hostedMaxSingleGlbBytes: 1.5 * MB,
@@ -99,18 +98,10 @@ export function collectBuildMetrics(rootDir = REPO_ROOT) {
 export function evaluateBudget(metrics, limits = DEFAULT_BUDGETS) {
   const violations = [];
   if (!metrics.full.exists) violations.push('缺少完整版产物 dist/单词擂台.html');
-  else if (metrics.full.bytes > limits.fullMaxBytes) {
-    violations.push(`完整版体积 ${(metrics.full.bytes / MB).toFixed(2)}MB 超过预算 ${(limits.fullMaxBytes / MB).toFixed(1)}MB`);
-  }
 
   if (!metrics.lite.exists) violations.push('缺少精简版产物 dist/单词擂台-精简版.html');
-  else {
-    if (metrics.lite.bytes > limits.liteMaxBytes) {
-      violations.push(`精简版体积 ${(metrics.lite.bytes / MB).toFixed(2)}MB 超过预算 ${(limits.liteMaxBytes / MB).toFixed(1)}MB`);
-    }
-    if (metrics.full.exists && metrics.lite.bytes >= metrics.full.bytes) {
-      violations.push(`精简版体积 (${metrics.lite.bytes}) 未小于完整版 (${metrics.full.bytes})`);
-    }
+  else if (metrics.full.exists && metrics.lite.bytes >= metrics.full.bytes) {
+    violations.push(`精简版体积 (${metrics.lite.bytes}) 未小于完整版 (${metrics.full.bytes})`);
   }
 
   if (!metrics.hosted.exists) violations.push('缺少托管版产物 dist-hosted/index.html');
@@ -155,7 +146,7 @@ function main() {
   mkdirSync(resolve(outPath, '..'), { recursive: true });
   writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
 
-  console.log('三构建资源预算报告：');
+  console.log('三构建资源预算报告（单文件体积仅记录，不设上限）：');
   console.log(`  full   : ${fmtMb(metrics.full.bytes)} (gzip ${fmtMb(metrics.full.gzipBytes)})`);
   console.log(`  lite   : ${fmtMb(metrics.lite.bytes)} (gzip ${fmtMb(metrics.lite.gzipBytes)})`);
   console.log(

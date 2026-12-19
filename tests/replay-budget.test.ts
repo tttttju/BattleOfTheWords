@@ -108,46 +108,48 @@ describe('战斗确定性回放与三构建资源预算（N09）', () => {
     expect(r1.events.some((e) => e.type === 'smash' || e.type === 'hit')).toBe(true);
   });
 
-  it('三构建资源预算门禁正确识别达标与超标', () => {
+  it('三构建资源预算门禁：单文件体积不设上限，托管版超标会被识别', () => {
     const MB = 1024 * 1024;
+    const hosted = {
+      exists: true,
+      htmlBytes: 1200,
+      entryJsBytes: 7.5 * MB,
+      entryJsGzipBytes: 4.4 * MB,
+      entryCssBytes: 200 * 1024,
+      entryCssGzipBytes: 45 * 1024,
+      firstScreenGzipBytes: 4.5 * MB,
+      glbCount: 1,
+      maxGlbBytes: 0.8 * MB,
+      assetCount: 400,
+      totalBytes: 30 * MB,
+    };
     const ok = evaluateBudget({
       full: { exists: true, bytes: 29 * MB, gzipBytes: 20 * MB },
       lite: { exists: true, bytes: 22 * MB, gzipBytes: 16 * MB },
-      hosted: {
-        exists: true,
-        htmlBytes: 1200,
-        entryJsBytes: 7.5 * MB,
-        entryJsGzipBytes: 4.4 * MB,
-        entryCssBytes: 200 * 1024,
-        entryCssGzipBytes: 45 * 1024,
-        firstScreenGzipBytes: 4.5 * MB,
-        glbCount: 1,
-        maxGlbBytes: 0.8 * MB,
-        assetCount: 400,
-        totalBytes: 30 * MB,
-      },
+      hosted,
     }, DEFAULT_BUDGETS);
     expect(ok.passed).toBe(true);
     expect(ok.violations).toEqual([]);
 
+    // 单文件再大也不算违规，只要求精简版小于完整版
+    const big = evaluateBudget({
+      full: { exists: true, bytes: 90 * MB, gzipBytes: 60 * MB },
+      lite: { exists: true, bytes: 80 * MB, gzipBytes: 50 * MB },
+      hosted,
+    }, DEFAULT_BUDGETS);
+    expect(big.passed).toBe(true);
+    expect(big.violations).toEqual([]);
+
     const bad = evaluateBudget({
       full: { exists: true, bytes: 38 * MB, gzipBytes: 26 * MB },
       lite: { exists: true, bytes: 39 * MB, gzipBytes: 27 * MB },
-      hosted: {
-        exists: true,
-        htmlBytes: 1200,
-        entryJsBytes: 12 * MB,
-        entryJsGzipBytes: 7 * MB,
-        entryCssBytes: 200 * 1024,
-        entryCssGzipBytes: 45 * 1024,
-        firstScreenGzipBytes: 7.1 * MB,
-        glbCount: 1,
-        maxGlbBytes: 2.2 * MB,
-        assetCount: 400,
-        totalBytes: 40 * MB,
-      },
+      hosted: { ...hosted, firstScreenGzipBytes: 7.1 * MB, maxGlbBytes: 2.2 * MB },
     }, DEFAULT_BUDGETS);
     expect(bad.passed).toBe(false);
-    expect(bad.violations.length).toBeGreaterThanOrEqual(4);
+    expect(bad.violations).toEqual([
+      '精简版体积 (40894464) 未小于完整版 (39845888)',
+      '托管版首屏 gzip 传输 7.10MB 超过预算 6.0MB',
+      '托管版单个 GLB 模型 2.20MB 超过预算 1.5MB',
+    ]);
   });
 });
