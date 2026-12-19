@@ -6,7 +6,8 @@ import { track } from '../core/metrics';
 let reportedAudio = false;
 let stopClip: (() => void) | undefined;
 let duckHandler: ((ducked: boolean) => void) | null = null;
-let ducking = false;
+let activeSpeech = 0;
+let releasePointRead: (() => void) | undefined;
 let speakGen = 0;
 let duckTimer = 0;
 
@@ -21,12 +22,22 @@ function clearDuckTimer(): void {
   }
 }
 
-function setDuck(next: boolean): void {
-  if (ducking === next) return;
-  ducking = next;
+function notifySpeechDuck(next: boolean): void {
   if (duckHandler) {
     try { duckHandler(next); } catch { /* ignore */ }
   }
+}
+
+export function beginSpeechDuck(): () => void {
+  activeSpeech += 1;
+  if (activeSpeech === 1) notifySpeechDuck(true);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    activeSpeech -= 1;
+    if (activeSpeech === 0) notifySpeechDuck(false);
+  };
 }
 
 export function canSpeak(word?: string): boolean {
@@ -73,11 +84,13 @@ export function speakEnglish(text: string, muted = false): boolean {
   if (!canSpeak(clean)) return false;
   stopSpeaking();
   const my = ++speakGen;
-  setDuck(true);
+  const release = beginSpeechDuck();
+  releasePointRead = release;
   const finish = () => {
     if (speakGen !== my) return;
     clearDuckTimer();
-    setDuck(false);
+    release();
+    releasePointRead = undefined;
   };
   if (clip) {
     stopClip = playWordClip(clip, () => {
@@ -112,7 +125,8 @@ export function stopSpeaking(): void {
   clearDuckTimer();
   stopClip?.();
   stopClip = undefined;
-  setDuck(false);
+  releasePointRead?.();
+  releasePointRead = undefined;
   if (!canSpeak()) return;
   try {
     const synth = (window).speechSynthesis as SpeechSynthesis;

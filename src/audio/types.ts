@@ -52,7 +52,7 @@ export interface IAudio {
   setBgmIntensity(combo: number): void;
   /** 结算短乐句：优先内嵌采样，缺省时现场合成。 */
   playStinger(name: StingerName): void;
-  /** 听力与大招避让：按 reason 独立计数，任一原因生效即平滑压低背景音乐，全部结束后恢复。 */
+  /** 按原因压低背景音乐，朗读（speech）期间同时压低游戏音效。 */
   setBgmDuck(ducked: boolean, reason?: string): void;
   isBgmDucked(): boolean;
   /** 低特效省电模式：关闭额外滤波、延迟与动态叠加层，仅保留基础播放。 */

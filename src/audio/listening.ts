@@ -1,5 +1,5 @@
 import { playWordClip, wordClip } from './word-clips';
-import { pickEnglishVoice } from './speech';
+import { beginSpeechDuck, pickEnglishVoice } from './speech';
 
 export function localEnglishVoice(): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
@@ -13,16 +13,27 @@ export function localEnglishVoice(): SpeechSynthesisVoice | null {
 /** Returns a cancellation function. Cancellation never completes the question. */
 export function readLocalWord(word: string, finish: (ok: boolean) => void): () => void {
   const clip = wordClip(word);
-  return clip ? playWordClip(clip, finish) : readSystemWord(word, finish);
+  if (!clip) return readSystemWord(word, finish);
+  const release = beginSpeechDuck();
+  const cancel = playWordClip(clip, ok => {
+    release();
+    finish(ok);
+  });
+  return () => {
+    cancel();
+    release();
+  };
 }
 
 export function readSystemWord(word: string, finish: (ok: boolean) => void): () => void {
   let live = true;
   const synth = window.speechSynthesis;
+  const release = beginSpeechDuck();
   const done = (ok: boolean) => {
     if (!live) return;
     live = false;
     window.clearTimeout(timer);
+    release();
     if (!ok && synth) synth.cancel();
     finish(ok);
   };
@@ -44,6 +55,7 @@ export function readSystemWord(word: string, finish: (ok: boolean) => void): () 
     if (!live) return;
     live = false;
     window.clearTimeout(timer);
+    release();
     if (synth) synth.cancel();
   };
 }

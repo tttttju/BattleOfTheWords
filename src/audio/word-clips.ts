@@ -17,7 +17,13 @@ export function wordClip(word: string): string | undefined {
 }
 
 export function playWordClip(url: string, finish: (ok: boolean) => void): () => void {
-  const audio = new Audio(url);
+  let audio: HTMLAudioElement;
+  try {
+    audio = new Audio(url);
+  } catch {
+    const failureTimer = window.setTimeout(() => finish(false), 0);
+    return () => window.clearTimeout(failureTimer);
+  }
   let live = true;
   const stop = () => {
     live = false;

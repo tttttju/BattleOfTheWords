@@ -58,7 +58,7 @@ export const LESSONS = {
       { name: '选玩法', text: Object.values(PLAY_LABELS).join('、') + '，都能换题。', art: 'frost' },
       { name: '对局长度', text: HP_PRESETS.map(p => p.name + '约 ' + p.minutes + ' 分钟').join('、') + '。', art: 'volt' },
       { name: '英语题型', text: Object.values(QUESTION_LABELS).join('、') + '。', art: 'sprout' },
-      { name: '第一次玩', text: '试试「动物」词表，时间选「不限时」。听力题可以点喇叭重听。', art: 'blaze' },
+      { name: '第一次玩', text: '试试「动物」词表，时间选「不限时」。听力题可点喇叭重听，朗读时音乐和音效会变轻。', art: 'blaze' },
     ],
   },
   advanced: {
@@ -129,7 +129,7 @@ export const LESSONS = {
       '「数据导出」还能导出不含姓名的匿名分析包，以及含真实姓名的教师成绩表（导出前会二次确认）；「本周战报」按玩家给出「已经稳固 / 正在混淆 / 明天做什么」三条行动建议，「看进度」可查看战绩与题目难度榜。',
     ], cards: [
       { name: '试玩顺序', text: TRIAL_STEPS.join(' → '), art: 'tide' },
-      { name: '护眼与声音', text: '护眼限时默认 20 分钟，家长中心里可以调整；大厅、修炼、对战和首领战都有原创背景音乐，决胜时刻会提速提亮，朗读和大招时会自动压低。右上角可静音和全屏。', art: 'luna' },
+      { name: '护眼与声音', text: '护眼限时默认 20 分钟，家长中心里可以调整。朗读时音乐和音效会变轻，大招时背景音乐也会变轻。右上角可静音和全屏。', art: 'luna' },
       { name: '画面风格', text: `家长中心点「画面风格」，可选${RENDER_MODES.map(m => RENDER_MODE_LABELS[m]).join('、')}。两种风格随时能换，积分、解锁和存档都一样；低特效只减光效，不会关掉 3D。现在团团已经立体登场，其他角色会陆续换上 3D，换之前照常用精灵显示。`, art: 'tuantuan' },
     ],
   },

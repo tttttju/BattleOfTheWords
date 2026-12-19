@@ -629,18 +629,14 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const speech = new ListeningQueue();
   const listening = () => configMode() === 'listen';
   let speechError = false;
-  let speechDuck = false;
   let superDuckCount = 0;
   const comboIntensity: Record<PlayerId, number> = { p1: 0, p2: 0 };
   const syncBgmIntensity = () => { ctx.audio.setBgmIntensity(Math.max(comboIntensity.p1, comboIntensity.p2)); };
-  const syncBgmDuck = () => {
-    ctx.audio.setBgmDuck(speechDuck, 'listen');
+  const syncSuperDuck = () => {
     ctx.audio.setBgmDuck(superDuckCount > 0, 'super');
   };
   const stopListening = () => {
     speech.remove();
-    speechDuck = false;
-    syncBgmDuck();
     PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
   };
   const openHeard = (p: PlayerId, q: Question) => {
@@ -652,8 +648,6 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     speech.add({
       id: q.id, word: q.word.en, replay: repeat,
       start() {
-        speechDuck = true;
-        syncBgmDuck();
         view.panel.classList.add('bt-reading');
         view.prompt.textContent = '';
         view.prompt.appendChild(document.createTextNode(p.toUpperCase() + ' 请听'));
@@ -662,8 +656,6 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         );
       },
       finish(ok) {
-        speechDuck = false;
-        syncBgmDuck();
         view.panel.classList.remove('bt-reading');
         if (!fighting() || playerQuestion(p)?.id !== q.id) return;
         if (!ok) { handleSpeechError(p, q, repeat); return; }
@@ -1223,8 +1215,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     painters.add(paint);
     ctx.audio.play('superStart');
     superDuckCount += 1;
-    syncBgmDuck();
-    later(() => { superDuckCount = Math.max(0, superDuckCount - 1); syncBgmDuck(); }, SUPER_END_MS);
+    syncSuperDuck();
+    later(() => { superDuckCount = Math.max(0, superDuckCount - 1); syncSuperDuck(); }, SUPER_END_MS);
     if (hpAfter === 0) koDelay = SUPER_HIT_MS + heavyHitMs;
     later(() => {
       cutin.remove();
@@ -1652,7 +1644,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     saveMastery(null, false);
     disposed = true; battleStage.dispose(); coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown);
-    speechDuck = false; superDuckCount = 0; comboIntensity.p1 = 0; comboIntensity.p2 = 0;
-    syncBgmDuck(); ctx.audio.setBgmIntensity(0); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();
+    superDuckCount = 0; comboIntensity.p1 = 0; comboIntensity.p2 = 0;
+    syncSuperDuck(); ctx.audio.setBgmIntensity(0); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();
   };
 };

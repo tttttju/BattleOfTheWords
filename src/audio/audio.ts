@@ -80,6 +80,8 @@ interface ScenePlayback {
 
 const SFX_GAIN = 0.8;
 const BGM_GAIN = 0.32;
+const SPEECH_SFX_SCALE = 0.08;
+const SPEECH_BGM_SCALE = 0.07;
 const MASTER_UNMUTED = 1;
 const MUTE_FADE = 0.03;
 const BGM_FADE = 0.2;
@@ -408,18 +410,22 @@ export function createAudio(): IAudio {
   }
 
   function effectiveBgmGain(): number {
+    if (bgmDuckReasons.has('speech')) return BGM_GAIN * SPEECH_BGM_SCALE;
     return bgmDucked ? BGM_GAIN * 0.22 : BGM_GAIN;
   }
 
-  function applyBgmDuckNow(fadeSec: number): void {
-    if (!ctx || !bgmGain || !bgmRunning) return;
+  function effectiveSfxGain(): number {
+    return bgmDuckReasons.has('speech') ? SFX_GAIN * SPEECH_SFX_SCALE : SFX_GAIN;
+  }
+
+  function rampBusGain(node: GainNode | null, target: number, fadeSec: number): void {
+    if (!ctx || !node) return;
     try {
       const now = ctx.currentTime;
-      const cur = readGain(bgmGain, effectiveBgmGain());
-      const target = effectiveBgmGain();
-      bgmGain.gain.cancelScheduledValues(now);
-      bgmGain.gain.setValueAtTime(Math.max(0.0001, cur), now);
-      bgmGain.gain.linearRampToValueAtTime(Math.max(0.0001, target), now + fadeSec);
+      const cur = readGain(node, target);
+      node.gain.cancelScheduledValues(now);
+      node.gain.setValueAtTime(Math.max(0.0001, cur), now);
+      node.gain.linearRampToValueAtTime(target, now + fadeSec);
     } catch (_e) {}
   }
 
@@ -450,9 +456,9 @@ export function createAudio(): IAudio {
       master = ctx.createGain();
       master.gain.setValueAtTime(muted ? 0 : MASTER_UNMUTED, ctx.currentTime);
       sfxGain = ctx.createGain();
-      sfxGain.gain.setValueAtTime(SFX_GAIN, ctx.currentTime);
+      sfxGain.gain.setValueAtTime(effectiveSfxGain(), ctx.currentTime);
       bgmGain = ctx.createGain();
-      bgmGain.gain.setValueAtTime(BGM_GAIN, ctx.currentTime);
+      bgmGain.gain.setValueAtTime(effectiveBgmGain(), ctx.currentTime);
       try {
         compressor = ctx.createDynamicsCompressor();
         compressor.threshold.setValueAtTime(-16, ctx.currentTime);
@@ -1792,12 +1798,18 @@ export function createAudio(): IAudio {
       playStinger(name === 'lose' ? 'lose' : 'win');
     },
     setBgmDuck: function (ducked: boolean, reason = 'default') {
+      const wasSpeaking = bgmDuckReasons.has('speech');
       if (ducked) bgmDuckReasons.add(reason);
       else bgmDuckReasons.delete(reason);
+      const speaking = bgmDuckReasons.has('speech');
       const next = bgmDuckReasons.size > 0;
-      if (bgmDucked === next) return;
+      if (bgmDucked === next && wasSpeaking === speaking) return;
       bgmDucked = next;
-      applyBgmDuckNow(next ? 0.08 : 0.22);
+      if (bgmRunning) {
+        const fade = speaking ? 0.025 : next && !wasSpeaking ? 0.08 : 0.22;
+        rampBusGain(bgmGain, effectiveBgmGain(), fade);
+      }
+      if (wasSpeaking !== speaking) rampBusGain(sfxGain, effectiveSfxGain(), speaking ? 0.025 : 0.15);
     },
     isBgmDucked: function (): boolean {
       return bgmDucked;
