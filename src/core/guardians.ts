@@ -23,6 +23,10 @@ export const BOOK_ORDER = [
   { id: 'xiezhi', name: '獬豸', score: 3000, series: '上古瑞兽二', move: '神角裁决', element: 'horn', line: '金角破阵', pinyin: 'xiè zhì', color: '#e5a533' },
   { id: 'diting', name: '谛听', score: 4500, series: '上古瑞兽二', move: '万象回音', element: 'echo', line: '铃音回荡', pinyin: 'dì tīng', color: '#ad8aff' },
   { id: 'yinglong', name: '应龙', score: 6000, series: '上古瑞兽二', move: '天翼龙陨', element: 'dragon', line: '雷云俯冲', pinyin: 'yìng lóng', color: '#5299ff' },
+  { id: 'otter', name: '贝贝', score: 150, series: '深海奇兵', move: '金贝拍浪', element: 'surge', line: '海獭水手，听浪出击', color: '#ffac45' },
+  { id: 'pearl', name: '小珍珠', score: 480, series: '深海奇兵', move: '珍珠泡泡阵', element: 'water', line: '章鱼公主，挥杖起泡', color: '#ff83b2' },
+  { id: 'penguin', name: '冰羽', score: 900, series: '深海奇兵', move: '冰川一剑', element: 'ice', line: '企鹅骑士，踏冰冲锋', color: '#60ceff' },
+  { id: 'crab', name: '蟹船长', score: 1800, series: '深海奇兵', move: '双钳破浪', element: 'claw', line: '双钳一合，劈开巨浪', color: '#ff6048' },
 ] as const;
 export const GUARDIANS = [...BOOK_ORDER].sort((a,b) => a.score - b.score);
 export type GuardianId = typeof GUARDIANS[number]['id'];

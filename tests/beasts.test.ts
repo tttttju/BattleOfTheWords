@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { MAX_LEVEL } from '../src/core/collection';
 import { nextPracticeLevel } from '../src/core/guide-practice';
-import { BOOK_ORDER } from '../src/core/guardians';
+import { BOOK_ORDER, available } from '../src/core/guardians';
 import { PALETTE } from '../src/ui/common/pixiu';
 import { BEAST_TALENTS, createTalent } from '../src/core/heroes';
 
@@ -20,5 +20,19 @@ it('每页四位同系列，八位瑞兽均有独立的内嵌音频与进阶天�
   for (const g of BOOK_ORDER) if ('pinyin' in g) {
     expect(clips['../src/assets/beast-voice/'+g.id+'.mp3']).toBeTruthy();
     expect(createTalent(g.id).hero).toBe(BEAST_TALENTS[g.id]);
+  }
+});
+
+it('深海奇兵按荣耀解锁，四位英雄都有全套动作与进阶天赋', () => {
+  const art = import.meta.glob('../src/assets/chars/*.webp');
+  const crew = BOOK_ORDER.filter(g => g.series === '深海奇兵');
+  expect(crew).toHaveLength(4);
+  expect(crew.map(g => createTalent(g.id).hero)).toEqual(['breeze','sprout','frost','dune']);
+  for (const g of crew) {
+    expect(available(g.id, g.score-1)).toBe(false);
+    expect(available(g.id, g.score)).toBe(true);
+    for (const pose of ['idle','attack','hit','win','portrait']) {
+      expect(art['../src/assets/chars/'+g.id+'-'+pose+'.webp']).toBeDefined();
+    }
   }
 });

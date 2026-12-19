@@ -41,7 +41,7 @@
 .low-fx .gg-meter i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .gg-meter i { animation: none; } }
 .sc-hero-pick .sc-group-btn { white-space: nowrap; }
-.sc-hero-pick .sc-char-row-guardians { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.sc-hero-pick .sc-char-row-guardians { grid-template-columns: repeat(7,minmax(0,1fr)); }
 .sc-char-row-guardians strong { grid-column: 1 / -1; font-size: 28px; text-align: center; }
 .sc-char-row-guardians .gg-btn { padding: 4px; }
 .sc-char-row-guardians img { display: block; width: 100%; height: 82px; object-fit: contain; }

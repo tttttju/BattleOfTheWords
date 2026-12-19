@@ -56,6 +56,7 @@ describe('新手指引同步', () => {
 
   it('收藏室指引覆盖成长、奖励和奖杯数量', () => {
     const text = JSON.stringify(LESSONS.collection);
+    expect(text).toContain('深海奇兵');
     for (const r of REWARDS) expect(text).toContain(r.level + '级' + r.kind);
     expect(text).toContain(XP_PER_LEVEL + ' 点升一级');
     expect(text).toContain(MAX_LEVEL + ' 级');
