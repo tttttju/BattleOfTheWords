@@ -62,19 +62,15 @@
   padding-bottom: 20px;
   border-bottom: 1px solid var(--line);
 }
-/* 学院印记：平面徽记（V04：不再像第二枚金色按钮） */
+/* 学院印记（V07）：平面 SVG 印记，去外框避免误认为按钮 */
 .sc-user-crest {
-  width: 108px;
-  height: 108px;
+  width: 88px;
+  height: 88px;
   margin-right: 26px;
-  border-radius: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--gold);
-  background: var(--gold-soft);
-  border: 1.5px solid var(--filigree);
-  box-shadow: none;
   flex-shrink: 0;
 }
 .sc-user-head-text {
@@ -100,7 +96,7 @@
   color: var(--text);
 }
 .sc-user-sec {
-  margin-top: 18px;
+  margin-top: 24px;
 }
 .sc-user-sec-title {
   margin: 0 0 10px;
@@ -120,18 +116,44 @@
   min-width: 190px;
   min-height: 92px;
   margin: 8px;
-  padding: 0 30px;
+  padding: 0 30px 0 20px;
   font-size: 38px;
   border-radius: 18px;
 }
+/* 当前玩家：勾形与文字并用（V07） */
 .sc-user-name.is-current {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 2px var(--gold), 0 5px 0 var(--btn-lip), 0 11px 22px var(--shadow-elev);
 }
+.sc-user-name.is-current::before {
+  content: '✓ ';
+  color: var(--good);
+}
+/* 姓名首字中性印记（V07）：不新增头像存档，无绑定时统一使用 */
+.sc-user-initial {
+  width: 56px;
+  height: 56px;
+  margin-right: 16px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font: 800 28px/1 var(--font-cn);
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1.5px solid var(--filigree);
+}
 .sc-user-empty {
   margin: 4px 8px;
+  display: flex;
+  align-items: center;
   font-size: 30px;
   color: var(--text-dim);
+}
+.sc-user-empty svg {
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 .sc-user-new {
   display: flex;

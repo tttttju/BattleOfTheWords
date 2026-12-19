@@ -329,7 +329,17 @@ async function withBrowser(chromePath, fn) {
   } finally {
     if (cdp) cdp.close();
     if (proc) proc.kill('SIGKILL');
-    rmSync(profileDir, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome 被 SIGKILL 后可能仍在异步写临时档案目录，删除失败重试；
+    // 仍失败时仅记录——临时目录由系统回收，不据此判发布失败（检查项已在 fn 内断言）。
+    for (let attempt = 0; attempt < 8; attempt++) {
+      try {
+        rmSync(profileDir, { recursive: true, force: true, maxRetries: 5 });
+        break;
+      } catch (err) {
+        if (attempt === 7) console.log(`[e2e] 临时目录清理未完成（不影响检查结果）：${err.message}`);
+        else await new Promise((r) => setTimeout(r, 300));
+      }
+    }
   }
 }
 

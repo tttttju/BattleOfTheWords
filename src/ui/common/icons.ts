@@ -179,6 +179,33 @@ export function titleCrestSvg(): SVGSVGElement {
   return svg;
 }
 
+/**
+ * 学院印记（V07 · docs/visual-craft.md §四）：从星盘冠冕提取四角星、短弧与打开
+ * 书页重组的原创 SVG。64 单位画布、约 3 单位笔画，currentColor 继承主题；
+ * 32px 以下只保留星与书页。装饰图形不接收点击，读屏忽略。
+ */
+export function academyCrestSvg(px = 80): SVGSVGElement {
+  const svg = document.createElementNS(NS, 'svg');
+  const detailed = px >= 32;
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('width', String(px));
+  svg.setAttribute('height', String(px));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'academy-crest');
+  const star =
+    '<path d="M32 4 34.8 11.2 42 14 34.8 16.8 32 24 29.2 16.8 22 14 29.2 11.2 Z" fill="currentColor" opacity=".9"/>';
+  const book =
+    '<path d="M32 30c-5.6-4-11-4.4-14.6-2.6v20.4c3.6-1.8 9-1.4 14.6 2.6 5.6-4 11-4.4 14.6-2.6V27.4C43 25.6 37.6 26 32 30Z" fill="currentColor" opacity=".16"/>' +
+    '<path d="M32 30c-5.6-4-11-4.4-14.6-2.6v20.4c3.6-1.8 9-1.4 14.6 2.6 5.6-4 11-4.4 14.6-2.6V27.4C43 25.6 37.6 26 32 30Zm0 0v20.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>';
+  const arcs = detailed
+    ? '<path d="M10 22c4.2-6.4 10-9 14.6-7.4M54 22c-4.2-6.4-10-9-14.6-7.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" opacity=".62"/>' +
+      '<circle cx="10.8" cy="22.6" r="2.4" fill="currentColor" opacity=".7"/>' +
+      '<circle cx="53.2" cy="22.6" r="2.4" fill="currentColor" opacity=".7"/>'
+    : '';
+  svg.innerHTML = arcs + star + book;
+  return svg;
+}
+
 export type ElementKind =
   | 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star'
   | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon'

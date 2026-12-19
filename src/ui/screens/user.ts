@@ -3,7 +3,7 @@ import { rosterNames } from '../../core/roster';
 import { loadRoster, saveRoster } from '../../core/storage';
 import { GUEST_NAME, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../../core/user';
 import { h, onTap } from '../common/dom';
-import { icon } from '../common/icons';
+import { academyCrestSvg, icon } from '../common/icons';
 
 export const mountUser: MountFn = (root, ctx, params) => {
   root.classList.add('bg-stripes', 'sc-user');
@@ -40,6 +40,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
       const btn = h(
         'button',
         { class: 'btn sc-user-name' + (isCurrent ? ' is-current' : ''), type: 'button' },
+        h('i', { class: 'sc-user-initial', 'aria-hidden': 'true' }, name.slice(0, 1)), // 中性首字印记
         name,
       );
       onTap(btn, () => {
@@ -50,7 +51,9 @@ export const mountUser: MountFn = (root, ctx, params) => {
     }
   } else {
     // V07：空名单一行简短提示，用同一印记的简化版，输入框与游客入口保持在首屏
-    grid.appendChild(h('p', { class: 'sc-user-empty' }, '名单里还没有人，输入一个新名字，或者直接当游客。'));
+    grid.appendChild(
+      h('div', { class: 'sc-user-empty' }, academyCrestSvg(28), h('span', null, '写下名字，或当游客直接开打。')),
+    );
   }
 
   const input = h('input', {
@@ -102,7 +105,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
     h(
       'div',
       { class: 'sc-user-head' },
-      h('div', { class: 'sc-user-crest' }, icon('userPick', 64)),
+      h('div', { class: 'sc-user-crest' }, academyCrestSvg(80)),
       h(
         'div',
         { class: 'sc-user-head-text' },

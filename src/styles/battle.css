@@ -1365,26 +1365,34 @@
   }
 }
 
+/* 跳过代价：主题化字色（V05），文字与键位提示同一前景，禁用单独定前景不乘透明度 */
 .bt-skip {
   position: relative;
   min-width: 175px;
   min-height: 90px;
   border: 0;
   background: transparent;
-  color: #ffd29a;
+  color: var(--skip-ink);
   font: 700 36px/1 var(--font-cn);
   cursor: pointer;
 }
-.bt-skip:disabled { opacity: .45; }
+.bt-skip:disabled {
+  opacity: 1;
+  color: var(--text-mute);
+}
+.bt-skip:disabled .bt-skip-key {
+  border-color: var(--text-mute);
+  color: var(--text-mute);
+}
 .bt-skip-key {
   display: inline-block;
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 8px;
-  border: 1.5px solid var(--gold);
+  border: 1.5px solid var(--skip-ink);
   background: var(--panel-solid);
-  color: var(--gold);
-  font-size: 18px;
+  color: var(--skip-ink);
+  font-size: 28px;
   line-height: 1.1;
   vertical-align: middle;
 }
@@ -1821,3 +1829,30 @@
 .bt-panel.bt-coop-down .bt-timer,
 .bt-panel.bt-coop-down .bt-skip,
 .bt-panel.bt-coop-down .bt-coop-combo-hint { visibility: hidden; }
+
+/* =====================================================================
+   V07 对照试样：VS 外框短弧刻线（v7-vs 挂在 html 根部临时启用，对照后决定去留）
+   ===================================================================== */
+.v7-vs .bt-vs {
+  position: relative;
+}
+.v7-vs .bt-vs::before,
+.v7-vs .bt-vs::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid transparent;
+  border-top-color: rgba(244, 214, 151, 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.v7-vs .bt-vs::before {
+  left: -13px;
+  transform: rotate(-38deg);
+}
+.v7-vs .bt-vs::after {
+  right: -13px;
+  transform: rotate(38deg) scaleX(-1);
+}

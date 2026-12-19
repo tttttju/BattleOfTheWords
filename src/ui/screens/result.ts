@@ -3,7 +3,7 @@ import { resultCollection } from './collection';
 import type { CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
-import { icon } from '../common/icons';
+import { academyCrestSvg, icon } from '../common/icons';
 import { renderResultUnlocks } from '../common/unlock-modals';
 import { track } from '../../core/metrics';
 import { pidForName } from '../../core/install';
@@ -165,7 +165,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   const missBody = missList(missed, missedChoices, muted);
 
   const card = h('div', { class: 'panel sc-score-card sc-score-' + id + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
-    isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, icon('crown', 30), 'WIN') : null,
+    isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, academyCrestSvg(34), 'WIN') : null, // V07：胜者徽章沿用星与弧
     h('div', { class: 'sc-score-top' },
       resultPose(battle, id, isWinner, img, h('span', { class: 'sc-cheer' }, badge.title)),
       h('div', { class: 'sc-score-meta' },
@@ -180,8 +180,8 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
         h('div', { class: 'sc-score-stats' },
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答对'), h('span', { class: 'sc-stat-v' }, sum.correct + ' / ' + sum.answered)),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '连击'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '伤害'), h('span', { class: 'sc-stat-v' }, String(sum.damageDealt))),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩余'), h('span', { class: 'sc-stat-v' }, String(sum.hpLeft))),
+          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '伤害'), h('span', { class: 'sc-stat-v' }, String(sum.damageDealt))),
+          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余'), h('span', { class: 'sc-stat-v' }, String(sum.hpLeft))),
         ),
         progressLine(id, battle),
         h('div', { class: 'sc-hp-bar' }, hpFill),
@@ -224,7 +224,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答对'), h('span', { class: 'sc-stat-v' }, sum.correct + ' / ' + sum.answered)),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '连击'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '能量'), h('span', { class: 'sc-stat-v' }, String(sum.energyLeft))),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' + (sum.down ? ' sc-stat-down' : '') }, sum.down ? '倒地' : `${sum.hpLeft} / ${sum.maxHp}`)),
+          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' + (sum.down ? ' sc-stat-down' : '') }, sum.down ? '倒地' : `${sum.hpLeft} / ${sum.maxHp}`)),
         ),
         progressLine(id, battle),
       ),
@@ -518,8 +518,9 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ctx.go('home');
   });
 
-  root.appendChild(h('div', { class: 'sc-win-burst' }));
-  if (!isDraw) {
+  const celebrateWin = !isDraw && !(data.battle.ai != null && winner === 'p2'); // V09：失败无胜利彩带
+  if (celebrateWin) {
+    root.appendChild(h('div', { class: 'sc-win-burst' }));
     const winColor = characterFor(data.battle.chars[winner]).color;
     const confetti = h('div', { class: 'sc-confetti', 'aria-hidden': 'true' });
     const palette = ['#ffe38f', '#f4b952', winColor, '#ffffff', '#ff8c6b'];
@@ -552,24 +553,31 @@ export const mountResult: MountFn = (root, ctx, params) => {
   root.appendChild(
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, defend, again, setup, home),
   );
+  root.appendChild(h('div', { class: 'sc-result-band' })); // V09：724–918 奖励带
 
   resultCollection(root, ctx, data.battle, data.collection);
   renderScoringBreakdown(root, data.battle, data.unlocks);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;
-  raf1 = window.requestAnimationFrame(() => {
-    raf2 = window.requestAnimationFrame(() => {
-      const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
-      for (let i = 0; i < fills.length; i++) {
-        const el = fills[i] as HTMLElement;
-        if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
-      }
-    });
-  });
+  let fillTimer = 0;
+  const applyFills = () => {
+    const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
+    for (let i = 0; i < fills.length; i++) {
+      const el = fills[i] as HTMLElement;
+      if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
+    }
+  };
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || root.classList.contains('low-fx') || document.documentElement.classList.contains('low-fx')) {
+    applyFills(); // 减少动态效果：直接显示完整终态
+  } else {
+    fillTimer = window.setTimeout(applyFills, 300); // 300–750ms：正确率与成长进度条到位
+  }
 
   return () => {
     window.clearTimeout(bgmTimer);
+    window.clearTimeout(fillTimer);
     if (raf1) window.cancelAnimationFrame(raf1);
     if (raf2) window.cancelAnimationFrame(raf2);
     stopSpeaking();
@@ -608,8 +616,12 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
   if (showTip) {
     panel.appendChild(h('div', { class: 'sc-break-tip cn-strong' }, '这组题已经练透啦！去下一级拿更多星火吧'));
   }
-  const foot = root.querySelector('.sc-result-foot');
-  if (foot && foot.parentNode) foot.parentNode.insertBefore(panel, foot);
+  const band = root.querySelector('.sc-result-band');
+  if (band) band.appendChild(panel);
+  else {
+    const foot = root.querySelector('.sc-result-foot');
+    if (foot && foot.parentNode) foot.parentNode.insertBefore(panel, foot);
+  }
 }
 
 function shouldSuggestNextTier(unlocks?: UnlockSettlement): boolean {
@@ -625,7 +637,7 @@ function nextTierButton(ctx: AppContext, battle: BattleParams, unlocks?: UnlockS
   if (!shouldSuggestNextTier(unlocks)) return null;
   const target = nextTierTarget(battle);
   if (!target) return null;
-  const btn = h('button', { class: 'btn btn-primary sc-next-tier', type: 'button' }, icon('sparkle', 34), '挑战下一级 · ' + target.name) as HTMLButtonElement;
+  const btn = h('button', { class: 'btn sc-next-tier', type: 'button' }, icon('sparkle', 34), '挑战下一级 · ' + target.name) as HTMLButtonElement;
   onTap(btn, () => {
     ctx.audio.play('tap');
     track({ e: 'after', act: 'next', pid: pidForName((battle.names?.p1 || '').trim()) });
@@ -660,7 +672,9 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const bgmTimer = window.setTimeout(() => { ctx.audio.startBgm('lobby'); }, 1600);
 
   const headline = cleared
-    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, coop.dragon ? '点亮巨龙核心！' : '击败恶魔！')
+    ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' },
+        h('span', { class: 'sc-coop-stars', 'aria-hidden': 'true' }, icon('sparkle', 44), icon('sparkle', 44)), // V07：合作用双星
+        coop.dragon ? '点亮巨龙核心！' : '击败恶魔！')
     : h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, coop.dragon ? '巨龙挑战未完成' : '恶魔赢了');
   const remaining = Math.max(0, coop.targetHits - coop.hitsLanded);
   const smash = coop.smashStrikes > 0 ? ` · 重击 ${coop.smashStrikes} 次` : '';
@@ -780,23 +794,30 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, again, setup, home),
   );
 
+  root.appendChild(h('div', { class: 'sc-result-band' })); // V09：724–918 奖励带
   resultCollection(root, ctx, data.battle, data.collection);
   renderScoringBreakdown(root, data.battle, data.unlocks);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks);
   let raf1 = 0;
   let raf2 = 0;
-  raf1 = window.requestAnimationFrame(() => {
-    raf2 = window.requestAnimationFrame(() => {
-      const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
-      for (let i = 0; i < fills.length; i++) {
-        const el = fills[i] as HTMLElement;
-        if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
-      }
-    });
-  });
+  let fillTimer = 0;
+  const applyFills = () => {
+    const fills = root.querySelectorAll('.sc-acc-fill, .sc-hp-fill');
+    for (let i = 0; i < fills.length; i++) {
+      const el = fills[i] as HTMLElement;
+      if (el.dataset.targetWidth) el.style.width = el.dataset.targetWidth;
+    }
+  };
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || root.classList.contains('low-fx') || document.documentElement.classList.contains('low-fx')) {
+    applyFills(); // 减少动态效果：直接显示完整终态
+  } else {
+    fillTimer = window.setTimeout(applyFills, 300); // 300–750ms：正确率与成长进度条到位
+  }
 
   return () => {
     window.clearTimeout(bgmTimer);
+    window.clearTimeout(fillTimer);
     if (raf1) window.cancelAnimationFrame(raf1);
     if (raf2) window.cancelAnimationFrame(raf2);
     stopSpeaking();

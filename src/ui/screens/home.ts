@@ -187,7 +187,12 @@ export const mountHome: MountFn = (root, ctx) => {
       h('strong', { class: 'sc-home-today-title cn-strong' }, todayPlan.title),
       h('small', { class: 'sc-home-today-sub' }, todayPlan.subtitle),
     ),
-    h('span', { class: 'sc-home-today-tag' }, todayPlan.stage === 'done' ? '已达标' : '推荐'),
+    h(
+      'span',
+      { class: 'sc-home-today-tag' },
+      todayPlan.stage === 'done' ? icon('check', 30) : icon('sparkle', 30), // V07：推荐/达标用统一笔画的图形标记
+      todayPlan.stage === 'done' ? '已达标' : '推荐',
+    ),
   );
   onTap(todayBtn, () => {
     ctx.audio.play('tap');

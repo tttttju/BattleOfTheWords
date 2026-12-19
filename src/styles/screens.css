@@ -252,6 +252,7 @@
   margin-right: 12px;
 }
 
+/* 中央操作区上边距 16px（V05：给底部提示留出 ≥16px 净距，合并 trial.css 旧覆盖值） */
 .sc-home-actions {
   margin-top: 16px;
   display: flex;
@@ -501,7 +502,7 @@
   min-height: 74px;
   font-size: 34px;
   padding: 0 12px;
-  margin-right: 6px;
+  margin-right: 12px; /* V08：同组间距 12px */
   margin-bottom: 0;
 }
 .sc-setup .sc-subjects .chip:not(.on) {
@@ -518,12 +519,13 @@
   flex-shrink: 0;
   margin-bottom: 8px;
 }
+/* V08：同组选项间距 12px，跨组 24px（.sc-sec + .sc-sec） */
 .sc-setup .chip {
   min-height: 58px;
   font-size: 26px;
   padding: 0 20px;
-  margin-right: 8px;
-  margin-bottom: 6px;
+  margin-right: 12px;
+  margin-bottom: 12px;
 }
 
 .sc-selection-summary {
@@ -929,6 +931,7 @@
 }
 .sc-sec + .sc-sec {
   border-top: 1px solid var(--line);
+  padding-top: 20px; /* V08：跨组间距（含上一组 4px 下边距合计 24px） */
 }
 .sc-sec-mode {
   display: flex;
@@ -956,7 +959,7 @@
   margin-bottom: 4px;
 }
 .sc-mode-tools .sc-time-toggle + .sc-time-toggle {
-  margin-left: 6px;
+  margin-left: 12px;
 }
 .sc-sec-head {
   display: flex;
@@ -997,8 +1000,8 @@
   min-height: 90px;
   padding: 0 10px;
   font-size: 36px;
-  margin-right: 6px;
-  margin-bottom: 6px;
+  margin-right: 12px; /* V08：同组间距 12px */
+  margin-bottom: 12px;
 }
 .sc-rules-row.is-split .sc-rule-hp .chip {
   padding: 0 12px;
@@ -1033,7 +1036,7 @@
   align-items: center;
 }
 .sc-time-tools .sc-time-toggle + .sc-time-toggle {
-  margin-left: 6px;
+  margin-left: 12px;
 }
 .sc-fair-toggle {
   min-width: 90px;
@@ -1552,15 +1555,15 @@
   position: absolute;
   left: 28px;
   right: 28px;
-  top: 238px;
-  height: 672px;
+  top: 208px;
+  height: 516px;
   display: flex;
   z-index: 2;
 }
 .sc-score-card {
   position: relative;
   flex: 1;
-  height: 672px;
+  height: 516px;
   padding: 22px 26px 18px;
   overflow: hidden;
   animation: sc-card-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
@@ -1579,7 +1582,7 @@
   opacity: 0.86;
 }
 @keyframes sc-card-rise {
-  from { opacity: 0; transform: translateY(20px); }
+  from { opacity: 1; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -1689,7 +1692,7 @@
   height: 100%;
   width: 0;
   border-radius: 999px;
-  transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.45s ease-out; /* V09：300–750ms 到位 */
 }
 .sc-score-stats {
   display: grid;
@@ -2560,8 +2563,7 @@
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes sc-smash {
-  0% { transform: scale(2.1); opacity: 0; }
-  62% { transform: scale(0.94); opacity: 1; }
+  0% { transform: scale(1.18); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
 }
 
@@ -3869,9 +3871,22 @@
    主按钮哑光材质由 base.css 的 .btn-primary 与三主题 --action-* 提供。
    ===================================================================== */
 
-/* 主操作：两枚开局键用主按钮圆角打样值 */
+/* 主操作：两枚开局键用主按钮圆角打样值；材质取 V06 选型 B（细边）：
+   上缘 1px 低亮内边 + 底部 2px 暗边 + 向下 5px/模糊 12px/黑 16% 软影，按压暗边收至 1px */
 .sc-home-quick {
   border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 2px 0 var(--action-edge),
+    0 5px 12px rgba(0, 0, 0, 0.16);
+}
+.sc-home-quick:active,
+.sc-home-quick.pressed {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 0 var(--action-edge),
+    0 2px 6px rgba(0, 0, 0, 0.14);
 }
 
 /* 今日修炼：主题书封底 + 2px 细线，推荐标签只用文字与勾形，避免误认成按钮 */
@@ -3902,6 +3917,7 @@
   color: var(--good);
 }
 
+/* 标题：压缩深色挤出层至 5px，英文副标弱化底板 */
 .sc-logo-shadow {
   text-shadow: 0 5px 0 #1f1728, 0 10px 22px rgba(5, 8, 22, 0.4);
 }
@@ -3948,4 +3964,195 @@
   transform: translateY(1px);
   box-shadow: none;
   background: var(--panel-solid);
+}
+
+/* =====================================================================
+   V07 对照试样：英文副标降低字距与阴影强度（v7-en 挂在 .sc-home 临时启用，
+   对照后决定去留，默认不生效）
+   ===================================================================== */
+.v7-en .sc-logo-en {
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 4px rgba(8, 12, 28, 0.4);
+}
+
+/* V07：结算双星标记与胜者印记的基线对齐 */
+.sc-coop-stars {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-right: 18px;
+  color: #ffe38f;
+}
+.sc-coop-stars .ui-icon + .ui-icon {
+  margin-left: 6px;
+}
+.sc-win-badge .academy-crest {
+  margin-right: 8px;
+}
+
+/* V08：底栏剩余时长按信息标签处理——药丸形、无厚底边与位移，警告态保持醒目 */
+.sc-setup-foot .sc-pt-btn {
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  box-shadow: none;
+}
+.sc-setup-foot .sc-pt-btn::after {
+  content: none;
+}
+.sc-setup-foot .sc-pt-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+  background: var(--panel-solid);
+}
+.sc-setup-foot .sc-pt-btn.is-active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--panel-2);
+}
+
+/* V08：信息标签的家长锁警告态保持醒目（覆盖上方药丸默认底色） */
+.sc-setup-foot .sc-pt-btn.is-locked {
+  border-color: #ff8c5a;
+  background: rgba(255, 126, 77, 0.22);
+  color: #ffd7c2;
+}
+.academy .sc-setup-foot .sc-pt-btn.is-locked {
+  background: rgba(226, 102, 56, 0.14);
+  color: #b8421b;
+}
+
+/* =====================================================================
+   V09 结算分区：724–918 为成长 / 积分明细 / 解锁提示带（sc-result-band），
+   918–1080 为固定操作区；首帧结果、成绩与操作立即可见，动效只做强调。
+   ===================================================================== */
+.sc-result-band {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 154px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 194px;
+  overflow: hidden;
+}
+.sc-result-band .sc-score-break {
+  position: static;
+  margin: 0 0 8px;
+  padding: 10px 26px;
+  max-width: 1680px;
+}
+.sc-result-band .ul-result-bar {
+  margin: 0;
+}
+/* 奖励强调：750ms 后轻微上浮出现，内容首帧即最终值；减少动态直接终态 */
+.sc-result-band .ul-result-chips,
+.sc-result-band .ul-result-chest {
+  animation: sc-band-in 0.45s ease-out 0.75s both;
+}
+.sc-result-band .ul-banner {
+  position: static;
+  transform: none;
+  margin: 0 0 8px;
+  animation: sc-band-in 0.45s ease-out 0.75s both;
+}
+@keyframes sc-band-in {
+  from { opacity: 1; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-result-band .ul-result-chips,
+  .sc-result-band .ul-result-chest,
+  .sc-result-band .ul-banner {
+    animation: none !important;
+  }
+}
+html.low-fx .sc-result-band .ul-result-chips,
+html.low-fx .sc-result-band .ul-result-chest,
+html.low-fx .sc-result-band .ul-banner {
+  animation: none !important;
+}
+/* 结算页的庆祝横幅不再压住标题（V07 发现）：并入奖励带 */
+.sc-result .ul-banner {
+  display: none;
+}
+.sc-result .sc-result-band .ul-banner {
+  display: inline-flex;
+}
+/* 伤害与剩余为次级字段（V09） */
+.sc-stat.sc-stat-sub {
+  color: var(--text-dim);
+  background: transparent;
+  border-color: var(--line);
+}
+.sc-stat.sc-stat-sub .sc-stat-v {
+  font-weight: 700;
+}
+
+/* V09：宝箱改为金色描边按钮（底栏唯一填充主键仍是再来一局/再挑战） */
+.ul-result-chest {
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  background: var(--panel-2);
+}
+
+/* V09：旧结算把收获条钉在标题左上（guardians.css），奖励带内恢复静态行内布局 */
+.sc-result .sc-result-band .ul-result-bar {
+  position: static;
+  top: auto;
+  left: auto;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+}
+.sc-result .sc-result-band .ul-result-chest {
+  min-height: 80px;
+  margin: 0 10px;
+}
+.sc-result .sc-result-band .ul-result-chips {
+  padding: 8px 20px;
+}
+.sc-result .sc-result-band .sc-score-break {
+  padding: 6px 20px;
+}
+/* 长错题在卡内滚动，不再截断（V09） */
+.sc-score-card {
+  display: flex;
+  flex-direction: column;
+}
+.sc-score-top {
+  flex-shrink: 0;
+}
+.sc-score-card .sc-miss {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* V09：成绩卡 516px 内让位给错题列表——立绘收窄到 232×240 */
+.sc-result .sc-score-img {
+  width: 232px;
+  height: 240px;
+}
+
+/* V09：错题区至少留出标题 + 一行的可见高度，长列表在卡内滚动 */
+.sc-result .sc-score-card .sc-miss {
+  min-height: 96px;
+}
+
+/* V09：让成绩卡在 516px 内容纳错题区——立绘与主要字段再收一档 */
+.sc-result .sc-score-img {
+  width: 210px;
+  height: 200px;
+}
+.sc-result .sc-acc-num {
+  font-size: 52px;
+  margin-top: 2px;
+}
+.sc-result .sc-stat {
+  padding: 3px 10px;
+  font-size: 23px;
 }

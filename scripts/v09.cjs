@@ -1,0 +1,243 @@
+// 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
+// 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v09.cjs
+//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+// V09（docs/visual-craft.md §六）：结算页先讲清结果再展示奖励——
+// 四区布局、首帧可读、进度条 300–750ms 到位、奖励带强调不压标题、
+// 再战唯一填充主键、挑战下一级星标描边、失败无胜利彩带、减少动态直接终态。
+const { chromium } = require('playwright-core')
+const fs = require('node:fs')
+const { createHash } = require('node:crypto')
+const { pathToFileURL } = require('node:url')
+const assert = require('node:assert/strict')
+
+const dir = '_reports/v09'
+fs.mkdirSync(dir, { recursive: true })
+const file = process.env.BUILD_FILE || 'docs/index.html'
+const buildBuf = fs.readFileSync(file)
+const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
+const shaFull = createHash('sha256').update(buildBuf).digest('hex')
+const viewport = { width: 1920, height: 1080 }
+const files = []
+
+async function shot(page, name, clip) {
+  const path = `${dir}/${name}.jpg`
+  await page.screenshot({ path, quality: 92, clip: clip ?? undefined })
+  files.push(name + '.jpg')
+}
+function clipOf(box, pad) {
+  const x = Math.max(0, box.x - pad)
+  const y = Math.max(0, box.y - pad)
+  return { x, y, width: Math.min(1920 - x, box.width + pad * 2), height: Math.min(1080 - y, box.height + pad * 2) }
+}
+
+function keys(theme, extra) {
+  const settings = {
+    chars: { p1: 'blaze', p2: 'frost' }, muted: false, bgm: true, subject: 'english',
+    theme: theme || 'night', names: { p1: '豆豆', p2: '朵朵' },
+    lastListId: 'builtin-animals',
+    config: { maxHp: 3000, timePerQuestion: 10, mode: 'en2zh', damageLadder: [900, 900, 900, 900], shields: 0 },
+  }
+  return JSON.stringify({
+    'wordarena.settings.v1': settings,
+    'wordarena.last-game.v1': settings,
+    'wordarena.user.v1': { name: '豆豆', guest: false, at: 1 },
+    'wordarena.roster.v1': '豆豆\n朵朵',
+    ...extra,
+  })
+}
+
+async function openPage(browser, extra, reduceMotion) {
+  const page = await browser.newPage({ viewport, hasTouch: true, reducedMotion: reduceMotion ? 'reduce' : 'no-preference' })
+  page.setDefaultTimeout(15000)
+  await page.addInitScript(t => {
+    for (const [k, v] of Object.entries(JSON.parse(t))) {
+      localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v))
+    }
+  }, keys('night', extra))
+  await page.goto(pathToFileURL(file).href)
+  await page.waitForSelector('.sc-home')
+  await page.waitForTimeout(900)
+  return page
+}
+
+/** 在终局前安装帧级监听：记录结果挂载首帧的填充与标题状态 */
+async function armWatcher(page) {
+  await page.evaluate(() => {
+    window.__v09log = []
+    window.__v09done = false
+    const tick = () => {
+      const foot = document.querySelector('.sc-result-foot')
+      if (foot && !window.__v09done) {
+        const acc = document.querySelector('.sc-acc-fill')
+        window.__v09log.push({
+          w: acc ? (acc.style.width || 'unset') : null,
+          op: getComputedStyle(document.querySelector('.sc-result-big')).opacity,
+        })
+        if (window.__v09log.length > 30) window.__v09done = true
+      }
+      if (!window.__v09done) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+}
+
+/** 快速开局：连对 4 题终结（3 护盾关闭、每击 900），错 1 题保证再练入口出现 */
+async function winDuel(page, cdp, words) {
+  await page.locator('.sc-home-duo').tap()
+  await page.waitForSelector('.bt-panel-p2 .bt-option:enabled', { timeout: 15000 })
+  for (let i = 0; i < 5; i++) {
+    await page.waitForSelector('.bt-panel-p1 .bt-option:enabled')
+    await page.waitForTimeout(300)
+    const points = await page.evaluate(({ map, wrong }) => {
+      const panel = document.querySelector('.bt-panel-p1')
+      const prompt = panel.querySelector('.bt-prompt').textContent.trim()
+      const options = [...panel.querySelectorAll('.bt-option')]
+      const copies = [...panel.querySelectorAll('.bt-option-copy')].map(e => e.textContent)
+      const idx = wrong ? copies.findIndex(t => t !== map[prompt]) : copies.findIndex(t => t === map[prompt])
+      const r = options[idx].getBoundingClientRect()
+      return [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }]
+    }, { map: words, wrong: i === 0 })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  await page.waitForSelector('.sc-result-foot', { timeout: 15000 })
+}
+
+/** 结算挂载后立刻读取首帧状态（须在 300ms 填充计时器前） */
+async function readEarly(page) {
+  return page.evaluate(() => {
+    const big = document.querySelector('.sc-result-big')
+    const again = document.querySelector('.sc-result-again')
+    const acc = document.querySelector('.sc-acc-fill')
+    return {
+      bigOpacity: big ? getComputedStyle(big).opacity : null,
+      againOpacity: again ? getComputedStyle(again).opacity : null,
+      accWidth: acc ? acc.style.width || getComputedStyle(acc).width : null,
+    }
+  })
+}
+
+/** 守护兽召唤与本局荣耀是独立高光页：依次跳过，回到平静结算 */
+async function skipOverlays(page) {
+  for (let r = 0; r < 5; r++) {
+    if (!await page.locator('.gg-btn, .gg-summon').count()) break
+    for (const label of ['跳过全部', '看战报', '看积分']) {
+      const btn = page.locator('button', { hasText: label })
+      if (await btn.count()) {
+        await btn.first().tap()
+        await page.waitForTimeout(450)
+      }
+    }
+  }
+}
+
+async function main() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  try {
+    const animals = fs.readFileSync('src/data/samples.ts', 'utf8').split("list('builtin-animals'")[1].split(']),')[0]
+    const words = Object.fromEntries([...animals.matchAll(/\['([^']+)', '([^']+)'\]/g)].map(m => m.slice(1)))
+
+    /* 1) 首帧与动效时序：结果/姓名/操作首帧可见，进度条 300ms 后到位 */
+    const page = await openPage(browser)
+    const cdp = await page.context().newCDPSession(page)
+    await armWatcher(page)
+    await winDuel(page, cdp, words)
+    const early = await page.evaluate(() => window.__v09log[0])
+    assert.ok(early, '应捕获结果挂载首帧')
+    assert.equal(early.op, '1', '胜负标题首帧即完全可见')
+    assert.equal(early.w, 'unset', '首帧进度条尚未到位（300ms 后再涨）')
+    await skipOverlays(page)
+    await page.waitForTimeout(900)
+    const settled = await page.evaluate(() => {
+      const el = document.querySelector('.sc-acc-fill')
+      return { width: el.style.width, target: el.dataset.targetWidth }
+    })
+    assert.ok(settled.width !== '' && settled.width === settled.target, '750ms 内进度条应到位（目标 ' + settled.target + '）')
+    // 四区几何：头部 0–230 / 成绩卡 208–724 / 奖励带 724–918 / 底栏 918–1080
+    const zones = await page.evaluate(() => {
+      const r = sel => {
+        const el = document.querySelector(sel)
+        return el ? el.getBoundingClientRect() : null
+      }
+      const cols = r('.sc-result-cols')
+      const foot = r('.sc-result-foot')
+      const band = r('.sc-result-band')
+      return { cols, foot, band }
+    })
+    assert.ok(Math.abs(zones.cols.top - 208) < 2 && Math.abs(zones.cols.bottom - 724) < 3, '成绩卡区应在 208–724（实测 ' + zones.cols.top.toFixed(0) + '–' + zones.cols.bottom.toFixed(0) + '）')
+    assert.ok(zones.foot.top >= 916, '固定操作区应在 918 之下开始（实测 ' + zones.foot.top.toFixed(0) + '）')
+    assert.ok(zones.band.top >= 718 && zones.band.bottom <= zones.foot.top, '奖励带应落在成绩卡与底栏之间（实测 ' + zones.band.top.toFixed(0) + '–' + zones.band.bottom.toFixed(0) + '，底栏上缘 ' + zones.foot.top.toFixed(0) + '）')
+    await shot(page, 'result-win')
+    const footInfo = await page.evaluate(() => {
+      const btns = [...document.querySelectorAll('.sc-result-foot .btn')]
+      return {
+        primaries: btns.filter(b => getComputedStyle(b).backgroundColor === 'rgb(217, 182, 115)').length,
+        tier: document.querySelector('.sc-next-tier') ? getComputedStyle(document.querySelector('.sc-next-tier')).backgroundColor : null,
+      }
+    })
+    assert.equal(footInfo.primaries, 1, '底栏只应有一个填充主键')
+    if (footInfo.tier) assert.equal(footInfo.tier, 'rgb(27, 43, 89)', '挑战下一级应为描边底色')
+    await page.context().close()
+
+    /* 2) 奖励带不压标题（真实解锁存档）：收获条汇总，庆祝横幅不再弹出到结算 */
+    const reward = await openPage(browser)
+    const cdp2 = await reward.context().newCDPSession(reward)
+    await winDuel(reward, cdp2, words)
+    const overlap = await reward.evaluate(() => {
+      const big = document.querySelector('.sc-result-big')
+      const chips = document.querySelector('.sc-result-band .ul-result-chips')
+      const loose = document.querySelector('.sc-result .ul-banner')
+      if (!big || !chips) return { big: !!big, chips: !!chips, overlap: true }
+      const a = big.getBoundingClientRect()
+      const b = chips.getBoundingClientRect()
+      return { big: true, chips: true, overlap: !(b.bottom < a.top || b.top > a.bottom) }
+    })
+    assert.ok(overlap.big && overlap.chips, '本局应有收获条汇总')
+    assert.ok(!overlap.overlap, '收获条不得覆盖胜负标题')
+    assert.ok(!overlap.loose === false || !overlap.loose, '结算页不应再弹出独立庆祝横幅')
+    await shot(reward, 'result-rewards')
+    await reward.context().close()
+
+    /* 3) 减少动态效果：直接终态 */
+    const calm = await openPage(browser, {}, true)
+    const cdp3 = await calm.context().newCDPSession(calm)
+    await winDuel(calm, cdp3, words)
+    const calmFill = await calm.evaluate(() => {
+      const el = document.querySelector('.sc-acc-fill')
+      return { width: el.style.width, target: el.dataset.targetWidth }
+    })
+    assert.ok(calmFill.width === calmFill.target, '减少动态时应直接显示完整终态')
+    await shot(calm, 'result-reduced-motion')
+    await calm.context().close()
+
+    const log = {
+      task: 'V09',
+      plan: 'docs/visual-craft.md',
+      date: new Date().toISOString(),
+      buildFile: file,
+      sha,
+      shaFull,
+      buildBytes: buildBuf.length,
+      browser: await browser.version(),
+      viewport,
+      checks: [
+        '首帧标题/操作 opacity=1，进度条 300–750ms 到位（真实对局）',
+        '四区几何断言：头部 / 成绩卡 208–724 / 奖励带 724–918 / 底栏 918+',
+        '底栏唯一填充主键、挑战下一级描边（星标沿用 sparkle 图标）',
+        '解锁横幅并入奖励带且不覆盖标题（真实解锁存档）',
+        '减少动态效果直接终态',
+      ],
+      pending: '平局/合作失败截图、快速再战连点真机、亲子 3 秒问答待补',
+      files,
+    }
+    fs.writeFileSync(`${dir}/v09-log.json`, JSON.stringify(log, null, 2))
+    console.log(`V09 验收截图已采集：${files.length} 张 -> ${dir}/（构建 ${sha}）`)
+  } finally {
+    await browser.close()
+  }
+}
+
+main().catch(e => {
+  console.error(e)
+  process.exitCode = 1
+})

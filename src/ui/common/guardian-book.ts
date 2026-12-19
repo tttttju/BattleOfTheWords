@@ -167,7 +167,7 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
   const review = button('荣耀积分　' + summary.join('　'), () => root.appendChild(layer));
   root.querySelector('.ul-result-bar')?.appendChild(review);
   const chips = root.querySelector('.ul-result-chips');
-  if (chips) panel.insertBefore(chips, footer);
+  if (chips && !root.querySelector('.sc-result-band')) panel.insertBefore(chips, footer); // V09：奖励带存在时收获条留在带内
   if (!queue.length && rewards.saved !== false) return;
   root.appendChild(layer);
   if (rewards.saved === false) return;

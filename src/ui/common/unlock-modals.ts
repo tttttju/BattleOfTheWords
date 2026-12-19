@@ -293,12 +293,14 @@ export function renderResultUnlocks(
     chips.push(`新主题：${names[0]}`);
   }
 
-  if (p1Gain && (p1Gain.newPets.length || p1Gain.newAchievements.length)) {
+  if (p1Gain && (p1Gain.newPets.length || p1Gain.newAchievements.length) && !root.querySelector('.sc-result-band')) {
+    // V09：结算页的收获条已汇总同样内容，庆祝横幅只在其他页面弹出
     showUnlockBanner(root, chips.slice(1).join(' · ') || chips[0]);
   }
 
+  const band = root.querySelector('.sc-result-band');
   const foot = root.querySelector('.sc-result-foot');
-  if (!foot) return;
+  if (!band && !foot) return;
 
   const bar = h('div', { class: 'ul-result-bar' });
   if (chips.length) {
@@ -306,7 +308,8 @@ export function renderResultUnlocks(
   }
   const chestBtn = h(
     'button',
-    { class: 'btn btn-primary ul-result-chest', type: 'button', ...(prof.chests > 0 ? {} : { hidden: 'true' }) },
+    // V09：结算底栏只保留「再来一局／再挑战」为唯一填充主键，宝箱改金色描边
+    { class: 'btn ul-result-chest', type: 'button', ...(prof.chests > 0 ? {} : { hidden: 'true' }) },
     chestSvg(42),
     h('span', null, `开启星火宝箱（${prof.chests}）`),
   );
@@ -321,6 +324,7 @@ export function renderResultUnlocks(
     openChestModal(root, ctx, p1Key, syncChest);
   });
   bar.appendChild(chestBtn);
-  if (foot.parentNode) foot.parentNode.insertBefore(bar, foot);
+  if (band) band.appendChild(bar);
+  else if (foot && foot.parentNode) foot.parentNode.insertBefore(bar, foot);
   gloryResult(root, ctx, battle, unlocks);
 }

@@ -5,8 +5,6 @@
   font-size: 36px;
 }
 .sc-home-char-p2 .sc-home-char-img, .tr-p2 .tr-actor { transform: scaleX(-1); }
-.sc-home .sc-home-note { font-size: 28px; }
-.sc-home .sc-home-actions { margin-top: 32px; }
 .sc-home-replay, .sc-home-secondary { margin-top: 16px; }
 .sc-home-replay { min-width: 540px; color: var(--gold); background: var(--panel-solid); }
 .sc-home-secondary { display: flex; }
