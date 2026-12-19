@@ -5,6 +5,7 @@ import { SAMPLE_LISTS } from '../data/samples';
 import { createCoopBattle, FUSION_COST, FUSION_HITS } from './coop';
 import { createBattle } from './engine';
 import { DEFAULT_CONFIG, type PlayerId } from './types';
+import { CAMP_LIMITS, EVIDENCE } from './forest-camp';
 
 // 只运行独立的练习引擎，不挂接正式局的计时、档案、战绩和结算。
 // 练习中时间冻结，选错时给一次提示，选对才送入引擎。
@@ -83,4 +84,110 @@ export function fusionPractice() {
 
 export function nextPracticeLevel(level: number) {
   return level >= MAX_LEVEL ? 1 : level + 1;
+}
+
+
+// 探索故事练习：用 1 千克和 2 千克两个包，独立演练点物、重读、换件、撤回和试跑。
+export type StoryPracticeGoodId = 'small' | 'big';
+export const STORY_PRACTICE_GOODS: readonly { id: StoryPracticeGoodId; name: string; kg: number }[] = [
+  { id: 'small', name: '小包', kg: 1 },
+  { id: 'big', name: '大包', kg: 2 },
+];
+
+export type StoryPracticeStep = 'mailbox' | 'reread' | 'swap' | 'load' | 'done';
+
+export function createStoryPractice() {
+  let noteOpen = false;
+  let reads = 0;
+  let battery: 'old' | 'good' = 'old';
+  let selected: StoryPracticeGoodId | null = null;
+  let loaded: StoryPracticeGoodId[] = [];
+  let recalled = false;
+  let result: string | null = null;
+
+  const goodOf = (id: StoryPracticeGoodId) => STORY_PRACTICE_GOODS.find((g) => g.id === id)!;
+  const totalKg = () => loaded.reduce((n, id) => n + goodOf(id).kg, 0);
+  const step = (): StoryPracticeStep => {
+    if (result) return 'done';
+    if (!noteOpen) return 'mailbox';
+    if (!reads) return 'reread';
+    if (battery === 'old') return 'swap';
+    return 'load';
+  };
+  const canTrial = () => !result && loaded.length === STORY_PRACTICE_GOODS.length && recalled;
+  function goal(): string {
+    const st = step();
+    if (st === 'mailbox') return '点一下邮筒，取出芽的便条。';
+    if (st === 'reread') return '再读一遍便条，确认他们搬去了哪里。';
+    if (st === 'swap') return '把旧电芯换成好电芯，看看检修灯。';
+    if (st === 'done') return '五步都练会了！';
+    if (!recalled) {
+      if (loaded.length < STORY_PRACTICE_GOODS.length) return '点一件货物，再点小船把它装上。';
+      return '两件都装上了。点船上的大包，练习撤回。';
+    }
+    if (loaded.length < STORY_PRACTICE_GOODS.length) return '再把拿回的包装上小船。';
+    return '点「试跑」，看看小船装不装得下。';
+  }
+  function state() {
+    return {
+      step: step(),
+      goal: goal(),
+      noteOpen,
+      noteText: noteOpen ? EVIDENCE.note.text : '',
+      reads,
+      battery,
+      lampLit: battery === 'good',
+      selected,
+      loaded: loaded.slice(),
+      table: STORY_PRACTICE_GOODS.filter((g) => loaded.indexOf(g.id) < 0).map((g) => g.id),
+      totalKg: totalKg(),
+      recalled,
+      canTrial: canTrial(),
+      result,
+    };
+  }
+  function openMailbox(): boolean {
+    if (noteOpen) return false;
+    noteOpen = true;
+    return true;
+  }
+  function rereadNote(): boolean {
+    if (!noteOpen) return false;
+    reads++;
+    return true;
+  }
+  function swapBattery(): boolean {
+    if (step() !== 'swap') return false;
+    battery = 'good';
+    return true;
+  }
+  function selectGood(id: StoryPracticeGoodId): boolean {
+    if (step() !== 'load') return false;
+    if (loaded.indexOf(id) >= 0 || !STORY_PRACTICE_GOODS.some((g) => g.id === id)) return false;
+    selected = selected === id ? null : id;
+    return true;
+  }
+  function loadSelected(): boolean {
+    if (step() !== 'load' || !selected || loaded.indexOf(selected) >= 0) return false;
+    loaded.push(selected);
+    selected = null;
+    return true;
+  }
+  function recallGood(id: StoryPracticeGoodId): boolean {
+    if (result) return false;
+    const i = loaded.indexOf(id);
+    if (i < 0) return false;
+    loaded.splice(i, 1);
+    recalled = true;
+    return true;
+  }
+  function trialRun(): { ok: boolean; message: string } {
+    if (result) return { ok: true, message: result };
+    if (!canTrial()) return { ok: false, message: '先把两件货装上，再撤回一次大包，才能试跑。' };
+    const total = totalKg();
+    const formula = STORY_PRACTICE_GOODS.map((g) => g.kg).join('＋') + '＝' + total + ' 千克';
+    result = '试跑成功！' + formula + '，小船最多装 ' + CAMP_LIMITS.boatKg + ' 千克。';
+    return { ok: true, message: result };
+  }
+  return { state, openMailbox, rereadNote, swapBattery, selectGood, loadSelected, recallGood, trialRun };
 }

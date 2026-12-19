@@ -354,6 +354,7 @@ export const mountHome: MountFn = (root, ctx) => {
         coop: { label: '去合作', run: () => setup('coop') },
         dragon: { label: '挑战巨龙', run: () => setup('dragon') },
         forest: { label: '去远征', run: () => ctx.go('forest') },
+        story: { label: '去探索', run: () => guarded(() => ctx.go('forest', { story: true })) },
         daily: { label: '去修炼', run: daily },
         collection: { label: '去收藏室', run: collection },
         teacher: { label: '家长中心', run: openParent },

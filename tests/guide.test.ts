@@ -2,7 +2,8 @@ import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
 import { REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guideFor, guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
-import { createPractice, createStarPractice } from '../src/core/guide-practice';
+import { createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
+import { CAMP_LIMITS } from '../src/core/forest-camp';
 import { DEFAULT_CONFIG, SUBJECT_LABELS } from '../src/core/types';
 import { PLAY_LABELS, QUESTION_LABELS } from '../src/core/modes';
 import { GUARD_HP, GUARD_MS, HERO_TRAITS } from '../src/core/heroes';
@@ -19,7 +20,7 @@ describe('新手指引同步', () => {
     for (const id of Object.values(SCREEN_GUIDE)) expect(TOPICS).toContain(id);
     for (const id of TOPICS) {
       expect(LESSONS[id].steps).toHaveLength(3);
-      if (id !== 'duel' && id !== 'coop' && id !== 'daily') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
+      if (id !== 'duel' && id !== 'coop' && id !== 'daily' && id !== 'story') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
     }
     const setup = JSON.stringify(LESSONS.setup);
     for (const name of [...Object.values(QUESTION_LABELS), ...Object.values(SUBJECT_LABELS), ...Object.values(PLAY_LABELS)]) {
@@ -60,6 +61,53 @@ describe('新手指引同步', () => {
     expect(text).toContain(MAX_LEVEL + ' 级');
     expect(text).toContain(TROPHIES.length + ' 座奖杯');
     expect(text).toContain('徽章');
+  });
+
+  it('探索故事指引跟随关卡数值，覆盖入口、装货与分玩家存档', () => {
+    expect(SCREEN_GUIDE.camp).toBe('story');
+    const text = LESSONS.story.steps.join('');
+    expect(text).toContain('星火远征');
+    expect(text).toContain('探索故事');
+    expect(text).toContain('去找营地');
+    expect(text).toContain('继续探索');
+    expect(text).toContain('重新开始');
+    expect(text).toContain('营地回信');
+    expect(text).toContain('想一想');
+    expect(text).toContain('护眼');
+    expect(text).toContain(CAMP_LIMITS.boatKg + ' 千克');
+    expect(text).toContain(CAMP_LIMITS.basketKg + ' 千克');
+    expect(text).toContain(CAMP_LIMITS.gateMin + ' 分钟');
+    expect(text).toContain('试跑');
+  });
+
+  it('探索故事练习用 1 千克和 2 千克两个包独立演练五步', () => {
+    expect(STORY_PRACTICE_GOODS.map((g) => g.kg)).toEqual([1, 2]);
+    const game = createStoryPractice();
+    expect(game.state()).toMatchObject({ step: 'mailbox', noteOpen: false, totalKg: 0, canTrial: false });
+    expect(game.openMailbox()).toBe(true);
+    expect(game.openMailbox()).toBe(false);
+    expect(game.state().step).toBe('reread');
+    expect(game.rereadNote()).toBe(true);
+    expect(game.state()).toMatchObject({ step: 'swap', reads: 1, lampLit: false });
+    expect(game.swapBattery()).toBe(true);
+    expect(game.state()).toMatchObject({ step: 'load', lampLit: true });
+    expect(game.selectGood('small')).toBe(true);
+    expect(game.loadSelected()).toBe(true);
+    expect(game.selectGood('big')).toBe(true);
+    expect(game.loadSelected()).toBe(true);
+    expect(game.state()).toMatchObject({ totalKg: 3, recalled: false, canTrial: false });
+    expect(game.trialRun().ok).toBe(false);
+    expect(game.recallGood('big')).toBe(true);
+    expect(game.state()).toMatchObject({ totalKg: 1, recalled: true, canTrial: false });
+    expect(game.state().goal).toContain('再把拿回的包装上');
+    expect(game.selectGood('big')).toBe(true);
+    expect(game.loadSelected()).toBe(true);
+    const trial = game.trialRun();
+    expect(trial.ok).toBe(true);
+    expect(trial.message).toContain('1＋2＝3 千克');
+    expect(trial.message).toContain(CAMP_LIMITS.boatKg + ' 千克');
+    expect(game.state().step).toBe('done');
+    expect(game.recallGood('small')).toBe(false);
   });
 
   it('启动选人和切换入口写进开局指引', () => {

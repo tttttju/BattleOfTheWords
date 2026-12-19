@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 800">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0c2836"/><stop offset="0.5" stop-color="#123f4b"/><stop offset="1" stop-color="#0a2530"/></linearGradient>
+    <radialGradient id="lake" cx="0.56" cy="0.46" r="0.48"><stop stop-color="#2a8291"/><stop offset="0.55" stop-color="#1b5f70"/><stop offset="1" stop-color="#0d3442"/></radialGradient>
+    <radialGradient id="glow"><stop stop-color="#ffe7a3" stop-opacity="0.5"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fog" x2="0" y2="1"><stop stop-color="#d9f1ef" stop-opacity="0"/><stop offset="0.5" stop-color="#d9f1ef" stop-opacity="0.22"/><stop offset="1" stop-color="#d9f1ef" stop-opacity="0"/></linearGradient>
+    <g id="pine"><path d="M0 0-34 40h22L-44 82h32L-56 132h112L-4 82h32L-12 40h22Z" fill="#0f3440"/><rect x="-5" y="132" width="10" height="22" fill="#3a2b1c"/></g>
+    <g id="hut"><path d="M-26 0 0-24 26 0Z" fill="#b35c3e"/><rect x="-18" y="0" width="36" height="26" fill="#d9bf8d"/><rect x="-4" y="10" width="8" height="16" fill="#5c3d22"/></g>
+  </defs>
+  <rect width="1920" height="800" fill="url(#sky)"/>
+  <path d="M0 240 210 110 390 220 610 90 820 230 1060 130 1290 250 1530 120 1760 240 1920 180V0H0Z" fill="#0d2f3c" opacity="0.85"/>
+  <path d="M0 300C300 240 520 290 760 270S1180 210 1440 280 1740 300 1920 250V800H0Z" fill="#0b2a35"/>
+  <ellipse cx="1090" cy="390" rx="760" ry="330" fill="url(#lake)"/>
+  <path d="M360 430C520 380 720 370 900 390M1260 470C1460 480 1620 520 1760 560" stroke="#5bb3bd" stroke-width="5" fill="none" opacity="0.35" stroke-linecap="round"/>
+  <path d="M700 560C850 600 1100 610 1300 560M880 290C1010 270 1200 280 1320 310" stroke="#74c8cf" stroke-width="4" fill="none" opacity="0.3" stroke-linecap="round"/>
+  <ellipse cx="1085" cy="342" rx="160" ry="58" fill="#143f3e"/>
+  <g transform="translate(1085 342) scale(0.75)">
+    <rect x="-130" y="-80" width="260" height="90" rx="40" fill="#1b4a44"/>
+    <use href="#hut" x="-60" y="-64"/>
+    <use href="#hut" x="10" y="-92"/>
+    <use href="#hut" x="78" y="-56"/>
+  </g>
+  <path d="M1085 320V210" stroke="#e9e1c8" stroke-width="12" stroke-linecap="round"/>
+  <path d="M1062 230h46l14-34h-74Z" fill="#2c6370"/>
+  <circle cx="1085" cy="196" r="26" fill="url(#glow)"/>
+  <path d="M1100 300h86" stroke="#7a5a32" stroke-width="10" stroke-linecap="round"/>
+  <rect x="1176" y="264" width="96" height="54" rx="16" fill="#7a5a32"/>
+  <path d="M1190 282h68M1190 300h48" stroke="#f3e3b5" stroke-width="5" stroke-linecap="round"/>
+  <!-- 观景台 -->
+  <path d="M400 300h140l40 58H380Z" fill="#4a3520"/>
+  <path d="M410 300v-40h12v40M506 300v-40h12v40M396 260h140" stroke="#6b4a2c" stroke-width="10" stroke-linecap="round"/>
+  <!-- 旧营地 -->
+  <path d="M160 620 300 600 470 650 300 690Z" fill="#1c4438"/>
+  <g transform="translate(220 632)"><path d="M-36 0 0-32 36 0Z" fill="#b35c3e"/><rect x="-24" y="0" width="48" height="28" fill="#bda777"/></g>
+  <g transform="translate(390 654) scale(0.8)"><path d="M-36 0 0-32 36 0Z" fill="#8a5a4a"/><rect x="-24" y="0" width="48" height="26" fill="#9b8a63"/></g>
+  <!-- 修理棚 -->
+  <path d="M815 660h160l20 44H795Z" fill="#573a21"/>
+  <rect x="835" y="624" width="120" height="40" fill="#7a532e"/>
+  <path d="M820 624h150l-20-30H840Z" fill="#8a3f30"/>
+  <!-- 码头 -->
+  <path d="M1300 610h190l40 26h-230Z" fill="#6b4a2c"/>
+  <path d="M1390 610v-140M1350 470h80l-10 40h-60Z" stroke="#d9c79a" stroke-width="8" fill="#f3e8c8" stroke-linejoin="round"/>
+  <g transform="translate(1480 480)"><path d="M-72 30h144l-24 40h-96Z" fill="#9a6435"/><path d="M0 30V-60" stroke="#6b4315" stroke-width="7"/><path d="M6-52l40 58H6Z" fill="#fff3d6"/></g>
+  <!-- 索站 -->
+  <g transform="translate(1530 210)">
+    <use href="#pine" transform="translate(0 0) scale(1.45)"/>
+    <path d="M-120 30h240" stroke="#d9c79a" stroke-width="5" opacity="0.7"/>
+    <path d="M60 30v92" stroke="#e8d7aa" stroke-width="6"/>
+    <path d="M34 122h52l12 44H22Z" fill="#b9854e" stroke="#f3e3b5" stroke-width="4"/>
+  </g>
+  <!-- 树林 -->
+  <g opacity="0.95">
+    <use href="#pine" transform="translate(70 430) scale(1.5)"/>
+    <use href="#pine" transform="translate(130 520) scale(1.05)"/>
+    <use href="#pine" transform="translate(560 160) scale(1.1)"/>
+    <use href="#pine" transform="translate(650 250) scale(0.85)"/>
+    <use href="#pine" transform="translate(1700 330) scale(1.4)"/>
+    <use href="#pine" transform="translate(1830 470) scale(1.15)"/>
+    <use href="#pine" transform="translate(1640 710) scale(1.2)"/>
+    <use href="#pine" transform="translate(90 710) scale(1.2)"/>
+    <use href="#pine" transform="translate(1150 700) scale(0.95)"/>
+    <use href="#pine" transform="translate(760 410) scale(0.8)"/>
+  </g>
+  <rect y="220" width="1920" height="220" fill="url(#fog)"/>
+  <g fill="#ffe7a3" opacity="0.8">
+    <circle cx="1180" cy="360" r="4"/><circle cx="1240" cy="320" r="3"/><circle cx="1000" cy="380" r="3"/>
+  </g>
+</svg>

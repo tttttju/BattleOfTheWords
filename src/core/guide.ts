@@ -15,6 +15,7 @@ import { GUARD_HP, GUARD_MS, HERO_TRAITS, trait } from './heroes';
 import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from './coop';
 import { createDragon, DRAGON_STAGES } from './dragon';
 import { FOREST, FOREST_ACCURACY } from './forest';
+import { CAMP_LIMITS } from './forest-camp';
 import { TRIAL_STEPS } from './trial';
 import { readKey, writeKey } from './kv';
 import { RENDER_MODES, RENDER_MODE_LABELS } from './render-mode';
@@ -100,6 +101,14 @@ export const LESSONS = {
       art: stage.kind === 'dragon' || stage.kind === 'chest' ? stage.kind : 'demon',
     })),
   },
+  story: {
+    name: '探索故事', title: '找线索、换零件，再把货装好',
+    steps: [
+      '大厅点「星火远征」→「探索故事」→「去找营地」。读便条、看灯号、换件试灯，把三件货送到湖心营地。',
+      `小船最多 ${CAMP_LIMITS.boatKg} 千克，索篮每篮 ${CAMP_LIMITS.basketKg} 千克；送去 ${CAMP_LIMITS.basketOutMin} 分钟、回 ${CAMP_LIMITS.basketBackMin} 分钟，雾门开 ${CAMP_LIMITS.gateMin} 分钟。点货物再点船只放下，点已装货物能拿回，试跑不扣进度。`,
+      '回大厅再进有「继续探索」「重新开始」，重开保留营地回信；卡住点「想一想」，护眼到时先休息。',
+    ], cards: [],
+  },
   review: {
     name: '错题复习', title: '再练一遍，记得更牢',
     steps: [
@@ -160,7 +169,7 @@ export const TOPICS = Object.keys(LESSONS) as Topic[];
 
 // 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
 export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
-  daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', trial: 'teacher',
+  daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', camp: 'story', trial: 'teacher',
   result: 'review', lists: 'teacher', packs: 'teacher', parent: 'teacher', user: 'setup',
 };
 const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };

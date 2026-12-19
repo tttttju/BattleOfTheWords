@@ -6,6 +6,7 @@ import './styles/battle.css';
 import './styles/star-arena.css';
 import './styles/trial.css';
 import './styles/forest.css';
+import './styles/forest-camp.css';
 import './styles/guide.css';
 import './styles/collection.css';
 import './styles/daily.css';

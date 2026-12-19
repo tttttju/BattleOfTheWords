@@ -6,6 +6,10 @@ import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
+import campMapUrl from './forest-camp-map.svg';
+import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/forest-camp';
+import { getPlaytimeStatus } from '../../core/playtime';
+import { openRestLockModal } from '../common/playtime-modal';
 
 export const mountForest: MountFn = (root, ctx, params) => {
   ctx.audio.startBgm('lobby');
@@ -14,6 +18,9 @@ export const mountForest: MountFn = (root, ctx, params) => {
   const next = progress.findIndex(row => !row[0]);
   let level = unlocked(params?.level, progress) ? Number(params.level) : next === -1 ? FOREST.length - 1 : next;
   let solo = Boolean(params?.solo);
+  let storyOpen = Boolean(params?.story);
+  let storyConfirm = false;
+  const storyLayer = h('div', { class: 'fr-story-layer', hidden: true });
   const back = h('button', { class: 'btn', type: 'button' }, icon('arrowLeft'), '回大厅');
   const start = h('button', { class: 'btn btn-primary', type: 'button' }, '选题出发');
   const coopBtn = h('button', { class: 'fr-mode-btn cn-strong', type: 'button' }, '双人合作') as HTMLButtonElement;
@@ -21,8 +28,92 @@ export const mountForest: MountFn = (root, ctx, params) => {
   const modeSwitch = h('div', { class: 'fr-mode-switch', role: 'group', 'aria-label': '闯关人数' }, coopBtn, soloBtn);
   onTap(coopBtn, () => { if (!solo) return; ctx.audio.play('tap'); solo = false; refresh(); });
   onTap(soloBtn, () => { if (solo) return; ctx.audio.play('tap'); solo = true; refresh(); });
-  onTap(back, () => { ctx.audio.play('tap'); ctx.go('home'); });
   onTap(start, () => { ctx.audio.play('tap'); ctx.go('setup', { level, solo }); });
+  const actionBtn = (label: string, cls: string, fn: () => void) => {
+    const b = h('button', { type: 'button', class: 'btn ' + cls }, label);
+    onTap(b, () => { ctx.audio.play('tap'); fn(); });
+    b.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) { ctx.audio.play('tap'); fn(); } });
+    return b;
+  };
+  const storyBtn = actionBtn('探索故事', 'fr-story-open', () => { storyOpen = true; storyConfirm = false; renderStory(); });
+  onTap(back, () => { ctx.audio.play('tap'); ctx.go('home'); });
+  function closeStory(): void {
+    storyOpen = false;
+    storyConfirm = false;
+    storyLayer.hidden = true;
+    storyLayer.textContent = '';
+  }
+  function launchStory(restart: boolean): void {
+    const launch = () => {
+      if (restart) restartCampRun();
+      closeStory();
+      ctx.go('camp');
+    };
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onUnlocked: launch,
+        restLabel: '好的，回大厅',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
+    launch();
+  }
+  function renderStory(): void {
+    if (!storyOpen) return;
+    storyLayer.hidden = false;
+    storyLayer.textContent = '';
+    const loaded = loadCampRun();
+    const keepsake = loadCampKeepsakes()[0] || null;
+    const cover = h('div', { class: 'fr-story-cover', style: { backgroundImage: `url(${campMapUrl})` } });
+    const close = actionBtn('关上封面', 'fr-story-close', closeStory);
+    if (storyConfirm) {
+      cover.appendChild(h('div', { class: 'fr-story-kicker' }, '星火探索 · 第一关'));
+      cover.appendChild(h('h2', { class: 'fr-story-title cn-strong' }, '重新开始探索？'));
+      cover.appendChild(h('p', { class: 'fr-story-lead' }, '会另开一次尝试，不影响别的玩家；之前的营地回信纪念会保留下来。'));
+      cover.appendChild(h('div', { class: 'fr-story-actions' },
+        actionBtn('取消', 'fr-story-cancel', () => { storyConfirm = false; renderStory(); }),
+        actionBtn('确定重新开始', 'btn-primary fr-story-go', () => launchStory(true))));
+      cover.appendChild(close);
+      storyLayer.appendChild(cover);
+      return;
+    }
+    cover.appendChild(h('div', { class: 'fr-story-kicker' }, '星火探索 · 第一关'));
+    cover.appendChild(h('h2', { class: 'fr-story-title cn-strong' }, '消失的森林营地'));
+    cover.appendChild(h('p', { class: 'fr-story-lead' }, '雾里有三座小屋，屋顶的灯轮流闪烁。芽的营地搬去了哪一座？找来证据，换件试灯，再把修灯的零件送到湖上。'));
+    cover.appendChild(h('div', { class: 'fr-story-tags' },
+      h('span', null, '找线索'),
+      h('span', null, '试灯换件'),
+      h('span', null, '小船与索篮'),
+      h('span', null, '新委托')));
+    if (keepsake) {
+      cover.appendChild(h('div', { class: 'fr-story-keepsake' },
+        h('strong', null, '营地回信 · 通关纪念'),
+        ...keepsake.lines.map((line) => h('p', null, line)),
+        keepsake.letter ? h('em', null, keepsake.letter) : null));
+    }
+    const actions = h('div', { class: 'fr-story-actions' });
+    if (loaded) {
+      const stageText = campStage(loaded.run) === 'commission-done' ? '上次走完了主线和新委托。'
+        : loaded.run.transport.mainDelivered ? '上次塔灯已经亮了，新委托还在等你。'
+        : '上次的探索已经存好，接着找营地。';
+      cover.appendChild(h('p', { class: 'fr-story-progress' }, stageText));
+      actions.appendChild(actionBtn('继续探索', 'btn-primary fr-story-go', () => launchStory(false)));
+      actions.appendChild(actionBtn('重新开始', 'fr-story-restart', () => { storyConfirm = true; renderStory(); }));
+    } else {
+      actions.appendChild(actionBtn('去找营地', 'btn-primary fr-story-go', () => launchStory(false)));
+    }
+    cover.appendChild(actions);
+    cover.appendChild(close);
+    storyLayer.appendChild(cover);
+  }
+  const onStoryKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    if (!storyOpen) return;
+    if (storyConfirm) { storyConfirm = false; renderStory(); }
+    else closeStory();
+  };
+  document.addEventListener('keydown', onStoryKey);
   const title = h('strong', { class: 'cn-strong' });
   const goal = h('div', null);
   const tasks = h('div', { class: 'fr-tasks' });
@@ -90,13 +181,16 @@ export const mountForest: MountFn = (root, ctx, params) => {
   }
   refresh();
   root.appendChild(map);
+  root.appendChild(storyLayer);
+  renderStory();
   map.append(
     h('div', { class: 'fr-head cn-strong' }, back,
       heading,
-      h('span', null, '★ ' + total + ' / ' + FOREST.length * 3)),
+      h('div', { class: 'fr-head-right' }, storyBtn, h('span', null, '★ ' + total + ' / ' + FOREST.length * 3))),
     guideButton(root, ctx, 'forest', { get level() { return Math.max(0, level); } }),
     ...nodes, prev, more,
     h('div', { class: 'fr-info' },
       h('div', { class: 'fr-info-copy' }, title, goal, tasks),
       h('div', { class: 'fr-info-actions' }, modeSwitch, start)));
+  return () => { document.removeEventListener('keydown', onStoryKey); };
 };

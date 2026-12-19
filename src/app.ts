@@ -2,6 +2,7 @@ import { stopName } from './audio/beast';
 import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
 import { mountTrial } from './ui/screens/trial';
+import { mountForestCamp } from './ui/screens/forest-camp';
 // 应用外壳（主控维护）：1920×1080 固定舞台等比缩放、界面切换、全局防误触。
 import type { Settings } from './core/types';
 import type { IAudio } from './audio/types';
@@ -24,7 +25,7 @@ import { mountBattle } from './ui/battle/battle';
 import { mountParent } from './ui/screens/parent';
 import { mountUser } from './ui/screens/user';
 
-export type ScreenName = 'daily' | 'forest' | 'trial' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent' | 'user';
+export type ScreenName = 'daily' | 'forest' | 'trial' | 'camp' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent' | 'user';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -44,6 +45,7 @@ const SCREENS: Record<ScreenName, MountFn> = {
   daily: mountDaily,
   forest: mountForest,
   trial: mountTrial,
+  camp: mountForestCamp,
   home: mountHome,
   setup: mountSetup,
   lists: mountLists,
