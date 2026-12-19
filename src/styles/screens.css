@@ -1004,6 +1004,7 @@
   font-size: 36px;
   margin-right: 12px; /* V08：同组间距 12px */
   margin-bottom: 12px;
+  white-space: nowrap; /* 截图返修：「短局 · 1 分钟」选中加勾后不得把文字挤成两行 */
 }
 .sc-rules-row.is-split .sc-rule-hp .chip {
   padding: 0 12px;
@@ -4113,10 +4114,11 @@ html.low-fx .sc-result-band .ul-banner {
 }
 .sc-result .sc-result-band .ul-result-chest {
   min-height: 90px; /* 质量收尾（评审 P1-5）：恢复 90px 最小触控高度 */
-  margin: 0 10px;
+  margin: 0 8px; /* 截图返修：收窄边距，收获条 + 宝箱 + 荣耀积分放进奖励带单行（约 1855px ≤ 1864px 可视宽） */
 }
 .sc-result .sc-result-band .ul-result-chips {
-  padding: 8px 20px;
+  padding: 8px 16px;
+  margin: 6px 8px;
 }
 .sc-result .sc-result-band .sc-score-break {
   padding: 6px 20px;
@@ -4172,4 +4174,52 @@ html.low-fx .sc-result-band .ul-banner {
 .sc-result:not(.fr-result) .sc-result-big {
   font-size: 116px; /* 质量收尾（评审 P0-2）：英文 VICTORY 同样收进头部区 */
   line-height: 1.05;
+}
+
+/* =====================================================================
+   截图返修：错题区横排 + 奖励带溢出提示
+   ===================================================================== */
+/* 516px 成绩卡内错题清单改横排：标题在左、清单在右，一两个错词整行可见，
+   不再被卡底截断；更多错题在清单内下滑。零答题（sc-miss-empty）保持竖排。 */
+.sc-result .sc-score-card .sc-miss-row {
+  min-height: 0;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+}
+.sc-result .sc-score-card .sc-miss-row .sc-miss-title {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  margin-right: 16px;
+}
+.sc-result .sc-score-card .sc-miss-row .sc-miss-grid {
+  flex: 1;
+  min-width: 0;
+  max-height: 64px; /* 错题区可视高约 76px − 区块上内距 12px：单行错词完整可见，更多在卡内下滑 */
+  overflow-y: auto;
+}
+/* 截图返修：零答题空态盒在 516px 卡内也要完整可见（原 20px 内距 + 32px 字超高 30px） */
+.sc-result .sc-score-card .sc-miss-empty {
+  padding: 8px 24px;
+  font-size: 28px;
+}
+.sc-result .sc-score-card .sc-miss-title {
+  margin-bottom: 6px;
+}
+/* 触屏没有滚动条：内容还可下滑时显示提示，滚到底由 markOverflowHint 自动隐藏 */
+.is-overflow::after {
+  content: '下滑还有内容 ⌄';
+  position: sticky;
+  bottom: 4px;
+  display: block;
+  width: max-content;
+  margin: -46px auto 0;
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: rgba(9, 16, 38, 0.85);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  font-size: 24px;
+  font-weight: 800;
+  pointer-events: none;
 }

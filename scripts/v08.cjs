@@ -98,6 +98,10 @@ async function main() {
       return { overflowX: g.scrollWidth - g.clientWidth, clipped: [...g.querySelectorAll('.sc-list-card')].filter(c => c.getBoundingClientRect().right > g.getBoundingClientRect().right + 1).length }
     })
     assert.ok(gridOverflow.overflowX <= 1 && gridOverflow.clipped === 0, '词表区不得横向裁切（超出 ' + gridOverflow.overflowX + 'px，裁切 ' + gridOverflow.clipped + ' 张）')
+    // 截图返修：对局规则按钮选中加勾后文字不得折行（如「短局 · 1 分钟」）
+    const chipWrap = await setup.evaluate(() =>
+      [...document.querySelectorAll('.sc-rules-row .chip')].filter(c => c.scrollHeight > c.clientHeight + 1).length)
+    assert.equal(chipWrap, 0, '对局规则按钮不得文字折行（' + chipWrap + ' 个折行）')
     await shot(setup, 'setup')
     // 滚动可达：右栏滚到底后最后一项完整在底栏之上
     const scroll = await setup.evaluate(() => {

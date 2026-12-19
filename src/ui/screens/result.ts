@@ -107,6 +107,28 @@ function animateResultProgress(root: HTMLElement): () => void {
   return () => window.clearTimeout(timer);
 }
 
+/** 溢出提示（截图返修）：触屏没有滚动条，内容还可下滑时加 is-overflow 显示提示，滚到底自动隐藏。返回取消函数。 */
+function markOverflowHint(root: HTMLElement): () => void {
+  const els = Array.from(root.querySelectorAll<HTMLElement>(
+    '.sc-result-band, .sc-score-card .sc-miss:not(.sc-miss-row), .sc-score-card .sc-miss-grid',
+  ));
+  const update = () => {
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      const more = el.scrollHeight > el.clientHeight + 1 && el.scrollTop < el.scrollHeight - el.clientHeight - 1;
+      el.classList.toggle('is-overflow', more);
+    }
+  };
+  const onScroll = () => update();
+  for (let i = 0; i < els.length; i++) els[i].addEventListener('scroll', onScroll, { passive: true });
+  update();
+  const late = window.setTimeout(update, 1200); // 立绘/字体加载会改变高度，延迟再核对一次
+  return () => {
+    window.clearTimeout(late);
+    for (let i = 0; i < els.length; i++) els[i].removeEventListener('scroll', onScroll);
+  };
+}
+
 function pct(n: number): string {
   return Math.round(n * 100) + '%';
 }
@@ -208,7 +230,8 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
         h('div', { class: 'sc-hp-bar' }, hpFill),
       ),
     ),
-    h('div', { class: 'sc-miss' },
+    // 质量收尾（截图返修）：有错题时标题与清单横排，516px 卡内整行可见不再被卡底截断；零答题保持竖排
+    h('div', { class: 'sc-miss' + (missBody.length && !missBody[0].classList.contains('sc-miss-empty') ? ' sc-miss-row' : '') },
       h('div', { class: 'sc-miss-title' }, battle.choicePack ? '要再练的题' : '要再练的词'),
       missBody,
     ),
@@ -581,10 +604,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
   renderScoringBreakdown(root, data.battle, data.unlocks, rewardBand);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks, rewardBand);
   const stopFills = animateResultProgress(root);
+  const stopOverflowHint = markOverflowHint(root); // 截图返修：奖励带/错题清单可下滑时给出提示
 
   return () => {
     window.clearTimeout(bgmTimer);
     stopFills();
+    stopOverflowHint();
     stopSpeaking();
   };
 };
@@ -805,10 +830,12 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   renderScoringBreakdown(root, data.battle, data.unlocks, rewardBand);
   renderResultUnlocks(root, ctx, data.battle, data.unlocks, rewardBand);
   const stopFills = animateResultProgress(root);
+  const stopOverflowHint = markOverflowHint(root); // 截图返修：奖励带/错题清单可下滑时给出提示
 
   return () => {
     window.clearTimeout(bgmTimer);
     stopFills();
+    stopOverflowHint();
     stopSpeaking();
   };
 }

@@ -177,6 +177,23 @@ async function main() {
     assert.ok(zones.band.top >= 718 && zones.band.bottom <= zones.foot.top, '奖励带应落在成绩卡与底栏之间（实测 ' + zones.band.top.toFixed(0) + '–' + zones.band.bottom.toFixed(0) + '，底栏上缘 ' + zones.foot.top.toFixed(0) + '）')
     const subBottom = await page.evaluate(() => document.querySelector('.sc-result-sub').getBoundingClientRect().bottom)
     assert.ok(subBottom <= zones.cols.top + 1, '胜负副标不得被成绩卡遮挡（副标下缘 ' + subBottom.toFixed(1) + ' vs 成绩卡上缘 ' + zones.cols.top.toFixed(0) + '）')
+    // 截图返修：成绩卡内容不得超出卡片，错词清单整行可见，奖励带常规组合单行放下
+    const fit = await page.evaluate(() => {
+      const out = {}
+      for (const id of ['p1', 'p2']) {
+        const card = document.querySelector('.sc-score-card.sc-score-' + id)
+        out[id] = { cardFit: card.scrollHeight <= card.clientHeight + 1 }
+        const grid = card.querySelector('.sc-miss-row .sc-miss-grid')
+        if (grid) out[id].missFit = grid.scrollHeight <= grid.clientHeight + 1
+      }
+      const band = document.querySelector('.sc-result-band')
+      out.bandScrollH = band.scrollHeight
+      out.bandClientH = band.clientHeight
+      return out
+    })
+    assert.ok(fit.p1.cardFit && fit.p2.cardFit, '成绩卡内容不得超出卡片（' + JSON.stringify(fit) + '）')
+    if (fit.p1.missFit !== undefined) assert.ok(fit.p1.missFit, '错词清单应整行完整可见，无需下滑')
+    assert.ok(fit.bandScrollH <= fit.bandClientH + 1, '奖励带常规组合应单行放下（内容 ' + fit.bandScrollH + 'px > 可视 ' + fit.bandClientH + 'px）')
     await shot(page, 'result-win')
     const footInfo = await page.evaluate(() => {
       const btns = [...document.querySelectorAll('.sc-result-foot .btn')]
@@ -217,6 +234,12 @@ async function main() {
     assert.ok(overlap.big && overlap.chips, '本局应有收获条汇总')
     assert.ok(!overlap.overlap, '收获条不得覆盖胜负标题')
     assert.equal(overlap.loose, false, '结算页不应出现独立庆祝横幅（质量收尾 · 评审 P0-4）')
+    // 截图返修：真实解锁存档的奖励带同样单行放下，不出现下半截被裁的内容
+    const bandFit2 = await reward.evaluate(() => {
+      const b = document.querySelector('.sc-result-band')
+      return { scrollH: b.scrollHeight, clientH: b.clientHeight }
+    })
+    assert.ok(bandFit2.scrollH <= bandFit2.clientH + 1, '奖励带常规组合应单行放下（内容 ' + bandFit2.scrollH + 'px > 可视 ' + bandFit2.clientH + 'px）')
     await shot(reward, 'result-rewards')
     await reward.context().close()
 
