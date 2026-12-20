@@ -9,9 +9,8 @@ export const FRAMES: Partial<Record<CharacterId, [number,number,number]>> = {
   tuantuan:[12,0,82], paopao:[13,0,78], tangtang:[27,0,73], dou:[17,0,77],
   bao:[14,0,79], shark:[20,0,76], falcon:[21,0,78], zero:[14,0,78],
   dream:[22,0,73], fang:[23,0,71], stripe:[17,0,77], jade:[23,0,75],
-  pixiu:[12,10,82], qilin:[11,8,80], baize:[15,12,78], jiuwei:[14,15,77],
+  baize:[15,12,78], jiuwei:[14,15,77],
   suanni:[8,6,83], xiezhi:[9,9,79], diting:[14,6,81], yinglong:[18,11,77],
-  otter:[9,0,88], pearl:[7,0,91], penguin:[9,0,89], crab:[12,10,83],
   azure:[27,0,73], vermilion:[32,0,68], basalt:[43,15,57], emperor:[28,0,72],
 };
 

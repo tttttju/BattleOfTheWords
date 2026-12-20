@@ -6,8 +6,7 @@ export type HeroGrowthKind = 'suit' | 'palette' | 'aurora';
 
 /** 视觉画风分类：用于对尚未完成木偶重绘的 2D 描边批次做温和光影收敛，并供美术巡检对齐。 */
 export const CEL_STYLE_HEROES: readonly CharacterId[] = [
-  'pixiu', 'qilin', 'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong',
-  'otter', 'pearl', 'penguin', 'crab',
+  'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong',
 ];
 
 const CEL_SET = new Set<string>(CEL_STYLE_HEROES);
