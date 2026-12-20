@@ -1,6 +1,6 @@
 import { guardian } from './guardians';
 import { POINTS } from './glory';
-import { TIER_BASE_POINTS } from './tier';
+import { COMFORT_ZONE_MIN_ACC, COMFORT_ZONE_MIN_ANSWERED, TIER_BASE_POINTS } from './tier';
 import { PARTY_EVERY, COSTUME_STEP, type World } from './festival';
 import { FUSION_COST, FUSION_HITS } from './coop';
 import { AWAKEN, GROWTH } from './awakening';
@@ -143,7 +143,7 @@ export const LESSONS = {
       '大厅点「收藏室」，选玩家和英雄。点奖励能预览，解锁后自动展示。可换回原貌，战斗力始终一样。',
     ], cards: [
       { name: '传说守护者', text: `选英雄 → 传说守护者，点系列挑伙伴。T1～T4 答对一题 +${TIER_BASE_POINTS[1]}/+${TIER_BASE_POINTS[2]}/+${TIER_BASE_POINTS[3]}/+${TIER_BASE_POINTS[4]} 荣耀，完赛 +${POINTS.finish}。攒到 ${guardian('tuantuan')!.score} 分召唤${guardian('tuantuan')!.name}！`, art: 'tuantuan' },
-      { name: '荣耀积分', text: `新题、复习和更高难度积分更高；已经练透的题反复刷分会慢慢变少。战报左上点「荣耀积分」看明细，连对 ${POINTS.combos.join('、')} 题各有奖励！每日修炼纠正到期错题 +${POINTS.review}，拿星章再加 ${POINTS.daily} 分。`, art: 'dou' },
+      { name: '荣耀积分', text: `新题、复习和更高难度积分更高；已经练透的题反复刷分会慢慢变少。单局答满 ${COMFORT_ZONE_MIN_ANSWERED} 题且正确率达 ${Math.round(COMFORT_ZONE_MIN_ACC * 100)}% 时，结算页会弹出「下一级」直达下一组题。战报左上点「荣耀积分」看明细，连对 ${POINTS.combos.join('、')} 题各有奖励！每日修炼纠正到期错题 +${POINTS.review}，拿星章再加 ${POINTS.daily} 分。`, art: 'dou' },
       { name: '英雄图鉴', text: '收藏室点「英雄图鉴」，能看觉醒和大招。点「免费练习」，答对攒能量，放大招！不记分。召唤可跳过，英雄一直在。', art: 'paopao' },
       { name: '深海奇兵', text: `英雄图鉴点「深海奇兵」，选贝贝试试金贝拍浪！攒到 ${guardian('otter')!.score} 荣耀就能带它出战。`, art: 'otter' },
       { name: '课堂体验', text: '家长中心点「课堂体验」，暂时开放所有英雄。刷新后关闭。想保留进度，两人记得用不同名字！', art: 'emperor' },

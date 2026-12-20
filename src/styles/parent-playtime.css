@@ -1250,8 +1250,16 @@
 }
 .sc-next-tier {
   min-height: 96px;
-  font-size: 38px;
+  font-size: 36px;
   box-shadow: 0 0 26px rgba(255, 206, 110, 0.55);
+}
+.sc-next-tier-text {
+  display: inline-block;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 .sc-tier-badge,
 .sc-grad-badge {

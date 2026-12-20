@@ -16,6 +16,7 @@ import {
   tierForWordListId,
   isBattlePackGraduated,
   nextTierTarget,
+  shouldSuggestNextTier,
 } from '../src/core/tier';
 import {
   getUnlockProfile,
@@ -339,6 +340,16 @@ describe('阶梯积分与防刷激励（F10）', () => {
     }, NOW)!;
     expect(gain.breakdown!.graduated).toBe(false);
     expect(gain.breakdown!.graduatedMultiplier).toBe(1);
+  });
+
+  it('舒适区轻松过关（≥8 题且正确率 ≥90%）或已练透时触发「下一级」推荐', () => {
+    expect(shouldSuggestNextTier([{ answered: 7, accuracy: 1 }])).toBe(false);
+    expect(shouldSuggestNextTier([{ answered: 10, accuracy: 0.85 }])).toBe(false);
+    expect(shouldSuggestNextTier([{ answered: 8, accuracy: 0.9 }])).toBe(true);
+    expect(shouldSuggestNextTier([{ answered: 18, accuracy: 1 }])).toBe(true);
+    expect(shouldSuggestNextTier([{ repeatRatio: 0.5, answered: 2, accuracy: 0.5 }])).toBe(true);
+    expect(shouldSuggestNextTier([{ decayed: true }])).toBe(true);
+    expect(shouldSuggestNextTier([{ graduated: true }])).toBe(true);
   });
 });
 

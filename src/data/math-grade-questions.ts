@@ -29,7 +29,8 @@ export const placeValue: QuestionBuilder = (tens, ones, level) => {
 export const metersToCentimeters: QuestionBuilder = (meters, centimeters, level) => {
   const total = 100 * meters + centimeters;
   return mathQuestion(level, `${meters}米${centimeters}厘米 = ?厘米`, total,
-    [10 * meters + centimeters, 100 * meters, total + 10], `1 米等于 100 厘米，先把 ${meters} 米换算成厘米。`);
+    [10 * meters + centimeters, 100 * meters, total + 10],
+    `1 米 = 100 厘米，${meters} 米 = ${100 * meters} 厘米，加上 ${centimeters} 厘米是 ${total} 厘米。`);
 };
 
 export const remainder: QuestionBuilder = (divisor, quotient, level) => {
@@ -56,7 +57,7 @@ export const rectanglePerimeter: QuestionBuilder = (length, width, level) => {
 export const toMinutes: QuestionBuilder = (hours, minutes, level) => {
   const total = 60 * hours + minutes;
   return mathQuestion(level, `${hours}时${minutes}分 = ?分`, total, [hours * 100 + minutes, hours * 60, total + 10],
-    `1 时等于 60 分，先把 ${hours} 时换成分钟。`);
+    `1 时 = 60 分，${hours} 时 = ${60 * hours} 分，加上 ${minutes} 分是 ${total} 分。`);
 };
 
 export const divisionThenMultiplication: QuestionBuilder = (divisor, quotient, level) => {

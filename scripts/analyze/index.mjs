@@ -335,31 +335,48 @@ export function analyzeData(merged) {
     screenPaths,
   };
 
-  // —— 局后行为（N01 口径对齐：区分首局再战与全部再战，复习分母仅计有错题完赛局） ——
+  // —— 局后行为（N01 口径对齐：区分首局再战、全部再战与 5 分钟内连续再玩，复习分母仅计有错题完赛局） ——
   const SESSION_GAP_MS = 30 * 60 * 1000;
+  const CONTINUE_WINDOW_MS = 5 * 60 * 1000;
   const pgState = {};
   let firstRematchNum = 0;
   let firstRematchDen = 0;
   let rematchN = 0;
+  let continueNum = 0;
   let afterN = 0;
   let reviewNum = 0;
   let reviewDen = 0;
   const afterActs = {};
+  const continueByAct = {};
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
     const pid = typeof ev.pid === 'string' && ev.pid.trim() ? ev.pid.trim() : '_default';
-    if (!pgState[pid]) pgState[pid] = { lastTs: null, day: null, firstDone: false, pending: null };
+    if (!pgState[pid]) pgState[pid] = { lastTs: null, day: null, firstDone: false, pending: null, pendingContinue: null };
     const st = pgState[pid];
     const dk = dayKeyOf(num(ev.t));
     if (ev.e === 'open' || st.day !== dk || (st.lastTs !== null && num(ev.t) - st.lastTs >= SESSION_GAP_MS)) {
       st.day = dk;
       st.firstDone = false;
       st.pending = null;
+      st.pendingContinue = null;
     }
     st.lastTs = num(ev.t);
+    const resolveContinue = (ts) => {
+      if (!st.pendingContinue) return;
+      if (ts >= st.pendingContinue.t && ts - st.pendingContinue.t <= CONTINUE_WINDOW_MS) {
+        continueNum += 1;
+        const a = st.pendingContinue.act;
+        if (!continueByAct[a]) continueByAct[a] = { total: 0, continued: 0 };
+        continueByAct[a].continued += 1;
+      }
+      st.pendingContinue = null;
+    };
     if (ev.e === 'home') {
       st.pending = null;
+    } else if (ev.e === 'start' || ev.e === 'first-q') {
+      resolveContinue(num(ev.t));
     } else if (ev.e === 'end') {
+      resolveContinue(num(ev.t));
       if (ev.done) {
         const isFirst = !st.firstDone;
         st.firstDone = true;
@@ -369,7 +386,17 @@ export function analyzeData(merged) {
       }
     } else if (ev.e === 'after' && st.pending) {
       afterN += 1;
-      if (ev.act === 'rematch') rematchN += 1;
+      const act = ev.act || '?';
+      if (!continueByAct[act]) continueByAct[act] = { total: 0, continued: 0 };
+      continueByAct[act].total += 1;
+      if (ev.act === 'rematch') {
+        rematchN += 1;
+        continueNum += 1;
+        continueByAct[act].continued += 1;
+        st.pendingContinue = null;
+      } else {
+        st.pendingContinue = { t: num(ev.t), act };
+      }
       if (st.pending.isFirst) {
         firstRematchDen += 1;
         if (ev.act === 'rematch') firstRematchNum += 1;
@@ -386,6 +413,8 @@ export function analyzeData(merged) {
     afterN,
     firstSessionRematch: { num: firstRematchNum, den: firstRematchDen, rate: pct(firstRematchNum, firstRematchDen) },
     allMatchRematch: { num: rematchN, den: afterN, rate: pct(rematchN, afterN) },
+    continuePlay: { num: continueNum, den: afterN, rate: pct(continueNum, afterN) },
+    continueByAct,
     reviewAfterMiss: { num: reviewNum, den: reviewDen, rate: pct(reviewNum, reviewDen) },
     rematchRate: pct(rematchN, afterN),
     reviewRate: pct(reviewNum, reviewDen),
@@ -993,7 +1022,7 @@ export function renderMarkdown(report) {
   lines.push('');
   lines.push('## 局后行为');
   lines.push('');
-  lines.push(`- 结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）｜全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）｜分布 ${JSON.stringify(report.postGame.afterActs)}`);
+  lines.push(`- 结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）｜全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜5 分钟内连续再玩 ${report.postGame.continuePlay.rate ?? '暂无'}%（${report.postGame.continuePlay.num}/${report.postGame.continuePlay.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）｜分布 ${JSON.stringify(report.postGame.afterActs)}`);
   lines.push('');
   lines.push('## 学习效果（L7 与错误复发）');
   lines.push('');
@@ -1181,7 +1210,7 @@ ${svgBars('记忆曲线：各档位正确率', memoryItems, { color: '#c58cff', 
 <div class="grid">
 <section class="card"><h2>留存与习惯</h2><p class="note">活跃天数 ${report.retention.activeDays} 天｜近 7 天活跃 ${report.retention.weekActive} 天（北极星 ${report.retention.northStarRate ?? '—'}%）<br>活跃日均 ${report.retention.avgMinPerActiveDay ?? '—'} 分钟｜护眼触发率 ${report.retention.lockHitRate ?? '—'}%（${report.retention.lockHits} 次）</p></section>
 <section class="card"><h2>开局漏斗</h2><p class="note">打开→首题 P50/P90：${report.funnel.startDelayP50 ?? '—'} / ${report.funnel.startDelayP90 ?? '—'} 秒<br>入口：${escHtml(JSON.stringify(report.funnel.entryCounts))}</p></section>
-<section class="card"><h2>局后行为</h2><p class="note">结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）<br>全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）</p></section>
+<section class="card"><h2>局后行为</h2><p class="note">结算后动作 ${report.postGame.afterN} 次｜首局再战 ${report.postGame.firstSessionRematch.rate ?? '暂无'}%（${report.postGame.firstSessionRematch.num}/${report.postGame.firstSessionRematch.den}）<br>全部再战 ${report.postGame.allMatchRematch.rate ?? '暂无'}%（${report.postGame.allMatchRematch.num}/${report.postGame.allMatchRematch.den}）｜5 分钟内连续再玩 ${report.postGame.continuePlay.rate ?? '暂无'}%（${report.postGame.continuePlay.num}/${report.postGame.continuePlay.den}）｜有错题复习 ${report.postGame.reviewAfterMiss.rate ?? '暂无'}%（${report.postGame.reviewAfterMiss.num}/${report.postGame.reviewAfterMiss.den}）</p></section>
 <section class="card"><h2>学习效果（L7）</h2><p class="note">首学 ${report.learning.learnedUnits} 单元｜L7 稳固 ${report.learning.l7Passed}/${report.learning.l7Tested}（${report.learning.l7Rate !== null ? report.learning.l7Rate + '%' : '暂无'}）<br>有效学习 ${report.learning.effectiveMinutes} 分钟｜每 30 分钟 L7：${report.learning.efficiencyPer30Min ?? '暂无'}｜7 日错误复发 ${report.learning.errorRecurrence.recurred}/${report.learning.errorRecurrence.tested}（${report.learning.errorRecurrence.rate !== null ? report.learning.errorRecurrence.rate + '%' : '暂无'}）</p></section>
 <section class="card"><h2>合作 / 巨龙</h2><p class="note">共 ${report.coop.games} 局，通关率 ${report.coop.clearRate ?? '—'}%<br>${report.coop.modes.map(m => escHtml(m.mode + '：' + m.games + ' 局 / ' + m.clearRate + '%')).join('；') || '暂无'}</p></section>
 <section class="card"><h2>成长节奏</h2><p class="note">档案 ${report.growth.profiles} 个｜均练习 ${report.growth.avgDays ?? '—'} 天｜均题数 ${report.growth.avgItems ?? '—'}｜已掌握 ${report.growth.mastered}｜待复习 ${report.growth.due}</p></section>

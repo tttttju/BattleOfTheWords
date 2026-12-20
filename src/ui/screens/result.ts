@@ -10,7 +10,7 @@ import { track } from '../../core/metrics';
 import { pidForName } from '../../core/install';
 import { loadMastery } from '../../core/mastery';
 import { buildPostBattleVariants, recordVariantRepair } from '../../core/variants';
-import { nextTierTarget } from '../../core/tier';
+import { nextTierTarget, shouldSuggestNextTier, type NextTierSignal } from '../../core/tier';
 import type { UnlockSettlement } from '../../core/unlocks';
 import { maybeAutoSnapshot } from '../../core/snapshots';
 import { openRestLockModal } from '../common/playtime-modal';
@@ -514,21 +514,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     startDefend();
   });
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
-  const syncRestBanner = () => {
-    const st = getPlaytimeStatus();
-    const show = st.locked || st.lowRemaining;
-    restBanner.hidden = !show;
-    restBanner.classList.toggle('is-warn', !st.locked && st.lowRemaining);
-    if (st.locked) {
-      restBanner.textContent = '';
-      restBanner.appendChild(icon('clock', 24));
-      restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
-    } else if (st.lowRemaining) {
-      restBanner.textContent = '';
-      restBanner.appendChild(icon('clock', 24));
-      restBanner.appendChild(document.createTextNode('今日护眼时长仅余 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
-    }
-  };
+  const syncRestBanner = () => updateRestBanner(restBanner);
   syncRestBanner();
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const isChoice = Boolean(data.battle.choicePack);
@@ -608,7 +594,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
       scoreCard('p2', data, winner === 'p2', isDraw, ctx.settings.muted),
     ),
   );
-  const nextTier = nextTierButton(ctx, data.battle, data.unlocks);
+  const nextTier = nextTierButton(ctx, data.battle, duelNextTierSignals(data));
   root.appendChild(
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, defend, again, setup, home),
   );
@@ -669,20 +655,64 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
   }
 }
 
-function shouldSuggestNextTier(unlocks?: UnlockSettlement): boolean {
-  if (!unlocks) return false;
-  for (const side of ['p1', 'p2'] as PlayerId[]) {
-    const b = unlocks.players[side]?.glory?.breakdown;
-    if (b && (b.repeatRatio >= 0.5 || b.decayed || b.graduated)) return true;
+function updateRestBanner(restBanner: HTMLElement): void {
+  const st = getPlaytimeStatus();
+  const show = st.locked || st.lowRemaining;
+  restBanner.hidden = !show;
+  restBanner.classList.toggle('is-warn', !st.locked && st.lowRemaining);
+  if (st.locked) {
+    restBanner.textContent = '';
+    restBanner.appendChild(icon('clock', 24));
+    restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
+  } else if (st.lowRemaining) {
+    restBanner.textContent = '';
+    restBanner.appendChild(icon('clock', 24));
+    restBanner.appendChild(document.createTextNode('今日护眼时长仅余 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
   }
-  return false;
 }
 
-function nextTierButton(ctx: AppContext, battle: BattleParams, unlocks?: UnlockSettlement): HTMLButtonElement | null {
-  if (!shouldSuggestNextTier(unlocks)) return null;
+function duelNextTierSignals(data: DuelResultParams): NextTierSignal[] {
+  const sides: PlayerId[] = data.battle.ai ? ['p1'] : ['p1', 'p2'];
+  return sides.map(side => {
+    const b = data.unlocks?.players[side]?.glory?.breakdown;
+    const p = data.summary.players[side];
+    return {
+      repeatRatio: b?.repeatRatio,
+      decayed: b?.decayed,
+      graduated: b?.graduated,
+      answered: p.answered,
+      accuracy: p.accuracy,
+    };
+  });
+}
+
+function coopNextTierSignals(data: CoopResultParams): NextTierSignal[] {
+  const solo = Boolean(data.battle.config.solo);
+  const sides: PlayerId[] = solo || data.battle.ai ? ['p1'] : ['p1', 'p2'];
+  const cleared = data.coop.outcome === 'cleared';
+  return sides.map(side => {
+    const b = data.unlocks?.players[side]?.glory?.breakdown;
+    const p = data.coop.players[side];
+    return {
+      repeatRatio: b?.repeatRatio,
+      decayed: b?.decayed,
+      graduated: b?.graduated,
+      answered: cleared ? p.answered : 0,
+      accuracy: cleared ? p.accuracy : 0,
+    };
+  });
+}
+
+function nextTierButton(ctx: AppContext, battle: BattleParams, signals: readonly NextTierSignal[]): HTMLButtonElement | null {
+  if (!shouldSuggestNextTier(signals)) return null;
   const target = nextTierTarget(battle);
   if (!target) return null;
-  const btn = h('button', { class: 'btn sc-next-tier', type: 'button' }, icon('sparkle', 34), '挑战下一级 · ' + target.name) as HTMLButtonElement;
+  const btn = h(
+    'button',
+    { class: 'btn sc-next-tier', type: 'button', title: '挑战下一级 · ' + target.name },
+    icon('sparkle', 34),
+    h('span', { class: 'sc-next-tier-text' }, '下一级 · ' + target.name),
+  ) as HTMLButtonElement;
   onTap(btn, () => {
     ctx.audio.play('tap');
     track({ e: 'after', act: 'next', pid: pidForName((battle.names?.p1 || '').trim()) });
@@ -743,15 +773,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     headline.textContent = award.stage.name + (cleared ? ' · 通关！' : ' · 再加油');
   }
   const restBanner = h('div', { class: 'sc-result-rest-pill' });
-  const syncRestBanner = () => {
-    const st = getPlaytimeStatus();
-    restBanner.hidden = !st.locked;
-    if (st.locked) {
-      restBanner.textContent = '';
-      restBanner.appendChild(icon('clock', 24));
-      restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
-    }
-  };
+  const syncRestBanner = () => updateRestBanner(restBanner);
   syncRestBanner();
 
   const { missed, missedChoices } = mergeMissed({ a: coop.players.p1, b: coop.players.p2 });
@@ -835,7 +857,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
       solo ? null : coopScoreCard('p2', data, coop.players.p2),
     ),
   );
-  const nextTier = nextTierButton(ctx, data.battle, data.unlocks);
+  const nextTier = nextTierButton(ctx, data.battle, coopNextTierSignals(data));
   root.appendChild(
     h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, again, setup, home),
   );

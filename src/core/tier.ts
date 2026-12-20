@@ -22,6 +22,8 @@ export const TIER_BASE_POINTS: Record<QuestionTier, number> = { 1: 1, 2: 2, 3: 3
 export const TIER_NAMES: Record<QuestionTier, string> = { 1: '启蒙', 2: '巩固', 3: '进阶', 4: '突破' };
 export const PEAK_TIER_THRESHOLD = 30;
 export const GRADUATED_MIN_RATIO = 0.8;
+export const COMFORT_ZONE_MIN_ANSWERED = 8;
+export const COMFORT_ZONE_MIN_ACC = 0.9;
 export const TIER_BREAKTHROUGH_POINTS: Record<2 | 3 | 4, number> = { 2: 20, 3: 30, 4: 50 };
 export const AI_GLORY_MULTIPLIER: Record<AiDifficulty, number> = { easy: 1, normal: 1.1, hard: 1.25 };
 
@@ -281,6 +283,24 @@ export interface NextTierTarget {
   listId?: string;
   packId?: string;
   difficulty?: ChoiceDifficulty;
+}
+
+export interface NextTierSignal {
+  repeatRatio?: number;
+  decayed?: boolean;
+  graduated?: boolean;
+  answered?: number;
+  accuracy?: number;
+}
+
+/** 结算页触发「下一级」推荐：已练透衰减/毕业，或本局高正确率轻松过关（≥8 题且正确率 ≥90%）。 */
+export function shouldSuggestNextTier(signals: readonly NextTierSignal[]): boolean {
+  for (let i = 0; i < signals.length; i++) {
+    const s = signals[i];
+    if ((s.repeatRatio ?? 0) >= 0.5 || s.decayed || s.graduated) return true;
+    if ((s.answered ?? 0) >= COMFORT_ZONE_MIN_ANSWERED && (s.accuracy ?? 0) >= COMFORT_ZONE_MIN_ACC) return true;
+  }
+  return false;
 }
 
 function choiceTargetFromPack(subject: Subject, pack: Pick<ChoicePack, 'id' | 'name'>, difficulty?: ChoiceDifficulty): NextTierTarget {

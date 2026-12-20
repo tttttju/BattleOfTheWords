@@ -644,6 +644,34 @@ describe('游戏数据记录与导出（F09）', () => {
     const html = renderHtml(reportAB);
     expect(html).toContain('学习效果（L7）');
   });
+
+  it('离线分析准确区分直接再战与 5 分钟内连续再玩并在 MD/HTML 报告展示', () => {
+    const t0 = 1_797_700_000_000;
+    const pkg = {
+      app: 'word-arena', kind: 'analysis', schema: 2, install: { id: 'cont-inst' }, exportedAt: t0 + 900_000,
+      metrics: [
+        { t: t0, e: 'open', pid: 'p1' },
+        { t: t0 + 1000, e: 'start', mode: 'coop', subject: 'math', ai: false, quick: false, pid: 'p1' },
+        { t: t0 + 50000, e: 'end', mode: 'coop', ms: 49000, done: true, acc: [1, 1], missed: 0, pid: 'p1' },
+        { t: t0 + 52000, e: 'after', act: 'setup', pid: 'p1' },
+        { t: t0 + 82000, e: 'start', mode: 'dragon', subject: 'chinese', ai: false, quick: false, pid: 'p1' },
+        { t: t0 + 140000, e: 'end', mode: 'dragon', ms: 58000, done: true, acc: [0.95, 1], missed: 1, pid: 'p1' },
+        { t: t0 + 142000, e: 'after', act: 'home', pid: 'p1' },
+        { t: t0 + 144000, e: 'home', pid: 'p1' },
+        { t: t0 + 170000, e: 'start', mode: 'duel', subject: 'english', ai: false, quick: false, pid: 'p1' },
+        { t: t0 + 250000, e: 'end', mode: 'duel', ms: 80000, done: true, acc: [0.9, 0.9], missed: 0, pid: 'p1' },
+        { t: t0 + 252000, e: 'after', act: 'home', pid: 'p1' },
+      ],
+      matches: [], daily: {}, mastery: null,
+    };
+    const report = analyzeData(mergePackages([pkg]));
+    expect(report.postGame.allMatchRematch).toEqual({ num: 0, den: 3, rate: 0 });
+    expect(report.postGame.continuePlay).toEqual({ num: 2, den: 3, rate: 66.7 });
+    expect(report.postGame.continueByAct.setup).toEqual({ total: 1, continued: 1 });
+    expect(report.postGame.continueByAct.home).toEqual({ total: 2, continued: 1 });
+    expect(renderMarkdown(report)).toContain('5 分钟内连续再玩 66.7%（2/3）');
+    expect(renderHtml(report)).toContain('5 分钟内连续再玩 66.7%（2/3）');
+  });
 });
 
 function writeSettingsNames(p1: string, p2: string): void {

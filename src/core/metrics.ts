@@ -6,6 +6,7 @@ import { loadCurrentUser, userProfileName } from './user';
 export const METRICS_KEY = 'wordarena.metrics.v1';
 export const MAX_METRIC_EVENTS = 2000;
 export const SESSION_GAP_MS = 30 * 60 * 1000; // 超过 30 分钟无操作视为新一次使用会话
+export const CONTINUE_PLAY_WINDOW_MS = 5 * 60 * 1000; // 结算后 5 分钟内再开下一局计入连续再玩
 const MAX_START_SEC = 300; // 超过 5 分钟视为挂机，不计入开局耗时
 const MAX_ERR_MSG = 120;
 const UNASSIGNED_PID = 'unassigned';
@@ -57,6 +58,7 @@ export interface PlayerMetricSummary {
   firstSessionCompletion: RatioStat;
   firstSessionRematch: RatioStat;
   allMatchRematch: RatioStat;
+  continuePlay: RatioStat;
   reviewAfterMiss: RatioStat;
   gamesTotal: number;
   dailyStamps: number;
@@ -78,6 +80,10 @@ export interface MetricSummary {
   allMatchRematchRate: number | null;
   allMatchRematchNum: number;
   allMatchRematchDen: number;
+  /** 完赛后 5 分钟内连续再玩率（含直接再战，也含换题包/回主页/错题复习后 5 分钟内再开局） */
+  continuePlayRate: number | null;
+  continuePlayNum: number;
+  continuePlayDen: number;
   /** 向后兼容别名：等同于 allMatchRematchRate/Num/Den */
   rematchRate: number | null;
   rematchNum: number;
@@ -253,12 +259,15 @@ interface PlayerState {
   sessionFirstEndDone: boolean;
   anchorTime: number | null;
   pendingEnd: { missed: number; isFirstInSession: boolean } | null;
+  pendingContinueTs: number | null;
   firstCompNum: number;
   firstCompDen: number;
   firstRematchNum: number;
   firstRematchDen: number;
   allRematchNum: number;
   allRematchDen: number;
+  continuePlayNum: number;
+  continuePlayDen: number;
   reviewNum: number;
   reviewDen: number;
   gamesTotal: number;
@@ -281,12 +290,15 @@ function newPlayerState(pid: string): PlayerState {
     sessionFirstEndDone: false,
     anchorTime: null,
     pendingEnd: null,
+    pendingContinueTs: null,
     firstCompNum: 0,
     firstCompDen: 0,
     firstRematchNum: 0,
     firstRematchDen: 0,
     allRematchNum: 0,
     allRematchDen: 0,
+    continuePlayNum: 0,
+    continuePlayDen: 0,
     reviewNum: 0,
     reviewDen: 0,
     gamesTotal: 0,
@@ -309,6 +321,8 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
   let firstRematchDen = 0;
   let allRematchNum = 0;
   let allRematchDen = 0;
+  let continuePlayNum = 0;
+  let continuePlayDen = 0;
   let reviewNum = 0;
   let reviewDen = 0;
 
@@ -361,8 +375,18 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
       st.sessionFirstResolved = false;
       st.sessionFirstEndDone = false;
       st.pendingEnd = null;
+      st.pendingContinueTs = null;
     }
     st.lastTs = ev.t;
+
+    const resolveContinue = (ts: number) => {
+      if (st.pendingContinueTs === null) return;
+      if (ts >= st.pendingContinueTs && ts - st.pendingContinueTs <= CONTINUE_PLAY_WINDOW_MS) {
+        continuePlayNum++;
+        st.continuePlayNum++;
+      }
+      st.pendingContinueTs = null;
+    };
 
     if (ev.e === 'open' || ev.e === 'home') {
       st.anchorTime = ev.t;
@@ -376,12 +400,14 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
         st.openDays14.add(dk);
       }
     } else if (ev.e === 'start') {
+      resolveContinue(ev.t);
       if (!st.sessionFirstStarted) {
         st.sessionFirstStarted = true;
         firstCompDen++;
         st.firstCompDen++;
       }
     } else if (ev.e === 'first-q') {
+      resolveContinue(ev.t);
       if (!st.sessionFirstStarted) {
         st.sessionFirstStarted = true;
         firstCompDen++;
@@ -393,6 +419,7 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
       }
       st.anchorTime = null;
     } else if (ev.e === 'end') {
+      resolveContinue(ev.t);
       if (!st.sessionFirstStarted) {
         st.sessionFirstStarted = true;
         firstCompDen++;
@@ -439,9 +466,16 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
       if (st.pendingEnd) {
         allRematchDen++;
         st.allRematchDen++;
+        continuePlayDen++;
+        st.continuePlayDen++;
         if (ev.act === 'rematch') {
           allRematchNum++;
           st.allRematchNum++;
+          continuePlayNum++;
+          st.continuePlayNum++;
+          st.pendingContinueTs = null;
+        } else {
+          st.pendingContinueTs = ev.t;
         }
         if (st.pendingEnd.isFirstInSession) {
           firstRematchDen++;
@@ -495,6 +529,7 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
       firstSessionCompletion: ratio(st.firstCompNum, st.firstCompDen),
       firstSessionRematch: ratio(st.firstRematchNum, st.firstRematchDen),
       allMatchRematch: ratio(st.allRematchNum, st.allRematchDen),
+      continuePlay: ratio(st.continuePlayNum, st.continuePlayDen),
       reviewAfterMiss: ratio(st.reviewNum, st.reviewDen),
       gamesTotal: st.gamesTotal,
       dailyStamps: st.dailyStamps,
@@ -505,6 +540,7 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
   const firstSessionCompletionRate = firstCompDen > 0 ? firstCompNum / firstCompDen : null;
   const firstSessionRematchRate = firstRematchDen > 0 ? firstRematchNum / firstRematchDen : null;
   const allMatchRematchRate = allRematchDen > 0 ? allRematchNum / allRematchDen : null;
+  const continuePlayRate = continuePlayDen > 0 ? continuePlayNum / continuePlayDen : null;
   const reviewRate = reviewDen > 0 ? reviewNum / reviewDen : null;
   const gamesPerDay = studyDaysAll.size > 0 && gamesTotal > 0 ? round1(gamesTotal / studyDaysAll.size) : null;
   const avgGameSec = gamesTotal > 0 ? round1(gameMsSum / gamesTotal / 1000) : null;
@@ -522,6 +558,9 @@ export function summarize(events: readonly MetricEvent[], now = Date.now()): Met
     allMatchRematchRate,
     allMatchRematchNum: allRematchNum,
     allMatchRematchDen: allRematchDen,
+    continuePlayRate,
+    continuePlayNum,
+    continuePlayDen,
     rematchRate: allMatchRematchRate,
     rematchNum: allRematchNum,
     rematchDen: allRematchDen,
@@ -556,6 +595,7 @@ export function formatSummaryText(s: MetricSummary): string {
     `首局完成率：${pct(s.firstSessionCompletionRate, s.firstSessionCompletionNum, s.firstSessionCompletionDen)}`,
     `首局后主动再战：${pct(s.firstSessionRematchRate, s.firstSessionRematchNum, s.firstSessionRematchDen)}`,
     `全部完赛后再战：${pct(s.allMatchRematchRate, s.allMatchRematchNum, s.allMatchRematchDen)}`,
+    `5 分钟内连续再玩：${pct(s.continuePlayRate, s.continuePlayNum, s.continuePlayDen)}`,
     `有错题主动复习：${pct(s.reviewRate, s.reviewNum, s.reviewDen)}`,
     `近 7 天活跃：打开 ${s.openDays7} 天｜有效学习 ${s.studyDays7} 天｜完成复习 ${s.reviewDays7} 天`,
     `近 14 天活跃：打开 ${s.openDays14} 天｜有效学习 ${s.studyDays14} 天｜完成复习 ${s.reviewDays14} 天`,

@@ -178,4 +178,35 @@ describe('本机匿名度量（F01）', () => {
     expect(s.byPlayer['pChild2'].firstSessionRematch).toEqual({ rate: null, num: 0, den: 0 });
     expect(formatSummaryText(summarize([], d0))).toContain('暂无');
   });
+
+  it('统计 5 分钟内连续再玩率（覆盖换题包、回主页与错题复习后的连玩）', () => {
+    const t0 = new Date(2026, 11, 20, 19, 0, 0).getTime();
+    const events: MetricEvent[] = [
+      // 第 1 局完赛 -> 点 setup，30 秒后开第 2 局（计入连续再玩）
+      { t: t0, e: 'open', pid: 'pA' },
+      { t: t0 + 1000, e: 'start', mode: 'coop', subject: 'math', ai: false, quick: false, pid: 'pA' },
+      { t: t0 + 40000, e: 'end', mode: 'coop', ms: 39000, done: true, acc: [1, 1], missed: 0, pid: 'pA' },
+      { t: t0 + 42000, e: 'after', act: 'setup', pid: 'pA' },
+      // 第 2 局完赛 -> 点 home，20 秒后回大厅并开第 3 局（计入连续再玩）
+      { t: t0 + 72000, e: 'start', mode: 'dragon', subject: 'chinese', ai: false, quick: false, pid: 'pA' },
+      { t: t0 + 120000, e: 'end', mode: 'dragon', ms: 48000, done: true, acc: [0.9, 1], missed: 1, pid: 'pA' },
+      { t: t0 + 122000, e: 'after', act: 'home', pid: 'pA' },
+      { t: t0 + 125000, e: 'home', pid: 'pA' },
+      // 第 3 局完赛 -> 点 review，6 分钟后才开第 4 局（超出 5 分钟，不计入连续再玩）
+      { t: t0 + 142000, e: 'start', mode: 'duel', subject: 'english', ai: false, quick: false, pid: 'pA' },
+      { t: t0 + 200000, e: 'end', mode: 'duel', ms: 58000, done: true, acc: [0.8, 0.9], missed: 2, pid: 'pA' },
+      { t: t0 + 202000, e: 'after', act: 'review', pid: 'pA' },
+      { t: t0 + 570000, e: 'start', mode: 'duel', subject: 'math', ai: false, quick: false, pid: 'pA' },
+      { t: t0 + 620000, e: 'end', mode: 'duel', ms: 50000, done: true, acc: [1, 1], missed: 0, pid: 'pA' },
+      { t: t0 + 622000, e: 'after', act: 'home', pid: 'pA' },
+    ];
+    const s = summarize(events, t0 + 700000);
+    expect(s.allMatchRematchNum).toBe(0);
+    expect(s.allMatchRematchDen).toBe(4);
+    expect(s.continuePlayNum).toBe(2);
+    expect(s.continuePlayDen).toBe(4);
+    expect(s.continuePlayRate).toBeCloseTo(0.5);
+    expect(s.byPlayer['pA'].continuePlay).toEqual({ rate: 0.5, num: 2, den: 4 });
+    expect(formatSummaryText(s)).toContain('5 分钟内连续再玩：50%（2/4）');
+  });
 });

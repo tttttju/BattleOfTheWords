@@ -80,37 +80,46 @@ function reportPerformance(bootMs: number): void {
     } catch {
       // 不支持 Paint Timing 时退回采样点近似
     }
-    track({
-      e: 'perf',
-      bootMs: Math.max(0, Math.round(bootMs)),
-      firstPaintMs,
-      fpsP10: 0,
-      dpr: typeof g.devicePixelRatio === 'number' ? g.devicePixelRatio : 1,
-      w: typeof g.innerWidth === 'number' ? g.innerWidth : 0,
-      h: typeof g.innerHeight === 'number' ? g.innerHeight : 0,
-      build: IS_LITE_BUILD ? 'lite' : 'full',
-    });
+    let sent = false;
     const deltas: number[] = [];
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    const emit = () => {
+      if (sent) return;
+      sent = true;
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      let fpsP10 = 0;
+      if (deltas.length) {
+        const fps = deltas.map(d => (d > 0 ? 1000 / d : 0)).sort((a, b) => a - b);
+        const idx = Math.min(fps.length - 1, Math.max(0, Math.floor(fps.length * 0.1)));
+        fpsP10 = Math.round(fps[idx] || 0);
+      }
+      track({
+        e: 'perf',
+        bootMs: Math.max(0, Math.round(bootMs)),
+        firstPaintMs,
+        fpsP10,
+        dpr: typeof g.devicePixelRatio === 'number' ? g.devicePixelRatio : 1,
+        w: typeof g.innerWidth === 'number' ? g.innerWidth : 0,
+        h: typeof g.innerHeight === 'number' ? g.innerHeight : 0,
+        build: IS_LITE_BUILD ? 'lite' : 'full',
+      });
+    };
+    if (typeof g.setTimeout === 'function') {
+      fallbackTimer = g.setTimeout(emit, 2000);
+    }
     let last = firstAt;
     const step = (now: number) => {
+      if (sent) return;
       if (deltas.length < 45) {
         if (now > last) deltas.push(now - last);
         last = now;
         raf(step);
         return;
       }
-      const fps = deltas.map(d => (d > 0 ? 1000 / d : 0)).sort((a, b) => a - b);
-      const idx = Math.min(fps.length - 1, Math.max(0, Math.floor(fps.length * 0.1)));
-      track({
-        e: 'perf',
-        bootMs: Math.max(0, Math.round(bootMs)),
-        firstPaintMs,
-        fpsP10: Math.round(fps[idx] || 0),
-        dpr: typeof g.devicePixelRatio === 'number' ? g.devicePixelRatio : 1,
-        w: typeof g.innerWidth === 'number' ? g.innerWidth : 0,
-        h: typeof g.innerHeight === 'number' ? g.innerHeight : 0,
-        build: IS_LITE_BUILD ? 'lite' : 'full',
-      });
+      emit();
     };
     raf(step);
   } catch {
