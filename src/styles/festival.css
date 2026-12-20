@@ -106,33 +106,14 @@
 .ft-wardrobe { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 8px 0 18px; }
 .ft-wardrobe .cl-btn { padding: 6px; min-height: 96px; }
 .ft-suit { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 5; }
-.ft-suit-6, .ft-suit-3, .ft-suit-5 { z-index: -1; }
-.ft-suit-6::before {
-  content: '';
-  position: absolute;
-  top: 1%; right: 5%; bottom: 2%; left: 5%;
-  background: #66d690;
-  border-radius: 48% 48% 34% 34%;
-  border: 12px solid #27795c;
-}
-.ft-suit-6 i {
-  position: absolute;
-  width: 28%;
-  height: 24%;
-  border-radius: 50%;
-  background: #213047;
-  left: 6%;
-  top: 0;
-}
-.ft-dino { width: 100%; height: 100%; z-index: -1; }
-.ft-suit-6 i + i { left: 65%; }
-.ft-suit-6::before { background: white; border-color: #21263f; }
-.ft-suit-1::before { content: ''; position: absolute; top: 0; right: 6%; bottom: 35%; left: 6%; border: 12px solid #c0faff; border-radius: 50%; box-shadow: inset 0 10px 22px #fff9, 0 0 16px #4cdffc; }
-.ft-suit-2::before, .ft-suit-4::before { content: '👑'; display: block; font: 120px/1 sans-serif; text-align: center; margin-top: -28px; }
-.ft-suit-2::before { content: '☠'; background: #201d40; border-bottom: 8px solid #ffcb4e; color: white; margin: 0 auto; width: 68%; border-radius: 60% 60% 18% 18%; font-size: 84px; }
-.ft-suit-3::before { content: ''; position: absolute; top: 33%; right: -8%; bottom: 4%; left: -8%; background: linear-gradient(120deg,#512395,#ff57c8,#501078); clip-path: polygon(30% 0,70% 0,100% 100%,50% 80%,0 100%); }
-.ft-suit-5 i { position: absolute; top: 24%; right: 51%; bottom: 20%; left: -26%; background: linear-gradient(35deg,#ff457b,#ffd645,#84fa81,#55bcff,#c986ff); border-radius: 0 90% 0 90%; transform: rotate(12deg); }
-.ft-suit-5 i + i { top: 24%; right: -26%; bottom: 20%; left: 51%; transform: scaleX(-1) rotate(12deg); }
+.ft-suit svg { display: block; width: 100%; height: 100%; }
+.ft-suit-back { z-index: -1; }
+.ft-suit-front { z-index: 5; }
+.ft-suit-0, .ft-suit-3, .ft-suit-6 { filter: drop-shadow(0 6px 12px rgba(8, 12, 32, .42)); }
+.ft-suit-1 { filter: drop-shadow(0 0 12px rgba(102, 218, 255, .45)); }
+.ft-suit-2 { top: -18%; left: 10%; right: 10%; bottom: auto; height: 48%; filter: drop-shadow(0 5px 10px rgba(12, 10, 32, .5)); }
+.ft-suit-4 { top: -15%; left: 22%; right: 22%; bottom: auto; height: 32%; filter: drop-shadow(0 4px 10px rgba(84, 44, 8, .5)) drop-shadow(0 0 12px rgba(255, 216, 102, .5)); }
+.ft-suit-5 { top: 8%; left: -30%; right: -30%; bottom: 16%; filter: drop-shadow(0 0 14px rgba(255, 214, 152, .42)); }
 .bt-actor-inner.ft-dressed { isolation: isolate; }
 html.low-fx :is(.ft-scene i,.ft-fusion,.ft-fusion i) { animation: none; }
 @media (prefers-reduced-motion: reduce) {

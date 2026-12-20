@@ -1,5 +1,5 @@
-import collectionCss from '../src/styles/collection.css?raw';
-import appearanceSrc from '../src/ui/common/appearance.ts?raw';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBattle } from '../src/core/engine';
 import { createCoopBattle } from '../src/core/coop';
@@ -140,6 +140,9 @@ describe('收藏室与英雄成长', () => {
     expect(shelfFor('p2').heroes.frost?.xp).toBe(10);
   });
   it('通用等级外观不使用整图 hue-rotate 变色或文字气泡', () => {
+    const collectionCss = readFileSync(resolve('src/styles/collection.css'), 'utf8');
+    const appearanceSrc = readFileSync(resolve('src/ui/common/appearance.ts'), 'utf8');
+    expect(collectionCss.length).toBeGreaterThan(100);
     expect(collectionCss).not.toContain('hue-rotate');
     expect(appearanceSrc).not.toContain('★ᴗ★');
     expect(appearanceSrc).toContain('look-fx-royal-crown');

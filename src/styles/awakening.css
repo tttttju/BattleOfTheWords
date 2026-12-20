@@ -9,50 +9,35 @@
   color: var(--sp-color);
 }
 .sp-ring, .sp-wings, .sp-guardian { display: none; position: absolute; }
+.sp-ring svg, .sp-wings svg, .sp-egg svg { display: block; width: 100%; height: 100%; }
 .sp-ring-on .sp-ring {
   display: block;
-  top: 76%; right: -4%; bottom: 1%; left: -4%;
-  border: 5px solid #fff6be;
-  outline: 4px dashed currentColor;
-  outline-offset: 8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 24px currentColor, 0 0 22px currentColor;
+  top: 74%; right: -8%; bottom: -2%; left: -8%;
+  filter: drop-shadow(0 0 14px currentColor);
+  animation: sp-ring-pulse 2.6s ease-in-out infinite;
 }
 .sp-glow-on .sp-aura {
-  background: radial-gradient(ellipse at 50% 64%, currentColor, transparent 69%);
+  background: radial-gradient(ellipse at 50% 62%, currentColor, transparent 66%);
 }
 .sp-wings-on .sp-wings {
-  display: flex;
-  top: 12%; right: -28%; bottom: 18%; left: -28%;
-  filter: drop-shadow(0 0 10px currentColor);
-  animation: sp-unfold .42s ease-out;
+  display: block;
+  top: 6%; right: -34%; bottom: 16%; left: -34%;
+  filter: drop-shadow(0 0 14px currentColor);
+  animation: sp-unfold .46s ease-out, sp-wing-breathe 3s ease-in-out .46s infinite;
 }
-.sp-wings::before, .sp-wings::after {
-  content: '';
-  flex: 1;
-  background: linear-gradient(145deg, #fff 8%, currentColor 31%, #fff9cd 42%, currentColor 68%);
-  clip-path: polygon(100% 68%, 0 0, 7% 25%, 32% 45%, 4% 33%, 16% 56%, 39% 70%, 14% 62%, 32% 86%, 84% 100%);
-}
-.sp-wings::after { transform: scaleX(-1); }
 .sp-guardian-on .sp-guardian {
   display: block;
-  left: -46%;
-  top: 12%;
-  opacity: .86;
-  filter: drop-shadow(0 0 12px currentColor);
-  animation: sp-unfold .5s ease-out;
+  left: -40%;
+  top: 8%;
+  opacity: .92;
+  filter: drop-shadow(0 0 18px currentColor) drop-shadow(0 6px 14px rgba(10, 12, 34, .5));
+  animation: sp-unfold .5s ease-out, sp-guardian-float 2.8s ease-in-out .5s infinite;
 }
 .sp-egg {
   display: block;
-  width: 66px;
+  width: 68px;
   height: 82px;
-  border-radius: 55% 55% 50% 50% / 65% 65% 40% 40%;
-  background: radial-gradient(circle at 35% 30%, white 6%, transparent 8%),
-    radial-gradient(circle at 72% 49%, #ffe674 12%, transparent 13%),
-    radial-gradient(circle at 25% 74%, #ff9f64 15%, transparent 16%),
-    linear-gradient(145deg, #fffdec, #8df6ff 55%, #8973ff);
-  border: 4px solid #fff6cf;
-  box-shadow: inset -7px -8px 0 #583caa40, 0 0 16px #79eaff;
+  filter: drop-shadow(0 4px 10px rgba(84, 178, 255, .55));
 }
 .ul-bt-pet.sp-hop > * { animation: sp-hop .48s ease-out; }
 .ul-bt-pet.sp-nod > * { animation: sp-nod .55s ease-out; }
@@ -98,6 +83,9 @@
 .sp-fireworks i:last-child { left: 61%; top: 18%; color: #ff88ba; animation-delay: .6s; }
 @keyframes sp-bloom { from { transform: scale(.1); } to { transform: scale(1.45) rotate(30deg); opacity: 0; } }
 @keyframes sp-unfold { from { transform: scale(.35); opacity: 0; } 75% { transform: scale(1.06); } }
+@keyframes sp-ring-pulse { 0%,100% { opacity: .88; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes sp-wing-breathe { 0%,100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.04, 1.02) translateY(-5px); } }
+@keyframes sp-guardian-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes sp-hop { 42% { transform: translateY(-24px) rotate(15deg); } 75% { transform: rotate(-10deg); } }
 @keyframes sp-nod { 50% { transform: translateY(12px) rotate(-18deg); } }
 @keyframes sp-pow {
@@ -105,11 +93,11 @@
   20%, 65% { transform: rotate(-7deg); }
   100% { transform: translateY(-36px); opacity: 0; }
 }
-html.low-fx :is(.sp-wings, .sp-guardian, .ul-bt-pet > *, .sp-victory *, .bt-hit-call) { animation: none; filter: none; }
+html.low-fx :is(.sp-ring, .sp-wings, .sp-guardian, .ul-bt-pet > *, .sp-victory *, .bt-hit-call) { animation: none; filter: none; }
 html.low-fx .sp-fireworks i { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .bt-arena :is(.sp-wings, .sp-guardian, .ul-bt-pet, .ul-bt-pet > *, .bt-hit-call), .sp-victory * { animation: none !important; }
+  .bt-arena :is(.sp-ring, .sp-wings, .sp-guardian, .ul-bt-pet, .ul-bt-pet > *, .bt-hit-call), .sp-victory * { animation: none !important; }
   .sp-fireworks i { display: none; }
 }
 .sp-demo { position: relative; isolation: isolate; width: 172px; margin-right: 24px; }
-.sp-demo .sp-ring { outline-offset: 1px; border-width: 2px; }
+.sp-demo .sp-ring { top: 76%; right: -6%; left: -6%; }

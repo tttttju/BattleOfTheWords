@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fusionPractice } from '../src/core/guide-practice';
 import { FUSION_COST, FUSION_HITS } from '../src/core/coop';
@@ -53,5 +55,14 @@ describe('幻兽合体', () => {
     expect(LESSONS.coop.steps[0]).toContain('合击 ' + FUSION_COST + ' 次');
     expect(JSON.stringify(LESSONS.setup.cards)).toContain(PARTY_EVERY + ' 题');
     expect(JSON.stringify(LESSONS.collection.cards)).toContain(COSTUME_STEP + ' 题');
+  });
+  it('七套装扮全部采用独立矢量绘制，不含原生 Emoji 字符装扮', () => {
+    const festivalCss = readFileSync(resolve('src/styles/festival.css'), 'utf8');
+    const festivalUi = readFileSync(resolve('src/ui/common/festival.ts'), 'utf8');
+    expect(festivalCss.length).toBeGreaterThan(100);
+    expect(festivalCss).not.toContain("content: '☠'");
+    expect(festivalCss).not.toContain('.ft-suit-2::before');
+    expect(festivalCss).not.toContain('.ft-suit-4::before');
+    expect(festivalUi).toContain('costumeSvg');
   });
 });

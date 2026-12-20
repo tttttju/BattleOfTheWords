@@ -91,11 +91,48 @@
   transform-origin: center bottom;
   animation: lg-evolve .56s ease-out;
 }
+/* 觉醒态保留清晰出招、施法与受击动态，不再僵停在单张静态立绘 */
+.sp-wings-on.bt-attacking .lg-armor {
+  animation: lg-strike .42s cubic-bezier(.22,1,.36,1) both;
+  filter: brightness(1.18) drop-shadow(0 0 16px #fff3be) drop-shadow(0 0 24px var(--sp-color));
+}
+.sp-wings-on.bt-casting .lg-armor {
+  animation: lg-cast .6s ease-in-out infinite alternate;
+  filter: brightness(1.24) drop-shadow(0 0 22px #fff6cf) drop-shadow(0 0 30px var(--sp-color));
+}
+.sp-wings-on.bt-hit .lg-armor {
+  animation: lg-hit .34s ease-out both;
+  filter: brightness(1.25) saturate(1.15) drop-shadow(0 0 14px var(--hit-color, #fff4ce));
+}
+.sp-wings-on.bt-super-hit .lg-armor {
+  animation: lg-heavy-hit .72s ease-out both;
+  filter: brightness(1.38) drop-shadow(0 0 8px #fff4ce) drop-shadow(0 0 22px var(--hit-color, #ff6b6b));
+}
 @keyframes lg-evolve {
   0% { transform: translateY(-32px) scale(.86); filter: brightness(1.75); }
   55% { transform: translateY(-22px) scale(1.08); }
   80% { transform: scale(1.04,.96); }
   100% { transform: scale(1); }
+}
+@keyframes lg-strike {
+  0% { transform: translateX(-10px) scale(.97, 1.03) rotate(-4deg); }
+  36% { transform: translateX(28px) translateY(-10px) scale(1.09, .95) rotate(7deg); }
+  72% { transform: translateX(12px) scale(1.03, .99) rotate(2deg); }
+  100% { transform: none; }
+}
+@keyframes lg-cast {
+  0% { transform: translateY(-6px) scale(1.03); }
+  100% { transform: translateY(-16px) scale(1.08); }
+}
+@keyframes lg-hit {
+  0% { transform: translateX(-18px) rotate(-8deg) scale(.94, 1.05); }
+  50% { transform: translateX(-8px) rotate(-3deg) scale(1.02, .97); }
+  100% { transform: none; }
+}
+@keyframes lg-heavy-hit {
+  0% { transform: translateX(-28px) translateY(-8px) rotate(-13deg) scale(.9, 1.08); }
+  45% { transform: translateX(-16px) rotate(-7deg) scale(1.04, .95); }
+  100% { transform: none; }
 }
 .lg-focus {
   position: absolute;

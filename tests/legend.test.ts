@@ -1,14 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { awakened, bossArt } from '../src/ui/common/legend';
 import { FOREST } from '../src/core/forest';
 import { bossPhase } from '../src/core/awakening';
 import { LESSONS } from '../src/core/guide';
 
-it('十二英雄独立觉醒，上传角色保留原图', () => {
-  const forms = (['blaze','frost','volt','titan','sprout','nova','tide','breeze','dune','ink','chime','luna'] as const).map(awakened);
+it('十二英雄与新增西游山海十位英雄均有独立觉醒，上传角色保留原图', () => {
+  const forms = ([
+    'blaze','frost','volt','titan','sprout','nova','tide','breeze','dune','ink','chime','luna',
+    'wukong','bajie','wujing','tieshan','bullking','erlang','nezha','bifang','dijiang','bo',
+  ] as const).map(awakened);
   expect(forms.every(Boolean)).toBe(true);
-  expect(new Set(forms).size).toBe(12);
+  expect(new Set(forms).size).toBe(22);
   expect(awakened('pet-p1')).toBeUndefined();
+});
+it('2D 觉醒态保留出招、施法与受击动态反馈', () => {
+  const legendCss = readFileSync(resolve('src/styles/legend.css'), 'utf8');
+  expect(legendCss).toContain('.sp-wings-on.bt-attacking .lg-armor');
+  expect(legendCss).toContain('.sp-wings-on.bt-hit .lg-armor');
+  expect(legendCss).toContain('@keyframes lg-strike');
+  expect(legendCss).toContain('@keyframes lg-hit');
 });
 it('远征图鉴与战场使用相同首领，宝箱与云海巨龙保留专属演出', () => {
   const all = FOREST.map((stage,i) => bossArt(i, stage.world));

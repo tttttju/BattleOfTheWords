@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { AWAKEN, GROWTH, awakening, growthStage } from '../src/core/awakening';
 import { LESSONS } from '../src/core/guide';
@@ -33,4 +35,16 @@ it('星灵按玩家累计答对数成长，满级保留', () => {
     expect(JSON.stringify(LESSONS.collection.cards)).toContain(String(goal));
   });
   expect(growthStage(999)).toBe(GROWTH.length - 1);
+});
+
+it('觉醒光翼与跟班星灵使用分层矢量柔光渲染，弃用尖角裁切光翼', () => {
+  const awakeningCss = readFileSync(resolve('src/styles/awakening.css'), 'utf8');
+  const awakeningUi = readFileSync(resolve('src/ui/common/awakening.ts'), 'utf8');
+  const petArtSrc = readFileSync(resolve('src/ui/common/pet-art.ts'), 'utf8');
+  expect(awakeningCss.length).toBeGreaterThan(100);
+  expect(awakeningCss).not.toContain('.sp-wings::before');
+  expect(awakeningUi).toContain('wingsSvg');
+  expect(awakeningUi).toContain('ringSvg');
+  expect(petArtSrc).toContain('radialGradient');
+  expect(petArtSrc).toContain('petSeq');
 });
