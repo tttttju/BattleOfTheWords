@@ -1,17 +1,19 @@
 import { GUARDIANS } from './guardians';
 import { FOREST, stageStars } from './forest';
 import { dayKey, loadMastery } from './mastery';
-import type { BattleParams, BattleSummary, CoopSummary, PlayerId } from './types';
+import type { BattleParams, BattleSummary, CoopSummary, PlayerId, Subject } from './types';
 import {
   AI_GLORY_MULTIPLIER,
   TIER_BASE_POINTS,
   TIER_BREAKTHROUGH_POINTS,
   battlePackKey,
-  computePeakTier,
+  battleSubject,
+  computePeakTiersBySubject,
   downgradeMultiplier,
   graduatedGameMultiplier,
   isBattlePackGraduated,
   tierForBattle,
+  type PeakTiersBySubject,
   type QuestionTier,
 } from './tier';
 
@@ -30,8 +32,10 @@ export interface Glory {
   total: number;
   stamp: string;
   stages: number[];
-  /** 玩家已达最高能力阶梯（某阶梯 b>=4 满 30 题晋升），默认 1 */
+  /** 玩家已达全科最高能力阶梯（兼容旧读取），默认 1 */
   peakTier?: QuestionTier;
+  /** 按学科分算的最高能力阶梯（A1：跨科学习不互相触发降维衰减） */
+  peakTiers?: PeakTiersBySubject;
   /** 已领取过跃级突破奖励的阶梯（位掩码，bit 2/3/4 对应 T2/T3/T4） */
   tierCleared?: number;
   /** 当日各题包已完赛次数，跨天自动清零 */
@@ -90,9 +94,23 @@ function validDayPlays(raw: any): DayPlays {
   return out;
 }
 
+function validPeakTiers(raw: any): PeakTiersBySubject | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: PeakTiersBySubject = {};
+  let any = false;
+  for (const subj of ['english', 'math', 'chinese', 'science'] as const) {
+    const v = raw[subj];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      out[subj] = Math.max(1, Math.min(4, Math.floor(v))) as QuestionTier;
+      any = true;
+    }
+  }
+  return any ? out : undefined;
+}
+
 export function readGlory(raw?: {
   v?: number; total?: number; stages?: number[]; stamp?: string;
-  peakTier?: number; tierCleared?: number; dayPlays?: unknown;
+  peakTier?: number; peakTiers?: unknown; tierCleared?: number; dayPlays?: unknown;
 }, correct = 0, games = 0): Glory {
   const migrated = raw?.v === 1;
   const stored = raw?.total ?? 0;
@@ -102,6 +120,7 @@ export function readGlory(raw?: {
   const peakTier: QuestionTier = typeof rawPeak === 'number' && Number.isFinite(rawPeak)
     ? (Math.max(1, Math.min(4, Math.floor(rawPeak))) as QuestionTier)
     : 1;
+  const peakTiers = validPeakTiers(raw?.peakTiers);
   const rawCleared = raw?.tierCleared;
   const tierCleared = typeof rawCleared === 'number' && Number.isFinite(rawCleared)
     ? Math.max(0, Math.floor(rawCleared)) & 0b11100
@@ -110,6 +129,7 @@ export function readGlory(raw?: {
     v: 1, total, stamp: typeof raw?.stamp === 'string' ? raw.stamp : '',
     stages: FOREST.map((_, i) => (raw?.stages?.[i] ?? 0) & 7),
     peakTier,
+    ...(peakTiers ? { peakTiers } : {}),
     tierCleared,
     dayPlays: validDayPlays(raw?.dayPlays),
   };
@@ -148,10 +168,29 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
   const profileName = battle.names[side] || '';
   const masteryProfile = loadMastery().players[profileName];
   const masteryItems = (masteryProfile?.items || {}) as Record<string, { b?: number; src?: string; e?: { difficulty?: any } } | undefined>;
-  const computedPeak = computePeakTier(masteryItems);
-  const prevPeak = typeof state.peakTier === 'number' && state.peakTier >= 1 && state.peakTier <= 4 ? state.peakTier : 1;
-  state.peakTier = computedPeak > prevPeak ? computedPeak : prevPeak;
-  const peakTier = state.peakTier;
+  const hasMastery = Object.keys(masteryItems).length > 0;
+  const subject: Subject = battleSubject(battle);
+  const computedBySubj = computePeakTiersBySubject(masteryItems);
+  const prevGlobalPeak = typeof state.peakTier === 'number' && state.peakTier >= 1 && state.peakTier <= 4 ? state.peakTier : 1;
+  if (!state.peakTiers) {
+    // 旧档迁移（A1）：有掌握记录时按学科重算各科真实峰值，立刻解除历史跨科误伤；无掌握记录时仅对本学科沿用旧值。
+    state.peakTiers = hasMastery
+      ? { ...computedBySubj }
+      : { english: 1, math: 1, chinese: 1, science: 1, [subject]: prevGlobalPeak };
+  }
+  const peakTiers = state.peakTiers;
+  for (const subj of ['english', 'math', 'chinese', 'science'] as const) {
+    const prev = peakTiers[subj] ?? 1;
+    const next = computedBySubj[subj] > prev ? computedBySubj[subj] : prev;
+    peakTiers[subj] = next;
+  }
+  const subjectPeakTier: QuestionTier = peakTiers[subject] ?? 1;
+  state.peakTier = Math.max(
+    peakTiers.english ?? 1,
+    peakTiers.math ?? 1,
+    peakTiers.chinese ?? 1,
+    peakTiers.science ?? 1,
+  ) as QuestionTier;
 
   const forestIndex = battle.config.forest;
   const forestMask = forestIndex !== undefined ? (state.stages[forestIndex] ?? 0) : undefined;
@@ -161,7 +200,7 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
       : isBattlePackGraduated(battle, masteryItems, forestMask)
   );
   const graduatedMult = graduated ? graduatedGameMultiplier(tier, dayPlayIndex) : 1;
-  const downgraded = !battle.review && tier <= peakTier - 2;
+  const downgraded = !battle.review && tier <= subjectPeakTier - 2;
   const downgradeMult = downgraded ? downgradeMultiplier(dayPlayIndex) : 1;
   const aiMult = battle.ai ? (AI_GLORY_MULTIPLIER[battle.ai] ?? 1) : 1;
   if (!battle.review) packs[packKey] = dayPlayIndex;

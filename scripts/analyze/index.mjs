@@ -920,6 +920,57 @@ export function analyzeData(merged) {
     audioClipMiss,
   };
 
+  // —— 机制观测（M01：附挂于 end 事件，不改规则） ——
+  let obsDoneGames = 0;
+  let obsSkipGames = 0;
+  let obsTotalSkips = 0;
+  let obsMaxSkipStreak = 0;
+  let obsComebackDen = 0;
+  let obsComebackNum = 0;
+  const obsDownWaitMs = [];
+  let obsAnonDuelGames = 0;
+  let obsNamedDuelGames = 0;
+  let obsFairDuelGames = 0;
+  const obsAnsGaps = [];
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (ev.e !== 'end' || !ev.done) continue;
+    obsDoneGames += 1;
+    if (num(ev.skips) > 0) {
+      obsSkipGames += 1;
+      obsTotalSkips += num(ev.skips);
+      if (num(ev.maxSkipStreak) > obsMaxSkipStreak) obsMaxSkipStreak = num(ev.maxSkipStreak);
+    }
+    if (typeof ev.comeback === 'boolean') {
+      obsComebackDen += 1;
+      if (ev.comeback) obsComebackNum += 1;
+    }
+    if (typeof ev.downWaitMs === 'number' && Number.isFinite(ev.downWaitMs) && ev.downWaitMs >= 0) {
+      obsDownWaitMs.push(ev.downWaitMs);
+    }
+    if (typeof ev.anon === 'boolean') {
+      if (ev.anon) obsAnonDuelGames += 1;
+      else obsNamedDuelGames += 1;
+    }
+    if (ev.fair === true) obsFairDuelGames += 1;
+    if (typeof ev.ansGap === 'number' && Number.isFinite(ev.ansGap) && ev.ansGap >= 0) {
+      obsAnsGaps.push(ev.ansGap);
+    }
+  }
+  const observations = {
+    doneGames: obsDoneGames,
+    skipGames: obsSkipGames,
+    totalSkips: obsTotalSkips,
+    maxSkipStreak: obsMaxSkipStreak,
+    comeback: { num: obsComebackNum, den: obsComebackDen, rate: pct(obsComebackNum, obsComebackDen) },
+    coopDownGames: obsDownWaitMs.length,
+    coopDownWaitP50Ms: median(obsDownWaitMs),
+    anonDuelGames: obsAnonDuelGames,
+    namedDuelGames: obsNamedDuelGames,
+    fairDuelGames: obsFairDuelGames,
+    ansGapP50: median(obsAnsGaps),
+  };
+
   // —— 本期最该改的 5 件事 ——
   const actions = [];
   const addAction = (score, text, affected) => actions.push({ score, text, affected });
@@ -985,6 +1036,7 @@ export function analyzeData(merged) {
     growth,
     learning,
     stability,
+    observations,
     topActions,
     dailyRows,
   };
@@ -1059,6 +1111,10 @@ export function renderMarkdown(report) {
   lines.push('## 对战平衡');
   lines.push('');
   lines.push(`- 非 AI 对局 ${report.balance.duelGames} 局｜决胜时刻触发 ${report.balance.suddenRate ?? '—'}%｜翻盘率 ${report.balance.comebackRate ?? '—'}%｜时长中位数 ${report.balance.durationP50 ?? '—'} ms`);
+  if (report.observations) {
+    const ob = report.observations;
+    lines.push(`- 机制观测：跳过 ${ob.totalSkips} 次（${ob.skipGames} 局，最长连跳 ${ob.maxSkipStreak}）｜护盾/红血翻盘 ${ob.comeback.rate ?? '暂无'}%（${ob.comeback.num}/${ob.comeback.den}）｜合作倒地旁观中位 ${ob.coopDownWaitP50Ms !== null ? Math.round(ob.coopDownWaitP50Ms / 1000) + ' 秒' : '暂无'}（${ob.coopDownGames} 局）｜双人匿名/署名/公平 ${ob.anonDuelGames}/${ob.namedDuelGames}/${ob.fairDuelGames} 局｜作答差中位 ${ob.ansGapP50 ?? '暂无'} 题`);
+  }
   lines.push(mdTable(['英雄', '场次', '胜率', '均大招', '均强化'], report.balance.heroes.slice(0, 15).map(h => [h.hero, h.games, h.winRate + '%', h.avgSuper, h.avgBoost])));
   lines.push('');
   lines.push('## AI 陪练校准');

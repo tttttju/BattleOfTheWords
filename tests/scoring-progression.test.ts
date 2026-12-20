@@ -5,6 +5,7 @@ import { defaultMasteryStore, ensureProfile, MasterySession, wordKey } from '../
 import {
   battlePackKey,
   computePeakTier,
+  computePeakTiersBySubject,
   downgradeMultiplier,
   graduatedGameMultiplier,
   scoreMultiplierFor,
@@ -350,6 +351,42 @@ describe('阶梯积分与防刷激励（F10）', () => {
     expect(shouldSuggestNextTier([{ repeatRatio: 0.5, answered: 2, accuracy: 0.5 }])).toBe(true);
     expect(shouldSuggestNextTier([{ decayed: true }])).toBe(true);
     expect(shouldSuggestNextTier([{ graduated: true }])).toBe(true);
+  });
+
+  it('A1 巅峰阶梯按学科分算：数学 T3 学英语 T1 不衰减，数学 T3 打数学 T1 仍衰减，旧档按 mastery 重算迁移', () => {
+    const mathT3Items: Record<string, any> = {};
+    for (let i = 0; i < 30; i++) {
+      mathT3Items['c:math-q' + i] = {
+        b: 4, d: NOW, r: 2, w: 0, l: NOW,
+        src: 'builtin-math-grade-3',
+        e: { id: 'math-q' + i, difficulty: 'challenge', prompt: 'p', answer: '1', distractors: ['2', '3', '4'] },
+      };
+    }
+    const peaks = computePeakTiersBySubject(mathT3Items);
+    expect(peaks).toEqual({ english: 1, math: 3, chinese: 1, science: 1 });
+    setupMastery('小明', mathT3Items);
+
+    // 旧档仅带全局 peakTier: 3（历史上因数学 T3 被拉高），迁移后按 mastery.items 重算，英语应为 T1 不衰减
+    const legacyGlory = readGlory({ v: 1, total: 100, peakTier: 3 });
+    const engT1 = makeBattle('builtin-english-grade-1', { p1: '小明', p2: '' });
+    const engGain = awardGlory(legacyGlory, engT1, summary('p2', 2), 'p1', { skips: 0, reviewed: 0 }, NOW)!;
+    expect(engGain.breakdown!.downgraded).toBe(false);
+    expect(engGain.breakdown!.downgradeMultiplier).toBe(1);
+    expect(legacyGlory.peakTiers).toEqual({ english: 1, math: 3, chinese: 1, science: 1 });
+    expect(legacyGlory.peakTier).toBe(3);
+
+    // 同一玩家打同学科数学 T1（basic）仍触发降维衰减 50%
+    const mathT1Pack = choicePackById('builtin-math-grade-1-upper-add-to-10')!;
+    const mathT1Battle: BattleParams = {
+      ...makeBattle('builtin-animals', { p1: '小明', p2: '' }),
+      listId: mathT1Pack.id,
+      listName: mathT1Pack.name,
+      words: [],
+      choicePack: mathT1Pack,
+    };
+    const mathGain = awardGlory(legacyGlory, mathT1Battle, summary('p2', 2), 'p1', { skips: 0, reviewed: 0 }, NOW)!;
+    expect(mathGain.breakdown!.downgraded).toBe(true);
+    expect(mathGain.breakdown!.downgradeMultiplier).toBe(0.5);
   });
 });
 

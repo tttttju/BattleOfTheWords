@@ -672,6 +672,38 @@ describe('游戏数据记录与导出（F09）', () => {
     expect(renderMarkdown(report)).toContain('5 分钟内连续再玩 66.7%（2/3）');
     expect(renderHtml(report)).toContain('5 分钟内连续再玩 66.7%（2/3）');
   });
+
+  it('M01 机制观测字段（跳过、翻盘、倒地旁观、匿名/公平/作答差）正确聚合到离线分析报告', () => {
+    const t0 = 1_797_710_000_000;
+    const pkg = {
+      app: 'word-arena', kind: 'analysis', schema: 2, install: { id: 'obs-inst' }, exportedAt: t0 + 500_000,
+      metrics: [
+        { t: t0 + 1000, e: 'end', mode: 'duel', ms: 90000, done: true, acc: [0.9, 0.7], missed: 2, skips: 3, maxSkipStreak: 2, comeback: true, anon: true, fair: false, ansGap: 14 },
+        { t: t0 + 120000, e: 'end', mode: 'duel', ms: 100000, done: true, acc: [0.85, 0.85], missed: 1, comeback: false, anon: false, fair: true, ansGap: 4 },
+        { t: t0 + 250000, e: 'end', mode: 'coop', ms: 70000, done: true, acc: [0.9, 0.5], missed: 3, skips: 1, maxSkipStreak: 1, downWaitMs: 24000, ansGap: 10 },
+      ],
+      matches: [], daily: {}, mastery: null,
+    };
+    const report = analyzeData(mergePackages([pkg]));
+    expect(report.observations).toEqual({
+      doneGames: 3,
+      skipGames: 2,
+      totalSkips: 4,
+      maxSkipStreak: 2,
+      comeback: { num: 1, den: 2, rate: 50 },
+      coopDownGames: 1,
+      coopDownWaitP50Ms: 24000,
+      anonDuelGames: 1,
+      namedDuelGames: 1,
+      fairDuelGames: 1,
+      ansGapP50: 10,
+    });
+    const md = renderMarkdown(report);
+    expect(md).toContain('跳过 4 次（2 局，最长连跳 2）');
+    expect(md).toContain('护盾/红血翻盘 50%（1/2）');
+    expect(md).toContain('合作倒地旁观中位 24 秒（1 局）');
+    expect(md).toContain('作答差中位 10 题');
+  });
 });
 
 function writeSettingsNames(p1: string, p2: string): void {

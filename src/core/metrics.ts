@@ -24,6 +24,9 @@ type MetricEventBody =
       e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number;
       reason?: string; winner?: 0 | 1 | null; heroes?: [string, string]; dur?: string; sec?: number;
       ai?: string | null; sudden?: boolean;
+      /** M01 机制观测字段：跳过与连跳、护盾/红血翻盘、合作倒地旁观时长、匿名/公平与双人作答数差 */
+      skips?: number; maxSkipStreak?: number; comeback?: boolean; downWaitMs?: number;
+      anon?: boolean; fair?: boolean; ansGap?: number;
     }
   | { e: 'after'; act: MetricAfterAction }
   | { e: 'daily-stamp' }

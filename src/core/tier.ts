@@ -11,7 +11,7 @@ import type {
   WordList,
 } from './types';
 import { CHOICE_DIFFICULTY_LABELS } from './types';
-import { choicePacksForSubject, studyForPack, studyGradesFor } from '../data/choice-packs';
+import { choicePackById, choicePacksForSubject, studyForPack, studyGradesFor } from '../data/choice-packs';
 import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../data/english-grades';
 import { CAMBRIDGE_LEVELS, cambridgeLevelToWordList } from '../data/cambridge';
 import { SAMPLE_LISTS } from '../data/samples';
@@ -261,20 +261,64 @@ export function tierForMasteryItem(
   return 2;
 }
 
-/** 某阶梯累计 ≥30 道题达到 b≥4 时晋升 peakTier，只升不降。 */
-export function computePeakTier(items: Record<string, { b?: number; src?: string; e?: { difficulty?: ChoiceDifficulty } } | undefined>): QuestionTier {
-  const counts: Record<QuestionTier, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+export function battleSubject(battle: BattleParams): Subject {
+  return battle.choicePack ? battle.choicePack.subject : 'english';
+}
+
+export function subjectForMasteryItem(
+  key: string,
+  item: { src?: string } | undefined,
+): Subject {
+  if (key.indexOf('w:') === 0) return 'english';
+  const src = item?.src || '';
+  if (src) {
+    const pack = choicePackById(src);
+    if (pack) return pack.subject;
+    if (src.indexOf('math') >= 0) return 'math';
+    if (src.indexOf('chinese') >= 0) return 'chinese';
+    if (src.indexOf('science') >= 0) return 'science';
+    if (src.indexOf('english') >= 0 || src.indexOf('cambridge') >= 0) return 'english';
+  }
+  if (key.indexOf('c:zh-') === 0 || key.indexOf('c:chinese-') === 0) return 'chinese';
+  if (key.indexOf('c:sci-') === 0 || key.indexOf('c:science-') === 0) return 'science';
+  if (key.indexOf('c:math-') === 0 || key.indexOf('c:clock-') === 0) return 'math';
+  return 'math';
+}
+
+export type PeakTiersBySubject = Partial<Record<Subject, QuestionTier>>;
+
+/** 按学科分别计算最高能力阶梯（A1）：某学科下某阶梯累计 ≥30 道题达到 b≥4 时晋升，互不串扰。 */
+export function computePeakTiersBySubject(
+  items: Record<string, { b?: number; src?: string; e?: { difficulty?: ChoiceDifficulty } } | undefined>,
+): Record<Subject, QuestionTier> {
+  const counts: Record<Subject, Record<QuestionTier, number>> = {
+    english: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    math: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    chinese: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    science: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  };
   const keys = Object.keys(items);
   for (let i = 0; i < keys.length; i++) {
     const item = items[keys[i]];
     if (!item || typeof item.b !== 'number' || item.b < 4) continue;
-    counts[tierForMasteryItem(keys[i], item)] += 1;
+    const subj = subjectForMasteryItem(keys[i], item);
+    counts[subj][tierForMasteryItem(keys[i], item)] += 1;
   }
-  let peak: QuestionTier = 1;
-  for (const t of [2, 3, 4] as const) {
-    if (counts[t] >= PEAK_TIER_THRESHOLD) peak = t;
+  const out: Record<Subject, QuestionTier> = { english: 1, math: 1, chinese: 1, science: 1 };
+  for (const subj of ['english', 'math', 'chinese', 'science'] as const) {
+    let peak: QuestionTier = 1;
+    for (const t of [2, 3, 4] as const) {
+      if (counts[subj][t] >= PEAK_TIER_THRESHOLD) peak = t;
+    }
+    out[subj] = peak;
   }
-  return peak;
+  return out;
+}
+
+/** 某阶梯累计 ≥30 道题达到 b≥4 时晋升 peakTier，只升不降（全科最大值，兼容旧口径）。 */
+export function computePeakTier(items: Record<string, { b?: number; src?: string; e?: { difficulty?: ChoiceDifficulty } } | undefined>): QuestionTier {
+  const bySubj = computePeakTiersBySubject(items);
+  return Math.max(bySubj.english, bySubj.math, bySubj.chinese, bySubj.science) as QuestionTier;
 }
 
 export interface NextTierTarget {

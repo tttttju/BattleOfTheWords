@@ -3,9 +3,11 @@ import { CAMBRIDGE_LEVELS, cambridgeLevelToWordList, cambridgeTopicToWordList } 
 import { choicePackById, choicePackFor, isBuiltinChoicePack, studyForPack } from '../data/choice-packs';
 import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
-import { AI_PROFILES } from './ai';
+import { AI_PROFILES, adaptiveAiFromProfile } from './ai';
 import { lastGame } from './last-game';
+import { loadMastery } from './mastery';
 import { loadCustomChoicePacks, loadLists } from './storage';
+import { loadCurrentUser, userProfileName } from './user';
 import {
   CHOICE_SUBJECTS,
   DEFAULT_CONFIG,
@@ -86,12 +88,13 @@ function suddenDeathForHp(hp: number): number {
  * 首页一键快速开局：
  * - 有可用上次配置时，沿用其学科、词表/题包与角色；若资源已失效则自动回退到默认一年级词表。
  * - 首次无记录时，使用默认快速局（英语一年级、焰对霜、短局 3000 血、每题不限时）。
- * - players === 1 启用中档 AI；players === 2 为双人同屏对战。
+ * - players === 1 按当前玩家近 7 天正确率自适应匹配 AI（样本不足回退中档）；players === 2 为双人同屏对战。
  */
 export function quickBattle(
   settings: Settings,
   players: 1 | 2,
   saved: Settings | null = lastGame(),
+  now = Date.now(),
 ): BattleParams {
   const useSaved = Boolean(saved);
   const src = saved || settings;
@@ -119,8 +122,12 @@ export function quickBattle(
     baseConfig.mode = 'en2zh';
   }
 
-  const ai = players === 1 ? 'normal' : null;
   const p1Name = (src.names?.p1 || '').trim();
+  const profileKey = p1Name || (() => {
+    const cur = loadCurrentUser();
+    return cur ? userProfileName(cur) : '';
+  })();
+  const ai = players === 1 ? adaptiveAiFromProfile(loadMastery().players[profileKey], now) : null;
   const p2Name = ai ? AI_PROFILES[ai].label : (src.names?.p2 || '').trim();
   const fairPlay = players === 2 && Boolean(src.fairPlay);
 

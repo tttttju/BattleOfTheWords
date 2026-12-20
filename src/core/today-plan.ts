@@ -1,8 +1,11 @@
 // N06：今日修炼统一编排（M1）——把现有到期复习、每日修炼与实战对战编成唯一推荐主行动，不新增玩法。
+import { adaptiveAiFromProfile } from './ai';
 import { DAILY_GOAL, MASTERED_BOX, dailyProgress, dayKey, dueWordEntries, isDue, loadMastery, reviewDoneToday, type MasteryProfile, type MasteryStore } from './mastery';
 import { REVIEW_MIN } from './modes';
 import { quickBattle } from './quick';
 import { SUBJECT_LABELS, type AiDifficulty, type BattleParams, type Settings, type WordEntry } from './types';
+
+export { adaptiveAiFromProfile };
 
 export type TodayPlanStage = 'review' | 'daily' | 'battle' | 'done';
 
@@ -55,30 +58,6 @@ function usableWords(words: readonly WordEntry[]): WordEntry[] {
     out.push({ ...w, en, zh });
   }
   return out;
-}
-
-/** 结合近 7 天正确率估算自适应 AI 难度，目标让新学正确率保持在 75%～85%。 */
-export function adaptiveAiFromProfile(profile: MasteryProfile | undefined, now = Date.now()): AiDifficulty {
-  if (!profile || !profile.agg) return 'normal';
-  const DAY_MS = 86400000;
-  const minDay = dayKey(now - 6 * DAY_MS);
-  const maxDay = dayKey(now);
-  let answered = 0;
-  let right = 0;
-  const keys = Object.keys(profile.agg);
-  for (let i = 0; i < keys.length; i++) {
-    const dk = keys[i];
-    if (dk < minDay || dk > maxDay) continue;
-    const row = profile.agg[dk];
-    if (!row) continue;
-    answered += row[0] || 0;
-    right += row[1] || 0;
-  }
-  if (answered < 6) return 'normal';
-  const acc = right / answered;
-  if (acc < 0.72) return 'easy';
-  if (acc > 0.88) return 'hard';
-  return 'normal';
 }
 
 function collectTomorrowFocus(profile: MasteryProfile | undefined, now: number): string[] {

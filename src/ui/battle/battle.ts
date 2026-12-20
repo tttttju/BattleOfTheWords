@@ -323,6 +323,14 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const metricSubject = params.choicePack ? params.choicePack.subject : 'english';
   const metricPid = recorder.playerRefs[0].pid;
   let metricEnded = false;
+  // M01 机制观测：仅记录跳过、护盾/红血翻盘、合作倒地旁观时长，不改变任何战斗规则。
+  const obs = {
+    skips: 0,
+    skipStreak: { p1: 0, p2: 0 } as Record<PlayerId, number>,
+    maxSkipStreak: 0,
+    clutch: { p1: false, p2: false } as Record<PlayerId, boolean>,
+    firstDownElapsedMs: null as number | null,
+  };
   if (!params.trial) {
     track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick), pid: metricPid });
   }
@@ -349,6 +357,14 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const p2 = summary.players.p2;
       const missed = (p1.missedWords.length + p2.missedWords.length) +
         ((p1.missedChoices?.length || 0) + (p2.missedChoices?.length || 0));
+      const isHumanDuel = !isCoop && !params.ai;
+      const anon = isHumanDuel ? (!(params.names.p1 || '').trim() || !(params.names.p2 || '').trim()) : undefined;
+      const fair = isHumanDuel ? Boolean(params.fairPlay) : undefined;
+      const ansGap = !isSolo && !params.ai ? Math.abs(p1.answered - p2.answered) : undefined;
+      const comeback = duelSummary && duelSummary.winner ? obs.clutch[duelSummary.winner] : undefined;
+      const downWaitMs = coopSummary && obs.firstDownElapsedMs !== null
+        ? Math.max(0, Math.round(summary.durationMs - obs.firstDownElapsedMs))
+        : undefined;
       track({
         e: 'end',
         mode: metricMode,
@@ -363,6 +379,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         sec: log.cfg.secPerQ,
         ai: params.ai ?? null,
         sudden: log.end.sudden,
+        ...(obs.skips > 0 ? { skips: obs.skips, maxSkipStreak: obs.maxSkipStreak } : {}),
+        ...(comeback !== undefined ? { comeback } : {}),
+        ...(downWaitMs !== undefined ? { downWaitMs } : {}),
+        ...(anon !== undefined ? { anon } : {}),
+        ...(fair !== undefined ? { fair } : {}),
+        ...(ansGap !== undefined ? { ansGap } : {}),
         pid: metricPid,
       });
     }
@@ -1109,6 +1131,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   // 倒地：该侧失去答题权，只剩队友继续。
   const coopPlayerDown = (player: PlayerId): void => {
+    if (!isSolo && coop && obs.firstDownElapsedMs === null) {
+      obs.firstDownElapsedMs = coop.summary().durationMs;
+    }
     const view = ui.players[player];
     view.panel.classList.add('bt-coop-down');
     clearClock(view);
@@ -1346,15 +1371,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     switch (e.type) {
       case 'start': break;
       case 'question': question(e.player, e.question); break;
-      case 'correct': correct(e.player, e.chosen, e.combo, ('tier' in e ? e.tier : Math.min(e.combo, 3)) as HitTier); comboIntensity[e.player] = e.combo || 0; syncBgmIntensity(); break;
-      case 'wrong': wrong(e.player, e.chosen, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
+      case 'correct': obs.skipStreak[e.player] = 0; correct(e.player, e.chosen, e.combo, ('tier' in e ? e.tier : Math.min(e.combo, 3)) as HitTier); comboIntensity[e.player] = e.combo || 0; syncBgmIntensity(); break;
+      case 'wrong': obs.skipStreak[e.player] = 0; wrong(e.player, e.chosen, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
       case 'skip': skipFeedback(e.player, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
-      case 'timeout': timeout(e.player, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
+      case 'timeout': obs.skipStreak[e.player] = 0; timeout(e.player, e.answerIndex); comboIntensity[e.player] = 0; syncBgmIntensity(); break;
       case 'attack': attack(e.from, e.to, e.damage, e.tier, e.hpAfter); break;
-      case 'guard': guard(e.player, e.shieldsLeft, e.hpAfter); break;
+      case 'guard': obs.clutch[e.player] = true; guard(e.player, e.shieldsLeft, e.hpAfter); break;
       case 'heal': heal(e.player, e.amount, e.hpAfter); break;
       case 'charge': charge(e.player, e.charge, e.ready); if (e.ready && !autoSuper) ctx.audio.play('chargeReady'); break;
       case 'super':
+        if (e.enhanced === true) obs.clutch[e.from] = true;
         actions[e.from].burst++;
         charge(e.from, engine.state.players[e.from].charge, false);
         superMove(e.from, e.to, e.damage, e.hpAfter, e.enhanced === true);
@@ -1411,6 +1437,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (view.locked || paused || !fighting()) return;
     if (playerCore(player).phase !== 'answering') return;
     lock(player, true);
+    obs.skips++;
+    obs.skipStreak[player]++;
+    if (obs.skipStreak[player] > obs.maxSkipStreak) obs.maxSkipStreak = obs.skipStreak[player];
     if (coop) {
       const st = coop.state.players[player];
       events(coop.skip(player, performance.now()));

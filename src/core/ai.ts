@@ -1,6 +1,7 @@
 import type { CoopState } from './coop';
 import { coopSmashReady } from './coop';
 import { getTimeLimit } from './engine';
+import { dayKey, type MasteryProfile } from './mastery';
 import type { AiDifficulty, BattleState } from './types';
 
 export interface AiProfile {
@@ -16,6 +17,30 @@ export const AI_PROFILES: Record<AiDifficulty, AiProfile> = {
   normal: { label: 'AI 标准', minMs: 2000, maxMs: 3600, accuracy: 0.82, superDelayMs: 900 },
   hard: { label: 'AI 学霸', minMs: 1200, maxMs: 2400, accuracy: 0.93, superDelayMs: 500 },
 };
+
+/** 结合近 7 天正确率估算自适应 AI 难度，样本不足回退 normal，目标让新学正确率保持在 75%～85%。 */
+export function adaptiveAiFromProfile(profile: MasteryProfile | undefined, now = Date.now()): AiDifficulty {
+  if (!profile || !profile.agg) return 'normal';
+  const DAY_MS = 86400000;
+  const minDay = dayKey(now - 6 * DAY_MS);
+  const maxDay = dayKey(now);
+  let answered = 0;
+  let right = 0;
+  const keys = Object.keys(profile.agg);
+  for (let i = 0; i < keys.length; i++) {
+    const dk = keys[i];
+    if (dk < minDay || dk > maxDay) continue;
+    const row = profile.agg[dk];
+    if (!row) continue;
+    answered += row[0] || 0;
+    right += row[1] || 0;
+  }
+  if (answered < 6) return 'normal';
+  const acc = right / answered;
+  if (acc < 0.72) return 'easy';
+  if (acc > 0.88) return 'hard';
+  return 'normal';
+}
 
 export type AiAction =
   | { type: 'answer'; index: number }

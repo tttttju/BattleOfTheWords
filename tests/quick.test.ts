@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AI_PROFILES } from '../src/core/ai';
+import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/mastery';
+import { removeKey } from '../src/core/kv';
 import { quickBattle } from '../src/core/quick';
 import { parseSettings } from '../src/core/storage';
 import { ENGLISH_GRADE_LISTS } from '../src/data/english-grades';
 import { choicePacksForSubject } from '../src/data/choice-packs';
 
-describe('快速开局 quickBattle（F02）', () => {
+describe('快速开局 quickBattle（F02 / A3）', () => {
   const base = parseSettings(null);
+  beforeEach(() => {
+    removeKey(MASTERY_KEY);
+  });
 
   it('无上次配置时默认英语一年级、焰对霜、短局不限时', () => {
     const solo = quickBattle(base, 1, null);
@@ -59,5 +64,37 @@ describe('快速开局 quickBattle（F02）', () => {
     const res = quickBattle(base, 1, broken);
     expect(res.listId).toBe(ENGLISH_GRADE_LISTS[0].id);
     expect(res.words.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('A3 单人一键开局按当前玩家近 7 天正确率自适应匹配 AI（样本不足回退中档）', () => {
+    const now = new Date(2026, 11, 20, 12, 0, 0).getTime();
+    const today = dayKey(now);
+    const seedAgg = (name: string, answered: number, right: number) => {
+      const store = defaultMasteryStore();
+      const prof = ensureProfile(store, name, now);
+      prof.agg = { [today]: [answered, right, 0] };
+      saveMastery(store);
+    };
+    const savedFor = (name: string) => ({ ...base, names: { p1: name, p2: '' } });
+
+    // 样本不足（<6 题）→ 回退 normal
+    seedAgg('乐乐', 5, 1);
+    expect(quickBattle(base, 1, savedFor('乐乐'), now).ai).toBe('normal');
+
+    // 低正确率（<72%）→ 降为 easy（AI 萌新）
+    seedAgg('乐乐', 10, 6);
+    const easyBattle = quickBattle(base, 1, savedFor('乐乐'), now);
+    expect(easyBattle.ai).toBe('easy');
+    expect(easyBattle.names.p2).toBe(AI_PROFILES.easy.label);
+
+    // 舒适区（72%～88%）→ 保持 normal
+    seedAgg('乐乐', 10, 8);
+    expect(quickBattle(base, 1, savedFor('乐乐'), now).ai).toBe('normal');
+
+    // 高正确率（>88%）→ 升为 hard（AI 学霸）
+    seedAgg('乐乐', 10, 10);
+    const hardBattle = quickBattle(base, 1, savedFor('乐乐'), now);
+    expect(hardBattle.ai).toBe('hard');
+    expect(hardBattle.names.p2).toBe(AI_PROFILES.hard.label);
   });
 });

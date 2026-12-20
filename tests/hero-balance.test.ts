@@ -29,7 +29,20 @@ function simulate(p1: CharacterId, p2: CharacterId, seed: number) {
   return {winner:state.winner,seconds:state.endedAt!/1000};
 }
 
-it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率和平均局长', () => {
+// D10 扩容平衡门禁：K04 起新增英雄换边模拟胜率必须落在 45%～55%；
+// 既有已发布英雄（初代 12 + 上古瑞兽 8 + 深海奇兵 4）守住 40%～60% 防回归基线（待 D8 专项微调星）。
+const NEW_HERO_WINRATE_MIN = 0.45;
+const NEW_HERO_WINRATE_MAX = 0.55;
+const LEGACY_WINRATE_MIN = 0.40;
+const LEGACY_WINRATE_MAX = 0.60;
+const LEGACY_BALANCE_IDS = new Set<string>([
+  'blaze', 'frost', 'volt', 'sprout', 'nova', 'tide',
+  'breeze', 'dune', 'ink', 'chime', 'luna', 'ember',
+  'pixiu', 'qilin', 'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong',
+  'otter', 'pearl', 'penguin', 'crab',
+]);
+
+it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率并校验 D10 平衡门禁', () => {
   const ids = Object.keys({...HERO_TRAITS,...BEAST_TALENTS}) as CharacterId[];
   const stats = ids.map(() => ({wins:0, seconds:0, rounds:0}));
   for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) {
@@ -41,6 +54,13 @@ it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率和平均局长', 
   }
   stats.forEach(({wins,seconds,rounds},i) => {
     expect(rounds).toBe(40*(ids.length-1));
-    console.log(ids[i], wins, (100*wins/rounds).toFixed(1)+'%',(seconds/rounds).toFixed(1)+'s');
+    const id = ids[i];
+    const rate = wins / rounds;
+    const isLegacy = LEGACY_BALANCE_IDS.has(id);
+    const min = isLegacy ? LEGACY_WINRATE_MIN : NEW_HERO_WINRATE_MIN;
+    const max = isLegacy ? LEGACY_WINRATE_MAX : NEW_HERO_WINRATE_MAX;
+    expect(rate, `${id} 胜率 ${(rate * 100).toFixed(1)}% 越界 [${min * 100}%, ${max * 100}%]`).toBeGreaterThanOrEqual(min);
+    expect(rate, `${id} 胜率 ${(rate * 100).toFixed(1)}% 越界 [${min * 100}%, ${max * 100}%]`).toBeLessThanOrEqual(max);
+    console.log(id, wins, (100*rate).toFixed(1)+'%',(seconds/rounds).toFixed(1)+'s');
   });
 }, 20000);
