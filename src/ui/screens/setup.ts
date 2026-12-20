@@ -1,3 +1,4 @@
+import { portraitStyle } from '../common/portrait';
 import { speakName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
 import { profileKey } from '../../core/collection';
@@ -247,7 +248,9 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     matchupMid.hidden = solo;
     matchupP2Card.hidden = solo;
     matchupP1Img.src = c1.portrait;
+    Object.assign(matchupP1Img.style, portraitStyle(c1.id));
     matchupP2Img.src = c2.portrait;
+    Object.assign(matchupP2Img.style, portraitStyle(c2.id));
     const seats = { names: { p1: nameP1, p2: nameP2 }, ai: aiMode };
     if (c1.id === 'pixiu') paintPixiu(matchupP1Img, pixiuLevel(profileKey(seats,'p1')));
     if (c2.id === 'pixiu' && !aiMode) paintPixiu(matchupP2Img, pixiuLevel(profileKey(seats,'p2')));
@@ -836,7 +839,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           const group = GUARDIANS.slice(i, i+4);
           const hero = group.find(g => g.id === get()) ?? group[0];
           const b = h('button', { type: 'button', class: 'gg-btn' + (hero.id === get() ? ' gg-on' : '') },
-            h('img', { src: CHARACTERS[hero.id].portrait, alt: '', class: !available(hero.id,score) ? 'gg-shadow' : '' }),
+            h('img', { src: CHARACTERS[hero.id].portrait, style: portraitStyle(hero.id), alt: '', class: !available(hero.id,score) ? 'gg-shadow' : '' }),
             hero.series.slice(0,2), h('br'), hero.series.slice(2));
           if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
           onTap(b, () => {
@@ -853,7 +856,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         (function (id: BuiltinCharacterId) {
           const ch = CHARACTERS[id];
           const active = get() === id;
-          const img = h('img', { src: ch.portrait, alt: ch.nameZh, draggable: 'false' });
+          const img = h('img', { src: ch.portrait, style: portraitStyle(ch.id), alt: ch.nameZh, draggable: 'false' });
           const card = h('button', { class: 'sc-char-card' + (active ? ' on' : ''), type: 'button', 'aria-pressed': String(active) },
             h('div', { class: 'sc-char-bust' }, img),
             h('div', { class: 'sc-char-label' },

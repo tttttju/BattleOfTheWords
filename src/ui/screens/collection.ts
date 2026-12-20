@@ -1,3 +1,4 @@
+import { portraitStyle } from '../common/portrait';
 import { simpleFx } from '../common/legend';
 import { speakName, stopName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel, PALETTE } from '../common/pixiu';
@@ -160,7 +161,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
         if (locked) heroBook(root,ctx,key,GUARDIANS.findIndex(g => g.id === id));
         else select(id);
       }, 'cl-hero' + (hero === id ? ' is-on' : ''));
-      b.appendChild(h('img', { src: c.portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
+      b.appendChild(h('img', { src: c.portrait, style: portraitStyle(c.id), alt: '', class: locked ? 'gg-shadow' : '' }));
       if (id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
       b.appendChild(h('span', null, c.nameZh));
       b.appendChild(h('b', null, String(levelOf(shelf.heroes[id]?.xp ?? 0))));

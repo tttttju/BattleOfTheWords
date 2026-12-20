@@ -1,3 +1,4 @@
+import { portraitStyle } from '../common/portrait';
 import { speakName, stopName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel, PALETTE } from './pixiu';
 import type { AppContext } from '../../app';
@@ -53,7 +54,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {
       const locked = !available(hero.id, score);
       const b = button('', () => { speakName(hero.id, ctx.settings.muted); browse(group*4+i); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
-      b.appendChild(h('img', { src: characterFor(hero.id).portrait, alt: '', class: locked ? 'gg-shadow' : '' }));
+      b.appendChild(h('img', { src: characterFor(hero.id).portrait, style: portraitStyle(hero.id), alt: '', class: locked ? 'gg-shadow' : '' }));
       if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!, pixiuLevel(key));
       b.appendChild(h('span', null, hero.name, 'pinyin' in hero ? h('small', null, hero.pinyin) : null, h('small', null, locked ?
         '还差 ' + (hero.score-score) + ' 分' : score < hero.score ? '课堂体验' : '已拥有')));

@@ -23,6 +23,7 @@ describe('新手指引同步', () => {
       if (id !== 'duel' && id !== 'coop' && id !== 'daily' && id !== 'story') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
     }
     const setup = JSON.stringify(LESSONS.setup);
+    expect(setup).toContain('认头像、看名字');
     expect(setup).toContain('朗读时音乐和音效会变轻');
     for (const name of [...Object.values(QUESTION_LABELS), ...Object.values(SUBJECT_LABELS), ...Object.values(PLAY_LABELS)]) {
       expect(setup).toContain(name);

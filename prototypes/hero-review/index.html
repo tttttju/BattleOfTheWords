@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星火大陆 · 角色对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b2e;color:#f4efe3;font:18px system-ui;padding:3vw}
+h1{margin:0;font-size:clamp(32px,4vw,64px);letter-spacing:.04em}p{color:#adbed2}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+button,select{font:inherit;background:#233753;color:inherit;padding:12px 18px;border:1px solid #50617d;border-radius:10px}
+button[aria-pressed=true]{background:#ffda8a;color:#172438}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--card)),1fr));gap:12px}
+article{background:#1c304c;border-radius:18px;overflow:hidden}header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+small{color:#bad0e9}section{display:flex;justify-content:space-evenly;flex-wrap:wrap;gap:8px;background:var(--stage);padding:12px 0}
+figure{margin:0;text-align:center;min-width:var(--size)}img,span{display:block;width:var(--size);height:var(--size);object-fit:contain;margin:auto}
+span{display:grid;place-content:center}figcaption{font-size:16px;margin-top:8px}body.mirror img{transform:scaleX(-1)}body.shadow img{filter:brightness(0)}
+</style></head><body>
+<h1>星火大陆 · 角色对照</h1>
+<p>母样看材质，头像看眼线，动作看重心。切换背景检查边缘，点镜像检查右座。</p>
+<nav>
+<select aria-label="范围" id="group"><option>六位母样</option><option>全员</option></select>
+<select aria-label="视图" id="view"><option>常态与觉醒</option><option>原头像与取景</option><option>四种动作</option><option>头像墙</option></select>
+<select aria-label="尺寸" id="size"><option>52</option><option>82</option><option selected>128</option><option>240</option></select>
+<select aria-label="背景" id="bg"><option value="#233558">夜蓝</option><option value="#e9f0ef">浅灰</option><option value="#a54d38">暖红</option></select>
+<button id="mirror" aria-pressed="false">镜像</button><button id="shadow" aria-pressed="false">剪影</button>
+</nav>
+<main></main>
+<script type="module" src="./review.ts"></script></body></html>
