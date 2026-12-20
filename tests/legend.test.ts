@@ -6,13 +6,14 @@ import { FOREST } from '../src/core/forest';
 import { bossPhase } from '../src/core/awakening';
 import { LESSONS } from '../src/core/guide';
 
-it('十二英雄与新增西游山海十位英雄均有独立觉醒，上传角色保留原图', () => {
+it('28 位免费英雄（奇幻、西游、山海）均有独立觉醒，上传角色保留原图', () => {
   const forms = ([
     'blaze','frost','volt','titan','sprout','nova','tide','breeze','dune','ink','chime','luna',
-    'wukong','bajie','wujing','tieshan','bullking','erlang','nezha','bifang','dijiang','bo',
+    'wukong','bajie','wujing','bailong','tieshan','bullking','erlang','nezha',
+    'jingwei','kui','luwu','bifang','dijiang','bo','huan','luoyu',
   ] as const).map(awakened);
   expect(forms.every(Boolean)).toBe(true);
-  expect(new Set(forms).size).toBe(22);
+  expect(new Set(forms).size).toBe(28);
   expect(awakened('pet-p1')).toBeUndefined();
 });
 it('2D 觉醒态保留出招、施法与受击动态反馈', () => {

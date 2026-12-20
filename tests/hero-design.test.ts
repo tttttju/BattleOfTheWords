@@ -46,11 +46,11 @@ it('新增十一组各四人，四种定位齐备，设计要素完整', () => {
   }
 });
 
-it('全部已发布英雄有五张基础图，除西游和山海外都有独立觉醒', () => {
+it('全部已发布英雄有五张基础图且 56/56 均有独立觉醒', () => {
   for (const id of ids) {
     const c = CHARACTERS[id];
     expect([c.portrait,c.idle,c.attack,c.hit,c.win].every(Boolean),id).toBe(true);
-    if (!FREE_IDS.slice(12,28).includes(id)) expect(awakened(id),id).toBeTruthy();
+    expect(awakened(id),id).toBeTruthy();
   }
 });
 
