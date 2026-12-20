@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack } from '../src/data/choice-packs';
 import { MATH_STUDY_GRADES, mathStudyForPack } from '../src/data/math-grade-packs';
+import { formatClockTime } from '../src/core/clock';
 
 const levels = ['basic', 'intermediate', 'challenge'] as const;
 const grades = ['一', '二', '三', '四', '五', '六'];
@@ -51,11 +52,13 @@ describe('小学分年级数学题包', () => {
     expect(upper?.questions.every(entry => !lowerIds.has(entry.id))).toBe(true);
   });
 
-  it('在保留专项题包的同时列出小学一到六年级，按题包和难度正确开局', () => {
+  it('在保留专项题包的同时列出认识钟表与小学一到六年级，按题包和难度正确开局', () => {
     const packs = choicePacksForSubject('math');
-    expect(packs).toHaveLength(9);
+    expect(packs).toHaveLength(10);
+    expect(packs[3].id).toBe('builtin-math-clock');
+    expect(packs[3].name).toBe('认识钟表');
     for (const [index, grade] of grades.entries()) {
-      const pack = packs[index + 3];
+      const pack = packs[index + 4];
       expect(pack.name).toBe(`${grade}年级`);
       expect(pack.unit?.trim()).toBeTruthy();
       expect(isBuiltinChoicePack(pack)).toBe(true);
@@ -70,12 +73,13 @@ describe('小学分年级数学题包', () => {
     }
   });
 
-  it('12 册的 36 个知识点题池各自独立，整册和全年完整汇总', () => {
+  it('12 册的知识点题池各自独立（一、二、三年级上册各多一个钟表知识点），整册和全年完整汇总', () => {
     for (const grade of MATH_STUDY_GRADES) {
       expect(grade.terms.map(term => term.name)).toEqual(['上册', '下册']);
+      const hasClock = ['一年级', '二年级', '三年级'].includes(grade.pack.name);
       const all = new Set<string>();
       for (const term of grade.terms) {
-        expect(term.topics).toHaveLength(3);
+        expect(term.topics).toHaveLength(term.name === '上册' && hasClock ? 4 : 3);
         expect(mathStudyForPack(term.pack.id)?.grade).toBe(grade);
         const termIds = new Set<string>();
         for (const topic of term.topics) {
@@ -94,14 +98,42 @@ describe('小学分年级数学题包', () => {
     }
   });
 
-  it('逐题独立验算全年题池，四个选项数值各异且仅有一个正确', () => {
+  it('逐题独立验算全年题池，四个选项数值各异且仅有一个正确；钟表题走钟面反算', () => {
     const packs = choicePacksForSubject('math');
     const prompts = new Set<string>();
     for (const pack of packs.slice(0, 3)) for (const entry of pack.questions) prompts.add(entry.prompt);
     const ids = new Set<string>();
     let count = 0;
+    let clockCount = 0;
     for (const pack of packs.slice(3)) {
       for (const entry of pack.questions) {
+        expect(ids.has(entry.id), entry.id).toBe(false);
+        ids.add(entry.id);
+        if (entry.clock) {
+          clockCount++;
+          expect(entry.explanation?.trim(), entry.prompt).toBeTruthy();
+          const clock = entry.clock;
+          expect(clock.kinds).toHaveLength(3);
+          if (clock.faces.length === 1) {
+            const face = clock.faces[0];
+            expect(face.hour).toBeGreaterThanOrEqual(1);
+            expect(face.hour).toBeLessThanOrEqual(12);
+            expect(face.minute).toBeGreaterThanOrEqual(0);
+            expect(face.minute).toBeLessThanOrEqual(59);
+            expect(entry.answer).toBe(formatClockTime(face.hour, face.minute));
+          } else if (clock.faces.length === 2) {
+            expect(clock.faces[0].caption).toBe('出发');
+            expect(clock.faces[1].caption).toBe('到达');
+            const start = clock.faces[0].hour * 60 + clock.faces[0].minute;
+            const end = clock.faces[1].hour * 60 + clock.faces[1].minute;
+            expect(entry.answer).toBe(`${end - start}分钟`);
+          } else {
+            expect(entry.answer.trim()).toBeTruthy();
+          }
+          const options = new Set([entry.answer, ...entry.distractors]);
+          expect(options.size, entry.id).toBe(4);
+          continue;
+        }
         const solver = solvers.find(([pattern]) => pattern.test(entry.prompt));
         expect(solver, entry.prompt).toBeDefined();
         const operands = entry.prompt.match(solver![0])!.slice(1).map(numeric);
@@ -114,13 +146,12 @@ describe('小学分年级数学题包', () => {
         expect(options.filter(option => Math.abs(option - answer) < 1e-9), entry.prompt).toEqual([numeric(entry.answer)]);
         expect(entry.explanation?.trim(), entry.prompt).toBeTruthy();
         expect(prompts.has(entry.prompt), entry.prompt).toBe(false);
-        expect(ids.has(entry.id), entry.id).toBe(false);
         prompts.add(entry.prompt);
-        ids.add(entry.id);
         count++;
       }
     }
     expect(count).toBe(841);
+    expect(clockCount).toBe(72 + 72);
     expect(prompts.size).toBe(1201);
   });
 });

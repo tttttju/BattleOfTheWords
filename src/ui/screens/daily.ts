@@ -12,6 +12,7 @@ import type { BattleQuestion } from '../../core/types';
 import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/match-log';
 import { ensureInstall, pidForName } from '../../core/install';
 import { h, onTap } from '../common/dom';
+import { createClockPrompt } from '../common/clock-face';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
 import { openRestLockModal } from '../common/playtime-modal';
@@ -310,10 +311,12 @@ export const mountDaily: MountFn = (root, ctx) => {
       controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item)), 'dy-go') :
         next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
     }, 'dy-option'));
+    const clock = q.mode === 'choice' && q.entry.clock && q.entry.clock.faces.length > 0 ? q.entry.clock : undefined;
     body.textContent = '';
     body.appendChild(head);
-    body.appendChild(h('section', { class: 'dy-card dy-quiz' },
-      h('div', { class: 'dy-prompt' }, h('span', null, q.prompt)), h('div', { class: 'dy-options' }, choices),
+    body.appendChild(h('section', { class: `dy-card dy-quiz${clock ? ' dy-quiz-clock' : ''}` },
+      h('div', { class: `dy-prompt${clock ? ' dy-prompt-clock' : ''}` },
+        clock ? createClockPrompt(clock) : null, h('span', null, q.prompt)), h('div', { class: 'dy-options' }, choices),
       feedback, explanation, controls));
     fitQuestion();
 

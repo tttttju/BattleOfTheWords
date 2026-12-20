@@ -1,0 +1,289 @@
+/* =====================================================================
+   认识钟表 · 钟面（T02）
+   SVG 纯函数渲染器配套样式：三主题走现有语义变量，学院/星夜/黄昏自动适配。
+   大屏口径：单钟面 300px、双钟面各 260px，数字字号 ≥36px；静态呈现，无动画。
+   ===================================================================== */
+
+:root {
+  --clock-dial: var(--panel-2);
+  --clock-ring: var(--line-strong);
+  --clock-ink: var(--text);
+  --clock-hour: var(--text);
+  --clock-minute: var(--gold);
+  --clock-tick: var(--text-dim);
+}
+/* 学院主题底色偏亮：分针与小刻度单独压深，保证 4.5:1 对比度 */
+:root.academy,
+:root[data-theme='academy'] {
+  --clock-minute: #6b3b08;
+  --clock-tick: #3f5d56;
+}
+
+.clock-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.clock-face-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.clock-prompt-double .clock-face-item + .clock-face-item {
+  margin-left: 16px;
+}
+.clock-caption {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-dim);
+  font: 800 28px/1.1 var(--font-cn);
+}
+.clock-face {
+  display: block;
+  width: 300px;
+  height: 300px;
+  user-select: none;
+  pointer-events: none;
+  overflow: visible;
+}
+.clock-prompt-double .clock-face {
+  width: 260px;
+  height: 260px;
+}
+.clock-dial {
+  fill: var(--clock-dial, var(--panel-2));
+  stroke: var(--clock-ring, var(--line-strong));
+  stroke-width: 2;
+}
+.clock-ring {
+  stroke: var(--clock-ring, var(--line-strong));
+}
+.clock-tick {
+  stroke: var(--clock-tick, var(--text-dim));
+}
+.clock-tick-hour {
+  stroke: var(--clock-ink, var(--text));
+}
+.clock-number {
+  fill: var(--clock-ink, var(--text));
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+.clock-hand {
+  stroke: var(--clock-ink, var(--text));
+}
+.clock-hand-hour {
+  stroke: var(--clock-hour, var(--text));
+}
+.clock-hand-minute {
+  stroke: var(--clock-minute, var(--gold));
+}
+.clock-pin {
+  fill: var(--clock-hour, var(--text));
+  stroke: var(--clock-ring, var(--line-strong));
+  stroke-width: 2;
+}
+
+/* 对战题板（T04）：钟面在左、题干与选项在右，不改动原四选一流程 */
+.bt-question-panel.bt-panel-clock {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  grid-template-rows: 56px 1fr;
+  column-gap: 24px;
+  padding-bottom: 14px;
+}
+.bt-panel-clock .bt-panel-head {
+  grid-column: 1 / 3;
+  grid-row: 1;
+}
+.bt-panel-clock .bt-clock-slot {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.bt-panel-clock .bt-prompt {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  width: 100%;
+  height: 60px;
+  min-height: 0;
+  margin-top: 2px;
+  font: 900 40px/1.2 var(--font-cn);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.bt-panel-clock .bt-options {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  width: 100%;
+  height: 196px;
+  margin-top: 0;
+  grid-gap: 12px;
+  gap: 12px;
+}
+.bt-panel-clock .bt-option {
+  padding: 0 32px 0 24px;
+}
+.bt-panel-clock .bt-option::before {
+  left: 5px;
+  width: 4px;
+}
+.bt-panel-clock .bt-option-copy {
+  font-size: 36px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.bt-panel-clock .bt-feedback {
+  bottom: 6px;
+}
+.bt-panel-clock .bt-coop-combo-hint {
+  display: none;
+}
+.bt-question-panel.bt-panel-clock-double {
+  grid-template-columns: 536px 1fr;
+  column-gap: 12px;
+}
+.bt-panel-clock-double .bt-prompt {
+  height: 52px;
+  font-size: 34px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.bt-panel-clock-double .bt-options {
+  grid-gap: 10px;
+  gap: 10px;
+}
+.bt-panel-clock-double .bt-option {
+  padding: 0 8px 0 14px;
+}
+.bt-panel-clock-double .bt-option::before {
+  left: 4px;
+  width: 4px;
+}
+.bt-panel-clock-double .bt-key {
+  display: none;
+}
+.bt-panel-clock-double .bt-option-copy {
+  font-size: 36px;
+}
+
+/* 新手指引「认钟面三步」互动练习 */
+.gd-clock-practice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.gd-clock {
+  margin: 6px 0 12px;
+}
+.gd-clock .clock-face {
+  width: 240px;
+  height: 240px;
+}
+.gd-clock-practice .gd-story-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gd-clock-practice .gd-story-row .btn {
+  margin: 0 8px 10px;
+}
+
+/* 每日修炼：带钟面的题卡（240px 钟面，数字 28.8px，仍高于 28px 红线） */
+.dy-quiz.dy-quiz-clock {
+  height: auto;
+  min-height: 852px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.dy-quiz-clock .dy-prompt {
+  height: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin-bottom: 8px;
+}
+.dy-quiz-clock .dy-prompt .clock-face {
+  width: 240px;
+  height: 240px;
+}
+.dy-quiz-clock .dy-prompt span {
+  display: block;
+  margin-top: 4px;
+  font-size: 40px;
+  line-height: 1.15;
+}
+.dy-quiz-clock .dy-options {
+  grid-gap: 14px;
+  gap: 14px;
+}
+.dy-quiz-clock .dy-option {
+  min-height: 108px;
+  max-height: 118px;
+  font-size: 36px;
+}
+.dy-quiz-clock .dy-feedback {
+  margin: 12px 0 4px;
+  font-size: 34px;
+}
+.dy-quiz-clock .dy-tip {
+  min-height: 56px;
+  font-size: 26px;
+}
+.dy-quiz-clock .dy-go {
+  min-height: 92px;
+}
+
+/* 结算页错题清单与复习弹窗 */
+.sc-miss-item.sc-miss-clock-item {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.sc-miss-clock {
+  display: flex;
+  align-items: center;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+.sc-miss-clock .clock-face {
+  width: 96px;
+  height: 96px;
+}
+.sc-miss-clock .clock-face-item + .clock-face-item {
+  margin-left: 8px;
+}
+.sc-miss-clock .clock-caption {
+  font-size: 28px;
+  margin-bottom: 0;
+}
+.sc-review-clock {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 6px;
+}
+.sc-review-clock .clock-face {
+  width: 184px;
+  height: 184px;
+}
+.sc-review-clock .clock-prompt-double .clock-face {
+  width: 156px;
+  height: 156px;
+}
+.sc-review-choice-clock .sc-review-clock + h2 {
+  margin: 4px 0 10px;
+  font-size: 44px;
+  line-height: 1.2;
+}
+.sc-review-choice-clock .sc-review-options button {
+  min-height: 90px;
+}
+.sc-review-choice-clock + button {
+  margin-top: 12px;
+}

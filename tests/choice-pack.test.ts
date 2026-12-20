@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { choicePackFromMissed, parseChoicePackText } from '../src/core/choice-pack';
+import { choicePackForbiddenFieldError, choicePackFromMissed, parseChoicePackText } from '../src/core/choice-pack';
 import { deleteChoicePack, loadCustomChoicePacks, loadSettings, saveChoicePack, saveSettings } from '../src/core/storage';
 import type { ChoicePack } from '../src/core/types';
 
@@ -133,6 +133,26 @@ describe('custom choice pack storage', () => {
     expect(packs).toHaveLength(1);
     expect(packs[0].id).toBe('cp-ok');
     expect(packs[0].questions).toHaveLength(1);
+  });
+
+  it('rejects the structured clock field in self-made packs with a clear message, and keeps valid clock packs round-tripping', () => {
+    const raw = [{ id: 'cp-clock', subject: 'math', name: '自建钟表', questions: [
+      { id: 'q1', difficulty: 'basic', prompt: '钟面上是几时？', answer: '3时', distractors: ['4时', '5时', '6时'],
+        clock: { skill: 'read-hour', faces: [{ hour: 3, minute: 0 }], kinds: ['a', 'b', 'c'] } },
+    ] }];
+    expect(choicePackForbiddenFieldError(raw)).toContain('clock');
+    expect(choicePackForbiddenFieldError(pack('cp-plain'))).toBeNull();
+    // 结构合法的钟面数据（来自内置专题的错题包）可以存档往返；损坏的 clock 整题丢弃
+    (globalThis as any).localStorage.setItem('wordarena.choicepacks.v1', JSON.stringify([
+      raw[0],
+      { id: 'cp-broken', subject: 'math', name: '坏钟面', questions: [
+        { id: 'q1', difficulty: 'basic', prompt: '钟面上是几时？', answer: '3时', distractors: ['4时', '5时', '6时'],
+          clock: { skill: 'read-hour', faces: [{ hour: 13, minute: 0 }], kinds: ['a', 'b', 'c'] } },
+      ] },
+    ]));
+    const loaded = loadCustomChoicePacks();
+    expect(loaded.find(p => p.id === 'cp-clock')?.questions[0].clock?.faces[0]).toMatchObject({ hour: 3, minute: 0 });
+    expect(loaded.find(p => p.id === 'cp-broken')).toBeUndefined();
   });
 
   it('persists the selected pack id per subject', () => {

@@ -20,6 +20,7 @@ import { DRAGON_SOLO_STAGES, DRAGON_STAGES, dragonTask } from '../../core/dragon
 import { trait } from '../../core/heroes';
 import { isStarDuel, moveName } from './star-duel';
 import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT_MS } from './signature-effects';
+import { createClockPrompt } from '../common/clock-face';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
@@ -57,7 +58,7 @@ const DEMO_WORDS: WordEntry[] = [
 ];
 
 interface PlayerUi {
-  id: PlayerId; skip: HTMLButtonElement; panel: HTMLElement; prompt: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
+  id: PlayerId; skip: HTMLButtonElement; panel: HTMLElement; prompt: HTMLElement; clockSlot: HTMLElement; speakButton: HTMLButtonElement | null; options: HTMLButtonElement[];
   timer: HTMLElement; timerSeconds: HTMLElement; timerFill: HTMLElement;
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement;
@@ -146,6 +147,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词' }, icon('speaker')) as HTMLButtonElement)
     : null;
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
+  const clockSlot = h('div', { class: 'bt-clock-slot', hidden: true });
   const options: HTMLButtonElement[] = [];
   const grid = h('div', { class: 'bt-options' });
   for (let i = 0; i < 4; i += 1) {
@@ -162,7 +164,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     : null;
   const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` },
     h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
-    prompt, params.config.forest === undefined ? comboHint : null, grid, feedback,
+    prompt, clockSlot, params.config.forest === undefined ? comboHint : null, grid, feedback,
     params.config.forest !== undefined ? comboHint : null);
   const superKey = ACTION_KEYS[player].super;
   // 合作局复用这颗圆钮做主动攻击「重击」：未满时暗淡显示战意进度，攒满亮起。
@@ -188,7 +190,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     class: 'bt-boost-button bt-ward bt-ward-' + player, type: 'button', hidden: true,
   }, '守护', h('em', { class: 'bt-super-key display' }, ACTION_KEYS[player].ward));
   const status = h('div', { class: 'bt-talent bt-talent-' + player });
-  return { guardButton, status, panel, skip, prompt, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
+  return { guardButton, status, panel, skip, prompt, clockSlot, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
 }
 
 function forestStage(params: BattleParams) {
@@ -288,7 +290,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     panel: ReturnType<typeof makePanel>,
     hud: ReturnType<typeof healthHud> | ReturnType<typeof coopHud>,
   ): PlayerUi => ({
-    id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
+    id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, clockSlot: panel.clockSlot, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
@@ -700,8 +702,26 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       });
     });
   }
+  const clearClock = (view: PlayerUi): void => {
+    view.panel.classList.remove('bt-panel-clock', 'bt-panel-clock-double');
+    view.clockSlot.hidden = true;
+    if (view.clockSlot.childElementCount) view.clockSlot.textContent = '';
+  };
   const question = (player: PlayerId, q: BattleQuestion): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
+    const clock = q.mode === 'choice' ? q.entry.clock : undefined;
+    const hasClock = Boolean(clock && clock.faces.length > 0);
+    if (hasClock) {
+      view.panel.classList.add('bt-panel-clock');
+      view.panel.classList.toggle('bt-panel-clock-double', clock!.faces.length > 1);
+      view.clockSlot.hidden = false;
+      view.clockSlot.textContent = '';
+      view.clockSlot.appendChild(createClockPrompt(clock!));
+      view.prompt.textContent = q.prompt;
+      view.prompt.className = 'bt-prompt bt-prompt-clock-text';
+    } else {
+      clearClock(view);
+    }
     if (q.mode === 'pic2en') {
       const pic = wordPic(q.word.en);
       view.prompt.textContent = '';
@@ -712,11 +732,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         view.prompt.textContent = q.word.zh;
         view.prompt.className = `bt-prompt ${questionSize({ ...q, mode: 'zh2en' }, textChoice)}`;
       }
-    } else {
+    } else if (!hasClock) {
       view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`;
     }
     // 按实际字宽判断换行，避免宽字母和中英文混排被固定题板裁切。
-    if ((star || adventure) && !listening()) {
+    if ((star || adventure) && !listening() && !hasClock) {
       const prompt = view.prompt;
       if (prompt.scrollHeight > prompt.clientHeight && !textChoice) prompt.classList.add('bt-wrap');
       if (prompt.scrollHeight > prompt.clientHeight) prompt.classList.add('bt-dense');
@@ -1070,6 +1090,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const coopPlayerDown = (player: PlayerId): void => {
     const view = ui.players[player];
     view.panel.classList.add('bt-coop-down');
+    clearClock(view);
     view.prompt.textContent = '倒地了';
     view.prompt.className = 'bt-prompt bt-prompt-ready';
     battleStage.down(player);
@@ -1080,6 +1101,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const donePlayer = (player: PlayerId): void => {
     const view = ui.players[player];
     view.panel.classList.add('bt-coop-done');
+    clearClock(view);
     view.prompt.textContent = '已完成';
     view.prompt.className = 'bt-prompt bt-prompt-ready';
     lock(player, true);

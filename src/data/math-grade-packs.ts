@@ -2,6 +2,7 @@ import type { ChoiceDifficulty, ChoiceEntry } from '../core/types';
 import { MATH_PACK } from './math';
 import * as grade from './math-grade-questions';
 import { ADD_SUB_PACK, MUL_DIV_PACK, addition, exactDivision, multiplication, subtraction } from './math-packs';
+import { CLOCK_GRADE_TOPICS } from './clock-questions';
 import { integers, sampleMathQuestions, type QuestionBuilder } from './math-questions';
 import { createStudyCatalog, type StudyTermId } from './study-catalog';
 
@@ -40,6 +41,10 @@ function practice(
   return { id, name, term, base: take(seed), extend: () => take(seed + 1000) };
 }
 
+function clockTopic(term: StudyTermId, id: string, name: string, entries: readonly ChoiceEntry[]): TopicDefinition {
+  return { id, name, term, base: entries, extend: () => [] };
+}
+
 function gradePack(year: number, name: string, unit: string, topics: readonly TopicDefinition[]) {
   return { id: `builtin-math-grade-${year}`, name, unit, topics };
 }
@@ -54,15 +59,16 @@ const percentages = integers(1, 19).map(value => 5 * value);
 const wholePercent = (whole: number, percent: number) => whole * percent % 100 === 0;
 
 const gradeDefinitions = [
-  gradePack(1, '一年级', '20 以内加减、百以内数位', [
+  gradePack(1, '一年级', '20 以内加减、百以内数位、认识钟表', [
     practice(['upper', 'add-to-10', '10以内加法'], 'basic', 111, nonzeroDigit, nonzeroDigit, addition, (a, b) => a <= b && a + b <= 10),
     practice(['upper', 'subtract-to-10', '10以内减法'], 'basic', 112, integers(3, 10), nonzeroDigit, subtraction, positiveDifference),
     practice(['upper', 'add-to-20', '20以内加法'], 'intermediate', 113, nonzeroDigit, integers(3, 18), addition, (a, b) => a <= b && teenSum(a, b)),
     practice(['lower', 'subtract-to-20', '20以内减法'], 'intermediate', 114, integers(11, 20), integers(3, 15), subtraction, positiveDifference),
     practice(['lower', 'missing-addend', '加法填空'], 'challenge', 115, nonzeroDigit, integers(2, 15), grade.missingAddend, teenSum),
     practice(['lower', 'place-value', '百以内数位'], 'challenge', 116, nonzeroDigit, integers(0, 9), grade.placeValue),
+    clockTopic('upper', 'clock-reading', '认识钟表', CLOCK_GRADE_TOPICS.grade1),
   ]),
-  gradePack(2, '二年级', '表内乘除、进位加法、米和厘米、余数', [
+  gradePack(2, '二年级', '表内乘除、进位加法、米和厘米、余数、认识时间', [
     practice(['upper', 'times-tables', '乘法口诀'], 'basic', 121, singleDigit, singleDigit, multiplication, ordered),
     practice(['lower', 'table-division', '表内除法'], 'basic', 122, singleDigit, singleDigit, exactDivision),
     practice(['upper', 'carry-addition', '百以内进位加法'], 'intermediate', 123, integers(12, 39), integers(17, 58), addition,
@@ -70,14 +76,16 @@ const gradeDefinitions = [
     practice(['upper', 'length-conversion', '米和厘米'], 'intermediate', 124, nonzeroDigit, centimetersByFive, grade.metersToCentimeters),
     practice(['lower', 'remainder', '有余数的除法'], 'challenge', 125, singleDigit, integers(3, 8), grade.remainder),
     practice(['lower', 'multiply-add', '乘加两步'], 'challenge', 126, singleDigit, singleDigit, grade.multiplicationThenAddition, ordered),
+    clockTopic('upper', 'clock-time', '认识时间', CLOCK_GRADE_TOPICS.grade2),
   ]),
-  gradePack(3, '三年级', '一位数乘除、周长、时间换算', [
+  gradePack(3, '三年级', '一位数乘除、周长、时间换算、时分秒与经过时间', [
     practice(['upper', 'multiply-by-one-digit', '两位数乘一位数'], 'basic', 131, integers(12, 49), singleDigit, multiplication),
     practice(['lower', 'divide-by-one-digit', '两位数除以一位数'], 'basic', 132, singleDigit, integers(11, 32), exactDivision, (a, b) => a * b < 100),
     practice(['upper', 'rectangle-perimeter', '长方形周长'], 'intermediate', 133, integers(4, 11), integers(5, 18), grade.rectanglePerimeter, ordered),
     practice(['upper', 'time-conversion', '时分换算'], 'intermediate', 134, integers(1, 5), integers(1, 11).map(value => 5 * value), grade.toMinutes),
     practice(['lower', 'multiply-three-digit', '三位数乘一位数'], 'challenge', 135, integers(107, 249), singleDigit, multiplication),
     practice(['lower', 'division-multiplication', '乘除两步'], 'challenge', 136, singleDigit, integers(14, 42), grade.divisionThenMultiplication, (a, b) => a * b >= 100),
+    clockTopic('upper', 'clock-elapsed', '时分秒与经过时间', CLOCK_GRADE_TOPICS.grade3),
   ]),
   gradePack(4, '四年级', '两位数乘除、小数加减、面积', [
     practice(['upper', 'multiply-two-digits', '两位数乘两位数'], 'basic', 141, integers(11, 32), integers(12, 35), multiplication, ordered),

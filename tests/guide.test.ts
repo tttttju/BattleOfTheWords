@@ -2,7 +2,7 @@ import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
 import { REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guideFor, guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
-import { createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
+import { createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
 import { CAMP_LIMITS } from '../src/core/forest-camp';
 import { DEFAULT_CONFIG, SUBJECT_LABELS } from '../src/core/types';
 import { PLAY_LABELS, QUESTION_LABELS } from '../src/core/modes';
@@ -20,7 +20,7 @@ describe('新手指引同步', () => {
     for (const id of Object.values(SCREEN_GUIDE)) expect(TOPICS).toContain(id);
     for (const id of TOPICS) {
       expect(LESSONS[id].steps).toHaveLength(3);
-      if (id !== 'duel' && id !== 'coop' && id !== 'daily' && id !== 'story') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
+      if (id !== 'duel' && id !== 'coop' && id !== 'daily' && id !== 'story' && id !== 'clock') expect(LESSONS[id].cards.length).toBeGreaterThan(0);
     }
     const setup = JSON.stringify(LESSONS.setup);
     expect(setup).toContain('认头像、看名字');
@@ -40,6 +40,31 @@ describe('新手指引同步', () => {
     expect(answer(q.answerIndex)).toBe('warm');
     expect(answer(q.answerIndex)).toBe('warm');
     expect(item.r).toBe(1);
+    expect(readKey('wordarena.mastery.v1')).toBe(before);
+  });
+
+  it('认识钟表指引与「认钟面三步」练习同步，练习不改正式档案', () => {
+    expect(TOPICS).toContain('clock');
+    const text = LESSONS.clock.steps.join('');
+    expect(text).toContain('短而粗的是时针');
+    expect(text).toContain('细而长的是分针');
+    expect(text).toContain('8 时 30 分');
+    expect(text).toContain('认识钟表');
+    expect(text).toContain('一、二、三年级上册');
+    expect(JSON.stringify(LESSONS.teacher)).toContain('认识钟表');
+    const before = readKey('wordarena.mastery.v1');
+    const game = createClockPractice();
+    expect(game.state().step).toBe('short');
+    expect(game.state().goal).toContain('短针');
+    expect(game.pickShort('minute')).toBe(false);
+    expect(game.pickShort('hour')).toBe(true);
+    expect(game.state().step).toBe('long');
+    expect(game.pickLong('hour')).toBe(false);
+    expect(game.pickLong('minute')).toBe(true);
+    expect(game.state().step).toBe('big-tick');
+    expect(game.pickBigTick(1)).toBe(false);
+    expect(game.pickBigTick(5)).toBe(true);
+    expect(game.state().done).toBe(true);
     expect(readKey('wordarena.mastery.v1')).toBe(before);
   });
 

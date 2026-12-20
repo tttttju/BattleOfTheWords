@@ -14,6 +14,32 @@ export interface ChoicePackParseResult {
 const HEADER_FIRST = '题干';
 
 /**
+ * 自建题包（本地存档、备份导入、粘贴解析）不允许携带结构化 clock 字段；
+ * 钟面题只支持内置「认识钟表」专题。返回明确错误文案，合法时返回 null。
+ */
+export function choicePackForbiddenFieldError(raw: unknown): string | null {
+  const packs = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : [];
+  for (const pack of packs) {
+    const questions = pack && typeof pack === 'object' && Array.isArray((pack as { questions?: unknown }).questions)
+      ? (pack as { questions: unknown[] }).questions
+      : [];
+    for (const q of questions) {
+      if (q && typeof q === 'object' && 'clock' in q) {
+        return '自建题包不能包含 clock 字段：钟面题只支持内置「认识钟表」专题';
+      }
+      if (q && typeof q === 'object') {
+        for (const key of Object.keys(q)) {
+          if (key.toLowerCase() === 'clock') {
+            return '自建题包不能包含 clock 字段：钟面题只支持内置「认识钟表」专题';
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * 解析老师从 Excel / WPS 粘贴的题库文本。
  * 每行一题，制表符分列：题干、正确答案、干扰项 1～3、解析（可选）。
  */

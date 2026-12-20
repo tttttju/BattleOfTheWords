@@ -9,6 +9,9 @@ import { applyAnswer, choiceKey, defaultMasteryStore, ensureProfile, wordKey } f
 import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type ChoicePack } from '../src/core/types';
 import { MATH_PACK } from '../src/data/math';
 import { SCIENCE_LIFE_PACK } from '../src/data/science-packs';
+import { CLOCK_PACK, buildClockVariant } from '../src/data/clock-questions';
+import { formatClockTime } from '../src/core/clock';
+import { diagnoseClockCause } from '../src/core/variants';
 
 function baseBattle(overrides: Partial<BattleParams> = {}): BattleParams {
   return {
@@ -69,6 +72,44 @@ describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
     expect(items[0].isVariant).toBe(true);
     expect(items[0].cause.tag).toBe('退位计算步骤');
     expect(items[0].question.prompt).not.toBe(orig.prompt);
+  });
+
+  it('钟表错题按 skill 换新时间变式并保留错因码；文字题换同 skill 另一题；错因归为钟面认读或时间单位', () => {
+    const visual = CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'read-five')!;
+    const variant = buildClockVariant(visual, 123);
+    expect(variant).not.toBeNull();
+    expect(variant!.id).toBe(visual.id + '-v');
+    expect(variant!.clock!.faces[0]).not.toEqual(visual.clock!.faces[0]);
+    expect(variant!.clock!.kinds).toEqual(visual.clock!.kinds);
+    expect(variant!.answer).toBe(formatClockTime(variant!.clock!.faces[0].hour, variant!.clock!.faces[0].minute));
+
+    const elapsed = CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'elapsed')!;
+    const elapsedVariant = buildClockVariant(elapsed, 7)!;
+    expect(elapsedVariant.clock!.faces[0].caption).toBe('出发');
+    expect(elapsedVariant.clock!.faces[1].caption).toBe('到达');
+    expect(elapsedVariant.clock!.faces[0].minute).not.toBe(elapsed.clock!.faces[0].minute);
+    const start = elapsedVariant.clock!.faces[0].hour * 60 + elapsedVariant.clock!.faces[0].minute;
+    const end = elapsedVariant.clock!.faces[1].hour * 60 + elapsedVariant.clock!.faces[1].minute;
+    expect(elapsedVariant.answer).toBe(`${end - start}分钟`);
+
+    const text = CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'minute-second')!;
+    const textVariant = buildClockVariant(text, 5)!;
+    expect(textVariant.prompt).not.toBe(text.prompt);
+    expect(textVariant.clock!.skill).toBe('minute-second');
+
+    const items = buildPostBattleVariants({
+      battle: baseBattle({ words: [], choicePack: CLOCK_PACK, listId: CLOCK_PACK.id, listName: CLOCK_PACK.name }),
+      missedWords: [],
+      missedChoices: [visual, elapsed, text],
+      seed: 11,
+    });
+    expect(items).toHaveLength(2);
+    expect(items[0].isVariant).toBe(true);
+    expect(items[0].cause.tag).toBe('钟面认读');
+    expect(items[1].cause.tag).toBe('时间单位与经过时间');
+    expect(items[0].variantNote).toContain('换时间');
+    expect(diagnoseClockCause(visual)).toMatchObject({ tag: '钟面认读' });
+    expect(diagnoseClockCause(CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'ampm')!).tag).toBe('时间单位与经过时间');
   });
 
   it('科学/语文错题抽取同题包不同题干作为变式；单题包重复原题标记 isVariant=false 且不计修复', () => {

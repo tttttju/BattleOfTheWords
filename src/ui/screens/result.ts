@@ -28,6 +28,7 @@ import { choicePackFromMissed } from '../../core/choice-pack';
 import { buildReviewList } from '../../core/wordlist';
 import { saveChoicePack, saveList } from '../../core/storage';
 import { wordPic } from '../../data/word-pics';
+import { createClockPrompt } from '../common/clock-face';
 import { h, onTap, uid } from '../common/dom';
 
 const DEMO: ResultParams = {
@@ -146,7 +147,13 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   const extra = missed.length + missedChoices.length - shown.length - shownChoices.length;
   const list = h('div', { class: 'sc-miss-grid' });
   shownChoices.forEach(entry => {
-    list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, entry.prompt));
+    const clock = entry.clock && entry.clock.faces.length > 0 ? entry.clock : undefined;
+    if (clock) {
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
+        h('div', { class: 'sc-miss-clock' }, createClockPrompt(clock)), h('span', null, entry.prompt)));
+    } else {
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, entry.prompt));
+    }
   });
   for (let i = 0; i < shown.length; i++) {
     (function (w) {
@@ -392,13 +399,19 @@ function openReviewDialog(
         choices.appendChild(button);
       });
       const picSrc = q.mode === 'pic2en' ? wordPic((q as { word: WordEntry }).word.en) : null;
+      const clockMeta = q.mode === 'choice' ? q.entry.clock : undefined;
+      const hasClock = Boolean(clockMeta && clockMeta.faces.length > 0);
       const promptNode = picSrc
         ? h('div', { class: 'sc-review-pic-wrap' }, h('img', { class: 'sc-review-pic', src: picSrc, alt: '', draggable: 'false' }))
-        : h('h2', null, q.prompt);
+        : hasClock
+          ? h('div', { class: 'sc-review-prompt' },
+            h('div', { class: 'sc-review-clock' }, createClockPrompt(clockMeta!)),
+            h('h2', null, q.prompt))
+          : h('h2', null, q.prompt);
       dialog.appendChild(
         h(
           'div',
-          { class: isChoice ? 'sc-review-choice' : undefined },
+          { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : (isChoice ? 'sc-review-choice' : undefined) },
           h('p', { class: 'sc-review-counter' }, opts.label + '（变式 ' + (index + 1) + ' / ' + total + '）'),
           causeBanner,
           causeTip,

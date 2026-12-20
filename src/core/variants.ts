@@ -6,6 +6,7 @@ import { QuestionDeck } from './questions';
 import { mulberry32 } from './rng';
 import type { BattleParams, BattleQuestion, ChoiceEntry, ChoiceSubject, QuestionMode, WordEntry } from './types';
 import { SAMPLE_LISTS } from '../data/samples';
+import { buildClockVariant } from '../data/clock-questions';
 
 export interface ErrorDiagnosis {
   tag: string;
@@ -100,6 +101,33 @@ export function diagnoseErrorCause(
     return { tag: '实验条件与推理', tip: '对比实验每次只能改变一个变量，其余条件必须保持相同。' };
   }
   return { tag: '科学原理与现象', tip: '把生活现象和背后的科学规律连起来记，注意适用条件。' };
+}
+
+/** 认识钟表题的错因诊断：按 entry.clock.skill 细分为「钟面认读」与「时间单位与经过时间」。 */
+export function diagnoseClockCause(entry: ChoiceEntry): ErrorDiagnosis {
+  const skill = entry.clock?.skill;
+  if (skill === 'read-hour' || skill === 'read-half' || skill === 'hand-identify'
+    || skill === 'read-five' || skill === 'read-minute' || skill === 'hour-hand-shift') {
+    const tips: Record<string, string> = {
+      'read-hour': '整时时长针总是指着 12，短针指着几就是几时。',
+      'read-half': '半时时短针落在两个数中间，先读左边那个数，再看长针指着 6。',
+      'hand-identify': '短而粗的是时针，细而长的是分针；分针走一大格是 5 分钟。',
+      'read-five': '分针指着几，就用几乘 5 分钟，不要直接读成那个数字。',
+      'read-minute': '分针从 12 起数小格，1 小格 1 分钟，一大格 5 分钟。',
+      'hour-hand-shift': '快到时和刚过时，短针都在两个数之间，要读小的那个数。',
+    };
+    return { tag: '钟面认读', tip: tips[skill] || '先看短针在哪两个数之间，再看长针指着几。' };
+  }
+  if (skill === 'elapsed') {
+    return { tag: '时间单位与经过时间', tip: '先把出发和到达都化成分钟再相减，跨整点时借 1 时 = 60 分。' };
+  }
+  if (skill === 'minute-second') {
+    return { tag: '时间单位与经过时间', tip: '1 分 = 60 秒，按 60 进位换算，不要按 100 算。' };
+  }
+  if (skill === 'ampm') {
+    return { tag: '时间单位与经过时间', tip: '下午和晚上的时刻加 12 时就是 24 时计时法，中午 12 时不变。' };
+  }
+  return { tag: '钟面认读', tip: '先看短针，再看长针。' };
 }
 
 function gcd(a: number, b: number): number {
@@ -311,15 +339,21 @@ export function buildPostBattleVariants(opts: {
     const picked = opts.missedChoices.slice(0, maxCount);
     for (let i = 0; i < picked.length; i++) {
       const orig = picked[i];
-      const cause = diagnoseErrorCause(pack.subject, { prompt: orig.prompt, answer: orig.answer, id: orig.id });
+      let cause = diagnoseErrorCause(pack.subject, { prompt: orig.prompt, answer: orig.answer, id: orig.id });
+      if (orig.clock) cause = diagnoseClockCause(orig);
       let variantEntry: ChoiceEntry | null = null;
       let variantNote = '';
       if (pack.subject === 'math') {
-        variantEntry = generateMathVariant(orig, (opts.seed ?? 17) + i);
-        if (variantEntry && variantEntry.prompt !== orig.prompt) {
-          variantNote = '同题型新数字变式 · 非原题';
+        if (orig.clock) {
+          variantEntry = buildClockVariant(orig, (opts.seed ?? 17) + i * 37);
+          if (variantEntry) variantNote = orig.clock.faces.length > 0 ? '同题型换时间变式 · 非原题' : '同知识点另一题 · 非原题';
         } else {
-          variantEntry = null;
+          variantEntry = generateMathVariant(orig, (opts.seed ?? 17) + i);
+          if (variantEntry && variantEntry.prompt !== orig.prompt) {
+            variantNote = '同题型新数字变式 · 非原题';
+          } else {
+            variantEntry = null;
+          }
         }
       }
       if (!variantEntry) {

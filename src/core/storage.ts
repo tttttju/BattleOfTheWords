@@ -3,7 +3,7 @@ import { rosterNames } from './roster';
 import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
 import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from './coop';
-import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ChoicePack, type Settings, type WordList } from './types';
+import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ClockMeta, type ChoicePack, type Settings, type WordList } from './types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
 const KEY_SETTINGS = 'wordarena.settings.v1';
@@ -447,6 +447,42 @@ function cloneChoiceEntry(entry: ChoiceEntry): ChoiceEntry {
     answer: entry.answer,
     distractors: [entry.distractors[0], entry.distractors[1], entry.distractors[2]],
     ...(entry.explanation ? { explanation: entry.explanation } : {}),
+    ...(entry.clock ? { clock: cloneClockMeta(entry.clock) } : {}),
+  };
+}
+
+/** 只保留结构合法的钟面数据；表单自建/损坏数据里的任意 clock 一律丢弃。 */
+function cloneClockMeta(meta: ClockMeta): ClockMeta {
+  return {
+    skill: meta.skill,
+    faces: meta.faces.map(face => ({
+      hour: face.hour,
+      minute: face.minute,
+      ...(face.caption ? { caption: face.caption } : {}),
+      ...(face.minuteTicks ? { minuteTicks: true } : {}),
+    })),
+    kinds: [meta.kinds[0], meta.kinds[1], meta.kinds[2]],
+  };
+}
+
+function validClockMeta(raw: any): ClockMeta | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  if (typeof raw.skill !== 'string' || !raw.skill) return undefined;
+  if (!Array.isArray(raw.faces) || raw.faces.length < 1 || raw.faces.length > 2) return undefined;
+  const faces = [];
+  for (const face of raw.faces) {
+    if (!face || typeof face !== 'object') return undefined;
+    if (!Number.isInteger(face.hour) || face.hour < 1 || face.hour > 12) return undefined;
+    if (!Number.isInteger(face.minute) || face.minute < 0 || face.minute > 59) return undefined;
+    if (face.caption !== undefined && typeof face.caption !== 'string') return undefined;
+    faces.push(face);
+  }
+  if (!Array.isArray(raw.kinds) || raw.kinds.length !== 3) return undefined;
+  if (!raw.kinds.every((kind: unknown) => typeof kind === 'string' && kind.length > 0)) return undefined;
+  return {
+    skill: raw.skill,
+    faces,
+    kinds: [raw.kinds[0], raw.kinds[1], raw.kinds[2]],
   };
 }
 
@@ -466,6 +502,12 @@ function cloneChoicePack(pack: ChoicePack): ChoicePack {
 
 function normalizeChoiceEntry(item: any): ChoiceEntry | null {
   if (!item || typeof item !== 'object') return null;
+  // 自建/损坏数据里的 clock 字段必须结构完整，否则整题丢弃（钟面题只由内置专题或错题包生成）。
+  let clock: ClockMeta | undefined;
+  if ('clock' in item || 'Clock' in item) {
+    clock = validClockMeta(item.clock);
+    if (!clock) return null;
+  }
   if (typeof item.id !== 'string' || !item.id) return null;
   if (item.difficulty !== 'basic' && item.difficulty !== 'intermediate' && item.difficulty !== 'challenge') return null;
   if (typeof item.prompt !== 'string' || !item.prompt.trim()) return null;
@@ -484,6 +526,7 @@ function normalizeChoiceEntry(item: any): ChoiceEntry | null {
     answer: item.answer,
     distractors: [distractors[0], distractors[1], distractors[2]],
     ...(typeof item.explanation === 'string' && item.explanation ? { explanation: item.explanation } : {}),
+    ...(clock ? { clock: cloneClockMeta(clock) } : {}),
   };
 }
 

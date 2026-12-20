@@ -1,5 +1,5 @@
-// 统一浏览器验收入口：依次运行 V01～V10 验收脚本（评审 P2）。
-// 用法：npm run test:ui [-- 仅跑部分，如: npm run test:ui v02 v09]
+// 统一浏览器验收入口：依次运行 V01～V10 与 K 系列（认识钟表）验收脚本。
+// 用法：npm run test:ui [-- 仅跑部分，如: npm run test:ui v02 v09 或 npm run test:ui k-clock]
 // 需要 CHROMIUM_PATH（或让脚本自动发现）与 playwright-core 所在 NODE_PATH，见各脚本头部说明。
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const only = process.argv.slice(2);
 const scripts = readdirSync(here)
-  .filter(f => /^v\d+\.cjs$/.test(f))
+  .filter(f => /^(v\d+|k-[a-z]+)\.cjs$/.test(f))
   .sort()
   .filter(f => (only.length ? only.some(o => f.startsWith(o)) : true));
 

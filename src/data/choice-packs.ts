@@ -5,6 +5,7 @@ import { CHINESE_GRADE_PACKS, CHINESE_STUDY_GRADES, chineseStudyForPack } from '
 import { MATH_PACK } from './math';
 import { MATH_GRADE_PACKS, MATH_STUDY_GRADES, mathStudyForPack } from './math-grade-packs';
 import { ADD_SUB_PACK, MUL_DIV_PACK } from './math-packs';
+import { CLOCK_PACK } from './clock-questions';
 import { SCIENCE_PACK } from './science';
 import { SCIENCE_EXTRA_PACKS } from './science-packs';
 import type { StudyGrade, StudySelection } from './study-catalog';
@@ -16,7 +17,7 @@ export const CHOICE_PACKS: Record<ChoiceSubject, {
 }> = {
   math: {
     pack: MATH_PACK,
-    additionalPacks: [ADD_SUB_PACK, MUL_DIV_PACK, ...MATH_GRADE_PACKS],
+    additionalPacks: [ADD_SUB_PACK, MUL_DIV_PACK, CLOCK_PACK, ...MATH_GRADE_PACKS],
     skills: { basic: '基本题型', intermediate: '熟练运用', challenge: '综合运用' },
   },
   chinese: {

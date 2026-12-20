@@ -10,6 +10,7 @@ import {
   auditContent,
   renderAuditMarkdown,
   renderReviewChecklistCsv,
+  reverseComputeClock,
   reverseComputeMath,
 } from '../scripts/content/audit-lib';
 
@@ -35,7 +36,7 @@ function collectStems(dir: string, ext: string): Set<string> {
 }
 
 describe('内容质量自动审计与人工抽检清单（N04）', () => {
-  it('覆盖全部 3,030 道四选一与 447 个去重核心词，数学 1,201 题 100% 反算通过', () => {
+  it('覆盖全部 3,174 道四选一与 447 个去重核心词，数学 1,345 题 100% 反算通过（含认识钟表 144 题）', () => {
     const choicePacks: ChoicePack[] = [];
     const studyMetaByPackId = new Map<string, { grade: string; term?: string; topic?: string }>();
     for (const subject of Object.keys(CHOICE_PACKS) as ChoiceSubject[]) {
@@ -63,23 +64,54 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
       studyMetaByPackId,
     });
 
-    expect(report.totals.choiceQuestions).toBe(3030);
-    expect(report.totals.bySubject.math.questions).toBe(1201);
+    expect(report.totals.choiceQuestions).toBe(3174);
+    expect(report.totals.bySubject.math.questions).toBe(1345);
     expect(report.totals.bySubject.chinese.questions).toBe(1613);
     expect(report.totals.bySubject.science.questions).toBe(216);
     expect(report.totals.englishUniqueWords).toBe(447);
     expect(report.totals.voiceCovered).toBe(447);
-    expect(report.mathReverse).toEqual({ total: 1201, verified: 1201, mismatched: 0, unparsed: 0 });
+    expect(report.mathReverse).toEqual({ total: 1345, verified: 1345, mismatched: 0, unparsed: 0 });
+    expect(report.clockAudit.total).toBe(144);
+    expect(report.clockAudit.verified).toBe(144);
+    expect(report.clockAudit.mismatched).toBe(0);
+    expect(report.clockAudit.unparsed).toBe(0);
+    expect(report.clockAudit.coverage.hour.length).toBeGreaterThanOrEqual(8);
+    expect(report.clockAudit.coverage.half.length).toBeGreaterThanOrEqual(8);
+    expect(report.clockAudit.coverage.five.length).toBe(9);
+    expect(report.clockAudit.coverage.minute.length).toBeGreaterThanOrEqual(8);
     expect(report.issues.every((i) => Boolean(i.packId) && Boolean(i.itemId))).toBe(true);
     expect(report.reviewChecklist.length).toBeGreaterThanOrEqual(180);
+    expect(report.reviewChecklist.filter((r) => r.sampleReason.includes('钟面')).length).toBe(30);
 
     const md = renderAuditMarkdown(report);
-    expect(md).toContain('3030 题');
+    expect(md).toContain('3174 题');
+    expect(md).toContain('认识钟表');
     expect(md).toContain('447 去重词');
     const csv = renderReviewChecklistCsv(report.reviewChecklist);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv).toContain('审核人A结论');
     expect(csv).toContain('审核人B结论');
+  });
+
+  it('能检出钟面反算不一致与钟表文字题反算', () => {
+    expect(reverseComputeClock({
+      id: 'c1', difficulty: 'basic', prompt: '钟面上是几时？', answer: '3时', distractors: ['12时15分', '3时30分', '4时'],
+      clock: { skill: 'read-half', faces: [{ hour: 3, minute: 30 }], kinds: ['hour-round', 'half-swap', 'swap-hands'] },
+    })).toBe('3时30分');
+    expect(reverseComputeClock({
+      id: 'c2', difficulty: 'challenge', prompt: '2分 = ?秒', answer: '120秒', distractors: ['200秒', '120分', '90秒'],
+      clock: { skill: 'minute-second', faces: [], kinds: ['base-100', 'unit-confuse', 'miss-multiply'] },
+    })).toBe('120秒');
+    const badClock: ChoicePack = {
+      id: 'test-clock', subject: 'math', name: '测试钟表', grade: '小学', builtin: true,
+      questions: [{
+        id: 'c3', difficulty: 'basic', prompt: '钟面上是几时？', answer: '9时', distractors: ['12时15分', '3时30分', '4时'], explanation: '应为 3 时',
+        clock: { skill: 'read-hour', faces: [{ hour: 3, minute: 0 }], kinds: ['swap-hands', 'half-swap', 'hour-round'] },
+      }],
+    };
+    const report = auditContent({ choicePacks: [badClock], englishLists: [], voiceClipKeys: new Set(), wordPicKeys: new Set() });
+    expect(report.clockAudit.mismatched).toBe(1);
+    expect(report.issues.some((i) => i.kind === 'clock_mismatch' && i.severity === 'error')).toBe(true);
   });
 
   it('能检出数学算错、重复语义、异常长短选项、绝对化表述、解析冲突与词义差异', () => {

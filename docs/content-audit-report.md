@@ -1,15 +1,16 @@
 # 内容质量自动审计报告（N04）
 
-生成日期：2026-12-18 · 本报告由 `npm run content:audit` 自动生成；**自动检查不能替代教学审核**，语文与科学双人抽检清单见 [content-review-checklist.csv](content-review-checklist.csv)。
+生成日期：2026-12-20 · 本报告由 `npm run content:audit` 自动生成；**自动检查不能替代教学审核**，语文与科学双人抽检清单见 [content-review-checklist.csv](content-review-checklist.csv)。
 
 ## 1. 覆盖范围总览
 
 | 类别 | 数量 | 说明 |
 |---|---:|---|
-| 数学四选一 | 1201 题（9 包） | 独立反算校验通过 1201/1201，错误 0，未覆盖模板 0 |
+| 数学四选一 | 1345 题（10 包） | 独立反算校验通过 1345/1345，错误 0，未覆盖模板 0 |
+| 认识钟表（含在数学内） | 144 题 | 钟面角度反算/文字模板通过 144/144，错误 0，未覆盖 0；整时小时覆盖 1、2、3、4、5、6、7、8、9、10；半时 1、2、3、4、7、8、9、10、11；五分格分钟 10、15、20、25、30、35、40、45、50；任意分钟 14 个 |
 | 语文四选一 | 1613 题（7 包） | 已纳入自动审计 + 人工双人抽检表 |
 | 科学四选一 | 216 题（9 包） | 已纳入自动审计 + 人工双人抽检表 |
-| 四选一合计 | **3030 题**（25 包） | 覆盖全部内置四选一题库 |
+| 四选一合计 | **3174 题**（26 包） | 覆盖全部内置四选一题库 |
 | 英语核心词表 | 18 份 / 672 行 / **447 去重词** | 内嵌发音覆盖 447/447（100%）；词图覆盖 82/447（18.3%） |
 | 剑桥分级词库（含扩展） | 5 级 / 1018 去重词 | 与核心词表合并后共 1156 个去重英文词 |
 
@@ -18,6 +19,8 @@
 | 检查项 | 数量 | 级别 | 说明 |
 |---|---:|---|---|
 | 数学答案反算不一致 (`math_mismatch`) | 0 | error | 阻塞级：标注答案与独立算式反算结果不同 |
+| 钟面反算不一致 (`clock_mismatch`) | 0 | error | 阻塞级：钟面角度反算时刻与标注答案不同 |
+| 钟表题未覆盖反算 (`clock_unparsed`) | 0 | info | 钟表文字题未命中反算模板或事实表 |
 | 重复语义题干 (`duplicate_semantic`) | 0 | warn | 同学科内规范化题干重复 |
 | 选项异常长短 (`option_length_anomaly`) | 1 | warn | 正确答案显著长于或短于全部干扰项 |
 | 可疑绝对化表述 (`absolute_wording`) | 16 | warn | 语文/科学题干或答案含“一定/总是/唯一/绝对”等词 |
@@ -25,8 +28,8 @@
 | 解析与答案潜在冲突 (`explanation_mismatch`) | 1 | warn | 解析提及长干扰项却未出现答案，待复核 |
 | 核心词表发音缺失 (`word_clip_missing`) | 0 | warn | 英语核心词条缺少内置 MP3 |
 | 同词释义写法差异 (`word_meaning_conflict`) | 31 | info | 同一英文词在不同词表中文释义写法不同 |
-| 缺少具体年级标签 (`missing_grade_tag`) | 13 | info | 题包级仅标“小学”，未细分到 1～6 年级（M2 待补） |
-| 缺少技能标签 (`missing_skill_tag`) | 13 | info | 题包缺少显式 skillId / unit（M2 待补） |
+| 缺少具体年级标签 (`missing_grade_tag`) | 14 | info | 题包级仅标“小学”，未细分到 1～6 年级（M2 待补） |
+| 缺少技能标签 (`missing_skill_tag`) | 14 | info | 题包缺少显式 skillId / unit（M2 待补） |
 
 ## 3. 阻塞错误（Error）
 
@@ -55,7 +58,7 @@
 | `option_length_anomaly` | science | `builtin-science-material` (材料与化学变化) | `builtin-science-material-3` | 正确答案长度(2)显著短于全部干扰项(最短 5)：“没有” |
 | `absolute_wording` | science | `builtin-science-material` (材料与化学变化) | `builtin-science-material-16` | 含绝对化表述「一定」，需人工核对科学/语文严谨性：“在一定量的水中不断加食盐，最终杯底留有盐粒，说明？” → “溶解是有一定限度的” |
 
-## 5. 年级与技能缺标签基线（共 26 条，供 M2 补齐）
+## 5. 年级与技能缺标签基线（共 28 条，供 M2 补齐）
 
 | 类型 | 学科 | 题包 | 说明 |
 |---|---|---|---|
@@ -65,6 +68,8 @@
 | `missing_skill_tag` | math | `builtin-math-add-subtract` (加减法综合) | 题包缺少显式 skillId / unit 知识点标签 |
 | `missing_grade_tag` | math | `builtin-math-multiply-divide` (乘除法基础) | 题包仅标注泛化年级“小学”，尚未拆到具体年级（1～6 年级） |
 | `missing_skill_tag` | math | `builtin-math-multiply-divide` (乘除法基础) | 题包缺少显式 skillId / unit 知识点标签 |
+| `missing_grade_tag` | math | `builtin-math-clock` (认识钟表) | 题包仅标注泛化年级“小学”，尚未拆到具体年级（1～6 年级） |
+| `missing_skill_tag` | math | `builtin-math-clock` (认识钟表) | 题包缺少显式 skillId / unit 知识点标签 |
 | `missing_grade_tag` | chinese | `builtin-chinese-language` (字词与古诗) | 题包仅标注泛化年级“小学”，尚未拆到具体年级（1～6 年级） |
 | `missing_skill_tag` | chinese | `builtin-chinese-language` (字词与古诗) | 题包缺少显式 skillId / unit 知识点标签 |
 | `missing_grade_tag` | science | `builtin-science-state-changes` (物态变化) | 题包仅标注泛化年级“小学”，尚未拆到具体年级（1～6 年级） |
@@ -122,6 +127,6 @@
 | `windy` | `builtin-english-grade-2,builtin-english-grade-4` | 同一英文词在不同词表中中文释义写法不同：有风的 / 多风的 |
 | `woman` | `builtin-english-grade-1,builtin-english-grade-3` | 同一英文词在不同词表中中文释义写法不同：女人（复数 women） / 女人 |
 
-## 7. 语文与科学人工双人抽检表
+## 7. 语文、科学与钟面人工双人抽检表
 
-已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **210 题**（语文 175 题、科学 35 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）。
+已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **240 题**（语文 175 题、科学 35 题、钟面 30 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）；钟面题重点目检时针偏移与小格清晰。

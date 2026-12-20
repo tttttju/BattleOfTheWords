@@ -3,6 +3,7 @@ import './styles/screens.css';
 import './styles/lists.css';
 import './styles/packs.css';
 import './styles/battle.css';
+import './styles/clock.css';
 import './styles/star-arena.css';
 import './styles/trial.css';
 import './styles/forest.css';

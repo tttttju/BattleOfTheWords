@@ -5,7 +5,8 @@ import { prepareAura, showAura } from './awakening';
 import type { AppContext, ScreenName } from '../../app';
 import { characterFor } from '../../characters';
 import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
-import { fusionPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../../core/guide-practice';
+import { fusionPractice, createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS, type ClockHandId } from '../../core/guide-practice';
+import { createClockPrompt } from './clock-face';
 import { getPlaytimeStatus } from '../../core/playtime';
 import { track } from '../../core/metrics';
 import dragon from '../battle/cloud-dragon.svg';
@@ -204,6 +205,61 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
   draw();
 }
 
+function clockPractice(box: HTMLElement, ctx: AppContext) {
+  const game = createClockPractice();
+  let feedback = '看钟面，跟着选出答案。';
+  function draw() {
+    const st = game.state();
+    box.textContent = '';
+    const wrap = h('div', { class: 'gd-clock-practice' });
+    wrap.appendChild(h('div', { class: 'gd-story-goal', 'aria-live': 'polite' }, st.goal));
+    if (!st.done) {
+      wrap.appendChild(h('div', { class: 'gd-clock' }, createClockPrompt({
+        skill: 'hand-identify',
+        kinds: ['hand-confuse', 'hand-confuse', 'fact-slip'],
+        faces: [{ hour: 7, minute: 15, minuteTicks: true }],
+      })));
+    }
+    const row = h('div', { class: 'gd-story-row' });
+    if (st.step === 'short') {
+      ([['hour', '时针（短针）'], ['minute', '分针'], ['second', '秒针']] as [ClockHandId, string][]).forEach(([id, label]) => {
+        row.appendChild(button(label, () => {
+          if (game.pickShort(id)) { feedback = '对！短而粗的是时针，用来读几时。'; ctx.audio.play('correct'); }
+          else { feedback = '再看看：短而粗的那根才是时针。'; ctx.audio.play('tap'); }
+          draw();
+        }, ''));
+      });
+    } else if (st.step === 'long') {
+      ([['hour', '时针'], ['minute', '分针（长针）'], ['second', '秒针']] as [ClockHandId, string][]).forEach(([id, label]) => {
+        row.appendChild(button(label, () => {
+          if (game.pickLong(id)) { feedback = '对！细而长的是分针，用来读几分。'; ctx.audio.play('correct'); }
+          else { feedback = '再看看：细而长的那根才是分针。'; ctx.audio.play('tap'); }
+          draw();
+        }, ''));
+      });
+    } else if (st.step === 'big-tick') {
+      [1, 5, 60].forEach(minutes => {
+        row.appendChild(button(minutes + '分钟', () => {
+          if (game.pickBigTick(minutes)) { feedback = '对！分针走一大格是 5 分钟，一小格是 1 分钟。'; ctx.audio.play('correct'); }
+          else { feedback = '再数一数：一大格里有 5 小格。'; ctx.audio.play('tap'); }
+          draw();
+        }, ''));
+      });
+    } else {
+      wrap.appendChild(h('div', { class: 'gd-finish' },
+        icon('check', 86),
+        h('strong', null, '认钟面三步都学会了！'),
+        button('再练一次', () => clockPractice(box, ctx), 'btn-primary')));
+    }
+    if (!st.done) {
+      wrap.appendChild(row);
+      wrap.appendChild(h('div', { class: 'gd-story-feedback', 'aria-live': 'polite' }, feedback));
+    }
+    box.appendChild(wrap);
+  }
+  draw();
+}
+
 function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppContext) {
   function show() {
     box.textContent = '';
@@ -304,11 +360,12 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       body.appendChild(h('div', { class: 'gd-steps' }, lesson.steps.map((s,i) =>
         h('div', { class: 'gd-step' }, h('b', null, i+1), h('div', null, s)))));
       body.appendChild(box);
-      const interactive = id === 'duel' || id === 'coop' || id === 'daily' || id === 'story';
+      const interactive = id === 'duel' || id === 'coop' || id === 'daily' || id === 'story' || id === 'clock';
       if (interactive) {
         if (getPlaytimeStatus().locked) box.appendChild(h('div', { class: 'gd-finish' }, icon('clock', 96), '休息一下，明天再来练习吧！'));
         else if (id === 'daily') starPractice(box, ctx);
         else if (id === 'story') storyPractice(box, ctx);
+        else if (id === 'clock') clockPractice(box, ctx);
         else practice(box, ctx, id);
       } else {
         const level = id === 'forest' ? options.level ?? 0 : 0;

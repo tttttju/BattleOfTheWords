@@ -1,4 +1,5 @@
 import type { ChoiceEntry, ChoicePack, ChoiceSubject, WordList } from '../../src/core/types';
+import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/clock';
 
 export interface AuditIssue {
   severity: 'error' | 'warn' | 'info';
@@ -10,6 +11,8 @@ export interface AuditIssue {
     | 'explanation_mismatch'
     | 'math_mismatch'
     | 'math_unparsed'
+    | 'clock_mismatch'
+    | 'clock_unparsed'
     | 'missing_grade_tag'
     | 'missing_skill_tag'
     | 'word_meaning_conflict'
@@ -26,6 +29,16 @@ export interface MathReverseCheck {
   verified: number;
   mismatched: number;
   unparsed: number;
+}
+
+export interface ClockAuditCheck {
+  total: number;
+  verified: number;
+  mismatched: number;
+  unparsed: number;
+  bySkill: Record<string, number>;
+  /** 分钟级覆盖：整时（小时值）、半时（小时值）、五分格（分钟值）、任意分钟（分钟值） */
+  coverage: { hour: number[]; half: number[]; five: number[]; minute: number[] };
 }
 
 export interface ReviewChecklistRow {
@@ -60,6 +73,7 @@ export interface ContentAuditReport {
     picCoveragePct: number;
   };
   mathReverse: MathReverseCheck;
+  clockAudit: ClockAuditCheck;
   issueCounts: Record<string, number>;
   issues: AuditIssue[];
   reviewChecklist: ReviewChecklistRow[];
@@ -299,6 +313,64 @@ export function reverseComputeMath(prompt: string): { expected: string; numeric?
   return null;
 }
 
+// 认识钟表：文字题（无钟面）的独立答案表，与题库生成器分开维护，用于审计比对。
+const CLOCK_TEXT_FACT_ANSWERS: Readonly<Record<string, string>> = {
+  '钟面上，短针叫什么？': '时针',
+  '钟面上，长针叫什么？': '分针',
+  '分针走一大格是多少分钟？': '5分钟',
+  '分针走一圈是多少分钟？': '60分钟',
+  '时针走一大格是多少小时？': '1小时',
+  '钟面上一共有多少个大格？': '12个',
+  '钟面上一共有多少个小格？': '60个',
+  '分针走一小格是多少分钟？': '1分钟',
+  '一天里，时针转几圈？': '2圈',
+  '时针走一圈是多少小时？': '12小时',
+  '小明上午 8 时上学，钟面短针指着几？': '指着8',
+  '6 时整，钟面上两针在哪里？': '时针指6，分针指12',
+  '中午 12 时，钟面上两针指着哪里？': '两针都指12',
+  '9 时整，分针指着几？': '指着12',
+  '钟面上最细最长、走得最快的是哪根针？': '秒针',
+  '过了 1 小时，钟面上的针会怎样？': '时针走一大格',
+};
+
+/**
+ * 认识钟表题独立反算：
+ * 有钟面 → 从钟面数据算指针角度再反算时刻（双钟面算经过分钟）；
+ * 无钟面 → 按题干模板/事实表核算。返回 null 表示无法自动核验。
+ */
+export function reverseComputeClock(entry: ChoiceEntry): string | null {
+  const clock = entry.clock;
+  if (!clock) return null;
+  if (clock.faces.length === 0) {
+    const p = entry.prompt.trim();
+    let m = p.match(/^(\d+)分 = \?秒$/);
+    if (m) return `${Number(m[1]) * 60}秒`;
+    m = p.match(/^(\d+)分(\d+)秒 = \?秒$/);
+    if (m) return `${Number(m[1]) * 60 + Number(m[2])}秒`;
+    m = p.match(/^(?:下午|晚上) (\d+) 时用 24 时计时法怎么表示？$/);
+    if (m) return `${Number(m[1]) + 12}时`;
+    m = p.match(/^(?:下午|晚上) (\d+) 时 (\d+) 分用 24 时计时法怎么表示？$/);
+    if (m) return `${Number(m[1]) + 12}时${m[2]}分`;
+    return CLOCK_TEXT_FACT_ANSWERS[p] || null;
+  }
+  const times: { hour: number; minute: number }[] = [];
+  for (const face of clock.faces) {
+    const reversed = reverseClockFromAngles(
+      clockHourAngle(face.hour, face.minute),
+      clockMinuteAngle(face.minute),
+    );
+    if (!reversed) return null;
+    times.push(reversed);
+  }
+  if (times.length === 1) return formatClockTime(times[0].hour, times[0].minute);
+  if (times.length === 2) {
+    let duration = (times[1].hour * 60 + times[1].minute) - (times[0].hour * 60 + times[0].minute);
+    if (duration < 0) duration += 12 * 60;
+    return `${duration}分钟`;
+  }
+  return null;
+}
+
 function hashSeed(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -316,6 +388,11 @@ export function auditContent(input: AuditInput): ContentAuditReport {
     science: { packs: 0, questions: 0 },
   };
   const mathReverse: MathReverseCheck = { total: 0, verified: 0, mismatched: 0, unparsed: 0 };
+  const clockAudit: ClockAuditCheck = {
+    total: 0, verified: 0, mismatched: 0, unparsed: 0, bySkill: {},
+    coverage: { hour: [], half: [], five: [], minute: [] },
+  };
+  const coverageSets = { hour: new Set<number>(), half: new Set<number>(), five: new Set<number>(), minute: new Set<number>() };
 
   const promptSeen = new Map<string, { subject: ChoiceSubject; packId: string; itemId: string; prompt: string }>();
   const flagsByQuestion = new Map<string, string[]>();
@@ -359,7 +436,11 @@ export function auditContent(input: AuditInput): ContentAuditReport {
 
     for (const q of pack.questions) {
       const normPrompt = normalizeText(q.prompt);
-      const dupKey = `${pack.subject}:${normPrompt}`;
+      // 钟面题按「钟面数据 + 题干」判重，避免不同时刻的同一句题干被误报；文字题仍按题干判重
+      const dupIdentity = q.clock && q.clock.faces.length
+        ? 'clock:' + q.clock.faces.map(f => `${f.hour}:${f.minute}${f.minuteTicks ? 't' : ''}${f.caption ? '@' + f.caption : ''}`).join('|') + '|' + normPrompt
+        : normPrompt;
+      const dupKey = `${pack.subject}:${dupIdentity}`;
       const prev = promptSeen.get(dupKey);
       if (prev) {
         addIssue({
@@ -450,9 +531,50 @@ export function auditContent(input: AuditInput): ContentAuditReport {
         }
       }
 
-      // 数学题独立反算答案
+      // 数学题独立反算答案（认识钟表题走钟面角度反算与文字模板）
       if (pack.subject === 'math') {
         mathReverse.total += 1;
+        if (q.clock) {
+          clockAudit.total += 1;
+          const skill = q.clock.skill;
+          clockAudit.bySkill[skill] = (clockAudit.bySkill[skill] || 0) + 1;
+          if (q.clock.faces.length) {
+            const face = q.clock.faces[0];
+            if (skill === 'read-hour') coverageSets.hour.add(face.hour);
+            else if (skill === 'read-half') coverageSets.half.add(face.hour);
+            else if (skill === 'read-five') coverageSets.five.add(face.minute);
+            else if (skill === 'read-minute') coverageSets.minute.add(face.minute);
+          }
+          const expected = reverseComputeClock(q);
+          if (!expected) {
+            clockAudit.unparsed += 1;
+            mathReverse.unparsed += 1;
+            addIssue({
+              severity: 'info',
+              kind: 'clock_unparsed',
+              subject: 'math',
+              packId: pack.id,
+              packName: pack.name,
+              itemId: q.id,
+              detail: `钟表题未能自动反算：“${q.prompt}”`,
+            });
+          } else if (q.answer.trim() === expected) {
+            clockAudit.verified += 1;
+            mathReverse.verified += 1;
+          } else {
+            clockAudit.mismatched += 1;
+            mathReverse.mismatched += 1;
+            addIssue({
+              severity: 'error',
+              kind: 'clock_mismatch',
+              subject: 'math',
+              packId: pack.id,
+              packName: pack.name,
+              itemId: q.id,
+              detail: `钟面反算不一致：“${q.prompt}” 标注答案=${q.answer}，反算=${expected}`,
+            });
+          }
+        } else {
         const computed = reverseComputeMath(q.prompt);
         if (!computed) {
           mathReverse.unparsed += 1;
@@ -484,6 +606,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
               detail: `数学反算不一致：“${q.prompt}” 标注答案=${q.answer}，反算=${computed.expected}`,
             });
           }
+        }
         }
       }
     }
@@ -607,6 +730,29 @@ export function auditContent(input: AuditInput): ContentAuditReport {
     }
   }
 
+  // 钟表题抽检：从专题包与年级目录中确定性抽取 30 题钟面题供双人目检（重点：时针偏移、小格清晰）
+  const clockCandidates: { pack: ChoicePack; q: ChoiceEntry }[] = [];
+  for (const pack of input.choicePacks) {
+    for (const q of pack.questions) {
+      if (q.clock && q.clock.faces.length > 0) clockCandidates.push({ pack, q });
+    }
+  }
+  clockCandidates.sort((a, b) => hashSeed(`${a.pack.id}:${a.q.id}`) - hashSeed(`${b.pack.id}:${b.q.id}`));
+  let clockPicked = 0;
+  for (const { pack, q } of clockCandidates) {
+    if (clockPicked >= 30) break;
+    if (addedReviewKeys.has(`${pack.id}#${q.id}`)) continue;
+    addReviewRow(pack, q, '钟面几何目检（时针偏移/小格清晰）');
+    clockPicked += 1;
+  }
+
+  clockAudit.coverage = {
+    hour: Array.from(coverageSets.hour).sort((a, b) => a - b),
+    half: Array.from(coverageSets.half).sort((a, b) => a - b),
+    five: Array.from(coverageSets.five).sort((a, b) => a - b),
+    minute: Array.from(coverageSets.minute).sort((a, b) => a - b),
+  };
+
   const issueCounts: Record<string, number> = {};
   for (const iss of issues) {
     issueCounts[iss.kind] = (issueCounts[iss.kind] || 0) + 1;
@@ -633,6 +779,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
       picCoveragePct: coreCount > 0 ? Math.round((picCovered / coreCount) * 1000) / 10 : 0,
     },
     mathReverse,
+    clockAudit,
     issueCounts,
     issues,
     reviewChecklist,
@@ -671,6 +818,7 @@ export function renderAuditMarkdown(report: ContentAuditReport): string {
     '| 类别 | 数量 | 说明 |',
     '|---|---:|---|',
     `| 数学四选一 | ${t.bySubject.math.questions} 题（${t.bySubject.math.packs} 包） | 独立反算校验通过 ${report.mathReverse.verified}/${report.mathReverse.total}，错误 ${report.mathReverse.mismatched}，未覆盖模板 ${report.mathReverse.unparsed} |`,
+    `| 认识钟表（含在数学内） | ${report.clockAudit.total} 题 | 钟面角度反算/文字模板通过 ${report.clockAudit.verified}/${report.clockAudit.total}，错误 ${report.clockAudit.mismatched}，未覆盖 ${report.clockAudit.unparsed}；整时小时覆盖 ${report.clockAudit.coverage.hour.join('、') || '—'}；半时 ${report.clockAudit.coverage.half.join('、') || '—'}；五分格分钟 ${report.clockAudit.coverage.five.join('、') || '—'}；任意分钟 ${report.clockAudit.coverage.minute.length} 个 |`,
     `| 语文四选一 | ${t.bySubject.chinese.questions} 题（${t.bySubject.chinese.packs} 包） | 已纳入自动审计 + 人工双人抽检表 |`,
     `| 科学四选一 | ${t.bySubject.science.questions} 题（${t.bySubject.science.packs} 包） | 已纳入自动审计 + 人工双人抽检表 |`,
     `| 四选一合计 | **${t.choiceQuestions} 题**（${t.choicePacks} 包） | 覆盖全部内置四选一题库 |`,
@@ -682,6 +830,8 @@ export function renderAuditMarkdown(report: ContentAuditReport): string {
     '| 检查项 | 数量 | 级别 | 说明 |',
     '|---|---:|---|---|',
     `| 数学答案反算不一致 (\`math_mismatch\`) | ${report.issueCounts.math_mismatch || 0} | error | 阻塞级：标注答案与独立算式反算结果不同 |`,
+    `| 钟面反算不一致 (\`clock_mismatch\`) | ${report.issueCounts.clock_mismatch || 0} | error | 阻塞级：钟面角度反算时刻与标注答案不同 |`,
+    `| 钟表题未覆盖反算 (\`clock_unparsed\`) | ${report.issueCounts.clock_unparsed || 0} | info | 钟表文字题未命中反算模板或事实表 |`,
     `| 重复语义题干 (\`duplicate_semantic\`) | ${report.issueCounts.duplicate_semantic || 0} | warn | 同学科内规范化题干重复 |`,
     `| 选项异常长短 (\`option_length_anomaly\`) | ${report.issueCounts.option_length_anomaly || 0} | warn | 正确答案显著长于或短于全部干扰项 |`,
     `| 可疑绝对化表述 (\`absolute_wording\`) | ${report.issueCounts.absolute_wording || 0} | warn | 语文/科学题干或答案含“一定/总是/唯一/绝对”等词 |`,
@@ -743,8 +893,9 @@ export function renderAuditMarkdown(report: ContentAuditReport): string {
 
   const cnReview = report.reviewChecklist.filter((r) => r.subject === 'chinese').length;
   const sciReview = report.reviewChecklist.filter((r) => r.subject === 'science').length;
-  lines.push('## 7. 语文与科学人工双人抽检表', '');
-  lines.push(`已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **${report.reviewChecklist.length} 题**（语文 ${cnReview} 题、科学 ${sciReview} 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）。`, '');
+  const clockReview = report.reviewChecklist.filter((r) => r.sampleReason.includes('钟面')).length;
+  lines.push('## 7. 语文、科学与钟面人工双人抽检表', '');
+  lines.push(`已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **${report.reviewChecklist.length} 题**（语文 ${cnReview} 题、科学 ${sciReview} 题、钟面 ${clockReview} 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）；钟面题重点目检时针偏移与小格清晰。`, '');
 
   return lines.join('\n');
 }

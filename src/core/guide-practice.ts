@@ -82,6 +82,40 @@ export function fusionPractice() {
   return game;
 }
 
+// 认识钟表练习：认短针 → 认长针 → 分针走一大格是 5 分钟。
+export type ClockPracticeStep = 'short' | 'long' | 'big-tick' | 'done';
+export type ClockHandId = 'hour' | 'minute' | 'second';
+
+export function createClockPractice() {
+  let step: ClockPracticeStep = 'short';
+  const goal = () => step === 'short' ? '第一步：哪根是短针？'
+    : step === 'long' ? '第二步：哪根是长针？'
+      : step === 'big-tick' ? '第三步：分针走一大格是多少分钟？'
+        : '三步都学会了！';
+  function pickShort(hand: ClockHandId): boolean {
+    if (step !== 'short' || hand !== 'hour') return false;
+    step = 'long';
+    return true;
+  }
+  function pickLong(hand: ClockHandId): boolean {
+    if (step !== 'long' || hand !== 'minute') return false;
+    step = 'big-tick';
+    return true;
+  }
+  function pickBigTick(minutes: number): boolean {
+    if (step !== 'big-tick' || minutes !== 5) return false;
+    step = 'done';
+    return true;
+  }
+  return {
+    state: () => ({ step, goal: goal(), done: step === 'done' }),
+    pickShort,
+    pickLong,
+    pickBigTick,
+    reset() { step = 'short'; },
+  };
+}
+
 export function nextPracticeLevel(level: number) {
   return level >= MAX_LEVEL ? 1 : level + 1;
 }

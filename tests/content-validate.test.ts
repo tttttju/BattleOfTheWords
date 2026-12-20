@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_PACKS } from '../src/data/choice-packs';
+import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../src/core/clock';
+import { CLOCK_ERROR_LABELS, CLOCK_PACK_ID, CLOCK_SKILL_LABELS } from '../src/data/clock-questions';
 import { parseChoicePackText } from '../src/core/choice-pack';
 import { importListsJson } from '../src/core/storage';
 import { importWordText, parseWordText, validateForBattle } from '../src/core/wordlist';
@@ -72,6 +74,39 @@ describe('多学科题库自动校验（F07）', () => {
         for (const opt of opts) {
           expect(opt.length, `${pack.id}#${q.id} 选项为空`).toBeGreaterThan(0);
           expect(opt.length, `${pack.id}#${q.id} 选项过长: ${opt}`).toBeLessThanOrEqual(MAX_OPTION_LEN);
+        }
+
+        // 认识钟表题：结构化钟面数据反算答案、错因码与干扰项一一对应
+        if (q.clock) {
+          expect(pack.subject, `${pack.id}#${q.id} 钟表题必须属于数学`).toBe('math');
+          expect(Object.keys(CLOCK_SKILL_LABELS)).toContain(q.clock.skill);
+          expect(q.clock.kinds, `${pack.id}#${q.id} 错因码数量`).toHaveLength(3);
+          for (const kind of q.clock.kinds) expect(Object.keys(CLOCK_ERROR_LABELS), `${pack.id}#${q.id} 未知错因码 ${kind}`).toContain(kind);
+          if (q.clock.faces.length === 0) {
+            // 文字题（认针与生活 / 时分秒 / 24 时）不渲染钟面
+            expect(['hand-identify', 'minute-second', 'ampm'], `${pack.id}#${q.id}`).toContain(q.clock.skill);
+          } else {
+            for (const face of q.clock.faces) {
+              expect(Number.isInteger(face.hour) && face.hour >= 1 && face.hour <= 12, `${pack.id}#${q.id} hour=${face.hour}`).toBe(true);
+              expect(Number.isInteger(face.minute) && face.minute >= 0 && face.minute <= 59, `${pack.id}#${q.id} minute=${face.minute}`).toBe(true);
+            }
+            if (q.clock.skill === 'elapsed') {
+              expect(q.clock.faces).toHaveLength(2);
+              expect(q.clock.faces[0].caption).toBeTruthy();
+              expect(q.clock.faces[1].caption).toBeTruthy();
+              const start = q.clock.faces[0].hour * 60 + q.clock.faces[0].minute;
+              const end = q.clock.faces[1].hour * 60 + q.clock.faces[1].minute;
+              expect(answer).toBe(`${end - start}分钟`);
+            } else {
+              expect(q.clock.faces).toHaveLength(1);
+              const face = q.clock.faces[0];
+              const reversed = reverseClockFromAngles(clockHourAngle(face.hour, face.minute), clockMinuteAngle(face.minute));
+              expect(reversed, `${pack.id}#${q.id} 角度反算失败`).toEqual({ hour: face.hour, minute: face.minute });
+              expect(answer).toBe(formatClockTime(face.hour, face.minute));
+            }
+          }
+        } else if (pack.id === CLOCK_PACK_ID) {
+          throw new Error(`${pack.id}#${q.id} 钟表专题题缺少 clock 字段`);
         }
       }
     }

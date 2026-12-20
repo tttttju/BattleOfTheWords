@@ -540,6 +540,38 @@ async function runFullBuild(chromePath, fullHtml) {
     assert.equal(restored, JSON.stringify({ stars: [3, 2, 1] }));
     checks.push('backup-and-restore');
 
+    console.log('[full] 认识钟表专题包开局：双方题板渲染钟面 SVG ...');
+    await cdp.eval(`(() => {
+      const s = {
+        subject: 'math', choicePackIds: { math: 'builtin-math-clock' }, choiceDifficulties: { math: 'basic' },
+        chars: { p1: 'blaze', p2: 'frost' }, names: { p1: '爸爸', p2: '乐乐' }, theme: 'night',
+        config: { maxHp: 10000, timePerQuestion: 10, mode: 'en2zh', damageLadder: [900, 900, 900], shields: 0 }
+      };
+      localStorage.setItem('wordarena.settings.v1', JSON.stringify(s));
+      localStorage.setItem('wordarena.last-game.v1', JSON.stringify(s));
+    })()`);
+    await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
+    await waitFor(cdp, "Boolean(document.querySelector('.sc-home-duo'))", 8000, '回到首页（钟表）');
+    await tapSelector(cdp, '.sc-home-duo');
+    await waitFor(cdp, "document.querySelectorAll('.bt-panel-p2 .bt-option:enabled').length === 4", 9000, '钟表对战出题');
+    let clockShown = false;
+    for (let i = 0; i < 24; i++) {
+      const state = await cdp.eval(`(() => {
+        const s = (side) => {
+          const p = document.querySelector('.bt-panel-' + side);
+          return Boolean(p && p.querySelector('.bt-panel-clock .clock-face'));
+        };
+        const r = (side) => { const p = document.querySelector('.bt-panel-' + side); return p && p.querySelectorAll('.bt-option:enabled').length === 4; };
+        return { p1: s('p1'), p2: s('p2'), r1: r('p1'), r2: r('p2') };
+      })()`);
+      if (state.p1 && state.p2) { clockShown = true; break; }
+      if (!state.p1 && state.r1) await tapSelector(cdp, '.bt-panel-p1 .bt-option:enabled');
+      if (!state.p2 && state.r2) await tapSelector(cdp, '.bt-panel-p2 .bt-option:enabled');
+      await sleep(1350);
+    }
+    assert.equal(clockShown, true, '钟表专题包开局未渲染钟面');
+    checks.push('clock-pack-battle-renders-clock');
+
     assert.deepEqual(errors, [], '完整版页面出现未捕获异常: ' + errors.join('; '));
     return {
       build: 'full',

@@ -131,6 +131,22 @@ export type ChoiceSubject = typeof CHOICE_SUBJECTS[number];
 export type Subject = 'english' | ChoiceSubject;
 export const SUBJECT_LABELS: Record<Subject, string> = { english: '英语', math: '数学', chinese: '语文', science: '科学' };
 
+/** 认识钟表：一个钟面的结构化数据（不含任何 markup 字符串）。 */
+export interface ClockSpec {
+  readonly hour: number; // 1..12
+  readonly minute: number; // 0..59
+  readonly caption?: string; // 双钟面时的「出发」「到达」
+  readonly minuteTicks?: boolean; // 是否画 60 小格
+}
+
+/** 认识钟表题的附加数据：子技能、钟面、三个干扰项的错因码。 */
+export interface ClockMeta {
+  readonly skill: string;
+  readonly faces: readonly ClockSpec[];
+  readonly kinds: readonly [string, string, string];
+  readonly optionFaces?: Readonly<Record<string, ClockSpec>>; // 二批：选项文本→钟面
+}
+
 export interface ChoiceEntry {
   readonly id: string;
   readonly difficulty: ChoiceDifficulty;
@@ -138,6 +154,8 @@ export interface ChoiceEntry {
   readonly answer: string;
   readonly distractors: readonly [string, string, string];
   readonly explanation?: string;
+  /** 认识钟表题专用；自建题包不允许携带此字段。 */
+  readonly clock?: ClockMeta;
 }
 
 export interface ChoicePack {
