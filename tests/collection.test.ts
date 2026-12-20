@@ -1,3 +1,5 @@
+import collectionCss from '../src/styles/collection.css?raw';
+import appearanceSrc from '../src/ui/common/appearance.ts?raw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBattle } from '../src/core/engine';
 import { createCoopBattle } from '../src/core/coop';
@@ -136,5 +138,11 @@ describe('收藏室与英雄成长', () => {
     writeKey(key,'[{"key":"p1","heroes":{"blaze":{"xp":-1}}},{"key":"p2","heroes":{"frost":{"xp":10}}}]');
     expect(shelfFor('p1').heroes.blaze).toBeUndefined();
     expect(shelfFor('p2').heroes.frost?.xp).toBe(10);
+  });
+  it('通用等级外观不使用整图 hue-rotate 变色或文字气泡', () => {
+    expect(collectionCss).not.toContain('hue-rotate');
+    expect(appearanceSrc).not.toContain('★ᴗ★');
+    expect(appearanceSrc).toContain('look-fx-royal-crown');
+    expect(appearanceSrc).toContain('scopedSvg');
   });
 });
