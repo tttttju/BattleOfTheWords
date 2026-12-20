@@ -149,6 +149,7 @@ export class WebGLStage implements StageRenderer {
         template,
         side,
         hasArmor: Boolean(setup.armor),
+        lookLevel: setup.lookLevel,
         lowFx: this.lowFx,
         density: FLEECE_DENSITY,
         auraColor: setup.auraColor,

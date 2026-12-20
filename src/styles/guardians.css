@@ -59,3 +59,8 @@
 .gg-panel .ul-result-chips { white-space: normal; }
 .gg-panel .gg-row > .gg-btn { padding-inline: 12px; }
 .pixiu.look-tint .bt-actor-inner, .pixiu.look-tint .cl-model { filter: drop-shadow(0 0 10px #78fff8) drop-shadow(0 0 15px #cf87ff); }
+/* 温和收敛 2D 描边批次的高对比边缘，贴近定格木偶批次的柔光立体感 */
+[data-art-style="cel"]:not(.look-tint) .bt-actor-inner,
+[data-art-style="cel"]:not(.look-tint) .cl-model {
+  filter: contrast(.95) saturate(.96) drop-shadow(-2px -2px 5px rgba(255, 240, 208, .22)) drop-shadow(0 8px 14px rgba(8, 16, 38, .44));
+}

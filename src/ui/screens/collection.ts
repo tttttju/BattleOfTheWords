@@ -14,6 +14,7 @@ import {
 import { loadCustomCharacter } from '../../core/custom-character';
 import { loadMastery } from '../../core/mastery';
 import { loadRoster } from '../../core/storage';
+import { isCelStyleHero, rewardTitleFor } from '../../core/hero-growth';
 import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
 import { TANG_REWARDS } from '../../core/tang-growth';
 import { decorateHero } from '../common/appearance';
@@ -116,7 +117,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const original = figure?.original ?? false;
     const shown = preview?.level ?? (original ? 1 : level);
     const char = characterFor(hero, shown);
-    const rewardName = (item: Reward) => char.tangCat ? TANG_REWARDS[item.id] : item.name;
+    const rewardName = (item: Reward) => rewardTitleFor(item, char.tangCat);
     const earned = cup?.earned;
     head.textContent = '';
     const close = button('返回', () => {
@@ -175,6 +176,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     stand.textContent = '';
     const art = h('div', { class: 'cl-figure' },
       h('img', { class: 'cl-model', src: preview?.id === 'jump' ? char.win : preview?.id === 'trail' ? char.attack : char.idle, alt: char.nameZh }));
+    if (isCelStyleHero(hero)) art.dataset.artStyle = 'cel';
     if (hero === 'pixiu') {
       art.classList.add('pixiu');
       paintPixiu(art.querySelector('img')!,preview?.level ?? (original ? 1 : level));

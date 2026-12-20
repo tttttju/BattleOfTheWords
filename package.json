@@ -19,6 +19,7 @@
     "preview:hosted": "node scripts/serve-hosted.mjs",
     "analyze": "node scripts/analyze/index.mjs",
     "content:audit": "node scripts/content/audit.mjs",
+    "art:audit": "node scripts/audit-hero-art.mjs",
     "budget:check": "node scripts/budget-report.mjs",
     "audio:build": "node scripts/audio/build-bgm.mjs",
     "audio:check": "node scripts/audio/build-bgm.mjs --check"

@@ -1,5 +1,6 @@
 import { paintPixiu } from '../../common/pixiu';
 import type { CharacterDef } from '../../../characters';
+import { heroGrowthKind, isCelStyleHero } from '../../../core/hero-growth';
 import type { PlayerId } from '../../../core/types';
 import { h } from '../../common/dom';
 import { decorateHero } from '../../common/appearance';
@@ -86,6 +87,8 @@ export class SpriteStage implements StageRenderer {
       a.inner.appendChild(setup.costume);
     }
     if (setup.fxColor) a.actor.style.setProperty('--fx-color', setup.fxColor);
+    a.actor.dataset.growth = heroGrowthKind(setup.heroId, setup.char.tangCat);
+    if (isCelStyleHero(setup.heroId)) a.actor.dataset.artStyle = 'cel';
     if (setup.star) a.actor.dataset.hero = setup.heroId;
   }
 
