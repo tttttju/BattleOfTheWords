@@ -113,6 +113,7 @@ export function openPlaytimeModal(
   ctx: AppContext,
   onChange?: () => void,
   skipGate = false,
+  onClose?: () => void,
 ): () => void {
   removeExisting(root);
 
@@ -120,6 +121,11 @@ export function openPlaytimeModal(
   const modal = h('div', { class: 'modal sc-pt-modal' });
   const close = () => {
     if (mask.parentNode) mask.parentNode.removeChild(mask);
+  };
+  const dismiss = () => {
+    close();
+    if (onChange) onChange();
+    if (onClose) onClose();
   };
 
   const initialStatus = getPlaytimeStatus();
@@ -292,7 +298,7 @@ export function openPlaytimeModal(
     const doneBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '完成');
     onTap(doneBtn, () => {
       ctx.audio.play('tap');
-      close();
+      dismiss();
     });
 
     modal.appendChild(
@@ -326,7 +332,7 @@ export function openPlaytimeModal(
           unlocked = true;
           renderSettings();
         },
-        close,
+        dismiss,
       ),
     );
   };
@@ -339,7 +345,7 @@ export function openPlaytimeModal(
 
   mask.appendChild(modal);
   onTap(mask, (e) => {
-    if (e.target === mask) close();
+    if (e.target === mask) dismiss();
   });
   root.appendChild(mask);
   return close;
@@ -348,6 +354,8 @@ export function openPlaytimeModal(
 export interface RestLockOptions {
   /** 家长解锁或延长时长后的回调 */
   onUnlocked?: () => void;
+  /** 弹窗内调整时长或关闭后同步底栏/提示的回调 */
+  onStatusChange?: () => void;
   /** 点击「好的，去休息」时的可选回调（不传则仅关闭弹窗） */
   onRest?: () => void;
   restLabel?: string;
@@ -377,6 +385,7 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
       ctx.audio.play('tap');
       track({ e: 'lock', kind: 'playtime', act: 'rest' });
       close();
+      if (options.onStatusChange) options.onStatusChange();
       if (options.onRest) options.onRest();
     });
     onTap(parentBtn, () => {
@@ -424,6 +433,7 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
 
     const finishUnlock = () => {
       close();
+      if (options.onStatusChange) options.onStatusChange();
       if (options.onUnlocked) options.onUnlocked();
     };
     onTap(add10, () => {
@@ -447,7 +457,16 @@ export function openRestLockModal(root: HTMLElement, ctx: AppContext, options: R
     onTap(moreBtn, () => {
       ctx.audio.play('tap');
       track({ e: 'lock', kind: 'playtime', act: 'settings' });
-      openPlaytimeModal(root, ctx, options.onUnlocked, true);
+      openPlaytimeModal(
+        root,
+        ctx,
+        options.onStatusChange,
+        true,
+        () => {
+          if (options.onStatusChange) options.onStatusChange();
+          if (!getPlaytimeStatus().locked && options.onUnlocked) options.onUnlocked();
+        },
+      );
     });
 
     modal.appendChild(h('h3', { class: 'sc-pt-gate-title cn-strong' }, '验证通过 · 选择操作'));

@@ -194,6 +194,14 @@ async function main() {
     assert.ok(fit.p1.cardFit && fit.p2.cardFit, '成绩卡内容不得超出卡片（' + JSON.stringify(fit) + '）')
     if (fit.p1.missFit !== undefined) assert.ok(fit.p1.missFit, '错词清单应整行完整可见，无需下滑')
     assert.ok(fit.bandScrollH <= fit.bandClientH + 1, '奖励带常规组合应单行放下（内容 ' + fit.bandScrollH + 'px > 可视 ' + fit.bandClientH + 'px）')
+    // 零答题回归：本局 P2 未作答（0 / 0），界面不得误报「全对」
+    const p2Zero = await page.evaluate(() => {
+      const card = document.querySelector('.sc-score-card.sc-score-p2')
+      const text = card ? card.textContent : ''
+      return { text, hasZero: text.includes('0 / 0'), hasFalsePerfect: text.includes('全对') }
+    })
+    assert.ok(p2Zero.hasZero, 'P2 应显示 0 / 0 作答')
+    assert.equal(p2Zero.hasFalsePerfect, false, '零答题不得误报「全对」')
     await shot(page, 'result-win')
     const footInfo = await page.evaluate(() => {
       const btns = [...document.querySelectorAll('.sc-result-foot .btn')]
@@ -255,6 +263,54 @@ async function main() {
     await shot(calm, 'result-reduced-motion')
     await calm.context().close()
 
+    /* 4) 极端奖励组合：满载多项奖励芯片（宝箱/成就/星灵/换装/熟练度升级/荣耀），验证奖励带可滚动且不压成绩卡或底栏 */
+    const extreme = await openPage(browser)
+    const cdp4 = await extreme.context().newCDPSession(extreme)
+    await winDuel(extreme, cdp4, words)
+    await skipOverlays(extreme)
+    await extreme.waitForTimeout(800)
+    const extremeStats = await extreme.evaluate(() => {
+      const band = document.querySelector('.sc-result-band')
+      const chips = band ? band.querySelector('.ul-result-chips') : null
+      if (!band || !chips) return null
+      const extraLabels = [
+        '★ 首次连胜 5 题成就',
+        '★ 新星灵进化：幻彩小火狐',
+        '★ 解锁恐龙睡衣新装扮',
+        '★ 英雄熟练度 Lv.5 称号',
+        '★ 荣耀积分 +120 · 距新守护者差 30 分',
+        '★ 获得星火宝箱 ×2（待开启）',
+      ]
+      for (const text of extraLabels) {
+        const chip = document.createElement('span')
+        chip.className = 'ul-result-chip'
+        chip.textContent = text
+        chips.appendChild(chip)
+      }
+      const cols = document.querySelector('.sc-result-cols').getBoundingClientRect()
+      const foot = document.querySelector('.sc-result-foot').getBoundingClientRect()
+      const bandRect = band.getBoundingClientRect()
+      const chestBtn = band.querySelector('.ul-chest-open')
+      const chestH = chestBtn ? chestBtn.getBoundingClientRect().height : 90
+      return {
+        colsBottom: cols.bottom,
+        bandTop: bandRect.top,
+        bandBottom: bandRect.bottom,
+        footTop: foot.top,
+        scrollH: band.scrollHeight,
+        clientH: band.clientHeight,
+        overflowY: getComputedStyle(band).overflowY,
+        chestH,
+      }
+    })
+    assert.ok(extremeStats, '极端奖励组合场景应存在奖励带')
+    assert.ok(extremeStats.bandTop >= extremeStats.colsBottom - 2, '极端奖励带不得上压成绩卡')
+    assert.ok(extremeStats.bandBottom <= extremeStats.footTop + 1, '极端奖励带不得下压固定底栏')
+    assert.ok(extremeStats.overflowY === 'auto' || extremeStats.overflowY === 'scroll', '奖励带应支持纵向滚动防止截断')
+    assert.ok(extremeStats.chestH >= 90 - 1, '宝箱入口应保持 ≥90px 触控高度')
+    await shot(extreme, 'result-extreme-rewards')
+    await extreme.context().close()
+
     const log = {
       task: 'V09',
       plan: 'docs/visual-craft.md',
@@ -268,11 +324,13 @@ async function main() {
       checks: [
         '首帧标题/操作 opacity=1，进度条 300–750ms 到位（真实对局）',
         '四区几何断言：头部 / 成绩卡 208–724 / 奖励带 724–918 / 底栏 918+',
+        '零答题 P2 显示 0 / 0 且不误报「全对」',
         '底栏唯一填充主键、挑战下一级描边（星标沿用 sparkle 图标）',
         '解锁横幅并入奖励带且不覆盖标题（真实解锁存档）',
+        '极端奖励组合下奖励带保持在 724–918 内可滚动且不压成绩卡与底栏',
         '减少动态效果直接终态',
       ],
-      pending: '平局/合作失败截图、快速再战连点真机、亲子 3 秒问答待补',
+      pending: '快速再战连点真机、亲子 3 秒问答待补',
       files,
     }
     fs.writeFileSync(`${dir}/v09-log.json`, JSON.stringify(log, null, 2))

@@ -1,7 +1,7 @@
 import { portraitStyle } from '../common/portrait';
 import { speakName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
-import { profileKey } from '../../core/collection';
+import { appearanceLevel, profileKey } from '../../core/collection';
 import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/guardians';
 import { getUnlockProfile } from '../../core/unlocks';
 import { heroBook } from '../common/guardian-book';
@@ -16,8 +16,8 @@ import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
-import { editCharacter } from './character-editor';
-import { loadUploadedCharacter, selectCharacterPreset } from '../../core/custom-character';
+import { pickExtraCharacter } from './character-picker';
+import { loadCustomCharacter } from '../../core/custom-character';
 import { CHARACTERS, CHARACTER_GROUPS, characterFor, type CharacterGroup } from '../../characters';
 import { drawPair } from '../../core/roster';
 import { rosterButton, selectPlayer } from './roster';
@@ -237,8 +237,9 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   );
   const traits = h('div', { class: 'sc-talents' });
   const syncMatchup = (pulseSide?: PlayerId) => {
-    const c1 = characterFor(p1Char);
-    const c2 = characterFor(p2Char);
+    const seats = { names: { p1: nameP1, p2: nameP2 }, ai: aiMode, chars: { p1: p1Char, p2: p2Char } };
+    const c1 = characterFor(p1Char, appearanceLevel(seats, 'p1'));
+    const c2 = characterFor(p2Char, appearanceLevel(seats, 'p2'));
     traits.hidden = !advanced() && !dragon;
     traits.textContent = dragon
       ? solo
@@ -251,7 +252,6 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     Object.assign(matchupP1Img.style, portraitStyle(c1.id));
     matchupP2Img.src = c2.portrait;
     Object.assign(matchupP2Img.style, portraitStyle(c2.id));
-    const seats = { names: { p1: nameP1, p2: nameP2 }, ai: aiMode };
     if (c1.id === 'pixiu') paintPixiu(matchupP1Img, pixiuLevel(profileKey(seats,'p1')));
     if (c2.id === 'pixiu' && !aiMode) paintPixiu(matchupP2Img, pixiuLevel(profileKey(seats,'p2')));
     matchupP1Card.style.setProperty('--vs-accent', c1.color);
@@ -874,22 +874,19 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           row.appendChild(card);
         })(group.ids[i]);
       }
-      const uploaded = loadUploadedCharacter(slotId);
-      const customOn = !!uploaded && get() === slotId;
+      const custom = loadCustomCharacter(slotId);
+      const customOn = !!custom && get() === slotId;
       customBtn.classList.toggle('on', customOn);
       customBtn.setAttribute('aria-pressed', String(customOn));
-      customBtn.textContent = customOn && uploaded ? `${player.toUpperCase()}:${uploaded.name}` : `${player.toUpperCase()}\n自定义`;
+      customBtn.textContent = customOn && custom ? `${player.toUpperCase()}\n${custom.name}` : `${player.toUpperCase()}\n自定义`;
     };
     onTap(customBtn, () => {
       tap();
-      const choose = () => {
-        selectCharacterPreset(slotId, null);
+      pickExtraCharacter(root, slotId, get() === slotId, () => {
         set(slotId);
         persist();
         render();
-      };
-      if (!loadUploadedCharacter(slotId) || get() === slotId) editCharacter(root, slotId, choose);
-      else choose();
+      });
     });
     render();
     return { row, customBtn, render };
@@ -1399,6 +1396,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const start = () => {
     if (getPlaytimeStatus().locked) {
       closePlaytime = openRestLockModal(root, ctx, {
+        onStatusChange: syncPlaytimeBtn,
         onUnlocked: () => {
           syncPlaytimeBtn();
           launchFight();

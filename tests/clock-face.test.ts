@@ -136,7 +136,13 @@ describe('认识钟表 · 钟面几何与无障碍（T02）', () => {
     const doubleNumberPx = CLOCK_VIEW.numberSize * (260 / CLOCK_VIEW.size);
     expect(singleNumberPx).toBeGreaterThanOrEqual(36);
     expect(doubleNumberPx).toBeGreaterThanOrEqual(28);
+    // 10、11、12 两位数字略收一号，避免在 30° 扇区里挤在一起；双钟面下仍 ≥28px
+    expect(CLOCK_VIEW.numberSizeWide).toBeLessThan(CLOCK_VIEW.numberSize);
+    expect(CLOCK_VIEW.numberSizeWide * (260 / CLOCK_VIEW.size)).toBeGreaterThanOrEqual(28);
     expect(CLOCK_VIEW.hourWidth).toBeGreaterThan(CLOCK_VIEW.minuteWidth);
+    // 数字排在刻度以内、中心轴帽以外，不与刻度或指针轴重叠
+    expect(CLOCK_VIEW.numberRadius + CLOCK_VIEW.numberSize / 2).toBeLessThan(CLOCK_VIEW.tickInner);
+    expect(CLOCK_VIEW.numberRadius - CLOCK_VIEW.numberSize / 2).toBeGreaterThan(CLOCK_VIEW.pinRadius + 24);
     // 低特效/静态：钟面样式不含动画与滤镜
     expect(css).not.toContain('animation');
     expect(css).not.toContain('filter');

@@ -1,7 +1,7 @@
 import { resultPose } from '../common/awakening';
 import { resultCollection } from './collection';
 import { resultFeedback } from '../../core/result-feedback';
-import type { CollectionResult } from '../../core/collection';
+import { appearanceLevel, type CollectionResult } from '../../core/collection';
 import { FOREST_ACCURACY, FOREST, forestResult } from '../../core/forest';
 import { isStarDuel } from '../battle/star-duel';
 import { academyCrestSvg, icon } from '../common/icons';
@@ -191,7 +191,7 @@ function progressLine(id: PlayerId, battle: BattleParams): HTMLElement | null {
 function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDraw: boolean, muted: boolean): HTMLElement {
   const battle = data.battle;
   const sum = data.summary.players[id];
-  const ch = characterFor(battle.chars[id]);
+  const ch = characterFor(battle.chars[id], appearanceLevel(battle, id));
   const pose = isDraw ? ch.idle : isWinner ? ch.win : ch.portrait;
   const badge = pickPlayerBadge(sum, isWinner, isDraw, battle.config.maxHp || 0);
   const name = playerLabel(id, battle);
@@ -251,7 +251,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
 /** 合作局个人卡：答对/连击/能量结余/剩余血量，无胜负徽章与血条。 */
 function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSummary): HTMLElement {
   const battle = data.battle;
-  const ch = characterFor(battle.chars[id]);
+  const ch = characterFor(battle.chars[id], appearanceLevel(battle, id));
   const img = h('img', { src: ch.idle, alt: ch.nameZh, draggable: 'false', class: 'sc-score-img' });
   img.style.filter = 'drop-shadow(0 0 18px ' + ch.glow + ')';
 
@@ -501,6 +501,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const defend = winner && rosterButton('守擂继续', () => {
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
+        onStatusChange: syncRestBanner,
         onUnlocked: () => {
           syncRestBanner();
           startDefend();
@@ -553,6 +554,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     track({ e: 'after', act: 'rematch', pid: metricPid });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
+        onStatusChange: syncRestBanner,
         onUnlocked: () => {
           syncRestBanner();
           ctx.go('battle', { ...data.battle, defender: undefined });
@@ -776,6 +778,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     track({ e: 'after', act: 'rematch', pid: metricPid });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
+        onStatusChange: syncRestBanner,
         onUnlocked: () => {
           syncRestBanner();
           relaunch();

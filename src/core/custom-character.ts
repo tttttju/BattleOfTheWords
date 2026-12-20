@@ -1,4 +1,4 @@
-import { CHARACTER_PRESETS, type CharacterPreset, type CharacterPresetId } from '../data/character-presets';
+import { CHARACTER_PRESETS, LEGACY_PRESETS, type CharacterPreset, type CharacterPresetId } from '../data/character-presets';
 import type { BuiltinCharacterId, CustomCharacterId } from './types';
 
 export interface CustomCharacter {
@@ -25,7 +25,8 @@ export function loadCharacterPreset(id: CustomCharacterId): CharacterPreset | nu
   if (selected === undefined) {
     try { selected = localStorage.getItem(presetKey(id)); } catch { return null; }
   }
-  return CHARACTER_PRESETS.find(preset => preset.id === selected) ?? null;
+  return CHARACTER_PRESETS.find(preset => preset.id === selected)
+    ?? LEGACY_PRESETS.find(preset => preset.id === selected) ?? null;
 }
 
 export function selectCharacterPreset(id: CustomCharacterId, preset: CharacterPresetId | null): void {

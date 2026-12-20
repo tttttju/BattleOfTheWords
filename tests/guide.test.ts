@@ -24,6 +24,7 @@ describe('新手指引同步', () => {
     }
     const setup = JSON.stringify(LESSONS.setup);
     expect(setup).toContain('认头像、看名字');
+    expect(setup).toContain('点「自定义」选小猫糖糖');
     expect(setup).toContain('朗读时音乐和音效会变轻');
     for (const name of [...Object.values(QUESTION_LABELS), ...Object.values(SUBJECT_LABELS), ...Object.values(PLAY_LABELS)]) {
       expect(setup).toContain(name);
@@ -84,6 +85,8 @@ describe('新手指引同步', () => {
   it('收藏室指引覆盖成长、奖励和奖杯数量', () => {
     const text = JSON.stringify(LESSONS.collection);
     expect(text).toContain('深海奇兵');
+    expect(text).toContain('小猫糖糖');
+    expect(text).toContain(MAX_LEVEL + '级十二星盘');
     for (const r of REWARDS) expect(text).toContain(r.level + '级' + r.kind);
     expect(text).toContain(XP_PER_LEVEL + ' 点升一级');
     expect(text).toContain(MAX_LEVEL + ' 级');

@@ -603,6 +603,7 @@
 .bt-prompt-sm { font-size: 70px; }
 .bt-prompt-xs { font-size: 56px; }
 .bt-prompt-choice { font-size: 70px; white-space: normal; }
+.bt-prompt-choice-sm { font: 900 52px/1.15 var(--font-cn); white-space: normal; overflow-wrap: break-word; }
 .bt-prompt-choice-text { font: 900 44px/1.2 var(--font-cn); white-space: normal; overflow-wrap: break-word; }
 .bt-prompt-pic {
   overflow: visible;

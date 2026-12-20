@@ -142,3 +142,39 @@
 .cl-badges .is-on svg { color: #753b13; }
 .cl-empty { text-align: center; padding: 120px 40px; font-size: 36px; line-height: 1.6; }
 .cl-empty svg { display: block; margin: 0 auto 32px; color: #ffda91; }
+
+/* 糖糖的飞鱼、足迹、月盾和星盘随展台与战斗角色一起镜像。 */
+.tang .bt-actor-inner { z-index: 1; }
+.tang > [class^="tang-"] { position: absolute; pointer-events: none; }
+.tang-smile, .tang-tint { z-index: 4; filter: drop-shadow(0 3px 5px #53290588); }
+.tang-smile { width: 24%; left: -9%; top: 2%; animation: tang-float 2.6s ease-in-out infinite; }
+.tang-tint { width: 22%; right: -7%; bottom: 10%; animation: tang-float 3s -1s ease-in-out infinite; }
+.tang.bt-hit .tang-tint, .tang.bt-super-hit .tang-tint { animation: tang-block .45s ease-out; }
+.tang.bt-attacking .tang-smile { animation: tang-fly .42s ease-out; }
+.tang-trail { display: flex; width: 53%; bottom: 6%; left: -18%; align-items: center; opacity: 0; z-index: 3; }
+.tang-trail i { width: 30%; transform: rotate(58deg); filter: drop-shadow(0 0 6px #ff9524); }
+.tang-trail i:first-child { width: 21%; }
+.tang-trail i:nth-child(2) { margin-top: -22%; }
+.tang-trail i:last-child { width: 40%; }
+.bt-attacking .tang-trail, .bt-casting .tang-trail { animation: cl-dash .5s ease-out; }
+.look-preview-trail .tang-trail { opacity: 1; animation: cl-dash 1.7s infinite; }
+.tang-royal {
+  left: -7%; bottom: -2%; width: 114%; aspect-ratio: 1; border: 7px double #ffe098;
+  border-radius: 50%; box-shadow: 0 0 25px #ffbf56, inset 0 0 36px #36ffe4;
+  animation: tang-turn 32s linear infinite;
+}
+.cl-figure .tang-royal { width: 106%; left: -3%; bottom: -3%; }
+.tang-royal i { position: absolute; inset: -5% 46%; }
+.tang-royal i::before {
+  content: ''; display: block; width: 100%; aspect-ratio: 1; background: #fff9c1;
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+}
+.tang-royal i:nth-child(3n+1)::before { background: #76fffe; transform: scale(1.6); }
+@keyframes tang-turn { to { transform: rotate(360deg); } }
+@keyframes tang-float { 50% { transform: translateY(14px) rotate(-9deg); } }
+@keyframes tang-block { 40% { transform: translateY(-80%) scale(1.55); filter: drop-shadow(0 0 12px #fffbc3); } }
+@keyframes tang-fly { 48% { transform: translate(140%, -14%) rotate(-15deg); } }
+html.low-fx .tang > [class^="tang-"] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tang > [class^="tang-"] { animation: none !important; }
+}

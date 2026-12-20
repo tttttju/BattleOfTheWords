@@ -20,7 +20,13 @@ import lunaHit from '../assets/chars/presets/luna-hit.webp';
 import lunaWin from '../assets/chars/presets/luna-win.webp';
 import lunaPortrait from '../assets/chars/presets/luna-portrait.webp';
 
-export type CharacterPresetId = 'dune' | 'ink' | 'chime' | 'luna';
+import catIdle from '../assets/chars/presets/tang-cat-idle.webp';
+import catAttack from '../assets/chars/presets/tang-cat-attack.webp';
+import catHit from '../assets/chars/presets/tang-cat-hit.webp';
+import catWin from '../assets/chars/presets/tang-cat-win.webp';
+import catPortrait from '../assets/chars/presets/tang-cat-portrait.webp';
+
+export type CharacterPresetId = 'tang-cat' | 'dune' | 'ink' | 'chime' | 'luna';
 
 export interface CharacterPreset extends CustomCharacter {
   id: CharacterPresetId;
@@ -30,6 +36,14 @@ export interface CharacterPreset extends CustomCharacter {
 }
 
 export const CHARACTER_PRESETS: readonly CharacterPreset[] = [
+  {
+    id: 'tang-cat', name: '糖糖', title: '金渐层小猫', base: 'nova', moveName: '星星肉垫拳',
+    image: catIdle, attack: catAttack, hit: catHit, win: catWin, portrait: catPortrait,
+  },
+];
+
+// 这四位已迁入免费阵容，仅用于读取旧存档。
+export const LEGACY_PRESETS: readonly CharacterPreset[] = [
   {
     id: 'dune', name: '砂', title: '沙丘穿山甲', base: 'titan', moveName: '流砂回旋',
     image: duneIdle, attack: duneAttack, hit: duneHit, win: duneWin, portrait: dunePortrait,

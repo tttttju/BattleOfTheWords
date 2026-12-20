@@ -1,0 +1,354 @@
+/* =====================================================================
+   大厅材质与视觉层级落地（docs/visual-refinement.md §3.1，V02 由 V01 试样转正）
+   主按钮哑光材质由 base.css 的 .btn-primary 与三主题 --action-* 提供。
+   ===================================================================== */
+
+/* 主操作：两枚开局键用主按钮圆角打样值；材质取 V06 选型 B（细边）：
+   上缘 1px 低亮内边 + 底部 2px 暗边 + 向下 5px/模糊 12px/黑 16% 软影，按压暗边收至 1px */
+.sc-home-quick {
+  border-radius: 22px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 2px 0 var(--action-edge),
+    0 5px 12px rgba(0, 0, 0, 0.16);
+}
+.sc-home-quick:active,
+.sc-home-quick.pressed {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 0 var(--action-edge),
+    0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* 今日修炼：主题书封底 + 2px 细线，推荐标签只用文字与勾形，避免误认成按钮 */
+.sc-home-today {
+  background: var(--panel-solid);
+  border: 2px solid var(--line-strong);
+  color: var(--text);
+  box-shadow: 0 10px 22px var(--shadow-elev);
+}
+.sc-home-today::after {
+  content: none;
+}
+.sc-home-today-sub {
+  color: var(--text-dim);
+}
+.sc-home-today-tag {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--gold);
+}
+.sc-home-today.is-done {
+  background: var(--panel-solid);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.sc-home-today.is-done .sc-home-today-tag {
+  color: var(--good);
+}
+
+/* 标题：压缩深色挤出层至 5px，英文副标弱化底板 */
+.sc-logo-shadow {
+  text-shadow: 0 5px 0 #1f1728, 0 10px 22px rgba(5, 8, 22, 0.4);
+}
+.sc-logo-en {
+  background: rgba(14, 22, 48, 0.22);
+  border-color: rgba(246, 212, 142, 0.2);
+}
+
+/* 次入口：次级底面 + 单道轮廓，按下加深底色；复习入口保留金色细线作强调 */
+.sc-home-sub-btn {
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-2);
+  box-shadow: 0 2px 6px var(--shadow-elev);
+}
+.sc-home-sub-btn::after {
+  content: none;
+}
+.sc-home-sub-btn:active,
+.sc-home-sub-btn.pressed {
+  transform: translateY(1px);
+  background: var(--panel-solid);
+  box-shadow: none;
+}
+.sc-home-review {
+  border: 1.5px solid var(--gold);
+  background: var(--panel-2);
+  color: var(--gold);
+}
+
+/* 顶部工具坞与世界切换：去掉厚底边与扫光，当前主题用细线与选中标记 */
+.sc-home-tools .btn,
+.sc-home-tools .icon-btn {
+  border-radius: 16px;
+  box-shadow: none;
+}
+.sc-home-tools .btn::after {
+  content: none;
+}
+.sc-home-tools .btn:active,
+.sc-home-tools .btn.pressed,
+.sc-home-tools .icon-btn:active,
+.sc-home-tools .icon-btn.pressed {
+  transform: translateY(1px);
+  box-shadow: none;
+  background: var(--panel-solid);
+}
+
+/* =====================================================================
+   V07 对照试样：英文副标降低字距与阴影强度（v7-en 挂在 .sc-home 临时启用，
+   对照后决定去留，默认不生效）
+   ===================================================================== */
+.v7-en .sc-logo-en {
+  letter-spacing: 0.12em;
+  text-shadow: 0 1px 4px rgba(8, 12, 28, 0.4);
+}
+
+/* V07：结算双星标记与胜者印记的基线对齐 */
+.sc-coop-stars {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-right: 18px;
+  color: #ffe38f;
+}
+.sc-coop-stars .ui-icon + .ui-icon {
+  margin-left: 6px;
+}
+.sc-win-badge .academy-crest {
+  margin-right: 8px;
+}
+
+/* V08：底栏剩余时长按信息标签处理——药丸形、无厚底边与位移，警告态保持醒目 */
+.sc-setup-foot .sc-pt-btn {
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  box-shadow: none;
+}
+.sc-setup-foot .sc-pt-btn::after {
+  content: none;
+}
+.sc-setup-foot .sc-pt-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+  background: var(--panel-solid);
+}
+.sc-setup-foot .sc-pt-btn.is-active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--panel-2);
+}
+
+/* V08：信息标签的家长锁警告态保持醒目（覆盖上方药丸默认底色） */
+.sc-setup-foot .sc-pt-btn.is-locked {
+  border-color: #ff8c5a;
+  background: rgba(255, 126, 77, 0.22);
+  color: #ffd7c2;
+}
+.academy .sc-setup-foot .sc-pt-btn.is-locked {
+  background: rgba(226, 102, 56, 0.14);
+  color: #b8421b;
+}
+
+/* =====================================================================
+   V09 结算分区：724–918 为成长 / 积分明细 / 解锁提示带（sc-result-band），
+   918–1080 为固定操作区；首帧结果、成绩与操作立即可见，动效只做强调。
+   ===================================================================== */
+.sc-result-band {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 154px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 194px;
+  overflow-y: auto; /* 质量收尾（评审 P1-5）：极端奖励组合可滚动，不再静默截断 */
+  overflow-x: hidden;
+}
+.sc-result-band .sc-score-break {
+  position: static;
+  margin: 0 0 8px;
+  padding: 10px 26px;
+  max-width: 1680px;
+}
+.sc-result-band .ul-result-bar {
+  margin: 0;
+}
+/* 奖励强调：750ms 后轻微上浮出现，内容首帧即最终值；减少动态直接终态 */
+.sc-result-band .ul-result-chips,
+.sc-result-band .ul-result-chest {
+  animation: sc-band-in 0.45s ease-out 0.75s both;
+}
+.sc-result-band .ul-banner {
+  position: static;
+  transform: none;
+  margin: 0 0 8px;
+  animation: sc-band-in 0.45s ease-out 0.75s both;
+}
+@keyframes sc-band-in {
+  from { opacity: 1; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-result-band .ul-result-chips,
+  .sc-result-band .ul-result-chest,
+  .sc-result-band .ul-banner {
+    animation: none !important;
+  }
+}
+html.low-fx .sc-result-band .ul-result-chips,
+html.low-fx .sc-result-band .ul-result-chest,
+html.low-fx .sc-result-band .ul-banner {
+  animation: none !important;
+}
+/* 结算页的庆祝横幅不再压住标题（V07 发现）：并入奖励带 */
+.sc-result .ul-banner {
+  display: none;
+}
+.sc-result .sc-result-band .ul-banner {
+  display: inline-flex;
+}
+/* 伤害与剩余为次级字段（V09） */
+.sc-stat.sc-stat-sub {
+  color: var(--text-dim);
+  background: transparent;
+  border-color: var(--line);
+}
+.sc-stat.sc-stat-sub .sc-stat-v {
+  font-weight: 700;
+}
+
+/* V09：宝箱改为金色描边按钮（底栏唯一填充主键仍是再来一局/再挑战） */
+.ul-result-chest {
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  background: var(--panel-2);
+}
+
+/* V09：旧结算把收获条钉在标题左上（guardians.css），奖励带内恢复静态行内布局 */
+.sc-result .sc-result-band .ul-result-bar {
+  position: static;
+  top: auto;
+  left: auto;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+}
+.sc-result .sc-result-band .ul-result-chest {
+  min-height: 90px; /* 质量收尾（评审 P1-5）：恢复 90px 最小触控高度 */
+  margin: 0 8px; /* 截图返修：收窄边距，收获条 + 宝箱 + 荣耀积分放进奖励带单行（约 1855px ≤ 1864px 可视宽） */
+}
+.sc-result .sc-result-band .ul-result-chips {
+  padding: 8px 16px;
+  margin: 6px 8px;
+}
+.sc-result .sc-result-band .sc-score-break {
+  padding: 6px 20px;
+}
+/* 长错题在卡内滚动，不再截断（V09） */
+.sc-score-card {
+  display: flex;
+  flex-direction: column;
+}
+.sc-score-top {
+  flex-shrink: 0;
+}
+.sc-score-card .sc-miss {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* V09：成绩卡 516px 内让位给错题列表——立绘收窄到 232×240 */
+.sc-result .sc-score-img {
+  width: 232px;
+  height: 240px;
+}
+
+/* V09：错题区至少留出标题 + 一行的可见高度，长列表在卡内滚动 */
+.sc-result .sc-score-card .sc-miss {
+  min-height: 96px;
+}
+
+/* V09：让成绩卡在 516px 内容纳错题区——立绘与主要字段再收一档 */
+.sc-result .sc-score-img {
+  width: 210px;
+  height: 200px;
+}
+.sc-result .sc-acc-num {
+  font-size: 52px;
+  margin-top: 2px;
+}
+.sc-result .sc-stat {
+  padding: 3px 10px;
+  font-size: 23px;
+}
+
+/* 质量收尾（评审 P0-2）：头部整体收进 0–208，副标不与成绩卡相交 */
+.sc-result-head {
+  top: 0;
+  height: 208px;
+}
+.sc-result-sub {
+  margin-top: 0;
+  padding: 4px 32px;
+}
+.sc-result:not(.fr-result) .sc-result-big {
+  font-size: 116px; /* 质量收尾（评审 P0-2）：英文 VICTORY 同样收进头部区 */
+  line-height: 1.05;
+}
+
+/* =====================================================================
+   截图返修：错题区横排 + 奖励带溢出提示
+   ===================================================================== */
+/* 516px 成绩卡内错题清单改横排：标题在左、清单在右，一两个错词整行可见，
+   不再被卡底截断；更多错题在清单内下滑。零答题（sc-miss-empty）保持竖排。 */
+.sc-result .sc-score-card .sc-miss-row {
+  min-height: 0;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+}
+.sc-result .sc-score-card .sc-miss-row .sc-miss-title {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  margin-right: 16px;
+}
+.sc-result .sc-score-card .sc-miss-row .sc-miss-grid {
+  flex: 1;
+  min-width: 0;
+  max-height: 64px; /* 错题区可视高约 76px − 区块上内距 12px：单行错词完整可见，更多在卡内下滑 */
+  overflow-y: auto;
+}
+/* 截图返修：零答题空态盒在 516px 卡内也要完整可见（原 20px 内距 + 32px 字超高 30px） */
+.sc-result .sc-score-card .sc-miss-empty {
+  padding: 8px 24px;
+  font-size: 28px;
+}
+.sc-result .sc-score-card .sc-miss-title {
+  margin-bottom: 6px;
+}
+/* 触屏没有滚动条：内容还可下滑时显示提示，滚到底由 markOverflowHint 自动隐藏 */
+.is-overflow::after {
+  content: '下滑还有内容 ⌄';
+  position: sticky;
+  bottom: 4px;
+  display: block;
+  width: max-content;
+  margin: -46px auto 0;
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: rgba(9, 16, 38, 0.85);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  font-size: 24px;
+  font-weight: 800;
+  pointer-events: none;
+}

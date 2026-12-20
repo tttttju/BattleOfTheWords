@@ -1,7 +1,7 @@
 /* =====================================================================
    认识钟表 · 钟面（T02）
    SVG 纯函数渲染器配套样式：三主题走现有语义变量，学院/星夜/黄昏自动适配。
-   大屏口径：单钟面 300px、双钟面各 260px，数字字号 ≥36px；静态呈现，无动画。
+   大屏口径：单钟面 300px、双钟面各 260px，数字字号 ≥36px；静态呈现，无动效。
    ===================================================================== */
 
 :root {
@@ -11,12 +11,27 @@
   --clock-hour: var(--text);
   --clock-minute: var(--gold);
   --clock-tick: var(--text-dim);
+  --clock-bezel: #2a3d75;
+  --clock-bezel-edge: rgba(245, 203, 120, 0.62);
+  --clock-hairline: rgba(226, 236, 255, 0.20);
+  --clock-shadow: rgba(4, 8, 22, 0.42);
 }
 /* 学院主题底色偏亮：分针与小刻度单独压深，保证 4.5:1 对比度 */
 :root.academy,
 :root[data-theme='academy'] {
   --clock-minute: #6b3b08;
   --clock-tick: #3f5d56;
+  --clock-bezel: #d9c08f;
+  --clock-bezel-edge: #a47b40;
+  --clock-hairline: rgba(25, 54, 50, 0.18);
+  --clock-shadow: rgba(74, 52, 22, 0.24);
+}
+:root.sunset,
+:root[data-theme='sunset'] {
+  --clock-bezel: #5c326b;
+  --clock-bezel-edge: rgba(255, 196, 128, 0.60);
+  --clock-hairline: rgba(255, 226, 210, 0.20);
+  --clock-shadow: rgba(18, 6, 26, 0.48);
 }
 
 .clock-prompt {
@@ -34,10 +49,14 @@
   margin-left: 16px;
 }
 .clock-caption {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--text-dim);
-  font: 800 28px/1.1 var(--font-cn);
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 18px;
+  border-radius: 999px;
+  background: var(--clock-bezel);
+  border: 1.5px solid var(--clock-bezel-edge);
+  color: var(--clock-ink);
+  font: 800 28px/1.15 var(--font-cn);
 }
 .clock-face {
   display: block;
@@ -51,13 +70,23 @@
   width: 260px;
   height: 260px;
 }
+.clock-bezel {
+  fill: var(--clock-bezel);
+  stroke: var(--clock-bezel-edge);
+  stroke-width: 1.8;
+}
 .clock-dial {
   fill: var(--clock-dial, var(--panel-2));
   stroke: var(--clock-ring, var(--line-strong));
-  stroke-width: 2;
+  stroke-width: 2.4;
 }
-.clock-ring {
-  stroke: var(--clock-ring, var(--line-strong));
+.clock-hairline {
+  stroke: var(--clock-hairline);
+  stroke-width: 1;
+}
+.clock-hub-ring {
+  stroke: var(--clock-hairline);
+  stroke-width: 1;
 }
 .clock-tick {
   stroke: var(--clock-tick, var(--text-dim));
@@ -68,29 +97,46 @@
 .clock-number {
   fill: var(--clock-ink, var(--text));
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 .clock-hand {
-  stroke: var(--clock-ink, var(--text));
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .clock-hand-hour {
+  fill: var(--clock-hour, var(--text));
   stroke: var(--clock-hour, var(--text));
+  stroke-width: 1.8;
 }
 .clock-hand-minute {
+  fill: var(--clock-minute, var(--gold));
   stroke: var(--clock-minute, var(--gold));
+  stroke-width: 1.4;
+}
+.clock-hand-shadow {
+  fill: var(--clock-shadow);
+  stroke: none;
 }
 .clock-pin {
   fill: var(--clock-hour, var(--text));
-  stroke: var(--clock-ring, var(--line-strong));
-  stroke-width: 2;
+  stroke: var(--clock-bezel-edge);
+  stroke-width: 1.8;
+}
+.clock-pin-core {
+  fill: var(--clock-minute, var(--gold));
+}
+.clock-pin-glint {
+  fill: rgba(255, 255, 255, 0.72);
 }
 
-/* 对战题板（T04）：钟面在左、题干与选项在右，不改动原四选一流程 */
+/* 对战题板（T04）：钟面在左，题干与选项在右；题干独占一行可换行，不再固定 60px 裁字 */
 .bt-question-panel.bt-panel-clock {
   display: grid;
   grid-template-columns: 300px 1fr;
-  grid-template-rows: 56px 1fr;
+  grid-template-rows: 56px auto 1fr;
   column-gap: 24px;
+  row-gap: 6px;
   padding-bottom: 14px;
 }
 .bt-panel-clock .bt-panel-head {
@@ -99,7 +145,7 @@
 }
 .bt-panel-clock .bt-clock-slot {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 2 / 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -109,18 +155,21 @@
 .bt-panel-clock .bt-prompt {
   grid-column: 2;
   grid-row: 2;
+  display: block;
   align-self: start;
   width: 100%;
-  height: 60px;
-  min-height: 0;
-  margin-top: 2px;
+  height: auto;
+  min-height: 48px;
+  margin-top: 0;
+  overflow: visible;
   font: 900 40px/1.2 var(--font-cn);
   white-space: normal;
   overflow-wrap: break-word;
+  text-align: center;
 }
 .bt-panel-clock .bt-options {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   align-self: end;
   width: 100%;
   height: 196px;
@@ -151,17 +200,16 @@
   column-gap: 12px;
 }
 .bt-panel-clock-double .bt-prompt {
-  height: 52px;
-  font-size: 34px;
+  font-size: 32px;
+  line-height: 1.2;
   text-align: left;
-  justify-content: flex-start;
 }
 .bt-panel-clock-double .bt-options {
   grid-gap: 10px;
   gap: 10px;
 }
 .bt-panel-clock-double .bt-option {
-  padding: 0 8px 0 14px;
+  padding: 0 5px 0 11px;
 }
 .bt-panel-clock-double .bt-option::before {
   left: 4px;
@@ -184,8 +232,8 @@
   margin: 6px 0 12px;
 }
 .gd-clock .clock-face {
-  width: 240px;
-  height: 240px;
+  width: 260px;
+  height: 260px;
 }
 .gd-clock-practice .gd-story-row {
   display: flex;
@@ -210,8 +258,8 @@
   margin-bottom: 8px;
 }
 .dy-quiz-clock .dy-prompt .clock-face {
-  width: 240px;
-  height: 240px;
+  width: 260px;
+  height: 260px;
 }
 .dy-quiz-clock .dy-prompt span {
   display: block;
@@ -240,11 +288,14 @@
   min-height: 92px;
 }
 
-/* 结算页错题清单与复习弹窗 */
+/* 结算页错题清单：钟面错题整行展示，缩略钟面 54px，题干单行完整可见（行高 64px 内） */
 .sc-miss-item.sc-miss-clock-item {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
+  padding: 3px 14px;
   text-align: left;
+  overflow: hidden;
 }
 .sc-miss-clock {
   display: flex;
@@ -253,28 +304,44 @@
   flex-shrink: 0;
 }
 .sc-miss-clock .clock-face {
-  width: 96px;
-  height: 96px;
+  width: 54px;
+  height: 54px;
 }
-.sc-miss-clock .clock-face-item + .clock-face-item {
-  margin-left: 8px;
+.sc-miss-clock .clock-prompt-double .clock-face {
+  width: 54px;
+  height: 54px;
+}
+.sc-miss-clock .clock-prompt-double .clock-face-item + .clock-face-item {
+  margin-left: 6px;
 }
 .sc-miss-clock .clock-caption {
+  display: none;
+}
+.sc-miss-clock-item > span {
+  display: block;
+  min-width: 0;
   font-size: 28px;
-  margin-bottom: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--text);
 }
 .sc-review-clock {
   display: flex;
   justify-content: center;
-  margin: 4px 0 6px;
+  margin: 2px 0 4px;
 }
 .sc-review-clock .clock-face {
-  width: 184px;
-  height: 184px;
+  width: 240px;
+  height: 240px;
 }
 .sc-review-clock .clock-prompt-double .clock-face {
-  width: 156px;
-  height: 156px;
+  width: 176px;
+  height: 176px;
+}
+.sc-review-clock .clock-caption {
+  margin-bottom: 4px;
+  padding: 1px 14px;
+  font-size: 24px;
 }
 .sc-review-choice-clock .sc-review-clock + h2 {
   margin: 4px 0 10px;

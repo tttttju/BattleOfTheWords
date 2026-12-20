@@ -15,6 +15,7 @@ import { loadCustomCharacter } from '../../core/custom-character';
 import { loadMastery } from '../../core/mastery';
 import { loadRoster } from '../../core/storage';
 import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
+import { TANG_REWARDS } from '../../core/tang-growth';
 import { decorateHero } from '../common/appearance';
 import {
   renderAchievementsTab,
@@ -108,12 +109,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
 
   function render() {
     const shelf = shelfFor(key);
-    const char = characterFor(hero);
     const figure = shelf.heroes[hero];
     const xp = figure?.xp ?? 0;
     const level = levelOf(xp);
     const last = level === MAX_LEVEL;
     const original = figure?.original ?? false;
+    const shown = preview?.level ?? (original ? 1 : level);
+    const char = characterFor(hero, shown);
+    const rewardName = (item: Reward) => char.tangCat ? TANG_REWARDS[item.id] : item.name;
     const earned = cup?.earned;
     head.textContent = '';
     const close = button('返回', () => {
@@ -154,7 +157,8 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     roster.appendChild(button('英雄图鉴 · ' + progress(prof.glory.total).rank,
       () => heroBook(root, ctx, key, Math.max(0, GUARDIANS.findIndex(g => g.id === hero))), 'gg-open'));
     roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {
-      const c = characterFor(id);
+      const owned = shelf.heroes[id];
+      const c = characterFor(id, owned && !owned.original ? levelOf(owned.xp) : 1);
       const locked = !available(id, prof.glory.total);
       const b = button('', () => {
         speakName(id,ctx.settings.muted);
@@ -177,8 +181,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     }
     const suit = costume(prof.equipped.costume);
     if (suit) art.appendChild(suit);
-    decorateHero(art, preview?.level ?? (original ? 1 : level), preview);
-    const msg = hero === 'pixiu' && !preview && !original ? '貔貅 · ' + PALETTE[level-1][0] : preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
+    decorateHero(art, shown, preview, char.tangCat);
+    const msg = char.tangCat
+      ? (preview ? '预览 · ' : '糖糖 · ') + rewardName(REWARDS.filter(r => r.level <= shown).slice(-1)[0])
+      : hero === 'pixiu' && !preview && !original ? '貔貅 · ' + PALETTE[level-1][0] : preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
     const caption = h('div', { class: 'cl-caption' }, temporary ? '本次有效 · 浏览器未保存' : msg);
     const toggle = button(preview ? '结束预览' : original ? '穿上外观' : '换回原貌', () => {
       if (preview) preview = undefined;
@@ -266,7 +272,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
           render();
         }, 'cl-reward' + (item.level <= level ? ' earned' : '') + (item === preview ? ' is-on' : ''));
         b.appendChild(h('b', null, item.level + '级'));
-        b.appendChild(h('span', null, item.name));
+        b.appendChild(h('span', null, rewardName(item)));
         b.appendChild(item.level <= level ? icon('check',40) : h('span', null, '预览'));
         rewards.appendChild(b);
       });
@@ -296,8 +302,9 @@ export function resultCollection(root: HTMLElement, ctx: AppContext, battle: Bat
       show(start);
     }
     const recent = gain.unlocks[gain.unlocks.length - 1];
+    const reward = recent && characterFor(battle.chars[side]).tangCat ? TANG_REWARDS[recent.id] : recent?.kind;
     const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side), 'cl-result');
-    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : recent ? '解锁' + recent.kind
+    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : reward ? '解锁' + reward
       : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));
     btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室');
     pose.classList.add('cl-gain');

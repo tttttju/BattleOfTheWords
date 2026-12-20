@@ -135,8 +135,14 @@ async function clockMetrics(page) {
       const rects = options.map(o => o.getBoundingClientRect())
       const overlapOptions = rects.some(o => !(o.right <= rect.left || o.left >= rect.right || o.bottom <= rect.top || o.top >= rect.bottom))
       const copyClipped = [...panel.querySelectorAll('.bt-option-copy')].some(c => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().height > 56)
-      const promptRect = panel.querySelector('.bt-prompt').getBoundingClientRect()
+      const promptEl = panel.querySelector('.bt-prompt')
+      const promptRect = promptEl.getBoundingClientRect()
+      const optionsRect = panel.querySelector('.bt-options').getBoundingClientRect()
       const overlapPrompt = !(promptRect.right <= rect.left || promptRect.left >= rect.right || promptRect.bottom <= rect.top || promptRect.top >= rect.bottom)
+      const promptOverlapOptions = !(promptRect.bottom <= optionsRect.top + 1 || promptRect.top >= optionsRect.bottom - 1)
+      const promptClipped = promptEl.scrollWidth > promptEl.clientWidth + 1
+        || promptRect.left < panelRect.left - 1 || promptRect.right > panelRect.right + 1
+        || promptRect.top < panelRect.top - 1 || promptRect.bottom > panelRect.bottom + 1
       const clipped = rect.left < panelRect.left - 1 || rect.right > panelRect.right + 1 || rect.top < panelRect.top - 1 || rect.bottom > panelRect.bottom + 1
       out[side] = {
         svgCount: svgs.length,
@@ -147,6 +153,8 @@ async function clockMetrics(page) {
         numberPx: Math.round((rect.width / 200) * 24),
         overlapOptions,
         overlapPrompt,
+        promptOverlapOptions,
+        promptClipped,
         clipped,
         copyClipped,
         minOptionW: Math.round(Math.min(...rects.map(r => r.width))),
@@ -166,6 +174,8 @@ function assertMetrics(metrics, label) {
     assert.equal(m.overlapPrompt, false, `${label} ${side} 题干压住钟面`)
     assert.equal(m.clipped, false, `${label} ${side} 钟面超出题板`)
     assert.equal(m.copyClipped, false, `${label} ${side} 选项文字被折行或裁切`)
+    assert.equal(m.promptOverlapOptions, false, `${label} ${side} 题干压住选项`)
+    assert.equal(m.promptClipped, false, `${label} ${side} 题干超出题板或被横向裁切`)
     assert.ok(m.minOptionW >= 90 && m.minOptionH >= 90, `${label} ${side} 选项可点区 ${m.minOptionW}×${m.minOptionH} < 90×90`)
     const numberFloor = m.double ? 28 : 36
     assert.ok(m.numberPx >= numberFloor, `${label} ${side} 数字换算字号 ${m.numberPx} < ${numberFloor}`)
@@ -218,6 +228,26 @@ async function main() {
         await page.waitForTimeout(200)
         const metrics = await clockMetrics(page)
         assertMetrics(metrics, `${theme}/${difficulty}`)
+        // 长题干（24 时计时法 / 下午整时换算）必须完整换行展示，不压住选项也不超出题板
+        const longPrompt = await page.evaluate(() => {
+          const panel = document.querySelector('.bt-panel-p1')
+          const prompt = panel.querySelector('.bt-prompt')
+          const old = prompt.textContent
+          prompt.textContent = panel.classList.contains('bt-panel-clock-double')
+            ? '下午 4 时 30 分用 24 时计时法怎么表示？'
+            : '小明上午 8 时上学，钟面短针指着几？'
+          const pr = prompt.getBoundingClientRect()
+          const or = panel.querySelector('.bt-options').getBoundingClientRect()
+          const par = panel.getBoundingClientRect()
+          const overlap = !(pr.bottom <= or.top + 1 || pr.top >= or.bottom - 1)
+          const inside = pr.left >= par.left - 1 && pr.right <= par.right + 1 && pr.top >= par.top - 1 && pr.bottom <= par.bottom + 1
+          const lines = Math.round(pr.height / parseFloat(getComputedStyle(prompt).lineHeight))
+          prompt.textContent = old
+          return { overlap, inside, lines }
+        })
+        assert.equal(longPrompt.overlap, false, `${theme}/${difficulty} 长题干压住选项`)
+        assert.equal(longPrompt.inside, true, `${theme}/${difficulty} 长题干超出题板`)
+        assert.ok(longPrompt.lines >= 2, `${theme}/${difficulty} 长题干未按预期换行`)
         assert.ok(metrics.p1.svgCount === metrics.p2.svgCount, `${theme}/${difficulty} 双方钟面数量不一致`)
         const double = metrics.p1.double
         const expectCount = double ? 2 : 1
@@ -284,6 +314,22 @@ async function main() {
     await res.waitForSelector('.sc-result-foot', { timeout: 18000 })
     await res.waitForSelector('.sc-miss-clock svg.clock-face', { timeout: 6000 })
     await res.waitForTimeout(400)
+    const missFit = await res.evaluate(() => {
+      const item = document.querySelector('.sc-miss-item.sc-miss-clock-item')
+      const grid = item.closest('.sc-miss-grid')
+      const span = item.querySelector(':scope > span')
+      const ir = item.getBoundingClientRect(), gr = grid.getBoundingClientRect(), sr = span.getBoundingClientRect()
+      return {
+        textVisible: sr.left >= ir.left - 1 && sr.right <= ir.right + 1 && sr.top >= ir.top - 1 && sr.bottom <= ir.bottom + 1,
+        rowFits: ir.height <= grid.clientHeight + 1,
+        noScrollX: item.scrollWidth <= item.clientWidth + 1,
+        itemH: ir.height,
+        gridH: grid.clientHeight,
+      }
+    })
+    assert.equal(missFit.textVisible, true, '结算错题清单钟表题干文字超出卡片')
+    assert.equal(missFit.rowFits, true, `结算错题清单钟表错题行高于滚动区，题干会被裁切（行 ${missFit.itemH} / 区 ${missFit.gridH}）`)
+    assert.equal(missFit.noScrollX, true, '结算错题清单钟表错题横向溢出')
     // 首次胜利可能弹出“解锁新英雄 / 本局荣耀”弹窗，逐层跳过或关闭后再操作结算页
     for (let i = 0; i < 8; i++) {
       if (!(await res.locator('.gg-mask').count())) break

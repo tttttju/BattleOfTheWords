@@ -1,5 +1,5 @@
 // 认识钟表 · 钟面渲染器（纯函数：结构化数据进，SVG 元素出，不接受任何字符串 markup）。
-import { CLOCK_VIEW, clockAriaLabel, clockGeometry } from '../../core/clock';
+import { CLOCK_VIEW, clockAriaLabel, clockGeometry, clockHandTip } from '../../core/clock';
 import type { ClockMeta, ClockSpec } from '../../core/types';
 import { h } from './dom';
 
@@ -11,12 +11,41 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
   return el;
 }
 
-function line(className: string, x1: number, y1: number, x2: number, y2: number, width: number, extra?: Record<string, string>): SVGElement {
-  const attrs: Record<string, string | number> = {
-    class: className, x1, y1, x2, y2, 'stroke-width': width, 'stroke-linecap': 'round',
-  };
-  if (extra) for (const k of Object.keys(extra)) attrs[k] = extra[k];
-  return svgEl('line', attrs);
+function line(className: string, x1: number, y1: number, x2: number, y2: number, width: number): SVGElement {
+  return svgEl('line', {
+    class: className,
+    x1: round2(x1), y1: round2(y1), x2: round2(x2), y2: round2(y2),
+    'stroke-width': width, 'stroke-linecap': 'round',
+  });
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** 菱形叶状指针：尾部短尖、靠近轴心略宽、指向尖端收细，轴心仍落在线上。 */
+function handPath(cx: number, cy: number, angle: number, length: number, tail: number, width: number): string {
+  const rad = (angle * Math.PI) / 180;
+  const ux = Math.sin(rad);
+  const uy = -Math.cos(rad);
+  const px = Math.cos(rad);
+  const py = Math.sin(rad);
+  const shoulder = length * 0.16;
+  const backX = cx - ux * tail;
+  const backY = cy - uy * tail;
+  const tipX = cx + ux * length;
+  const tipY = cy + uy * length;
+  const aX = cx + px * (width / 2) + ux * shoulder;
+  const aY = cy + py * (width / 2) + uy * shoulder;
+  const bX = cx - px * (width / 2) + ux * shoulder;
+  const bY = cy - py * (width / 2) + uy * shoulder;
+  return [
+    `M${round2(backX)} ${round2(backY)}`,
+    `L${round2(aX)} ${round2(aY)}`,
+    `L${round2(tipX)} ${round2(tipY)}`,
+    `L${round2(bX)} ${round2(bY)}`,
+    'Z',
+  ].join(' ');
 }
 
 /** 生成一个钟面 SVG（viewBox 200×200）。指针角度由时钟数据连续计算，8:30 的时针落在 8 和 9 正中。 */
@@ -31,11 +60,18 @@ export function createClockFace(spec: ClockSpec): SVGSVGElement {
     'data-minute': spec.minute,
   }) as SVGSVGElement;
 
+  // 表壳金边 + 表盘 + 内圈细线，三层同心圆做出钟表的立体边沿。
+  svg.appendChild(svgEl('circle', {
+    class: 'clock-bezel', cx: geo.cx, cy: geo.cy, r: CLOCK_VIEW.radius + 3,
+  }));
   svg.appendChild(svgEl('circle', {
     class: 'clock-dial', cx: geo.cx, cy: geo.cy, r: geo.radius,
   }));
   svg.appendChild(svgEl('circle', {
-    class: 'clock-ring', cx: geo.cx, cy: geo.cy, r: geo.radius - 1.5, fill: 'none', 'stroke-width': 3,
+    class: 'clock-hairline', cx: geo.cx, cy: geo.cy, r: CLOCK_VIEW.hairlineRadius, fill: 'none',
+  }));
+  svg.appendChild(svgEl('circle', {
+    class: 'clock-hub-ring', cx: geo.cx, cy: geo.cy, r: 15, fill: 'none',
   }));
 
   const ticks = spec.minuteTicks ? 60 : 12;
@@ -47,32 +83,49 @@ export function createClockFace(spec: ClockSpec): SVGSVGElement {
     const inner = spec.minuteTicks && !isHour ? CLOCK_VIEW.minuteTickInner : CLOCK_VIEW.tickInner;
     svg.appendChild(line(
       `clock-tick ${isHour ? 'clock-tick-hour' : 'clock-tick-minute'}`,
-      Math.round((geo.cx + Math.sin(rad) * inner) * 100) / 100,
-      Math.round((geo.cy - Math.cos(rad) * inner) * 100) / 100,
-      Math.round((geo.cx + Math.sin(rad) * outer) * 100) / 100,
-      Math.round((geo.cy - Math.cos(rad) * outer) * 100) / 100,
-      isHour ? 3 : 1.2,
+      geo.cx + Math.sin(rad) * inner,
+      geo.cy - Math.cos(rad) * inner,
+      geo.cx + Math.sin(rad) * outer,
+      geo.cy - Math.cos(rad) * outer,
+      isHour ? 4.2 : 1.7,
     ));
   }
 
   for (let n = 1; n <= 12; n++) {
     const rad = (n * 30 * Math.PI) / 180;
     const text = svgEl('text', {
-      class: 'clock-number',
-      x: Math.round((geo.cx + Math.sin(rad) * CLOCK_VIEW.numberRadius) * 100) / 100,
-      y: Math.round((geo.cy - Math.cos(rad) * CLOCK_VIEW.numberRadius) * 100) / 100,
+      class: `clock-number${n >= 10 ? ' clock-number-wide' : ''}`,
+      x: round2(geo.cx + Math.sin(rad) * CLOCK_VIEW.numberRadius),
+      y: round2(geo.cy - Math.cos(rad) * CLOCK_VIEW.numberRadius),
       'text-anchor': 'middle',
       'dominant-baseline': 'central',
-      'font-size': CLOCK_VIEW.numberSize,
+      'font-size': n >= 10 ? CLOCK_VIEW.numberSizeWide : CLOCK_VIEW.numberSize,
     });
     text.textContent = String(n);
     svg.appendChild(text);
   }
 
-  svg.appendChild(line('clock-hand clock-hand-hour', geo.cx, geo.cy, geo.hourTip.x, geo.hourTip.y, geo.hourWidth, { 'data-hand': 'hour' }));
-  svg.appendChild(line('clock-hand clock-hand-minute', geo.cx, geo.cy, geo.minuteTip.x, geo.minuteTip.y, geo.minuteWidth, { 'data-hand': 'minute' }));
+  // 指针先画一层轻投影，再画叶状指针本体；中心轴帽压在指针上方。
+  const hourPath = handPath(geo.cx, geo.cy, geo.hourAngle, geo.hourLength, CLOCK_VIEW.hourTail, geo.hourWidth);
+  const minutePath = handPath(geo.cx, geo.cy, geo.minuteAngle, geo.minuteLength, CLOCK_VIEW.minuteTail, geo.minuteWidth);
+  svg.appendChild(svgEl('path', { class: 'clock-hand-shadow', d: hourPath, transform: 'translate(1.4 2.2)' }));
+  svg.appendChild(svgEl('path', { class: 'clock-hand-shadow', d: minutePath, transform: 'translate(1.4 2.2)' }));
+  svg.appendChild(svgEl('path', { class: 'clock-hand clock-hand-hour', d: hourPath, 'data-hand': 'hour' }));
+  svg.appendChild(svgEl('path', { class: 'clock-hand clock-hand-minute', d: minutePath, 'data-hand': 'minute' }));
+  // 保留两针尖端坐标供视觉核对（与核心几何一致）。
+  const hourTip = clockHandTip(geo.hourAngle, geo.hourLength);
+  const minuteTip = clockHandTip(geo.minuteAngle, geo.minuteLength);
+  svg.setAttribute('data-hour-tip', `${hourTip.x},${hourTip.y}`);
+  svg.setAttribute('data-minute-tip', `${minuteTip.x},${minuteTip.y}`);
+
   svg.appendChild(svgEl('circle', {
     class: 'clock-pin', cx: geo.cx, cy: geo.cy, r: CLOCK_VIEW.pinRadius,
+  }));
+  svg.appendChild(svgEl('circle', {
+    class: 'clock-pin-core', cx: geo.cx, cy: geo.cy, r: CLOCK_VIEW.pinRadius - 3.2,
+  }));
+  svg.appendChild(svgEl('circle', {
+    class: 'clock-pin-glint', cx: geo.cx - 2.1, cy: geo.cy - 2.1, r: 1.5,
   }));
   return svg;
 }

@@ -171,20 +171,15 @@ async function main() {
     }))
     await locked.locator('.sc-pt-btn').tap()
     await locked.waitForSelector('.modal', { timeout: 8000 })
-    // 完成按钮只移除遮罩，syncPlaytimeBtn 是弹窗内的 onChange 回调：触发一次无害开关让它重新读取
-    const gateToggle = locked.locator('button', { hasText: '口算验证' })
-    if (await gateToggle.count()) {
-      await gateToggle.first().tap()
-      await gateToggle.first().tap() // 拨回原位
-      await locked.waitForTimeout(300)
-    }
+    await shot(locked, 'setup-playtime-modal', clipOf(await locked.locator('.modal').boundingBox(), 24))
+    // 点「完成」直接关闭弹窗即可自动刷新底栏状态，不再需要拨动开关绕路
     await locked.locator('button', { hasText: '完成' }).first().tap()
     await locked.waitForTimeout(500)
     const lockInfo = await locked.evaluate(() => {
       const pt = document.querySelector('.sc-pt-btn')
       return { locked: pt.classList.contains('is-locked'), color: getComputedStyle(pt).color }
     })
-    assert.ok(lockInfo.locked, '超时应进入家长锁警告态')
+    assert.ok(lockInfo.locked, '点完成关闭护眼弹窗后，超时应直接同步到家长锁警告态')
     await shot(locked, 'setup-locked', clipOf(await locked.locator('.sc-setup-foot').boundingBox(), 24))
     await locked.context().close()
 

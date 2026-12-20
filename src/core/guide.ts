@@ -5,6 +5,7 @@ import { PARTY_EVERY, COSTUME_STEP, type World } from './festival';
 import { FUSION_COST, FUSION_HITS } from './coop';
 import { AWAKEN, GROWTH } from './awakening';
 import { DAILY_GOAL, MASTERED_BOX } from './mastery';
+import { TANG_REWARDS } from './tang-growth';
 import { MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
 import type { ScreenName } from '../app';
 import { DEFAULT_CONFIG, HP_PRESETS, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
@@ -51,7 +52,7 @@ export const LESSONS = {
     name: '选题开局', title: '一点开打，也能自由选题',
     steps: [
       `启动先选玩家：点名单上的名字、输入新名字，或选「游客」。进大厅后点右上角玩家名可随时切换。大厅顶部「继续今日修炼」会按你的进度自动安排复习、修炼或对战；也可以点「一个人打」「两个人打」直接开局，或点「选题·选角色」切换${Object.values(SUBJECT_LABELS).join('、')}。`,
-      '点「选英雄」，认头像、看名字，给两边选角色。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
+      '点「选英雄」，认头像、看名字，给两边选角色。点「自定义」选小猫糖糖，或点「上传自定义」。一个人玩，右边选 AI。两人速度不同，打开「亲子时间差」。',
       '点「开战！」开始。想歇一会儿就点暂停。下次点大厅的「一个人打 / 两个人打」会自动沿用上次题库和角色。',
     ], cards: [
       { name: '欢乐模式', text: `对局中点暂停，打开「欢乐模式」再继续。两边每答对 ${PARTY_EVERY} 题，随机出现一次惊喜！只在本局生效。`, art: 'sprout' },
@@ -147,6 +148,7 @@ export const LESSONS = {
       { name: '深海奇兵', text: `英雄图鉴点「深海奇兵」，选贝贝试试金贝拍浪！攒到 ${guardian('otter')!.score} 荣耀就能带它出战。`, art: 'otter' },
       { name: '课堂体验', text: '家长中心点「课堂体验」，暂时开放所有英雄。刷新后关闭。想保留进度，两人记得用不同名字！', art: 'emperor' },
       { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
+      { name: '小猫糖糖', text: '选「自定义」里的糖糖，来收藏室点奖励试穿！' + REWARDS.slice(1).map(r => r.level + '级' + TANG_REWARDS[r.id]).join('、'), art: 'nova' },
       { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
       { name: '独角破盾', text: '进阶对战选獬豸，' + trait('xiezhi') + '。只破守护和冰盾。', art: 'xiezhi' },
       { name: '瑞兽报名字', text: '选英雄 → 传说守护者 → 上古瑞兽一或二。点头像听名字，再点再听，没解锁也能听！家长可在家长设置的教师工具中临时开放。', art: 'pixiu' },

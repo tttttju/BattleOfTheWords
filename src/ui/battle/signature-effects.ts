@@ -166,6 +166,24 @@ const stars: Painting = (c, t) => {
   star(c, head[0], head[1], 1 + phase(t, 1.23, .17), t * 2);
 };
 
+const paw = sprite(
+  'M-16 10 Q0 -17 16 10 Q22 25 0 19 Q-22 25 -16 10Z '
+  + 'M-16 -8a5 7 0 1 0 .1 0Z M-6 -19a5 7 0 1 0 .1 0Z M6 -19a5 7 0 1 0 .1 0Z M16 -8a5 7 0 1 0 .1 0Z',
+  '#ffab91', '#fff1c7',
+);
+const starPaw: Painting = (c, t) => {
+  const p = phase(t, .05, 1.25);
+  const x = mix(218, target, p);
+  const y = 130 - 66 * Math.sin(Math.PI * p);
+  const burst = phase(t, SUPER_HIT_MS / 1000, .3);
+  for (let i = 0; i < 6; i++) {
+    const a = i * tau / 6 + t * 4;
+    const radius = 44 + 58 * burst;
+    star(c, x + radius * Math.cos(a), y + radius * Math.sin(a), .5, a);
+  }
+  paw(c, x, y, 1.4 + burst, .35 * Math.sin(t * 10));
+};
+
 const water: Painting = (c, t) => {
   const p = phase(t, .08, 1.22);
   const x = mix(220, target, p);
@@ -586,6 +604,7 @@ const surge: Painting = (c, t) => {
 const designs: Record<Signature, { color: string; paint: Painting }> = {
   fire: { color: '#ff9666', paint: fire }, ice: { color: '#91e8ff', paint: ice },
   thunder: { color: '#ffe079', paint: thunder }, steel: { color: '#8de6d8', paint: steel },
+  'tang-cat': { color: '#ffd67b', paint: starPaw },
   leaf: { color: '#bdeb88', paint: garden }, star: { color: '#e4b3ff', paint: stars },
   water: { color: '#83d9ff', paint: water }, wind: { color: '#93f5d6', paint: wind },
   sand: { color: '#eac184', paint: sand }, moon: { color: '#a8e4ff', paint: moonlight },

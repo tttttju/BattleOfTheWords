@@ -1,17 +1,19 @@
 import { GUARDIANS, type GuardianId } from './core/guardians';
+import { tangSuit } from './core/tang-growth';
 import { loadCustomCharacter } from './core/custom-character';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
 const mainArtwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
 const extraArtwork = import.meta.glob<string>('./assets/chars/presets/*.webp', { eager: true, import: 'default' });
 
-function poses(id: BuiltinCharacterId) {
+function poses(id: BuiltinCharacterId | ReturnType<typeof tangSuit>) {
   const image = (state: string) =>
     mainArtwork[`./assets/chars/${id}-${state}.webp`] || extraArtwork[`./assets/chars/presets/${id}-${state}.webp`];
   return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
 }
 
 export interface CharacterDef {
+  tangCat?: boolean;
   id: CharacterId;
   nameZh: string; // 单字名，大字显示
   nameEn: string;
@@ -265,10 +267,14 @@ export const FREE_IDS: BuiltinCharacterId[] = [
 
 export const CHARACTER_IDS = [...FREE_IDS, ...GUARDIANS.map(g => g.id)];
 
-export function characterFor(id: CharacterId): CharacterDef {
+export function characterFor(id: CharacterId, level = 1): CharacterDef {
   if (id !== 'pet-p1' && id !== 'pet-p2') return CHARACTERS[id];
   const custom = loadCustomCharacter(id);
   if (!custom) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];
+  if ('id' in custom && custom.id === 'tang-cat') {
+    return { ...CHARACTERS[custom.base], id, tangCat: true, nameZh: custom.name, nameEn: 'TANG',
+      superZh: custom.moveName || CHARACTERS[custom.base].superZh, superLine: '肉垫出击，星星开路！', ...poses(tangSuit(level)) };
+  }
   return { ...CHARACTERS[custom.base], id, nameZh: custom.name, nameEn: 'CUSTOM',
     superZh: custom.moveName || CHARACTERS[custom.base].superZh,
     portrait: custom.portrait || custom.image, idle: custom.image, hit: custom.hit || custom.image, win: custom.win || custom.image,

@@ -22,10 +22,10 @@
 | 钟面反算不一致 (`clock_mismatch`) | 0 | error | 阻塞级：钟面角度反算时刻与标注答案不同 |
 | 钟表题未覆盖反算 (`clock_unparsed`) | 0 | info | 钟表文字题未命中反算模板或事实表 |
 | 重复语义题干 (`duplicate_semantic`) | 0 | warn | 同学科内规范化题干重复 |
-| 选项异常长短 (`option_length_anomaly`) | 1 | warn | 正确答案显著长于或短于全部干扰项 |
+| 选项异常长短 (`option_length_anomaly`) | 0 | warn | 正确答案显著长于或短于全部干扰项 |
 | 可疑绝对化表述 (`absolute_wording`) | 16 | warn | 语文/科学题干或答案含“一定/总是/唯一/绝对”等词 |
 | 解析缺失 (`explanation_missing`) | 0 | warn | 缺少战后解析 |
-| 解析与答案潜在冲突 (`explanation_mismatch`) | 1 | warn | 解析提及长干扰项却未出现答案，待复核 |
+| 解析与答案潜在冲突 (`explanation_mismatch`) | 0 | warn | 解析提及长干扰项却未出现答案，待复核 |
 | 核心词表发音缺失 (`word_clip_missing`) | 0 | warn | 英语核心词条缺少内置 MP3 |
 | 同词释义写法差异 (`word_meaning_conflict`) | 31 | info | 同一英文词在不同词表中文释义写法不同 |
 | 缺少具体年级标签 (`missing_grade_tag`) | 14 | info | 题包级仅标“小学”，未细分到 1～6 年级（M2 待补） |
@@ -35,14 +35,13 @@
 
 无阻塞错误（数学反算全部一致）。
 
-## 4. 自动标疑清单（Warn，共 18 条）
+## 4. 自动标疑清单（Warn，共 16 条）
 
 | 类型 | 学科 | 题包 | 题号 | 详情 |
 |---|---|---|---|---|
 | `absolute_wording` | chinese | `builtin-chinese-grade-4` (四年级) | `zh-word-in-context-「她做事总是留有余地」的「余地」指？` | 含绝对化表述「总是」，需人工核对科学/语文严谨性：“「她做事总是留有余地」的「余地」指？” → “回旋空间” |
 | `absolute_wording` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-idioms-in-context-他做事总是虎头蛇尾，刚坚持两天就放弃了。该用？` | 含绝对化表述「总是」，需人工核对科学/语文严谨性：“他做事总是虎头蛇尾，刚坚持两天就放弃了。该用？” → “半途而废” |
 | `absolute_wording` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-idioms-in-context-遇到不懂的词语，他马上翻字典查明白，绝不敷衍。该用？` | 含绝对化表述「绝不」，需人工核对科学/语文严谨性：“遇到不懂的词语，他马上翻字典查明白，绝不敷衍。该用？” → “追根究底” |
-| `explanation_mismatch` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-sentence-core-缩句：满头白发的爷爷仔细地修理木凳。` | 解析提及干扰项「修理木凳」但未直接包含答案「爷爷修理木凳」，建议人工复核 |
 | `absolute_wording` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-character-description-用了哪种人物描写？我暗暗下定决心，一定要把字练工整。` | 含绝对化表述「一定」，需人工核对科学/语文严谨性：“用了哪种人物描写？我暗暗下定决心，一定要把字练工整。” → “心理描写” |
 | `absolute_wording` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-reading-inference-窗玻璃上结了一层厚厚的冰花。室外气温一定？` | 含绝对化表述「一定」，需人工核对科学/语文严谨性：“窗玻璃上结了一层厚厚的冰花。室外气温一定？” → “在零度以下” |
 | `absolute_wording` | chinese | `builtin-chinese-grade-5` (五年级) | `zh-rhetorical-devices-主要用了什么修辞？向日葵总是笑眯眯地仰望着太阳。` | 含绝对化表述「总是」，需人工核对科学/语文严谨性：“主要用了什么修辞？向日葵总是笑眯眯地仰望着太阳。” → “拟人” |
@@ -55,7 +54,6 @@
 | `absolute_wording` | science | `builtin-science-space` (地球与太阳系) | `builtin-science-space-3` | 含绝对化表述「唯一」，需人工核对科学/语文严谨性：“地球唯一的天然卫星是？” → “月球” |
 | `absolute_wording` | science | `builtin-science-space` (地球与太阳系) | `builtin-science-space-6` | 含绝对化表述「总是」，需人工核对科学/语文严谨性：“每天早晨太阳总是从哪个方向升起？” → “东方” |
 | `absolute_wording` | science | `builtin-science-light-sound` (光与声音) | `builtin-science-light-sound-17` | 含绝对化表述「总是」，需人工核对科学/语文严谨性：“雷雨天总是先看到闪电后听到雷声，因为？” → “光速远大于声速” |
-| `option_length_anomaly` | science | `builtin-science-material` (材料与化学变化) | `builtin-science-material-3` | 正确答案长度(2)显著短于全部干扰项(最短 5)：“没有” |
 | `absolute_wording` | science | `builtin-science-material` (材料与化学变化) | `builtin-science-material-16` | 含绝对化表述「一定」，需人工核对科学/语文严谨性：“在一定量的水中不断加食盐，最终杯底留有盐粒，说明？” → “溶解是有一定限度的” |
 
 ## 5. 年级与技能缺标签基线（共 28 条，供 M2 补齐）
@@ -129,4 +127,4 @@
 
 ## 7. 语文、科学与钟面人工双人抽检表
 
-已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **240 题**（语文 175 题、科学 35 题、钟面 30 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）；钟面题重点目检时针偏移与小格清晰。
+已生成 [content-review-checklist.csv](content-review-checklist.csv)，共 **238 题**（语文 174 题、科学 34 题、钟面 30 题），包含所有自动标疑题以及按题包/难度分层的确定性抽检样本（每包 ≥10% 且至少 3 题）；钟面题重点目检时针偏移与小格清晰。

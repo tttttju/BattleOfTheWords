@@ -101,7 +101,7 @@ export function setOriginal(key: string, id: CharacterId, original: boolean) {
   return writeKey(KEY, JSON.stringify(shelves));
 }
 
-export function appearanceLevel(battle: BattleParams, side: PlayerId): number {
+export function appearanceLevel(battle: Pick<BattleParams, 'names' | 'ai' | 'chars' | 'trial'>, side: PlayerId): number {
   if (battle.trial || (side === 'p2' && battle.ai)) return 1;
   const figure = shelfFor(profileKey(battle, side)).heroes[battle.chars[side]];
   return figure && !figure.original ? levelOf(figure.xp) : 1;

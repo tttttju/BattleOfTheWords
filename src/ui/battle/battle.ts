@@ -84,7 +84,10 @@ function getDemoParams(): BattleParams {
 function modeText(config: BattleConfig): string { return config.mode === 'listen' ? '听英选中' : config.mode === 'pic2en' ? '看图选英' : config.mode === 'zh2en' ? '中 → 英' : config.mode === 'mixed' ? '混合题型' : '英 → 中'; }
 function replay(el: HTMLElement, className: string): void { el.classList.remove(className); void el.offsetWidth; el.classList.add(className); }
 function questionSize(q: BattleQuestion, textChoice = false): string {
-  if (q.mode === 'choice') return textChoice ? 'bt-prompt-choice-text' : 'bt-prompt-choice';
+  if (q.mode === 'choice') {
+    if (textChoice) return 'bt-prompt-choice-text';
+    return q.prompt.length > 12 ? 'bt-prompt-choice bt-prompt-choice-sm' : 'bt-prompt-choice';
+  }
   if (q.mode === 'pic2en') return 'bt-prompt-pic';
   if (q.mode === 'en2zh') return q.prompt.length > 22 ? 'bt-prompt-xs' : q.prompt.length > 14 ? 'bt-prompt-sm' : 'bt-prompt-en';
   return q.prompt.length > 14 ? 'bt-prompt-xs' : q.prompt.length > 9 ? 'bt-prompt-sm' : 'bt-prompt-zh';
@@ -197,8 +200,7 @@ function forestStage(params: BattleParams) {
   return params.config.forest === undefined ? undefined : stageView(params.config.forest, Boolean(params.config.solo));
 }
 
-function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer) {
-  const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
+function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer, chars: Record<PlayerId, CharacterDef>) {
   root.className = 'screen screen-battle bt-root';
   const stage = forestStage(params);
   const isSolo = Boolean(params.config.solo);
@@ -379,7 +381,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const autoSuper = !isCoop && autoSuperEnabled(params.config);
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
-  const chars: Record<PlayerId, CharacterDef> = { p1: characterFor(params.chars.p1), p2: characterFor(params.chars.p2) };
+  const levels = { p1: appearanceLevel(params, 'p1'), p2: appearanceLevel(params, 'p2') };
+  const chars = { p1: characterFor(params.chars.p1, levels.p1), p2: characterFor(params.chars.p2, levels.p2) };
   const star = isStarDuel(params);
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false; let redBgmBoosted = false;
@@ -401,7 +404,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     lowFx: Boolean(ctx.settings.lowFx),
     schedule: isCoop ? (fn, ms) => { coopFx.schedule(fn, ms); } : (fn, ms) => { later(fn, ms); },
   });
-  const ui = buildUi(root, params, isCoop, battleStage);
+  const ui = buildUi(root, params, isCoop, battleStage, chars);
   if (replaced) showUnlockBanner(root, '英雄还没解锁，已换回初始伙伴');
   const shots: Partial<Record<PlayerId, string>> = {};
   activePlayers.forEach(side => {
@@ -416,7 +419,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     battleStage.setup(side, {
       char: chars[side],
       heroId: params.chars[side],
-      lookLevel: appearanceLevel(params, side),
+      lookLevel: levels[side],
       auraColor: chars[side].color,
       profile: ul,
       armor,

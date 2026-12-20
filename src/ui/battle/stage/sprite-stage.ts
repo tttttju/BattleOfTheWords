@@ -71,7 +71,7 @@ export class SpriteStage implements StageRenderer {
     const a = this.actors[side];
     if (this.decorated[side]) return;
     this.decorated[side] = true;
-    decorateHero(a.actor, setup.lookLevel);
+    decorateHero(a.actor, setup.lookLevel, undefined, setup.char.tangCat);
     prepareAura(a.actor, setup.auraColor, setup.profile);
     if (setup.armor) {
       a.inner.classList.add('lg-equipped');
