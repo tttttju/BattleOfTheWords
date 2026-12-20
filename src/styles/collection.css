@@ -29,10 +29,12 @@
 .cl-title svg { margin-right: 16px; }
 .cl-users .cl-btn { margin: 0 6px; max-width: 282px; overflow-wrap: anywhere; }
 .cl-body {
-  display: grid; margin: 32px 40px; grid-template-columns: 580px 1fr 586px; height: 860px;
+  display: grid; margin: 16px 40px 0; grid-template-columns: 580px 1fr 586px;
+  grid-template-rows: minmax(0, 1fr); height: 880px;
 }
 .cl-pane {
-  background: linear-gradient(155deg,#243e67ef,#0c1935f7 66%); padding: 22px;
+  display: flex; flex-direction: column; min-height: 0;
+  background: linear-gradient(155deg,#243e67ef,#0c1935f7 66%); padding: 16px 22px;
   border: 2px solid #516e95; border-radius: 34px; box-shadow: inset 0 3px #ffffff12, 0 15px 40px #020a2166;
 }
 .cl-line strong { font-size: 38px; }
@@ -69,7 +71,7 @@
 .cl-equip { min-width: 320px; margin-top: 24px; }
 .cl-cup-info { height: 138px; font-size: 30px; }
 .cl-cup-info strong { color: #ffdc91; font-size: 38px; }
-.cl-tabs { display: grid; grid-template-columns: 1.05fr 1.12fr .9fr; grid-gap: 8px; margin-bottom: 18px; }
+.cl-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-gap: 6px; margin-bottom: 10px; }
 .cl-rewards .cl-btn { padding: 0 18px; }
 .cl-reward, .cl-cup {
   width: 100%; justify-content: space-between; margin-bottom: 8px; background: #101e39;
@@ -78,6 +80,7 @@
 .cl-reward b { text-align: center; min-width: 100px; color: #a5bde1; }
 .cl-reward span:nth-child(2) { flex: 1; text-align: left; margin-left: 20px; }
 .cl-reward span:last-child { color: #a5cbea; }
+.cl-rewards .cl-reward { min-height: 90px; margin-bottom: 6px; }
 .cl-reward.earned, .cl-cup.earned { color: #fff1bb; background: #23485b; border-color: #428488; }
 .cl-reward.earned b, .cl-reward.earned svg, .cl-cup.earned svg { color: #92ffe4; }
 .cl-rewards .is-on.cl-reward, .cl-rewards .is-on.cl-cup { border: 3px solid #ffe89c; color: #ffe89c; background: #46415a; }
@@ -132,7 +135,7 @@
   .look-preview-entry .look-fx-entry, .look-preview-jump .look-fx-jump { opacity: 1; }
 }
 
-.cl-rewards .cl-tabs .cl-btn { padding: 0 4px; white-space: nowrap; }
+.cl-rewards .cl-tabs .cl-btn { min-height: 64px; margin: 2px; padding: 0 2px; font-size: 26px; white-space: nowrap; }
 .cl-badges { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-gap: 14px; }
 .cl-badges .cl-btn { height: 124px; flex-direction: column; }
 .cl-badges svg { margin-bottom: 7px; color: #ffcb59; }

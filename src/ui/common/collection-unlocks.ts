@@ -48,6 +48,7 @@ export function renderPetsTab(
   rerender: () => void,
 ): void {
   const prof = getUnlockProfile(key);
+  const wrap = h('div', { class: 'ul-scroll' });
   const grid = h('div', { class: 'ul-grid' });
   const correct = prof.counters.totalCorrect;
   const stage = growthStage(correct);
@@ -89,7 +90,8 @@ export function renderPetsTab(
       ),
     );
   }
-  container.appendChild(grid);
+  wrap.appendChild(grid);
+  container.appendChild(wrap);
 }
 
 /** 渲染「装扮工坊」页签（4 套学科主题 + 6 种命中特效 + 4 款血条框 + 15 个头衔） */
