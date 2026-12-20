@@ -107,6 +107,10 @@ describe('认识钟表 · 钟面几何与无障碍（T02）', () => {
     expect(odd).toContain('短针在 7 和 8 之间');
     expect(odd).toContain('长针在 9 和 10 之间');
     expect(clockAriaLabel({ hour: 8, minute: 10, caption: '出发' })).toContain('出发的钟面');
+    // T06 假时针干扰项：snapHour=true 时时针停在整点不偏移，无法反算为有效半时
+    expect(clockHourAngle(3, 30, true)).toBe(90);
+    expect(reverseClockFromAngles(clockHourAngle(3, 30, true), clockMinuteAngle(30))).toBeNull();
+    expect(clockAriaLabel({ hour: 3, minute: 30, snapHour: true })).toContain('短针指着 3');
   });
 
   it('三主题表盘对比度：数字与时针 ≥ 7:1，分针与刻度 ≥ 4.5:1', () => {

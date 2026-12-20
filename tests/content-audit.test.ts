@@ -64,15 +64,15 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
       studyMetaByPackId,
     });
 
-    expect(report.totals.choiceQuestions).toBe(3174);
-    expect(report.totals.bySubject.math.questions).toBe(1345);
+    expect(report.totals.choiceQuestions).toBe(3210);
+    expect(report.totals.bySubject.math.questions).toBe(1381);
     expect(report.totals.bySubject.chinese.questions).toBe(1613);
     expect(report.totals.bySubject.science.questions).toBe(216);
     expect(report.totals.englishUniqueWords).toBe(447);
     expect(report.totals.voiceCovered).toBe(447);
-    expect(report.mathReverse).toEqual({ total: 1345, verified: 1345, mismatched: 0, unparsed: 0 });
-    expect(report.clockAudit.total).toBe(144);
-    expect(report.clockAudit.verified).toBe(144);
+    expect(report.mathReverse).toEqual({ total: 1381, verified: 1381, mismatched: 0, unparsed: 0 });
+    expect(report.clockAudit.total).toBe(180);
+    expect(report.clockAudit.verified).toBe(180);
     expect(report.clockAudit.mismatched).toBe(0);
     expect(report.clockAudit.unparsed).toBe(0);
     expect(report.clockAudit.coverage.hour.length).toBeGreaterThanOrEqual(8);
@@ -84,7 +84,7 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     expect(report.reviewChecklist.filter((r) => r.sampleReason.includes('钟面')).length).toBe(30);
 
     const md = renderAuditMarkdown(report);
-    expect(md).toContain('3174 题');
+    expect(md).toContain('3210 题');
     expect(md).toContain('认识钟表');
     expect(md).toContain('447 去重词');
     const csv = renderReviewChecklistCsv(report.reviewChecklist);
@@ -112,6 +112,33 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     const report = auditContent({ choicePacks: [badClock], englishLists: [], voiceClipKeys: new Set(), wordPicKeys: new Set() });
     expect(report.clockAudit.mismatched).toBe(1);
     expect(report.issues.some((i) => i.kind === 'clock_mismatch' && i.severity === 'error')).toBe(true);
+    // T06 看时间选钟面：四钟面恰好一个与题面一致才通过，两个相同有效钟面判不通过
+    expect(reverseComputeClock({
+      id: 'c4', difficulty: 'basic', prompt: '哪个钟面是「3时30分」？', answer: '3时30分',
+      distractors: ['3时30分（短针未偏移）', '4时30分', '3时'],
+      clock: {
+        skill: 'pick-clock', faces: [], kinds: ['unshifted-hour', 'hour-round', 'half-swap'],
+        optionFaces: {
+          '3时30分': { hour: 3, minute: 30 },
+          '3时30分（短针未偏移）': { hour: 3, minute: 30, snapHour: true },
+          '4时30分': { hour: 4, minute: 30 },
+          '3时': { hour: 3, minute: 0 },
+        },
+      },
+    })).toBe('3时30分');
+    expect(reverseComputeClock({
+      id: 'c5', difficulty: 'basic', prompt: '哪个钟面是「3时30分」？', answer: '3时30分',
+      distractors: ['假重复', '4时30分', '3时'],
+      clock: {
+        skill: 'pick-clock', faces: [], kinds: ['unshifted-hour', 'hour-round', 'half-swap'],
+        optionFaces: {
+          '3时30分': { hour: 3, minute: 30 },
+          '假重复': { hour: 3, minute: 30 },
+          '4时30分': { hour: 4, minute: 30 },
+          '3时': { hour: 3, minute: 0 },
+        },
+      },
+    })).toBeNull();
   });
 
   it('能检出数学算错、重复语义、异常长短选项、绝对化表述、解析冲突与词义差异', () => {

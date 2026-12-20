@@ -58,6 +58,7 @@ export function createClockFace(spec: ClockSpec): SVGSVGElement {
     'aria-label': clockAriaLabel(spec),
     'data-hour': spec.hour,
     'data-minute': spec.minute,
+    ...(spec.snapHour ? { 'data-snap-hour': '1' } : {}),
   }) as SVGSVGElement;
 
   // 表壳金边 + 表盘 + 内圈细线，三层同心圆做出钟表的立体边沿。

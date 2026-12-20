@@ -28,7 +28,8 @@ import { choicePackFromMissed } from '../../core/choice-pack';
 import { buildReviewList } from '../../core/wordlist';
 import { saveChoicePack, saveList } from '../../core/storage';
 import { wordPic } from '../../data/word-pics';
-import { createClockPrompt } from '../common/clock-face';
+import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { clockAriaLabel } from '../../core/clock';
 import { h, onTap, uid } from '../common/dom';
 
 const DEMO: ResultParams = {
@@ -148,9 +149,13 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   const list = h('div', { class: 'sc-miss-grid' });
   shownChoices.forEach(entry => {
     const clock = entry.clock && entry.clock.faces.length > 0 ? entry.clock : undefined;
+    const pickFace = !clock && entry.clock?.optionFaces ? entry.clock.optionFaces[entry.answer] : undefined;
     if (clock) {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
         h('div', { class: 'sc-miss-clock' }, createClockPrompt(clock)), h('span', null, entry.prompt)));
+    } else if (pickFace) {
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
+        h('div', { class: 'sc-miss-clock' }, createClockFace(pickFace)), h('span', null, entry.prompt)));
     } else {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, entry.prompt));
     }
@@ -364,7 +369,10 @@ function openReviewDialog(
       const explanation = item.explanation
         ? h('p', { class: 'sc-review-explanation', hidden: true }, item.explanation)
         : null;
-      const choices = h('div', { class: 'sc-review-options' });
+      const clockMeta = q.mode === 'choice' ? q.entry.clock : undefined;
+      const optionFaces = clockMeta?.optionFaces;
+      const hasOptionFaces = Boolean(optionFaces && Object.keys(optionFaces).length === 4);
+      const choices = h('div', { class: hasOptionFaces ? 'sc-review-options sc-review-options-clock' : 'sc-review-options' });
       const next = h('button', { class: 'btn btn-primary', disabled: true }, index + 1 === total ? '看结果' : '下一题');
       onTap(next, () => { if (!next.disabled) { stopSpeaking(); ctx.audio.play('tap'); index++; render(); } });
       const word = q.mode === 'choice' ? '' : (q as { word: WordEntry }).word.en;
@@ -377,7 +385,10 @@ function openReviewDialog(
         });
       }
       q.options.forEach((option, choice) => {
-        const button = h('button', { class: 'btn btn-ghost' }, option);
+        const optFace = hasOptionFaces ? optionFaces![option] : undefined;
+        const button = optFace
+          ? h('button', { class: 'btn btn-ghost sc-review-clock-opt', 'aria-label': clockAriaLabel(optFace) }, createClockFace(optFace))
+          : h('button', { class: 'btn btn-ghost' }, option);
         onTap(button, () => {
           if (!next.disabled) return;
           const matched = choice === q.answerIndex;
@@ -399,7 +410,6 @@ function openReviewDialog(
         choices.appendChild(button);
       });
       const picSrc = q.mode === 'pic2en' ? wordPic((q as { word: WordEntry }).word.en) : null;
-      const clockMeta = q.mode === 'choice' ? q.entry.clock : undefined;
       const hasClock = Boolean(clockMeta && clockMeta.faces.length > 0);
       const promptNode = picSrc
         ? h('div', { class: 'sc-review-pic-wrap' }, h('img', { class: 'sc-review-pic', src: picSrc, alt: '', draggable: 'false' }))
@@ -411,7 +421,7 @@ function openReviewDialog(
       dialog.appendChild(
         h(
           'div',
-          { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : (isChoice ? 'sc-review-choice' : undefined) },
+          { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
           h('p', { class: 'sc-review-counter' }, opts.label + '（变式 ' + (index + 1) + ' / ' + total + '）'),
           causeBanner,
           causeTip,

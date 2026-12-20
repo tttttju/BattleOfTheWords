@@ -12,7 +12,8 @@ import type { BattleQuestion } from '../../core/types';
 import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/match-log';
 import { ensureInstall, pidForName } from '../../core/install';
 import { h, onTap } from '../common/dom';
-import { createClockPrompt } from '../common/clock-face';
+import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { clockAriaLabel } from '../../core/clock';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
 import { openRestLockModal } from '../common/playtime-modal';
@@ -244,7 +245,10 @@ export const mountDaily: MountFn = (root, ctx) => {
     const feedback = h('div', { class: 'dy-feedback', 'aria-live': 'polite' }, '点一下正确答案');
     const controls = h('div', { class: 'dy-controls' });
     const explanation = h('div', { class: 'dy-tip' });
-    const choices = q.options.map((option,i) => button(option, () => {
+    const optionFaces = q.mode === 'choice' ? q.entry.clock?.optionFaces : undefined;
+    const hasOptionFaces = Boolean(optionFaces && Object.keys(optionFaces).length === 4);
+    const choices = q.options.map((option,i) => {
+      const btn = button(option, () => {
       flush();
       const perfNow = performance.now();
       const now = Date.now();
@@ -310,11 +314,19 @@ export const mountDaily: MountFn = (root, ctx) => {
       fitQuestion();
       controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item)), 'dy-go') :
         next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
-    }, 'dy-option'));
+    }, hasOptionFaces ? 'dy-option dy-option-clock' : 'dy-option');
+      const optFace = hasOptionFaces ? optionFaces![option] : undefined;
+      if (optFace) {
+        btn.textContent = '';
+        btn.setAttribute('aria-label', clockAriaLabel(optFace));
+        btn.appendChild(createClockFace(optFace));
+      }
+      return btn;
+    });
     const clock = q.mode === 'choice' && q.entry.clock && q.entry.clock.faces.length > 0 ? q.entry.clock : undefined;
     body.textContent = '';
     body.appendChild(head);
-    body.appendChild(h('section', { class: `dy-card dy-quiz${clock ? ' dy-quiz-clock' : ''}` },
+    body.appendChild(h('section', { class: `dy-card dy-quiz${clock ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
       h('div', { class: `dy-prompt${clock ? ' dy-prompt-clock' : ''}` },
         clock ? createClockPrompt(clock) : null, h('span', null, q.prompt)), h('div', { class: 'dy-options' }, choices),
       feedback, explanation, controls));
@@ -330,7 +342,9 @@ export const mountDaily: MountFn = (root, ctx) => {
         }
       };
       resize(prompt, 28, 184);
-      for (const choice of choices) resize(choice, 36, 146);
+      if (!hasOptionFaces) {
+        for (const choice of choices) resize(choice, 36, 146);
+      }
     }
   }
 

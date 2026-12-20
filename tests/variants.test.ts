@@ -97,6 +97,13 @@ describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
     expect(textVariant.prompt).not.toBe(text.prompt);
     expect(textVariant.clock!.skill).toBe('minute-second');
 
+    const pick = CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'pick-clock')!;
+    const pickVariant = buildClockVariant(pick, 19)!;
+    expect(pickVariant.clock!.skill).toBe('pick-clock');
+    expect(pickVariant.answer).not.toBe(pick.answer);
+    expect(Object.keys(pickVariant.clock!.optionFaces || {})).toHaveLength(4);
+    expect(diagnoseClockCause(pick)).toMatchObject({ tag: '钟面认读' });
+
     const items = buildPostBattleVariants({
       battle: baseBattle({ words: [], choicePack: CLOCK_PACK, listId: CLOCK_PACK.id, listName: CLOCK_PACK.name }),
       missedWords: [],

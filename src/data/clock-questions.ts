@@ -16,6 +16,7 @@ export const CLOCK_SKILL_LABELS: Readonly<Record<string, string>> = {
   elapsed: '算经过时间',
   'minute-second': '时分秒换算',
   ampm: '上午下午与 24 时',
+  'pick-clock': '看时间选钟面',
 };
 
 export const CLOCK_ERROR_LABELS: Readonly<Record<string, string>> = {
@@ -33,6 +34,7 @@ export const CLOCK_ERROR_LABELS: Readonly<Record<string, string>> = {
   'ampm-forgot': '下午没加 12 时',
   'hand-confuse': '时针分针认反',
   'fact-slip': '钟面常识记错',
+  'unshifted-hour': '时针没跟着偏移',
 };
 
 interface ClockEntryInput {
@@ -44,6 +46,7 @@ interface ClockEntryInput {
   readonly wrong: readonly [string, string, string];
   readonly kinds: readonly [string, string, string];
   readonly faces: readonly ClockSpec[];
+  readonly optionFaces?: Readonly<Record<string, ClockSpec>>;
   readonly explanation: string;
 }
 
@@ -56,6 +59,7 @@ function clockEntry(input: ClockEntryInput): ChoiceEntry {
     skill: input.skill,
     faces: input.faces,
     kinds: input.kinds,
+    ...(input.optionFaces ? { optionFaces: input.optionFaces } : {}),
   };
   return {
     id: input.id,
@@ -368,13 +372,142 @@ function ampmEntries(difficulty: ChoiceDifficulty, variant: number, prefix: stri
   });
 }
 
+/** T06 看时间选钟面（四宫格选项）：题面报时间，四个选项是四个钟面；按档位构造假时针/读大/看反干扰项。 */
+function pickClockEntries(difficulty: ChoiceDifficulty, variant: number, seed: number, prefix: string, count: number): ChoiceEntry[] {
+  const ask = (timeText: string) =>
+    variant === 0 ? `哪个钟面是「${timeText}」？` : `找一找，哪个钟面是「${timeText}」？`;
+  const rng = mulberry32(seed);
+
+  if (difficulty === 'basic') {
+    const wholePool = HOURS.filter(hour => hour !== 6);
+    const halfPool = HOURS.filter(hour => hour !== 5 && hour !== 6);
+    const wholeCount = Math.floor(count / 2);
+    const halfCount = count - wholeCount;
+    const wholes = shuffle(wholePool, rng).slice(0, wholeCount).map((hour): ChoiceEntry => {
+      const timeText = formatClockTime(hour, 0);
+      const wrongA = formatClockTime(12, hour * 5);
+      const wrongB = formatClockTime(hour, 30);
+      const wrongC = formatClockTime(nextHour(hour), 0);
+      return clockEntry({
+        id: `${prefix}pick-clock-${pad2(hour)}00`,
+        difficulty,
+        skill: 'pick-clock',
+        prompt: ask(timeText),
+        answer: timeText,
+        wrong: [wrongA, wrongB, wrongC],
+        kinds: ['swap-hands', 'half-swap', 'hour-round'],
+        faces: [],
+        optionFaces: {
+          [timeText]: { hour, minute: 0 },
+          [wrongA]: { hour: 12, minute: hour * 5 },
+          [wrongB]: { hour, minute: 30 },
+          [wrongC]: { hour: nextHour(hour), minute: 0 },
+        },
+        explanation: `${timeText}整：长针指着 12，短针正指着 ${hour}。`,
+      });
+    });
+    const halfs = shuffle(halfPool, rng).slice(0, halfCount).map((hour): ChoiceEntry => {
+      const timeText = formatClockTime(hour, 30);
+      const wrongA = `${timeText}（短针未偏移）`;
+      const wrongB = formatClockTime(nextHour(hour), 30);
+      const wrongC = formatClockTime(hour, 0);
+      return clockEntry({
+        id: `${prefix}pick-clock-${pad2(hour)}30`,
+        difficulty,
+        skill: 'pick-clock',
+        prompt: ask(timeText),
+        answer: timeText,
+        wrong: [wrongA, wrongB, wrongC],
+        kinds: ['unshifted-hour', 'hour-round', 'half-swap'],
+        faces: [],
+        optionFaces: {
+          [timeText]: { hour, minute: 30 },
+          [wrongA]: { hour, minute: 30, snapHour: true },
+          [wrongB]: { hour: nextHour(hour), minute: 30 },
+          [wrongC]: { hour, minute: 0 },
+        },
+        explanation: `${timeText}：长针指着 6，短针要走到 ${hour} 和 ${nextHour(hour)} 正中间，不会停在 ${hour} 上不动。`,
+      });
+    });
+    return [...wholes, ...halfs];
+  }
+
+  if (difficulty === 'intermediate') {
+    const minutes = [15, 20, 25, 35, 40, 45, 50];
+    const minuteOrder = shuffle(minutes.slice(), rng);
+    const picked: [number, number][] = [];
+    let turn = 0;
+    while (picked.length < count) {
+      const minute = minuteOrder[turn % minuteOrder.length];
+      const hourPool = HOURS.filter(hour => minute !== hour * 5 && minute / 5 !== hour && minute / 5 !== nextHour(hour));
+      const hour = shuffle(hourPool, rng)[0];
+      if (!picked.some(([h, m]) => h === hour && m === minute)) picked.push([hour, minute]);
+      turn++;
+    }
+    return picked.map(([hour, minute]): ChoiceEntry => {
+      const timeText = formatClockTime(hour, minute);
+      const wrongA = `${timeText}（短针未偏移）`;
+      const wrongB = formatClockTime(nextHour(hour), minute);
+      const wrongC = formatClockTime(minute / 5, hour * 5);
+      return clockEntry({
+        id: `${prefix}pick-clock-${pad2(hour)}${pad2(minute)}`,
+        difficulty,
+        skill: 'pick-clock',
+        prompt: ask(timeText),
+        answer: timeText,
+        wrong: [wrongA, wrongB, wrongC],
+        kinds: ['unshifted-hour', 'hour-round', 'swap-hands'],
+        faces: [],
+        optionFaces: {
+          [timeText]: { hour, minute },
+          [wrongA]: { hour, minute, snapHour: true },
+          [wrongB]: { hour: nextHour(hour), minute },
+          [wrongC]: { hour: minute / 5, minute: hour * 5 },
+        },
+        explanation: `${timeText}：长针指着 ${minute / 5}（${minute} 分），短针已经过 ${hour}、往 ${nextHour(hour)} 方向走。`,
+      });
+    });
+  }
+
+  const challengeMinutes = [17, 23, 34, 42, 47, 52, 55, 58];
+  const pairs: [number, number][] = [];
+  for (const hour of HOURS) {
+    for (const minute of challengeMinutes) pairs.push([hour, minute]);
+  }
+  const picked = shuffle(pairs, rng).slice(0, count);
+  return picked.map(([hour, minute]): ChoiceEntry => {
+    const timeText = formatClockTime(hour, minute);
+    const shiftedMin = minute >= 50 ? minute - 5 : minute + 5;
+    const wrongA = `${timeText}（短针未偏移）`;
+    const wrongB = formatClockTime(nextHour(hour), minute);
+    const wrongC = formatClockTime(hour, shiftedMin);
+    return clockEntry({
+      id: `${prefix}pick-clock-${pad2(hour)}${pad2(minute)}`,
+      difficulty,
+      skill: 'pick-clock',
+      prompt: ask(timeText),
+      answer: timeText,
+      wrong: [wrongA, wrongB, wrongC],
+      kinds: ['unshifted-hour', 'hour-round', 'off-by-five'],
+      faces: [],
+      optionFaces: {
+        [timeText]: { hour, minute, minuteTicks: true },
+        [wrongA]: { hour, minute, minuteTicks: true, snapHour: true },
+        [wrongB]: { hour: nextHour(hour), minute, minuteTicks: true },
+        [wrongC]: { hour, minute: shiftedMin, minuteTicks: true },
+      },
+      explanation: `${timeText}：长针从 12 起数 ${minute} 小格，短针落在 ${hour} 和 ${nextHour(hour)} 之间。`,
+    });
+  });
+}
+
 export interface ClockBuildOptions {
   readonly variant: number; // 0 专题包，1 年级目录
   readonly seed: number;
   readonly idPrefix: string;
 }
 
-/** 按档位生成 24 题（基础 8+8+8 / 进阶 10+8+6 / 挑战 12+6+6）。 */
+/** 按档位生成 30 题（基础 8+8+8+6 / 进阶 10+8+6+6 / 挑战 12+6+6+6，含 T06 看时间选钟面）。 */
 export function buildClockLevel(difficulty: ChoiceDifficulty, opts: ClockBuildOptions): ChoiceEntry[] {
   const { variant, seed, idPrefix } = opts;
   if (difficulty === 'basic') {
@@ -382,6 +515,7 @@ export function buildClockLevel(difficulty: ChoiceDifficulty, opts: ClockBuildOp
       ...readHourEntries(difficulty, variant, seed + 1, idPrefix, 8),
       ...readHalfEntries(difficulty, variant, seed + 2, idPrefix, 8),
       ...handIdentifyEntries(difficulty, variant, idPrefix),
+      ...pickClockEntries(difficulty, variant, seed + 4, idPrefix, 6),
     ];
   }
   if (difficulty === 'intermediate') {
@@ -389,12 +523,14 @@ export function buildClockLevel(difficulty: ChoiceDifficulty, opts: ClockBuildOp
       ...readFiveEntries(difficulty, variant, seed + 1, idPrefix, 10),
       ...readMinuteEntries(difficulty, variant, seed + 2, idPrefix, 8),
       ...hourShiftEntries(difficulty, variant, seed + 3, idPrefix, 6),
+      ...pickClockEntries(difficulty, variant, seed + 4, idPrefix, 6),
     ];
   }
   return [
     ...elapsedEntries(difficulty, variant, seed + 1, idPrefix, 12),
     ...minuteSecondEntries(difficulty, variant, idPrefix),
     ...ampmEntries(difficulty, variant, idPrefix),
+    ...pickClockEntries(difficulty, variant, seed + 4, idPrefix, 6),
   ];
 }
 
@@ -428,6 +564,11 @@ export function buildClockVariant(orig: ChoiceEntry, seed: number): ChoiceEntry 
   const skill = clock.skill;
   const rng = mulberry32(seed);
   const variantId = `${orig.id}-v`;
+
+  if (skill === 'pick-clock' && clock.optionFaces) {
+    const picked = pickClockEntries(orig.difficulty, 0, seed, 'v-', 6).find(entry => entry.answer !== orig.answer);
+    return picked ? { ...picked, id: variantId } : null;
+  }
 
   if (clock.faces.length === 0) {
     const seen = new Set<string>([orig.prompt]);

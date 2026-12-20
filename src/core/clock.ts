@@ -43,10 +43,10 @@ export interface ClockGeometry {
   readonly minuteTip: ClockPoint;
 }
 
-/** 时针角度（度，从 12 点顺时针）：整点 30°，每分钟再加 0.5°。 */
-export function clockHourAngle(hour: number, minute: number): number {
+/** 时针角度（度，从 12 点顺时针）：整点 30°，每分钟再加 0.5°；snapHour 时停在整点刻度（T06 错因干扰）。 */
+export function clockHourAngle(hour: number, minute: number, snapHour = false): number {
   const normalizedHour = ((hour % 12) + 12) % 12;
-  return (normalizedHour * 30 + minute * 0.5) % 360;
+  return (normalizedHour * 30 + (snapHour ? 0 : minute * 0.5)) % 360;
 }
 
 /** 分针角度（度，从 12 点顺时针）：每分钟 6°。 */
@@ -67,7 +67,7 @@ function round2(value: number): number {
 }
 
 export function clockGeometry(spec: ClockSpec): ClockGeometry {
-  const hourAngle = clockHourAngle(spec.hour, spec.minute);
+  const hourAngle = clockHourAngle(spec.hour, spec.minute, Boolean(spec.snapHour));
   const minuteAngle = clockMinuteAngle(spec.minute);
   const hourLength = round2(CLOCK_VIEW.radius * CLOCK_VIEW.hourRatio);
   const minuteLength = round2(CLOCK_VIEW.radius * CLOCK_VIEW.minuteRatio);
@@ -94,7 +94,7 @@ export function formatClockTime(hour: number, minute: number): string {
 
 /** 钟面数据的稳定键（去重与审计用）。 */
 export function clockSpecKey(spec: ClockSpec): string {
-  return `${spec.hour}:${spec.minute}${spec.minuteTicks ? ':ticks' : ''}`;
+  return `${spec.hour}:${spec.minute}${spec.minuteTicks ? ':ticks' : ''}${spec.snapHour ? ':snap' : ''}`;
 }
 
 /**
@@ -104,7 +104,7 @@ export function clockSpecKey(spec: ClockSpec): string {
 export function clockAriaLabel(spec: ClockSpec): string {
   const hour = ((spec.hour - 1) % 12 + 12) % 12 + 1;
   const next = hour === 12 ? 1 : hour + 1;
-  const shortHand = spec.minute === 0
+  const shortHand = spec.minute === 0 || spec.snapHour
     ? `短针指着 ${hour}`
     : spec.minute === 30
       ? `短针在 ${hour} 和 ${next} 中间`

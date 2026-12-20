@@ -341,6 +341,26 @@ const CLOCK_TEXT_FACT_ANSWERS: Readonly<Record<string, string>> = {
 export function reverseComputeClock(entry: ChoiceEntry): string | null {
   const clock = entry.clock;
   if (!clock) return null;
+  if (clock.optionFaces) {
+    const promptMatch = entry.prompt.match(/「([^」]+)」/);
+    if (!promptMatch) return null;
+    const targetTime = promptMatch[1];
+    const opts = [entry.answer, ...entry.distractors];
+    const matched: string[] = [];
+    for (const opt of opts) {
+      const face = clock.optionFaces[opt];
+      if (!face) return null;
+      const reversed = reverseClockFromAngles(
+        clockHourAngle(face.hour, face.minute, Boolean(face.snapHour)),
+        clockMinuteAngle(face.minute),
+      );
+      if (reversed && formatClockTime(reversed.hour, reversed.minute) === targetTime) {
+        matched.push(opt);
+      }
+    }
+    if (matched.length !== 1) return null;
+    return matched[0];
+  }
   if (clock.faces.length === 0) {
     const p = entry.prompt.trim();
     let m = p.match(/^(\d+)分 = \?秒$/);
@@ -734,7 +754,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
   const clockCandidates: { pack: ChoicePack; q: ChoiceEntry }[] = [];
   for (const pack of input.choicePacks) {
     for (const q of pack.questions) {
-      if (q.clock && q.clock.faces.length > 0) clockCandidates.push({ pack, q });
+      if (q.clock && (q.clock.faces.length > 0 || q.clock.optionFaces)) clockCandidates.push({ pack, q });
     }
   }
   clockCandidates.sort((a, b) => hashSeed(`${a.pack.id}:${a.q.id}`) - hashSeed(`${b.pack.id}:${b.q.id}`));

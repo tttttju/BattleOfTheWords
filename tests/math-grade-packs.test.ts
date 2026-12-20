@@ -151,7 +151,7 @@ describe('小学分年级数学题包', () => {
       }
     }
     expect(count).toBe(841);
-    expect(clockCount).toBe(72 + 72);
+    expect(clockCount).toBe(90 + 90);
     expect(prompts.size).toBe(1201);
   });
 });

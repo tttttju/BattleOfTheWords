@@ -82,7 +82,27 @@ describe('多学科题库自动校验（F07）', () => {
           expect(Object.keys(CLOCK_SKILL_LABELS)).toContain(q.clock.skill);
           expect(q.clock.kinds, `${pack.id}#${q.id} 错因码数量`).toHaveLength(3);
           for (const kind of q.clock.kinds) expect(Object.keys(CLOCK_ERROR_LABELS), `${pack.id}#${q.id} 未知错因码 ${kind}`).toContain(kind);
-          if (q.clock.faces.length === 0) {
+          if (q.clock.optionFaces) {
+            // T06 看时间选钟面：四个选项均有钟面，且恰好一个与题面时间一致
+            expect(q.clock.skill, `${pack.id}#${q.id}`).toBe('pick-clock');
+            expect(q.clock.faces, `${pack.id}#${q.id}`).toHaveLength(0);
+            expect(Object.keys(q.clock.optionFaces)).toHaveLength(4);
+            const promptTime = q.prompt.match(/「([^」]+)」/)?.[1];
+            expect(promptTime, `${pack.id}#${q.id} 缺少题面目标时刻`).toBeTruthy();
+            let hitCount = 0;
+            for (const opt of opts) {
+              const face = q.clock.optionFaces[opt];
+              expect(face, `${pack.id}#${q.id} 缺少选项钟面 ${opt}`).toBeDefined();
+              expect(Number.isInteger(face.hour) && face.hour >= 1 && face.hour <= 12, `${pack.id}#${q.id} hour=${face.hour}`).toBe(true);
+              expect(Number.isInteger(face.minute) && face.minute >= 0 && face.minute <= 59, `${pack.id}#${q.id} minute=${face.minute}`).toBe(true);
+              const reversed = reverseClockFromAngles(clockHourAngle(face.hour, face.minute, Boolean(face.snapHour)), clockMinuteAngle(face.minute));
+              if (reversed && formatClockTime(reversed.hour, reversed.minute) === promptTime) {
+                hitCount += 1;
+                expect(opt, `${pack.id}#${q.id} 匹配钟面必须是正确答案`).toBe(answer);
+              }
+            }
+            expect(hitCount, `${pack.id}#${q.id} 必须恰好有一个钟面与题面一致`).toBe(1);
+          } else if (q.clock.faces.length === 0) {
             // 文字题（认针与生活 / 时分秒 / 24 时）不渲染钟面
             expect(['hand-identify', 'minute-second', 'ampm'], `${pack.id}#${q.id}`).toContain(q.clock.skill);
           } else {

@@ -451,38 +451,71 @@ function cloneChoiceEntry(entry: ChoiceEntry): ChoiceEntry {
   };
 }
 
+function cloneClockSpec(face: ClockMeta['faces'][number]) {
+  return {
+    hour: face.hour,
+    minute: face.minute,
+    ...(face.caption ? { caption: face.caption } : {}),
+    ...(face.minuteTicks ? { minuteTicks: true } : {}),
+    ...(face.snapHour ? { snapHour: true } : {}),
+  };
+}
+
 /** 只保留结构合法的钟面数据；表单自建/损坏数据里的任意 clock 一律丢弃。 */
 function cloneClockMeta(meta: ClockMeta): ClockMeta {
+  let optionFaces: Record<string, ClockMeta['faces'][number]> | undefined;
+  if (meta.optionFaces) {
+    optionFaces = {};
+    for (const key of Object.keys(meta.optionFaces)) {
+      optionFaces[key] = cloneClockSpec(meta.optionFaces[key]);
+    }
+  }
   return {
     skill: meta.skill,
-    faces: meta.faces.map(face => ({
-      hour: face.hour,
-      minute: face.minute,
-      ...(face.caption ? { caption: face.caption } : {}),
-      ...(face.minuteTicks ? { minuteTicks: true } : {}),
-    })),
+    faces: meta.faces.map(cloneClockSpec),
     kinds: [meta.kinds[0], meta.kinds[1], meta.kinds[2]],
+    ...(optionFaces ? { optionFaces } : {}),
   };
+}
+
+function validClockSpec(face: any): ClockMeta['faces'][number] | undefined {
+  if (!face || typeof face !== 'object') return undefined;
+  if (!Number.isInteger(face.hour) || face.hour < 1 || face.hour > 12) return undefined;
+  if (!Number.isInteger(face.minute) || face.minute < 0 || face.minute > 59) return undefined;
+  if (face.caption !== undefined && typeof face.caption !== 'string') return undefined;
+  return cloneClockSpec(face);
 }
 
 function validClockMeta(raw: any): ClockMeta | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   if (typeof raw.skill !== 'string' || !raw.skill) return undefined;
-  if (!Array.isArray(raw.faces) || raw.faces.length < 1 || raw.faces.length > 2) return undefined;
+  if (!Array.isArray(raw.faces) || raw.faces.length > 2) return undefined;
   const faces = [];
   for (const face of raw.faces) {
-    if (!face || typeof face !== 'object') return undefined;
-    if (!Number.isInteger(face.hour) || face.hour < 1 || face.hour > 12) return undefined;
-    if (!Number.isInteger(face.minute) || face.minute < 0 || face.minute > 59) return undefined;
-    if (face.caption !== undefined && typeof face.caption !== 'string') return undefined;
-    faces.push(face);
+    const valid = validClockSpec(face);
+    if (!valid) return undefined;
+    faces.push(valid);
   }
+  let optionFaces: Record<string, ClockMeta['faces'][number]> | undefined;
+  if (raw.optionFaces !== undefined) {
+    if (!raw.optionFaces || typeof raw.optionFaces !== 'object' || Array.isArray(raw.optionFaces)) return undefined;
+    const keys = Object.keys(raw.optionFaces);
+    if (keys.length !== 4) return undefined;
+    optionFaces = {};
+    for (const key of keys) {
+      const valid = validClockSpec(raw.optionFaces[key]);
+      if (!valid) return undefined;
+      optionFaces[key] = valid;
+    }
+  }
+  if (faces.length === 0 && !optionFaces) return undefined;
   if (!Array.isArray(raw.kinds) || raw.kinds.length !== 3) return undefined;
   if (!raw.kinds.every((kind: unknown) => typeof kind === 'string' && kind.length > 0)) return undefined;
   return {
     skill: raw.skill,
     faces,
     kinds: [raw.kinds[0], raw.kinds[1], raw.kinds[2]],
+    ...(optionFaces ? { optionFaces } : {}),
   };
 }
 

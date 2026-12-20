@@ -20,7 +20,8 @@ import { DRAGON_SOLO_STAGES, DRAGON_STAGES, dragonTask } from '../../core/dragon
 import { trait } from '../../core/heroes';
 import { isStarDuel, moveName } from './star-duel';
 import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT_MS } from './signature-effects';
-import { createClockPrompt } from '../common/clock-face';
+import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { clockAriaLabel } from '../../core/clock';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
@@ -706,15 +707,18 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     });
   }
   const clearClock = (view: PlayerUi): void => {
-    view.panel.classList.remove('bt-panel-clock', 'bt-panel-clock-double');
+    view.panel.classList.remove('bt-panel-clock', 'bt-panel-clock-double', 'bt-panel-clock-options');
     view.clockSlot.hidden = true;
     if (view.clockSlot.childElementCount) view.clockSlot.textContent = '';
   };
   const question = (player: PlayerId, q: BattleQuestion): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
     const clock = q.mode === 'choice' ? q.entry.clock : undefined;
+    const optionFaces = clock?.optionFaces;
+    const hasOptionFaces = Boolean(optionFaces && Object.keys(optionFaces).length === 4);
     const hasClock = Boolean(clock && clock.faces.length > 0);
     if (hasClock) {
+      view.panel.classList.remove('bt-panel-clock-options');
       view.panel.classList.add('bt-panel-clock');
       view.panel.classList.toggle('bt-panel-clock-double', clock!.faces.length > 1);
       view.clockSlot.hidden = false;
@@ -722,6 +726,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       view.clockSlot.appendChild(createClockPrompt(clock!));
       view.prompt.textContent = q.prompt;
       view.prompt.className = 'bt-prompt bt-prompt-clock-text';
+    } else if (hasOptionFaces) {
+      clearClock(view);
+      view.panel.classList.add('bt-panel-clock-options');
+      view.prompt.textContent = q.prompt;
+      view.prompt.className = 'bt-prompt bt-prompt-clock-pick';
     } else {
       clearClock(view);
     }
@@ -735,11 +744,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         view.prompt.textContent = q.word.zh;
         view.prompt.className = `bt-prompt ${questionSize({ ...q, mode: 'zh2en' }, textChoice)}`;
       }
-    } else if (!hasClock) {
+    } else if (!hasClock && !hasOptionFaces) {
       view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`;
     }
     // 按实际字宽判断换行，避免宽字母和中英文混排被固定题板裁切。
-    if ((star || adventure) && !listening() && !hasClock) {
+    if ((star || adventure) && !listening() && !hasClock && !hasOptionFaces) {
       const prompt = view.prompt;
       if (prompt.scrollHeight > prompt.clientHeight && !textChoice) prompt.classList.add('bt-wrap');
       if (prompt.scrollHeight > prompt.clientHeight) prompt.classList.add('bt-dense');
@@ -748,10 +757,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', (q.mode !== 'en2zh' && q.mode !== 'pic2en') || !canSpeak(q.word.en));
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
-      b.className = `bt-option ${textChoice ? 'bt-option-choice-text' : textSize(q.options[i])}`;
       const copy = b.querySelector('.bt-option-copy') as HTMLElement;
-      copy.textContent = q.options[i];
-      if (copy.scrollHeight > copy.clientHeight || copy.scrollWidth > copy.clientWidth) b.classList.add('bt-two-lines');
+      const optFace = hasOptionFaces ? optionFaces![q.options[i]] : undefined;
+      if (optFace) {
+        b.className = 'bt-option bt-option-clock';
+        b.setAttribute('aria-label', clockAriaLabel(optFace));
+        copy.textContent = '';
+        copy.appendChild(createClockFace(optFace));
+      } else {
+        b.removeAttribute('aria-label');
+        b.className = `bt-option ${textChoice ? 'bt-option-choice-text' : textSize(q.options[i])}`;
+        copy.textContent = q.options[i];
+        if (copy.scrollHeight > copy.clientHeight || copy.scrollWidth > copy.clientWidth) b.classList.add('bt-two-lines');
+      }
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
     });
     if (view.speakButton) {

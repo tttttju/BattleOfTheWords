@@ -107,7 +107,8 @@ export function diagnoseErrorCause(
 export function diagnoseClockCause(entry: ChoiceEntry): ErrorDiagnosis {
   const skill = entry.clock?.skill;
   if (skill === 'read-hour' || skill === 'read-half' || skill === 'hand-identify'
-    || skill === 'read-five' || skill === 'read-minute' || skill === 'hour-hand-shift') {
+    || skill === 'read-five' || skill === 'read-minute' || skill === 'hour-hand-shift'
+    || skill === 'pick-clock') {
     const tips: Record<string, string> = {
       'read-hour': '整时时长针总是指着 12，短针指着几就是几时。',
       'read-half': '半时时短针落在两个数中间，先读左边那个数，再看长针指着 6。',
@@ -115,6 +116,7 @@ export function diagnoseClockCause(entry: ChoiceEntry): ErrorDiagnosis {
       'read-five': '分针指着几，就用几乘 5 分钟，不要直接读成那个数字。',
       'read-minute': '分针从 12 起数小格，1 小格 1 分钟，一大格 5 分钟。',
       'hour-hand-shift': '快到时和刚过时，短针都在两个数之间，要读小的那个数。',
+      'pick-clock': '看时间选钟面时，先看短针有没有跟着分针往前走，再核对长针指向的分钟。',
     };
     return { tag: '钟面认读', tip: tips[skill] || '先看短针在哪两个数之间，再看长针指着几。' };
   }
@@ -346,7 +348,11 @@ export function buildPostBattleVariants(opts: {
       if (pack.subject === 'math') {
         if (orig.clock) {
           variantEntry = buildClockVariant(orig, (opts.seed ?? 17) + i * 37);
-          if (variantEntry) variantNote = orig.clock.faces.length > 0 ? '同题型换时间变式 · 非原题' : '同知识点另一题 · 非原题';
+          if (variantEntry) {
+            variantNote = (orig.clock.faces.length > 0 || orig.clock.optionFaces)
+              ? '同题型换时间变式 · 非原题'
+              : '同知识点另一题 · 非原题';
+          }
         } else {
           variantEntry = generateMathVariant(orig, (opts.seed ?? 17) + i);
           if (variantEntry && variantEntry.prompt !== orig.prompt) {

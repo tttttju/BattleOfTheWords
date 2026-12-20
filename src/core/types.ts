@@ -137,6 +137,7 @@ export interface ClockSpec {
   readonly minute: number; // 0..59
   readonly caption?: string; // 双钟面时的「出发」「到达」
   readonly minuteTicks?: boolean; // 是否画 60 小格
+  readonly snapHour?: boolean; // T06 假时针干扰项：时针停在整点刻度不随分钟偏移
 }
 
 /** 认识钟表题的附加数据：子技能、钟面、三个干扰项的错因码。 */

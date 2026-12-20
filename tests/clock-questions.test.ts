@@ -19,53 +19,53 @@ const skillCounts = (entries: readonly { clock?: { skill: string } }[]) => {
 };
 
 describe('认识钟表题库（T03）', () => {
-  it('专题包注册在数学专项包中，三档各 24 题共 72 题，子技能数量与设计一致', () => {
+  it('专题包注册在数学专项包中，三档各 30 题共 90 题（含 T06 看时间选钟面），子技能数量与设计一致', () => {
     const math = CHOICE_PACKS.math;
     expect(math.additionalPacks?.map(pack => pack.id)).toContain('builtin-math-clock');
     expect(choicePackById('builtin-math-clock')).toBe(CLOCK_PACK);
-    expect(CLOCK_PACK.questions).toHaveLength(72);
+    expect(CLOCK_PACK.questions).toHaveLength(90);
     for (const level of ['basic', 'intermediate', 'challenge'] as const) {
       const entries = CLOCK_PACK.questions.filter(entry => entry.difficulty === level);
-      expect(entries, level).toHaveLength(24);
+      expect(entries, level).toHaveLength(30);
       expect(entries.every(entry => Boolean(entry.clock))).toBe(true);
     }
     expect(skillCounts(CLOCK_PACK.questions.filter(entry => entry.difficulty === 'basic'))).toEqual({
-      'read-hour': 8, 'read-half': 8, 'hand-identify': 8,
+      'read-hour': 8, 'read-half': 8, 'hand-identify': 8, 'pick-clock': 6,
     });
     expect(skillCounts(CLOCK_PACK.questions.filter(entry => entry.difficulty === 'intermediate'))).toEqual({
-      'read-five': 10, 'read-minute': 8, 'hour-hand-shift': 6,
+      'read-five': 10, 'read-minute': 8, 'hour-hand-shift': 6, 'pick-clock': 6,
     });
     expect(skillCounts(CLOCK_PACK.questions.filter(entry => entry.difficulty === 'challenge'))).toEqual({
-      elapsed: 12, 'minute-second': 6, ampm: 6,
+      elapsed: 12, 'minute-second': 6, ampm: 6, 'pick-clock': 6,
     });
   });
 
-  it('一、二、三年级上册各挂一个钟表知识点，每个知识点 24 题且复用生成器换种子', () => {
+  it('一、二、三年级上册各挂一个钟表知识点，每个知识点 30 题且复用生成器换种子', () => {
     const g1 = choicePackById('builtin-math-grade-1-upper-clock-reading');
     const g2 = choicePackById('builtin-math-grade-2-upper-clock-time');
     const g3 = choicePackById('builtin-math-grade-3-upper-clock-elapsed');
     expect(g1?.name).toBe('一年级上册 · 认识钟表');
     expect(g2?.name).toBe('二年级上册 · 认识时间');
     expect(g3?.name).toBe('三年级上册 · 时分秒与经过时间');
-    expect(g1?.questions).toHaveLength(24);
-    expect(g2?.questions).toHaveLength(24);
-    expect(g3?.questions).toHaveLength(24);
+    expect(g1?.questions).toHaveLength(30);
+    expect(g2?.questions).toHaveLength(30);
+    expect(g3?.questions).toHaveLength(30);
     expect(g1?.questions).toEqual(CLOCK_GRADE_TOPICS.grade1);
     expect(g2?.questions).toEqual(CLOCK_GRADE_TOPICS.grade2);
     expect(g3?.questions).toEqual(CLOCK_GRADE_TOPICS.grade3);
     // 按知识点开战时整包返回，不按难度筛选
-    expect(choicePackFor('math', 'challenge', 'builtin-math-grade-1-upper-clock-reading')?.questions).toHaveLength(24);
+    expect(choicePackFor('math', 'challenge', 'builtin-math-grade-1-upper-clock-reading')?.questions).toHaveLength(30);
   });
 
-  it('144 道钟表题 ID 全局唯一，错因码均有中文标签，解析齐全', () => {
+  it('180 道钟表题 ID 全局唯一，错因码均有中文标签，解析齐全', () => {
     const all = [
       ...CLOCK_PACK.questions,
       ...CLOCK_GRADE_TOPICS.grade1,
       ...CLOCK_GRADE_TOPICS.grade2,
       ...CLOCK_GRADE_TOPICS.grade3,
     ];
-    expect(all).toHaveLength(144);
-    expect(new Set(all.map(entry => entry.id)).size).toBe(144);
+    expect(all).toHaveLength(180);
+    expect(new Set(all.map(entry => entry.id)).size).toBe(180);
     for (const entry of all) {
       expect(entry.clock, entry.id).toBeDefined();
       expect(Object.keys(CLOCK_SKILL_LABELS)).toContain(entry.clock!.skill);
@@ -95,18 +95,26 @@ describe('认识钟表题库（T03）', () => {
       const end = entry.clock!.faces[1].hour * 60 + entry.clock!.faces[1].minute;
       expect(entry.answer).toBe(`${end - start}分钟`);
     }
-    const textOnly = CLOCK_PACK.questions.filter(entry => entry.clock!.faces.length === 0);
+    const textOnly = CLOCK_PACK.questions.filter(entry => entry.clock!.faces.length === 0 && !entry.clock!.optionFaces);
     expect(textOnly.every(entry => entry.clock!.faces.length === 0)).toBe(true);
     expect(textOnly.map(entry => entry.clock!.skill)).toContain('hand-identify');
     expect(textOnly.map(entry => entry.clock!.skill)).toContain('minute-second');
     expect(textOnly.map(entry => entry.clock!.skill)).toContain('ampm');
     expect(textOnly).toHaveLength(8 + 6 + 6);
+
+    const pickClocks = CLOCK_PACK.questions.filter(entry => entry.clock?.skill === 'pick-clock');
+    expect(pickClocks).toHaveLength(18);
+    for (const entry of pickClocks) {
+      expect(entry.clock!.faces).toHaveLength(0);
+      expect(Object.keys(entry.clock!.optionFaces || {})).toHaveLength(4);
+      expect(entry.clock!.optionFaces![entry.answer]).toBeDefined();
+    }
   });
 
-  it('换档生成器可独立产出 24 题，选项不重复且与题面数据一致', () => {
+  it('换档生成器可独立产出 30 题，选项不重复且与题面数据一致', () => {
     for (const level of ['basic', 'intermediate', 'challenge'] as const) {
       const entries = buildClockLevel(level, { variant: 1, seed: 991, idPrefix: `probe-${level}-` });
-      expect(entries).toHaveLength(24);
+      expect(entries).toHaveLength(30);
       for (const entry of entries) {
         expect(new Set([entry.answer, ...entry.distractors]).size).toBe(4);
         expect(entry.clock?.skill).toBeTruthy();

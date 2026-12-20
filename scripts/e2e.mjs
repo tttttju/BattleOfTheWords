@@ -311,6 +311,16 @@ function solveArithmetic(prompt) {
 
 async function withBrowser(chromePath, fn) {
   const profileDir = mkdtempSync(join(tmpdir(), 'word-arena-e2e-'));
+  const downloadDir = join(profileDir, 'downloads');
+  mkdirSync(downloadDir, { recursive: true });
+  // 预先写入临时配置默认下载目录，配合 CDP 下载重定向，避免测试导出污染系统 ~/Downloads。
+  const defaultPrefDir = join(profileDir, 'Default');
+  mkdirSync(defaultPrefDir, { recursive: true });
+  writeFileSync(
+    join(defaultPrefDir, 'Preferences'),
+    JSON.stringify({ download: { default_directory: downloadDir, prompt_for_download: false } }),
+    'utf8',
+  );
   let proc = null;
   let cdp = null;
   try {
@@ -322,6 +332,15 @@ async function withBrowser(chromePath, fn) {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Network.enable');
+    try {
+      await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+    } catch {
+      try {
+        await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+      } catch {
+        // 旧版 CDP 忽略，已由 Preferences 兜底
+      }
+    }
     cdp.on('Runtime.exceptionThrown', (ev) => {
       errors.push(ev.exceptionDetails?.text || 'Runtime exception');
     });
