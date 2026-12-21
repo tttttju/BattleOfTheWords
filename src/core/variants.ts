@@ -1,7 +1,7 @@
 // N07：战后错因诊断与 1～2 题变式修复（M3）
 // 原则：同题背答案不计为修复；给出具体错因提示，用换考法/新数字/同技能变式验证是否真会，7 天后可复验。
 import { makeChoiceQuestion } from './choice-questions';
-import { choiceKey, dueAfterCorrect, ensureProfile, saveMastery, wordKey, type MasteryStore } from './mastery';
+import { choiceArchiveKeys, type MasteryProfile, dueAfterCorrect, ensureProfile, saveMastery, wordKey, type MasteryStore } from './mastery';
 import { QuestionDeck } from './questions';
 import { mulberry32 } from './rng';
 import type { BattleParams, BattleQuestion, ChoiceEntry, ChoiceSubject, QuestionMode, WordEntry } from './types';
@@ -330,6 +330,7 @@ export function buildPostBattleVariants(opts: {
   missedChoices: readonly ChoiceEntry[];
   seed?: number;
   maxCount?: number;
+  profile?: MasteryProfile;
 }): VariantPracticeItem[] {
   const maxCount = Math.max(1, Math.min(2, opts.maxCount ?? 2));
   const rng = mulberry32(opts.seed ?? 20261218);
@@ -337,6 +338,7 @@ export function buildPostBattleVariants(opts: {
 
   if (opts.battle.choicePack) {
     const pack = opts.battle.choicePack;
+    const archiveKey = choiceArchiveKeys(opts.profile);
     const usedIds = new Set<string>();
     const picked = opts.missedChoices.slice(0, maxCount);
     for (let i = 0; i < picked.length; i++) {
@@ -379,7 +381,7 @@ export function buildPostBattleVariants(opts: {
       const target = variantEntry || orig;
       const question = makeChoiceQuestion(target, i, rng);
       out.push({
-        originalKey: choiceKey(orig.id),
+        originalKey: archiveKey(orig),
         originalLabel: orig.prompt,
         cause,
         isVariant,

@@ -1,3 +1,4 @@
+import { reviewGroups } from '../src/core/review-groups';
 import { describe, expect, it } from 'vitest';
 import {
   buildPostBattleVariants,
@@ -177,5 +178,52 @@ describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
     const res = recordVariantRepair(store, '小明', wordKey('apple'), '词义混淆', true, true, 2000, false);
     expect(res.repaired).toBe(true);
     expect(prof.items[wordKey('apple')].vr?.cause).toBe('词义混淆');
+  });
+});
+
+describe('双人战后错题归属', () => {
+  const apple = { en: 'apple', zh: '苹果' };
+  const dog = { en: 'dog', zh: '狗' };
+  it.each(['duel', 'coop'] as const)('%s 右侧独自答错，只修复右侧档案', playMode => {
+    const battle = baseBattle({ playMode });
+    const groups = reviewGroups(battle, { p1: {}, p2: { missedWords: [apple] } });
+    expect(groups).toHaveLength(1);
+    const [g] = groups;
+    expect(g.owner).toBe('小红');
+    const store = defaultMasteryStore();
+    const [v] = buildPostBattleVariants({ battle, missedWords: g.missed, missedChoices: [] });
+    for (const name of Object.values(battle.names)) {
+      applyAnswer(ensureProfile(store, name), v.question, name === '小明', 1000);
+    }
+    const before = JSON.stringify(store.players['小明']);
+    recordVariantRepair(store, g.owner!, v.originalKey, v.cause.tag, v.isVariant, true, 2000, false);
+    expect(store.players['小红'].items[v.originalKey].vr).toBeDefined();
+    expect(JSON.stringify(store.players['小明'])).toBe(before);
+  });
+
+  it('双方清单分别去重，只有交集进入不署名的共同练习', () => {
+    const groups = reviewGroups(baseBattle(), {
+      p1: { missedWords: [dog, dog, apple] },
+      p2: { missedWords: [{ ...apple, en: 'Apple' }] },
+    });
+    expect(groups.map(g => [g.owner, g.missed.length])).toEqual([['小明', 2], ['小红', 1], [null, 1]]);
+    expect(groups[2].missed).toEqual([apple]);
+  });
+
+  it('AI 不出题，试玩不记档案', () => {
+    const players = { p1: {}, p2: { missedWords: [dog] } };
+    expect(reviewGroups(baseBattle({ ai: 'normal' }), players)).toEqual([]);
+    expect(reviewGroups(baseBattle({ trial: { started: 1, step: 1 } }), players)[0].owner).toBeNull();
+  });
+
+  it('题包按玩家原档案中的同题键修复', () => {
+    const battle = baseBattle({ choicePack: MATH_PACK });
+    const orig = MATH_PACK.questions[0];
+    const [g] = reviewGroups(battle, { p1: {}, p2: { missedChoices: [orig] } });
+    const profile = ensureProfile(defaultMasteryStore(), g.owner!);
+    const key = choiceKey('old-id');
+    profile.items[key] = { b: 0, d: 0, r: 0, w: 1, l: 1, e: { ...orig, id: 'old-id' } };
+    const [v] = buildPostBattleVariants({ battle, profile, missedWords: [], missedChoices: g.missedChoices });
+    expect(v.originalKey).toBe(key);
   });
 });

@@ -347,6 +347,8 @@ async function main() {
     const reviewBtn = res.locator('.sc-result-foot button', { hasText: '错题再练' })
     assert.ok(await reviewBtn.count() >= 1, '结算页缺少错题再练按钮')
     await reviewBtn.first().tap()
+    const pickPlayer = res.locator('.sc-review button', { hasText: 'P1' })
+    if (await pickPlayer.count()) await pickPlayer.first().tap()
     await res.waitForSelector('.sc-review', { timeout: 5000 })
     notes.checks.push('result-missed-and-review-dialog')
     const dialogHasClock = await res.evaluate(() => Boolean(document.querySelector('.sc-review-clock svg.clock-face')))

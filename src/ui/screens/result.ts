@@ -1,3 +1,4 @@
+import { reviewGroups, type ReviewGroup } from '../../core/review-groups';
 import { resultPose } from '../common/awakening';
 import { resultCollection } from './collection';
 import { resultFeedback } from '../../core/result-feedback';
@@ -315,15 +316,42 @@ function mergeMissed(pair: MissedPair): { missed: WordEntry[]; missedChoices: Ch
   return { missed, missedChoices: Array.from(choicesById.values()) };
 }
 
+function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, groups: ReviewGroup[], label: string, trigger: HTMLElement) {
+  const title = (g: ReviewGroup) => g.side
+    ? g.side.toUpperCase() + ' ' + (g.owner || (battle.trial ? '试玩' : '共用档案'))
+    : '一起练共同错题';
+  const start = (group: ReviewGroup) => {
+    track({ e: 'after', act: 'review', pid: group.owner === null ? undefined : pidForName(group.owner) });
+    openReviewDialog(root, ctx, { ...group, label: title(group), battle }, trigger);
+  };
+  if (groups.length === 1) return start(groups[0]);
+  const panel = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': label },
+    h('h2', null, '轮到谁练？'), h('p', null, '各练各的错题，一起练不记个人修复。'));
+  const mask = h('div', { class: 'sc-review-mask' }, panel);
+  for (const group of groups) {
+    const count = battle.choicePack ? group.missedChoices.length : group.missed.length;
+    const btn = h('button', { class: 'btn', type: 'button' }, title(group) + ' · 练 ' + Math.min(count, 2) + ' 题');
+    onTap(btn, () => { mask.remove(); start(group); });
+    panel.appendChild(btn);
+  }
+  const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
+  onTap(close, () => { mask.remove(); trigger.focus(); });
+  panel.appendChild(close);
+  root.appendChild(mask);
+}
+
 /** 战后错因变式修复弹窗（N07）：按错因给 1～2 道非原题变式，同题背答案不计为修复，通过后记入档案供 7 天后复验。 */
 function openReviewDialog(
   root: HTMLElement,
   ctx: { audio: { play(name: string): void }; settings: { muted: boolean } },
-  opts: { label: string; battle: BattleParams; missed: WordEntry[]; missedChoices: ChoiceEntry[] },
+  opts: ReviewGroup & { label: string; battle: BattleParams },
   returnFocus: HTMLElement,
 ): void {
   const isChoice = Boolean(opts.battle.choicePack);
+  const store = loadMastery();
+  const owner = opts.owner;
   const variants = buildPostBattleVariants({
+    profile: owner === null ? undefined : store.players[owner],
     battle: opts.battle,
     missedWords: opts.missed,
     missedChoices: opts.missedChoices,
@@ -337,8 +365,6 @@ function openReviewDialog(
   const mask = h('div', { class: 'sc-review-mask' }, dialog);
   const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
   onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); mask.remove(); returnFocus.focus(); });
-  const store = loadMastery();
-  const p1Name = (opts.battle.names?.p1 || '').trim();
   let index = 0;
   let correct = 0;
   let repairedCount = 0;
@@ -352,7 +378,7 @@ function openReviewDialog(
         h(
           'p',
           { class: 'sc-review-explanation' },
-          repairedCount > 0
+          owner === null ? '练习完成，本次不记个人修复。' : repairedCount > 0
             ? `已用变式修复 ${repairedCount} 个错因，5～9 天后再练可检验真正稳固。`
             : '下次试试自己答，独立答对变式就能修复。',
         ),
@@ -366,7 +392,7 @@ function openReviewDialog(
         h('span', { class: 'sc-review-cause-tag' }, '错因：' + item.cause.tag),
         h('span', { class: 'sc-review-cause-note' }, item.variantNote),
       );
-      let assisted = false;
+      let assisted = owner === null;
       const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '排除两项');
       const feedback = h('p', { 'aria-live': 'polite' });
       const explanation = item.explanation
@@ -430,7 +456,7 @@ function openReviewDialog(
           choices.children[q.answerIndex].classList.add('sc-review-correct');
           if (matched) {
             correct++;
-            const rep = recordVariantRepair(store, p1Name, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
+            const rep = owner === null ? { repaired: false } : recordVariantRepair(store, owner, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
             if (rep.repaired) repairedCount++;
             feedback.textContent = rep.repaired ? '答对了！已记入错因修复。'
               : assisted ? '辅助练习答对了！掌握度不变。' : '答对了！本次未记入修复。';
@@ -566,7 +592,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     a: data.summary.players.p1,
     b: data.summary.players.p2,
   });
-  const reviewCount = isChoice ? missedChoices.length : missed.length;
+  const groups = reviewGroups(data.battle, data.summary.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
@@ -574,8 +600,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const added = saved.added;
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
-    track({ e: 'after', act: 'review', pid: metricPid });
-    openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
+    startReview(root, ctx, data.battle, groups, reviewLabel, review);
   });
   onTap(again, () => {
     ctx.audio.play('tap');
@@ -638,7 +663,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   );
   const nextTier = nextTierButton(ctx, data.battle, duelNextTierSignals(data));
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, defend, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, groups.length ? review : null, defend, again, setup, home),
   );
   const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
   root.appendChild(rewardBand)
@@ -819,15 +844,14 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   syncRestBanner();
 
   const { missed, missedChoices } = mergeMissed({ a: coop.players.p1, b: coop.players.p2 });
-  const reviewCount = isChoice ? missedChoices.length : missed.length;
+  const groups = reviewGroups(data.battle, coop.players);
   const reviewLabel = isChoice ? '练本局错题' : '练本局错词';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const saved = makeSave(ctx, data.battle, missed, missedChoices);
   const save = saved.button;
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
-    track({ e: 'after', act: 'review', pid: metricPid });
-    openReviewDialog(root, ctx, { label: reviewLabel, battle: data.battle, missed, missedChoices }, review);
+    startReview(root, ctx, data.battle, groups, reviewLabel, review);
   });
 
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再挑战');
@@ -901,7 +925,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   );
   const nextTier = nextTierButton(ctx, data.battle, coopNextTierSignals(data));
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, nextTier, reviewCount ? review : null, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, groups.length ? review : null, again, setup, home),
   );
 
   const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
