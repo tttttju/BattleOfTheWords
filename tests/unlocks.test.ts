@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { removeKey } from '../src/core/kv';
+import { readKey, removeKey, writeKey } from '../src/core/kv';
 import {
+  DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
   UNLOCKS_KEY,
   buyUnlockItem,
@@ -15,7 +16,6 @@ import {
   pendingUnlockBadgeCount,
   recordUnlockLogin,
   settleUnlocks,
-  synthesizeSticker,
 } from '../src/core/unlocks';
 import { ACHIEVEMENTS, HIT_EFFECTS, HUD_FRAMES, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary } from '../src/core/types';
@@ -102,7 +102,7 @@ describe('解锁与收藏扩展系统（U1～U3）', () => {
     expect(pendingUnlockBadgeCount('n:小明', now)).toBeGreaterThan(0);
   });
 
-  it('宝箱抽卡重复转碎片，满 3 碎片保底合成新卡', () => {
+  it('宝箱重复自动攒保底，第 3 次重复自动合成新卡，无需手动操作', () => {
     const now = Date.now();
     settleUnlocks(makeBattle(), makeDuelSummary(20, 5), now);
     const key = 'n:小明';
@@ -111,21 +111,62 @@ describe('解锁与收藏扩展系统（U1～U3）', () => {
     const first = openChest(key, fixedRand, now);
     expect(first.ok).toBe(true);
     expect(first.isDuplicate).toBe(false);
+    expect(first.autoSynth).toBeUndefined();
 
-    // 再给 3 个宝箱
-    for (let i = 0; i < SHARDS_PER_SYNTH; i++) {
+    // 第 1、2 次重复：只攒进度，不合成
+    for (let i = 1; i < SHARDS_PER_SYNTH; i++) {
       const dup = openChest(key, fixedRand, now);
       expect(dup.ok).toBe(true);
       expect(dup.isDuplicate).toBe(true);
+      expect(dup.autoSynth).toBeUndefined();
+      expect(getUnlockProfile(key, now).shards).toBe(i);
     }
-    expect(getUnlockProfile(key, now).shards).toBe(SHARDS_PER_SYNTH);
 
-    const synth = synthesizeSticker(key, () => 0, now);
-    expect(synth.ok).toBe(true);
-    expect(synth.sticker).toBeTruthy();
-    expect(synth.sticker!.id).not.toBe(first.sticker!.id);
-    expect(getUnlockProfile(key, now).stickers).toHaveLength(2);
-    expect(getUnlockProfile(key, now).shards).toBe(0);
+    // 第 3 次重复：自动合成，碎片清零，图鉴 +1
+    const third = openChest(key, fixedRand, now);
+    expect(third.ok).toBe(true);
+    expect(third.isDuplicate).toBe(true);
+    expect(third.autoSynth).toBeTruthy();
+    expect(third.autoSynth!.sticker.id).not.toBe(first.sticker!.id);
+    const prof = getUnlockProfile(key, now);
+    expect(prof.stickers).toHaveLength(2);
+    expect(prof.shards).toBe(0);
+  });
+
+  it('旧档攒下的碎片在对局结算时自动消化成新贴纸', () => {
+    const now = Date.now();
+    settleUnlocks(makeBattle(), makeDuelSummary(10, 5), now);
+    const key = 'n:小明';
+    // 模拟手动合成时代的旧档：直接写入 3 枚碎片（测试环境走内存回退，不校验返回值）
+    const raw = JSON.parse(readKey(UNLOCKS_KEY)!);
+    raw.profiles[key].shards = SHARDS_PER_SYNTH;
+    writeKey(UNLOCKS_KEY, JSON.stringify(raw));
+    const before = getUnlockProfile(key, now).stickers.length;
+
+    settleUnlocks(makeBattle(), makeDuelSummary(1, 1), now);
+    const prof = getUnlockProfile(key, now);
+    expect(prof.shards).toBe(0);
+    expect(prof.stickers.length).toBe(before + 1);
+  });
+
+  it('图鉴集齐后重复贴纸自动转星火，不再攒碎片', () => {
+    const now = Date.now();
+    settleUnlocks(makeBattle(), makeDuelSummary(10, 5), now);
+    const key = 'n:小明';
+    const raw = JSON.parse(readKey(UNLOCKS_KEY)!);
+    raw.profiles[key].stickers = STICKERS.map((s) => s.id);
+    raw.profiles[key].chests = 1;
+    writeKey(UNLOCKS_KEY, JSON.stringify(raw));
+    const sparksBefore = getUnlockProfile(key, now).sparks;
+
+    const res = openChest(key, () => 0.01, now);
+    expect(res.ok).toBe(true);
+    expect(res.isDuplicate).toBe(true);
+    expect(res.dupSparks).toBe(DUP_SPARKS_WHEN_FULL);
+    expect(res.autoSynth).toBeUndefined();
+    const prof = getUnlockProfile(key, now);
+    expect(prof.shards).toBe(0);
+    expect(prof.sparks).toBeGreaterThanOrEqual(sparksBefore + DUP_SPARKS_WHEN_FULL);
   });
 
   it('星火工坊兑换特效/边框/主题并装备，且基础 3 主题始终开放', () => {

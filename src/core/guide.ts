@@ -8,6 +8,8 @@ import { AWAKEN, GROWTH } from './awakening';
 import { DAILY_GOAL, MASTERED_BOX } from './mastery';
 import { TANG_REWARDS } from './tang-growth';
 import { MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
+import { SHARDS_PER_SYNTH } from './unlocks';
+import { STICKERS } from '../data/unlock-catalog';
 import type { ScreenName } from '../app';
 import { DEFAULT_CONFIG, HP_PRESETS, SUBJECT_LABELS, type CharacterId, type PlayMode } from './types';
 import { PLAY_LABELS, QUESTION_LABELS, REVIEW_MIN } from './modes';
@@ -158,7 +160,7 @@ export const LESSONS = {
       { name: '本局收获', text: '结算时点英雄下方的等级，查看刚解锁的外观和奖杯。中途退出不会增加熟练度。', art: 'nova' },
       { name: '星灵成长', text: `首局结束孵出小火狐！点「星灵」换伙伴。累计答对 ${GROWTH.slice(1).map(s => s.goal).join('、')} 题，你的星灵一起进化。`, art: 'sprout' },
       { name: '装扮工坊', text: `点「工坊」穿上恐龙睡衣，每答对 ${COSTUME_STEP} 题再解锁一套。往下看，用星火换披萨、泡泡等命中特效！`, art: 'blaze' },
-      { name: '我的徽章', text: '对战答对至少一题，结算称号变徽章！收藏室还能领养星灵伙伴、开星火宝箱集 36 张图鉴和换擂台皮肤。', art: 'volt' },
+      { name: '我的徽章', text: `对战答对至少一题，结算称号变徽章！收藏室还能领养星灵伙伴、开星火宝箱集 ${STICKERS.length} 张图鉴和换擂台皮肤。抽到重复不用管，攒 ${SHARDS_PER_SYNTH} 张自动变新贴纸！`, art: 'volt' },
     ],
   },
   daily: {

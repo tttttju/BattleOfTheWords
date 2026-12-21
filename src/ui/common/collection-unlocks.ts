@@ -2,11 +2,11 @@ import { COSTUMES, COSTUME_STEP, canWear } from '../../core/festival';
 import { GROWTH, growthStage } from '../../core/awakening';
 import type { AppContext } from '../../app';
 import {
+  DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
   buyUnlockItem,
   equipUnlockItem,
   getUnlockProfile,
-  synthesizeSticker,
 } from '../../core/unlocks';
 import {
   ACHIEVEMENTS,
@@ -290,6 +290,8 @@ export function renderStickersTab(
   rerender: () => void,
 ): void {
   const prof = getUnlockProfile(key);
+  const full = prof.stickers.length >= STICKERS.length;
+  const dots = '●'.repeat(Math.min(prof.shards, SHARDS_PER_SYNTH)) + '○'.repeat(Math.max(0, SHARDS_PER_SYNTH - prof.shards));
   const bar = h(
     'div',
     { class: 'ul-sticker-bar' },
@@ -297,19 +299,9 @@ export function renderStickersTab(
       ctx.audio.play('tap');
       openChestModal(root, ctx, key, rerender);
     }, 'ul-mini-btn' + (prof.chests > 0 ? ' is-on' : '')),
-    makeBtn(
-      `3 碎片合成新卡（${prof.shards}/${SHARDS_PER_SYNTH}）`,
-      () => {
-        const res = synthesizeSticker(key);
-        if (res.ok && res.sticker) {
-          ctx.audio.play('victory');
-          showUnlockBanner(root, `合成新图鉴：${res.sticker.emoji} ${res.sticker.name}！`);
-          rerender();
-        }
-      },
-      'ul-mini-btn',
-      prof.shards < SHARDS_PER_SYNTH || prof.stickers.length >= STICKERS.length,
-    ),
+    h('span', { class: 'ul-pill', role: 'status' }, full
+      ? `已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火`
+      : `重复贴纸自动变新卡 ${dots}`),
   );
   container.appendChild(bar);
 
@@ -336,7 +328,7 @@ export function renderStickersTab(
       onTap(cell, () => {
         ctx.audio.play('tap');
         if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
-        else showUnlockBanner(root, '打开星火宝箱或用 3 碎片合成即可收集！');
+        else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸会自动变成新卡！');
       });
       grid.appendChild(cell);
     }

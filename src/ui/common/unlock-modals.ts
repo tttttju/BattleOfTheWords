@@ -3,12 +3,12 @@ import type { AppContext } from '../../app';
 import { profileKey } from '../../core/collection';
 import type { BattleParams } from '../../core/types';
 import {
+  DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
   claimDailyTask,
   claimStreakReward,
   getUnlockProfile,
   openChest,
-  synthesizeSticker,
   type UnlockSettlement,
 } from '../../core/unlocks';
 import { ACHIEVEMENTS, PETS, STICKER_GROUPS, STICKERS, STREAK_MILESTONES, TITLES, UNLOCK_THEMES, type StickerDef } from '../../data/unlock-catalog';
@@ -31,7 +31,7 @@ export function showUnlockBanner(root: HTMLElement, text: string): void {
   }, 2800);
 }
 
-/** 星火宝箱开箱弹窗（支持连开与 3 碎片保底合成新卡） */
+/** 星火宝箱开箱弹窗（支持连开；重复贴纸自动攒保底，满 3 自动变新卡，无需手动合成） */
 export function openChestModal(
   root: HTMLElement,
   ctx: AppContext,
@@ -47,21 +47,23 @@ export function openChestModal(
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
 
-  let lastCard: { sticker: StickerDef; isDup: boolean; groupBonus?: string; fromSynth?: boolean } | null = null;
+  let lastCard: { sticker: StickerDef; isDup: boolean; groupBonus?: string; fromSynth?: boolean; dupSparks?: number } | null = null;
 
   const render = () => {
     modal.innerHTML = '';
     const prof = getUnlockProfile(key);
+    const full = prof.stickers.length >= STICKERS.length;
     const header = h(
       'div',
       { class: 'ul-head-row' },
       h('h2', { class: 'cn-strong' }, '星火宝箱'),
-      h('span', { class: 'ul-pill' }, `待开宝箱：${prof.chests} ｜ 碎片：${prof.shards}/${SHARDS_PER_SYNTH} ｜ 图鉴：${prof.stickers.length}/${STICKERS.length}`),
+      h('span', { class: 'ul-pill' }, `待开宝箱：${prof.chests} ｜ 图鉴：${prof.stickers.length}/${STICKERS.length}`),
     );
 
     const stage = h('div', { class: 'ul-chest-stage' });
     if (lastCard) {
       const grp = STICKER_GROUPS[lastCard.sticker.group];
+      const dupLeft = Math.max(1, SHARDS_PER_SYNTH - prof.shards);
       const card = h(
         'div',
         { class: `ul-sticker-reveal is-${lastCard.sticker.rarity}` },
@@ -73,12 +75,16 @@ export function openChestModal(
           'div',
           { class: 'ul-sticker-note' },
           lastCard.fromSynth
-            ? '碎片保底合成 · 新贴纸入手！'
-            : lastCard.isDup
-              ? '已拥有该贴纸，自动转化为 1 枚星火碎片！'
-              : lastCard.groupBonus
-                ? `新贴纸入手！集齐「${STICKER_GROUPS[lastCard.groupBonus as keyof typeof STICKER_GROUPS].name}」额外 +60 星火！`
-                : '新贴纸收录进百兽星图鉴！',
+            ? lastCard.groupBonus
+              ? `重复贴纸自动变成新贴纸！还集齐了「${STICKER_GROUPS[lastCard.groupBonus as keyof typeof STICKER_GROUPS].name}」+60 星火！`
+              : '重复贴纸集满 3 张，自动变成新贴纸！'
+            : lastCard.dupSparks
+              ? `图鉴已集齐！重复贴纸自动变成 +${lastCard.dupSparks} 星火！`
+              : lastCard.isDup
+                ? `这张已经有啦 · 再抽到 ${dupLeft} 次重复，就自动变新贴纸！`
+                : lastCard.groupBonus
+                  ? `新贴纸入手！集齐「${STICKER_GROUPS[lastCard.groupBonus as keyof typeof STICKER_GROUPS].name}」额外 +60 星火！`
+                  : '新贴纸收录进百兽星图鉴！',
         ),
       );
       stage.appendChild(card);
@@ -91,6 +97,13 @@ export function openChestModal(
       );
       stage.appendChild(box);
     }
+    // 保底进度只作展示：三格圆点，攒满自动变新卡，不需要孩子操作。
+    const dots = '●'.repeat(Math.min(prof.shards, SHARDS_PER_SYNTH)) + '○'.repeat(Math.max(0, SHARDS_PER_SYNTH - prof.shards));
+    stage.appendChild(h(
+      'div',
+      { class: 'ul-chest-tip', role: 'status' },
+      full ? `图鉴已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火` : `重复贴纸自动变新卡 ${dots}`,
+    ));
 
     const openBtn = h(
       'button',
@@ -102,24 +115,9 @@ export function openChestModal(
       ctx.audio.play('victory');
       const res = openChest(key);
       if (res.ok && res.sticker) {
-        lastCard = { sticker: res.sticker, isDup: Boolean(res.isDuplicate), groupBonus: res.groupBonus };
-        if (onUpdate) onUpdate();
-        render();
-      }
-    });
-
-    const canSynth = prof.shards >= SHARDS_PER_SYNTH && prof.stickers.length < STICKERS.length;
-    const synthBtn = h(
-      'button',
-      { class: 'btn ul-act-btn', type: 'button', ...(canSynth ? {} : { disabled: 'true' }) },
-      `3 碎片合成新卡（${prof.shards}/${SHARDS_PER_SYNTH}）`,
-    );
-    onTap(synthBtn, () => {
-      if (!canSynth) return;
-      ctx.audio.play('chargeReady');
-      const res = synthesizeSticker(key);
-      if (res.ok && res.sticker) {
-        lastCard = { sticker: res.sticker, isDup: false, groupBonus: res.groupBonus, fromSynth: true };
+        lastCard = res.autoSynth
+          ? { sticker: res.autoSynth.sticker, isDup: false, groupBonus: res.autoSynth.groupBonus, fromSynth: true }
+          : { sticker: res.sticker, isDup: Boolean(res.isDuplicate), groupBonus: res.groupBonus, dupSparks: res.dupSparks };
         if (onUpdate) onUpdate();
         render();
       }
@@ -133,7 +131,7 @@ export function openChestModal(
 
     modal.appendChild(header);
     modal.appendChild(stage);
-    modal.appendChild(h('div', { class: 'ul-foot-row' }, openBtn, synthBtn, closeBtn));
+    modal.appendChild(h('div', { class: 'ul-foot-row' }, openBtn, closeBtn));
   };
 
   render();

@@ -34,6 +34,8 @@ import {
 export const UNLOCKS_KEY = 'wordarena.unlocks.v1';
 export const CHEST_EVERY_CORRECT = 10;
 export const SHARDS_PER_SYNTH = 3;
+/** 图鉴集齐后，重复贴纸自动转成的星火数（不再攒碎片）。 */
+export const DUP_SPARKS_WHEN_FULL = 10;
 
 export interface DailyTask {
   id: 'correct8' | 'streak3' | 'play1';
@@ -547,6 +549,11 @@ export function settleUnlocks(
       if (!wasDone && t.progress >= t.goal) gain.completedTasks.push(t.label);
     }
 
+    // 旧档迁移：手动合成时代攒下的碎片，结算时自动消化成新贴纸（集组奖励计入星火收获）。
+    while (prof.shards >= SHARDS_PER_SYNTH && prof.stickers.length < STICKERS.length) {
+      if (!autoSynthesize(prof, Math.random, gain)) break;
+    }
+
     evaluateUnlocks(prof, gain);
     result.players[side] = gain;
   }
@@ -555,12 +562,40 @@ export function settleUnlocks(
   return result;
 }
 
-/** 开启 1 个星火宝箱，抽 1 张百兽星图鉴贴纸（重复转碎片，集满一组奖 60 星火） */
+/**
+ * 碎片保底内部实现：满 3 碎片自动合成 1 张尚未拥有的新贴纸。
+ * 碎片不再是玩家可见货币，孩子无需理解与手动操作；旧档攒下的碎片在开箱或结算时自动消化。
+ */
+function autoSynthesize(
+  prof: UnlockProfile,
+  rand: () => number,
+  gain: PlayerUnlockGain,
+): { sticker: StickerDef; groupBonus?: StickerGroup } | undefined {
+  if (prof.shards < SHARDS_PER_SYNTH) return undefined;
+  const missing = STICKERS.filter((s) => !prof.stickers.includes(s.id));
+  if (!missing.length) return undefined;
+  prof.shards -= SHARDS_PER_SYNTH;
+  const picked = missing[Math.floor(rand() * missing.length)] || missing[0];
+  prof.stickers.push(picked.id);
+  let groupBonus: StickerGroup | undefined;
+  const groupStickers = STICKERS.filter((s) => s.group === picked.group);
+  if (!prof.completedGroups.includes(picked.group) && groupStickers.every((s) => prof.stickers.includes(s.id))) {
+    prof.completedGroups.push(picked.group);
+    prof.sparks += 60;
+    gain.sparksGained += 60;
+    groupBonus = picked.group;
+  }
+  return { sticker: picked, ...(groupBonus ? { groupBonus } : {}) };
+}
+
+/** 开启 1 个星火宝箱，抽 1 张百兽星图鉴贴纸；重复自动攒保底，满 3 自动合成新卡，集齐后重复转星火 */
 export function openChest(key: string, rand: () => number = Math.random, now = Date.now()): {
   ok: boolean;
   sticker?: StickerDef;
   isDuplicate?: boolean;
   groupBonus?: StickerGroup;
+  autoSynth?: { sticker: StickerDef; groupBonus?: StickerGroup };
+  dupSparks?: number;
   gain?: PlayerUnlockGain;
 } {
   const store = loadUnlockStore(now);
@@ -576,10 +611,20 @@ export function openChest(key: string, rand: () => number = Math.random, now = D
 
   const isDuplicate = prof.stickers.includes(picked.id);
   let groupBonus: StickerGroup | undefined;
+  let autoSynth: { sticker: StickerDef; groupBonus?: StickerGroup } | undefined;
+  let dupSparks = 0;
   const gain = emptyGain();
 
   if (isDuplicate) {
-    prof.shards += 1;
+    if (prof.stickers.length >= STICKERS.length) {
+      // 图鉴已集齐：重复直接转星火，不再攒无用的碎片。
+      dupSparks = DUP_SPARKS_WHEN_FULL;
+      prof.sparks += dupSparks;
+      gain.sparksGained += dupSparks;
+    } else {
+      prof.shards += 1;
+      autoSynth = autoSynthesize(prof, rand, gain);
+    }
   } else {
     prof.stickers.push(picked.id);
     // 检查该系列 6 张是否全部集齐
@@ -590,39 +635,18 @@ export function openChest(key: string, rand: () => number = Math.random, now = D
       gain.sparksGained += 60;
       groupBonus = picked.group;
     }
+    // 旧档可能攒着 ≥3 碎片：开箱时一并自动消化。
+    if (prof.shards >= SHARDS_PER_SYNTH) autoSynth = autoSynthesize(prof, rand, gain);
   }
 
   evaluateUnlocks(prof, gain);
   saveUnlockStore(store);
-  return { ok: true, sticker: picked, isDuplicate, groupBonus, gain };
-}
-
-/** 满 3 碎片保底合成 1 张尚未拥有的新贴纸 */
-export function synthesizeSticker(key: string, rand: () => number = Math.random, now = Date.now()): {
-  ok: boolean;
-  reason?: string;
-  sticker?: StickerDef;
-  groupBonus?: StickerGroup;
-} {
-  const store = loadUnlockStore(now);
-  const prof = getUnlockProfile(key, now, store);
-  if (prof.shards < SHARDS_PER_SYNTH) return { ok: false, reason: '碎片不足 3 个' };
-  const missing = STICKERS.filter((s) => !prof.stickers.includes(s.id));
-  if (!missing.length) return { ok: false, reason: '已集齐全部 36 张图鉴！' };
-
-  prof.shards -= SHARDS_PER_SYNTH;
-  const picked = missing[Math.floor(rand() * missing.length)] || missing[0];
-  prof.stickers.push(picked.id);
-  let groupBonus: StickerGroup | undefined;
-  const groupStickers = STICKERS.filter((s) => s.group === picked.group);
-  if (!prof.completedGroups.includes(picked.group) && groupStickers.every((s) => prof.stickers.includes(s.id))) {
-    prof.completedGroups.push(picked.group);
-    prof.sparks += 60;
-    groupBonus = picked.group;
-  }
-  evaluateUnlocks(prof, emptyGain());
-  saveUnlockStore(store);
-  return { ok: true, sticker: picked, groupBonus };
+  return {
+    ok: true, sticker: picked, isDuplicate, groupBonus,
+    ...(autoSynth ? { autoSynth } : {}),
+    ...(dupSparks ? { dupSparks } : {}),
+    gain,
+  };
 }
 
 export type ShopCategory = 'pet' | 'title' | 'theme' | 'effect' | 'frame';
