@@ -9,9 +9,7 @@ const REPO_ROOT = resolve(dirname(__filename), '..');
 
 const POSES = ['idle', 'attack', 'hit', 'win', 'portrait'];
 const HD_MIN_PX = 400;
-const CEL_OUTLINE_BACKLOG = [
-  'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong',
-];
+const CEL_OUTLINE_BACKLOG = [];
 
 function webpMeta(filePath) {
   if (!existsSync(filePath)) return null;

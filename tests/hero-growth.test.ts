@@ -40,16 +40,11 @@ describe('角色成长外观架构与 3D 同步（P2）', () => {
     });
   });
 
-  it('精确登记剩余 6 位 2D 描边待重绘角色，深海奇兵 4 位与貔貅/麒麟已转定格木偶', () => {
-    expect(CEL_STYLE_HEROES).toHaveLength(6);
-    expect(isCelStyleHero('baize')).toBe(true);
-    expect(isCelStyleHero('yinglong')).toBe(true);
-    expect(isCelStyleHero('pixiu')).toBe(false);
-    expect(isCelStyleHero('qilin')).toBe(false);
-    expect(isCelStyleHero('otter')).toBe(false);
-    expect(isCelStyleHero('crab')).toBe(false);
-    expect(isCelStyleHero('blaze')).toBe(false);
-    expect(isCelStyleHero('tuantuan')).toBe(false);
+  it('2D 描边待重绘名单已全部清零，56 位角色画风收敛完成', () => {
+    expect(CEL_STYLE_HEROES).toHaveLength(0);
+    for (const id of ['pixiu', 'qilin', 'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong', 'otter', 'pearl', 'penguin', 'crab', 'blaze', 'tuantuan']) {
+      expect(isCelStyleHero(id)).toBe(false);
+    }
     const css = readFileSync(resolve('src/styles/guardians.css'), 'utf8');
     expect(css).toContain('[data-art-style="cel"]');
   });

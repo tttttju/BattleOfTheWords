@@ -4,10 +4,8 @@ import type { CharacterId } from './types';
 
 export type HeroGrowthKind = 'suit' | 'palette' | 'aurora';
 
-/** 视觉画风分类：用于对尚未完成木偶重绘的 2D 描边批次做温和光影收敛，并供美术巡检对齐。 */
-export const CEL_STYLE_HEROES: readonly CharacterId[] = [
-  'baize', 'jiuwei', 'suanni', 'xiezhi', 'diting', 'yinglong',
-];
+/** 视觉画风分类：保留扩展口，全部 12 位 2D 描边角色已完成定格木偶重绘，当前清零。 */
+export const CEL_STYLE_HEROES: readonly CharacterId[] = [];
 
 const CEL_SET = new Set<string>(CEL_STYLE_HEROES);
 
