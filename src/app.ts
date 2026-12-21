@@ -1,3 +1,4 @@
+import { routeAnswerKey } from './ui/common/active-answer';
 import { stopName } from './audio/beast';
 import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
@@ -148,6 +149,7 @@ export function startApp(host: HTMLElement): AppContext {
   fit();
 
   // 防误触：长按菜单、双指缩放、拖拽图片、选中文字（输入框除外）
+  document.addEventListener('keydown', routeAnswerKey);
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault() as any);
   document.addEventListener('dragstart', (e) => e.preventDefault());

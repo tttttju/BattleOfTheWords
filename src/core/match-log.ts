@@ -108,6 +108,7 @@ export const Q_MODE_CODE: Record<string, number> = {
   listen: 2,
   pic2en: 3,
   choice: 4,
+  fill: 5, tiles: 6, spell: 7, number: 8,
 };
 
 function codeForQuestion(q: BattleQuestion, cfgMode: QuestionMode): number {

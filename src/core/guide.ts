@@ -1,3 +1,4 @@
+import { INPUT_BOX } from './active-answer';
 import { guardian } from './guardians';
 import { POINTS } from './glory';
 import { COMFORT_ZONE_MIN_ACC, COMFORT_ZONE_MIN_ANSWERED, TIER_BASE_POINTS } from './tier';
@@ -113,7 +114,7 @@ export const LESSONS = {
   review: {
     name: '错题复习', title: '再练一遍，记得更牢',
     steps: [
-      '对战结束点「错词再练」或「错题再练」，按错因练 1～2 道变式。先自己答，卡住点「排除两项」，再点「看答案」。',
+      '对战结束点「错词再练」或「错题再练」，按错因练 1～2 道变式。先自己答。拼写或计算卡住可点「换成选择题」，再点「排除两项」「看答案」。',
       `到期的英语词攒够 ${REVIEW_MIN} 个，大厅就会出现「今日复习」。点它就能开练。`,
       '两人用不同名字。双方都有错题时选自己，只有一方错就直接练。有共同错题可点「一起练共同错题」，不记个人修复。',
     ], cards: [
@@ -166,7 +167,9 @@ export const LESSONS = {
       '大厅点「每日修炼」，点「换玩家」选名字。没写名字的玩家共用一张星图。',
       `先复习，再练开局页选的新题。每天答对 ${DAILY_GOAL} 道不同的新题或到期题，得一枚星章。对局也算！`,
       `点星星看进度。答错变暗，点「再试一次」答对就恢复。按时复习到 ${MASTERED_BOX} 档才点亮。提前答对不升档。`,
-    ], cards: [],
+    ], cards: [
+      { name: '自己来答', text: `点「直接拼」或「直接算」挑战当前题。复习到 ${INPUT_BOX} 档开始补空，再练拼词和数字输入。点退格修改，点确认交卷。`, art: 'blaze' },
+    ],
   },
   clock: {
     name: '认识钟表', title: '认钟面三步：短针、长针、5 分钟',

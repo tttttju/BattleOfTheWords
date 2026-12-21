@@ -1151,3 +1151,10 @@
   }
 }
 .sc-review-help button + button { margin-left: 24px; }
+.sc-review-options[hidden] { display: none; }
+.sc-review.panel.sc-review-input { padding: 22px 40px; }
+.sc-review-input .sc-review-counter { margin-bottom: 0; }
+.sc-review-input h2 { font-size: 46px; margin: 6px 0 10px; }
+.sc-review-input p[aria-live] { margin: 4px 0; font-size: 28px; }
+.sc-review-input > div > .btn-primary:disabled { display: none; }
+.sc-review-input > button { margin-top: 8px; }

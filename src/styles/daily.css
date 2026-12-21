@@ -79,3 +79,14 @@
 .dy-screen .sc-roster-grid .btn { width: 350px; padding: 0 8px; font-size: 36px; letter-spacing: 0; }
 .dy-screen .sc-roster-head { justify-content: center; }
 .dy-option svg { flex-shrink: 0; }
+
+.answer-pad { outline: none; font-size: 32px; }
+.answer-line { display: flex; justify-content: center; align-items: center; margin: 8px 0; }
+.answer-line strong { min-width: 320px; font: bold 46px monospace; letter-spacing: 7px; margin: 0 24px; }
+.answer-pad .answer-line .btn { min-width: 94px; min-height: 92px; height: 92px; margin: 0 4px; padding: 0 10px; font-size: 38px; text-transform: none; }
+.answer-pad .answer-line .btn:disabled { opacity: .48; }
+.dy-quiz.dy-input .dy-prompt { height: 138px; }
+.dy-input .dy-feedback { margin-top: 12px; }
+.dy-log .dy-start { display: flex; justify-content: center; }
+.dy-start .dy-go { flex: 1; }
+.dy-start .btn + .btn { margin-left: 12px; }

@@ -1,3 +1,5 @@
+import { activeTask, INPUT_BOX } from '../../core/active-answer';
+import { answerPad } from '../common/active-answer';
 import { reviewGroups, type ReviewGroup } from '../../core/review-groups';
 import { resultPose } from '../common/awakening';
 import { resultCollection } from './collection';
@@ -386,11 +388,13 @@ function openReviewDialog(
     } else {
       const item = variants[index];
       const q = item.question;
+      const box = owner === null ? 0 : store.players[owner]?.items[item.originalKey]?.b || 0;
+      const task = activeTask(q, Math.max(INPUT_BOX + 1, box), opts.battle.choicePack?.subject === 'math');
       const causeBanner = h(
         'div',
         { class: 'sc-review-cause' },
         h('span', { class: 'sc-review-cause-tag' }, '错因：' + item.cause.tag),
-        h('span', { class: 'sc-review-cause-note' }, item.variantNote),
+        h('span', { class: 'sc-review-cause-note' }, task && q.mode !== 'choice' ? '看中文拼英文' : item.variantNote),
       );
       let assisted = owner === null;
       const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '排除两项');
@@ -410,18 +414,36 @@ function openReviewDialog(
         : null;
       if (speakBtn) {
         onTap(speakBtn, () => {
-          if (q.mode === 'zh2en' && !ctx.settings.muted && next.disabled) {
+          if ((task || q.mode === 'zh2en') && !ctx.settings.muted && next.disabled) {
             assisted = true;
-            feedback.textContent = '听音选英文 · 本题算辅助练习';
+            feedback.textContent = '已朗读 · 本题算辅助练习';
           }
           speakEnglish(word, ctx.settings.muted);
         });
       }
       const help = h('div', { class: 'sc-review-help' }, hint, speakBtn);
+      const pad = task && answerPad(task, value => {
+        if (!next.disabled) return;
+        settle(value === task.answer, task.answer);
+      });
+      if (pad) {
+        hint.textContent = '换成选择题';
+        choices.hidden = true;
+        dialog.classList.add('sc-review-input');
+      }
       let reduced = false;
       onTap(hint, () => {
         if (!next.disabled) return;
         assisted = true;
+        if (pad?.isConnected) {
+          pad.remove();
+          dialog.classList.remove('sc-review-input');
+          choices.hidden = false;
+          promptNode.textContent = q.prompt;
+          hint.textContent = '排除两项';
+          feedback.textContent = '切换后算辅助练习';
+          return;
+        }
         if (!reduced) {
           reduced = true;
           const keep = (q.answerIndex + 1 + Math.floor(Math.random() * (q.options.length - 1))) % q.options.length;
@@ -437,7 +459,22 @@ function openReviewDialog(
         feedback.textContent = '辅助练习 · 答案是 ' + q.options[q.answerIndex];
         finish();
       });
+      function settle(matched: boolean, expected: string) {
+        if (assisted) assistedCount++;
+        ctx.audio.play(matched ? 'correct' : 'wrong');
+        if (matched) {
+          correct++;
+          const rep = owner === null ? { repaired: false } : recordVariantRepair(store, owner, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
+          if (rep.repaired) repairedCount++;
+          feedback.textContent = rep.repaired ? '答对了！已记入错因修复。'
+            : assisted ? '辅助练习答对了！掌握度不变。' : '答对了！本次未记入修复。';
+        } else {
+          feedback.textContent = '正确答案：' + expected + ' · ' + item.cause.tip;
+        }
+        finish();
+      }
       function finish() {
+        dialog.classList.remove('sc-review-input');
         help.hidden = true;
         if (explanation) explanation.hidden = false;
         choices.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
@@ -450,21 +487,10 @@ function openReviewDialog(
           : h('button', { class: 'btn btn-ghost' }, option);
         onTap(button, () => {
           if (!next.disabled || button.disabled) return;
-          if (assisted) assistedCount++;
           const matched = choice === q.answerIndex;
-          ctx.audio.play(matched ? 'correct' : 'wrong');
           choices.children[q.answerIndex].classList.add('sc-review-correct');
-          if (matched) {
-            correct++;
-            const rep = owner === null ? { repaired: false } : recordVariantRepair(store, owner, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
-            if (rep.repaired) repairedCount++;
-            feedback.textContent = rep.repaired ? '答对了！已记入错因修复。'
-              : assisted ? '辅助练习答对了！掌握度不变。' : '答对了！本次未记入修复。';
-          } else {
-            button.classList.add('sc-review-wrong');
-            feedback.textContent = '正确答案：' + q.options[q.answerIndex] + ' · ' + item.cause.tip;
-          }
-          finish();
+          if (!matched) button.classList.add('sc-review-wrong');
+          settle(matched, q.options[q.answerIndex]);
         });
         choices.appendChild(button);
       });
@@ -476,7 +502,7 @@ function openReviewDialog(
           ? h('div', { class: 'sc-review-prompt' },
             h('div', { class: 'sc-review-clock' }, createClockPrompt(clockMeta!)),
             h('h2', null, q.prompt))
-          : h('h2', null, q.prompt);
+          : h('h2', null, task ? task.prompt : q.prompt);
       dialog.appendChild(
         h(
           'div',
@@ -485,6 +511,7 @@ function openReviewDialog(
           causeBanner,
           promptNode,
           help,
+          pad || null,
           choices,
           feedback,
           explanation,
@@ -493,9 +520,11 @@ function openReviewDialog(
       );
     }
     dialog.appendChild(close);
+    dialog.querySelector<HTMLElement>('.answer-pad')?.focus();
   };
   render();
   root.appendChild(mask);
+  dialog.querySelector<HTMLElement>('.answer-pad')?.focus();
 }
 
 /** 保存错题包 / 双方错词（团队合并同题）。 */

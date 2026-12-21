@@ -34,14 +34,14 @@ function append(el: Node, children: Child[]) {
 /**
  * 触屏友好的点击：pointerdown 立刻响应（大屏上 click 有延迟，两人同时点也互不影响）。
  * 同时保留键盘回退（Enter/Space 触发的 detail === 0 click），确保聚焦按钮可用键盘激活。
- * 同一元素 250ms 内重复触发会被忽略（防抖，避免一次点击触发两次）。
+ * 默认同一元素 250ms 内，输入键可以设为 0。间隔内重复触发会被忽略（防抖，避免一次点击触发两次）。
  * 返回解绑函数。
  */
-export function onTap(el: HTMLElement, handler: (e: PointerEvent) => void): () => void {
+export function onTap(el: HTMLElement, handler: (e: PointerEvent) => void, debounceMs = 250): () => void {
   let last = -Infinity;
   const trigger = (e: PointerEvent) => {
     const t = performance.now();
-    if (t - last < 250) return;
+    if (t - last < debounceMs) return;
     last = t;
     handler(e);
   };

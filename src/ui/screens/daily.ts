@@ -1,10 +1,13 @@
+import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
+import { activeTask } from '../../core/active-answer';
+import { answerPad } from '../common/active-answer';
 import { summonScene } from '../common/guardian-book';
 import { recordDailyStampUnlock } from '../../core/unlocks';
 import { POINTS as GLORY } from '../../core/glory';
 import type { MountFn } from '../../app';
 import { dailySource } from '../../core/daily';
 import {
-  applyAnswer, choiceKey, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
+  applyAnswer, choiceArchiveKeys, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
   MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem, wordKey,
 } from '../../core/mastery';
 import { getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
@@ -136,6 +139,7 @@ export const mountDaily: MountFn = (root, ctx) => {
   function map() {
     flush();
     flushDailyLog();
+    stopSpeaking();
     inQuiz = false;
     day = dayKey();
     const profile = store.players[name];
@@ -144,6 +148,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     const items = profile?.items ?? {};
     const keys = Object.keys(items);
     const next = source.next(profile);
+    const direct = next && activeTask(next, MASTERED_BOX, isArithmetic(next));
     const switchName = () => selectPlayer(root, '谁来修炼？', name, chosen => {
       flush();
       flushDailyLog();
@@ -168,7 +173,9 @@ export const mountDaily: MountFn = (root, ctx) => {
       h('div', { class: 'dy-hint' }, '新题和到期题，每题每天算一次'),
       h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道到期' :
         next ? '新题 · ' + source.label : progress.earned ? '到期题已练完，明天见！' : '没有新题了，去开局页换一组吧'),
-      next ? button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go') :
+      next ? h('div', { class: 'dy-start' },
+        button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go'),
+        direct ? button(direct.kind === 'number' ? '直接算' : '直接拼', () => quiz(next, true)) : null) :
         button(progress.earned ? '回到大厅' : '去选题', () => ctx.go(progress.earned ? 'home' : 'setup'), 'dy-go'));
     const chart = h('section', { class: 'dy-card dy-chart' });
     const pages = Math.max(1, Math.ceil(keys.length / POINTS.length));
@@ -222,10 +229,14 @@ export const mountDaily: MountFn = (root, ctx) => {
     body.appendChild(h('div', { class: 'dy-columns' }, left, chart));
   }
 
-  function quiz(q: BattleQuestion) {
+  // 到期题可能来自其他学科，只有可辨认的算式使用数字键盘。
+  function isArithmetic(q: BattleQuestion) {
+    return q.mode === 'choice' && /[+×÷−=＋－*/-]/.test(q.prompt);
+  }
+  function quiz(q: BattleQuestion, direct = false) {
     flush();
     if (getPlaytimeStatus().locked) {
-      openRestLockModal(root, ctx, { onRest: map, onUnlocked: () => quiz(q) });
+      openRestLockModal(root, ctx, { onRest: map, onUnlocked: () => quiz(q, direct) });
       return;
     }
     inQuiz = true;
@@ -247,17 +258,22 @@ export const mountDaily: MountFn = (root, ctx) => {
     const explanation = h('div', { class: 'dy-tip' });
     const optionFaces = q.mode === 'choice' ? q.entry.clock?.optionFaces : undefined;
     const hasOptionFaces = Boolean(optionFaces && Object.keys(optionFaces).length === 4);
-    const choices = q.options.map((option,i) => {
-      const btn = button(option, () => {
+    const qKey = q.mode === 'choice' ? choiceArchiveKeys(store.players[name])(q.entry) : wordKey(q.word.en);
+    const box = store.players[name]?.items[qKey]?.b || 0;
+    const task = activeTask(q, direct ? MASTERED_BOX : box, isArithmetic(q));
+    let answered = false;
+    function answer(i: number, typed?: string) {
+      if (answered) return;
+      answered = true;
+      stopSpeaking();
       flush();
       const perfNow = performance.now();
       const now = Date.now();
-      const correct = i === q.answerIndex;
+      const correct = task ? typed === task.answer : i === q.answerIndex;
       const session = dailyLog;
-      const qKey = q.mode === 'choice' ? choiceKey(q.entry.id) : wordKey(q.word.en);
       const beforeItem = store.players[name]?.items[qKey];
       if (session) {
-        const qm = q.mode === 'choice'
+        const qm = task ? Q_MODE_CODE[task.kind] : q.mode === 'choice'
           ? Q_MODE_CODE.choice
           : (Q_MODE_CODE[q.mode] !== undefined ? Q_MODE_CODE[q.mode] : 0);
         const row: AnswerRowFull = [
@@ -268,7 +284,7 @@ export const mountDaily: MountFn = (root, ctx) => {
           Math.max(0, Math.round(perfNow - session.quizAt)),
           correct ? 0 : 1,
           i,
-          correct ? '' : String(q.options[i] || ''),
+          correct ? '' : typed ?? String(q.options[i] || ''),
           beforeItem ? beforeItem.b : 0,
           beforeItem && isDue(beforeItem, now) ? 1 : 0,
           0,
@@ -285,7 +301,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       }
       choices.forEach(b => { b.disabled = true; });
       choices[q.answerIndex].classList.add('correct');
-      if (!correct) {
+      if (!correct && !task) {
         choices[i].classList.add('wrong');
         choices[q.answerIndex].insertBefore(icon('sparkle', 40), choices[q.answerIndex].firstChild);
       }
@@ -306,15 +322,17 @@ export const mountDaily: MountFn = (root, ctx) => {
         summonScene(root, root, ctx, seat, reward.hero, '继续修炼', () => {});
       }
       const next = source.next(player, now);
-      feedback.textContent = !correct ? '星火变暗了，看看带星星的答案！' : reward && !reward.saved ? '本次进度未保存' :
+      feedback.textContent = !correct ? (task ? '正确答案是 ' + task.answer : '星火变暗了，看看带星星的答案！') : reward && !reward.saved ? '本次进度未保存' :
         reward ? (won ? '今日星章到手！' : '纠错成功！') + '荣耀 +' + reward.gained :
         starState(item) === 'lit' ? '答对了，星星点亮！' : '答对了，星火在闪耀！';
       explanation.textContent = q.mode === 'choice' && q.entry.explanation ? q.entry.explanation :
         correct ? item.b + ' / ' + MASTERED_BOX + ' 档　·　' + schedule(item) : '再答对一次，找回这颗星火。';
       fitQuestion();
-      controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item)), 'dy-go') :
+      controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item), direct), 'dy-go') :
         next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
-    }, hasOptionFaces ? 'dy-option dy-option-clock' : 'dy-option');
+    }
+    const choices = q.options.map((option,i) => {
+      const btn = button(option, () => answer(i), hasOptionFaces ? 'dy-option dy-option-clock' : 'dy-option');
       const optFace = hasOptionFaces ? optionFaces![option] : undefined;
       if (optFace) {
         btn.textContent = '';
@@ -326,10 +344,16 @@ export const mountDaily: MountFn = (root, ctx) => {
     const clock = q.mode === 'choice' && q.entry.clock && q.entry.clock.faces.length > 0 ? q.entry.clock : undefined;
     body.textContent = '';
     body.appendChild(head);
-    body.appendChild(h('section', { class: `dy-card dy-quiz${clock ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
+    const pad = task && answerPad(task, value => answer(-1, value));
+    if (pad) feedback.textContent = '填好后点确认';
+    if (task?.kind === 'spell' && pad && !ctx.settings.muted && canSpeak(task.answer)) {
+      pad.firstElementChild?.appendChild(button('听音', () => { speakEnglish(task.answer); pad.focus(); }));
+    }
+    body.appendChild(h('section', { class: `dy-card dy-quiz${task ? ' dy-input' : ''}${clock ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
       h('div', { class: `dy-prompt${clock ? ' dy-prompt-clock' : ''}` },
-        clock ? createClockPrompt(clock) : null, h('span', null, q.prompt)), h('div', { class: 'dy-options' }, choices),
+        clock ? createClockPrompt(clock) : null, h('span', null, task ? task.prompt : q.prompt)), pad || h('div', { class: 'dy-options' }, choices),
       feedback, explanation, controls));
+    pad?.focus();
     fitQuestion();
 
     function fitQuestion() {
@@ -352,5 +376,5 @@ export const mountDaily: MountFn = (root, ctx) => {
   const clock = window.setInterval(() => {
     if (!inQuiz && day !== dayKey() && !root.querySelector('[role=dialog]')) map();
   }, 1000);
-  return () => { window.clearInterval(clock); flush(); flushDailyLog(); };
+  return () => { stopSpeaking(); window.clearInterval(clock); flush(); flushDailyLog(); };
 };
