@@ -430,7 +430,9 @@
   font-size: 62px;
   margin: 14px 0 22px;
 }
-.sc-review-speak {
+.sc-review-help:not([hidden]) {
+  display: flex;
+  justify-content: center;
   margin-bottom: 20px;
 }
 .sc-review-options {
@@ -1148,3 +1150,4 @@
     display: none;
   }
 }
+.sc-review-help button + button { margin-left: 24px; }

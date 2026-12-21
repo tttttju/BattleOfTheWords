@@ -32,7 +32,7 @@ export interface VariantPracticeItem {
 
 export interface VariantRepairResult {
   repaired: boolean;
-  reason: 'ok' | 'same-question' | 'wrong' | 'missing-item';
+  reason: 'ok' | 'same-question' | 'assisted' | 'wrong' | 'missing-item';
 }
 
 export function diagnoseErrorCause(
@@ -419,7 +419,7 @@ export function buildPostBattleVariants(opts: {
 
 /**
  * 记录战后变式修复结果：
- * - 只有真正的变式题（isVariant=true）且独立答对（passed=true）才计为修复；
+ * - 只有真正的变式题（isVariant=true）且独立答对（passed=true，借助提示传 assisted）才计为修复；
  * - 同题背答案（isVariant=false）一律不计为修复；
  * - 修复后写入 vr 并设置/保留首次学会时间 fl，后续第 5～9 天可复验 L7。
  */
@@ -429,11 +429,12 @@ export function recordVariantRepair(
   originalKey: string,
   causeTag: string,
   isVariant: boolean,
-  passed: boolean,
+  passed: boolean | 'assisted',
   now = Date.now(),
   persist = true,
 ): VariantRepairResult {
   if (!isVariant) return { repaired: false, reason: 'same-question' };
+  if (passed === 'assisted') return { repaired: false, reason: 'assisted' };
   if (!passed) return { repaired: false, reason: 'wrong' };
   const profile = ensureProfile(store, playerName, now);
   const item = profile.items[originalKey];

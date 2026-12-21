@@ -170,6 +170,10 @@ describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
     const prof = ensureProfile(store, '小明', 1000);
     const q = { id: 1, mode: 'en2zh' as const, prompt: 'apple', options: ['苹果', '香蕉', '猫', '狗'], answerIndex: 0, word: { en: 'apple', zh: '苹果' } };
     applyAnswer(prof, q, false, 1000, 'builtin-animals');
+    const before = JSON.stringify(store);
+    const assisted = recordVariantRepair(store, '小明', wordKey('apple'), '词义混淆', true, 'assisted', 2000, false);
+    expect(assisted).toEqual({ repaired: false, reason: 'assisted' });
+    expect(JSON.stringify(store)).toBe(before);
     const res = recordVariantRepair(store, '小明', wordKey('apple'), '词义混淆', true, true, 2000, false);
     expect(res.repaired).toBe(true);
     expect(prof.items[wordKey('apple')].vr?.cause).toBe('词义混淆');

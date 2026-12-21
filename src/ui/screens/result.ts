@@ -342,17 +342,19 @@ function openReviewDialog(
   let index = 0;
   let correct = 0;
   let repairedCount = 0;
+  let assistedCount = 0;
   const render = () => {
     dialog.textContent = '';
     if (index === total) {
       dialog.appendChild(h('h2', null, '变式修复完成 · 答对 ' + correct + ' / ' + total));
+      dialog.appendChild(h('p', null, '独立修复 ' + repairedCount + ' · 辅助练习 ' + assistedCount));
       dialog.appendChild(
         h(
           'p',
           { class: 'sc-review-explanation' },
           repairedCount > 0
             ? `已用变式修复 ${repairedCount} 个错因，5～9 天后再练可检验真正稳固。`
-            : '没关系，系统已把这些易错点记入下次复习，7 天内会再次出变式检验。',
+            : '下次试试自己答，独立答对变式就能修复。',
         ),
       );
     } else {
@@ -364,7 +366,8 @@ function openReviewDialog(
         h('span', { class: 'sc-review-cause-tag' }, '错因：' + item.cause.tag),
         h('span', { class: 'sc-review-cause-note' }, item.variantNote),
       );
-      const causeTip = h('p', { class: 'sc-review-tip' }, item.cause.tip);
+      let assisted = false;
+      const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '排除两项');
       const feedback = h('p', { 'aria-live': 'polite' });
       const explanation = item.explanation
         ? h('p', { class: 'sc-review-explanation', hidden: true }, item.explanation)
@@ -381,8 +384,38 @@ function openReviewDialog(
         : null;
       if (speakBtn) {
         onTap(speakBtn, () => {
+          if (q.mode === 'zh2en' && !ctx.settings.muted && next.disabled) {
+            assisted = true;
+            feedback.textContent = '听音选英文 · 本题算辅助练习';
+          }
           speakEnglish(word, ctx.settings.muted);
         });
+      }
+      const help = h('div', { class: 'sc-review-help' }, hint, speakBtn);
+      let reduced = false;
+      onTap(hint, () => {
+        if (!next.disabled) return;
+        assisted = true;
+        if (!reduced) {
+          reduced = true;
+          const keep = (q.answerIndex + 1 + Math.floor(Math.random() * (q.options.length - 1))) % q.options.length;
+          choices.querySelectorAll('button').forEach((btn, i) => {
+            if (i !== q.answerIndex && i !== keep) btn.disabled = true;
+          });
+          hint.textContent = '看答案';
+          feedback.textContent = '还剩两个选项 · 本题算辅助练习';
+          return;
+        }
+        assistedCount++;
+        choices.children[q.answerIndex].classList.add('sc-review-correct');
+        feedback.textContent = '辅助练习 · 答案是 ' + q.options[q.answerIndex];
+        finish();
+      });
+      function finish() {
+        help.hidden = true;
+        if (explanation) explanation.hidden = false;
+        choices.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
+        next.disabled = false;
       }
       q.options.forEach((option, choice) => {
         const optFace = hasOptionFaces ? optionFaces![option] : undefined;
@@ -390,22 +423,22 @@ function openReviewDialog(
           ? h('button', { class: 'btn btn-ghost sc-review-clock-opt', 'aria-label': clockAriaLabel(optFace) }, createClockFace(optFace))
           : h('button', { class: 'btn btn-ghost' }, option);
         onTap(button, () => {
-          if (!next.disabled) return;
+          if (!next.disabled || button.disabled) return;
+          if (assisted) assistedCount++;
           const matched = choice === q.answerIndex;
           ctx.audio.play(matched ? 'correct' : 'wrong');
           choices.children[q.answerIndex].classList.add('sc-review-correct');
           if (matched) {
             correct++;
-            const rep = recordVariantRepair(store, p1Name, item.originalKey, item.cause.tag, item.isVariant, true);
+            const rep = recordVariantRepair(store, p1Name, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
             if (rep.repaired) repairedCount++;
-            feedback.textContent = item.isVariant ? '变式答对了！已记入错因修复。' : '答对了（原题重做不计入变式修复）。';
+            feedback.textContent = rep.repaired ? '答对了！已记入错因修复。'
+              : assisted ? '辅助练习答对了！掌握度不变。' : '答对了！本次未记入修复。';
           } else {
             button.classList.add('sc-review-wrong');
             feedback.textContent = '正确答案：' + q.options[q.answerIndex] + ' · ' + item.cause.tip;
           }
-          if (explanation) explanation.hidden = false;
-          choices.querySelectorAll('button').forEach(btn => { btn.disabled = true; });
-          next.disabled = false;
+          finish();
         });
         choices.appendChild(button);
       });
@@ -424,9 +457,8 @@ function openReviewDialog(
           { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
           h('p', { class: 'sc-review-counter' }, opts.label + '（变式 ' + (index + 1) + ' / ' + total + '）'),
           causeBanner,
-          causeTip,
           promptNode,
-          speakBtn,
+          help,
           choices,
           feedback,
           explanation,
