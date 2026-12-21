@@ -90,3 +90,20 @@
 .dy-log .dy-start { display: flex; justify-content: center; }
 .dy-start .dy-go { flex: 1; }
 .dy-start .btn + .btn { margin-left: 12px; }
+
+.dy-body .kp-open, .dy-body .kp-visit {
+  color: #ffe8ac;
+  background: linear-gradient(145deg, #523c85, #33447e);
+  border-color: #d4b5ff;
+}
+.kp-visit { margin-right: 24px; }
+.kp-panel { display: flex; flex-direction: column; justify-content: space-between; }
+.kp-panel .dy-row span { color: #c9ddff; font-size: 28px; }
+.kp-scene { height: 406px; overflow: hidden; border-radius: 26px; }
+.kp-tabs { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 12px; }
+.dy-body .kp-tabs .btn { padding: 0 4px; }
+.dy-body .kp-tabs .btn[aria-pressed=true] {
+  color: #41284d;
+  background: linear-gradient(#fff0b6, #ffbb58);
+  border-color: #fff6c7;
+}

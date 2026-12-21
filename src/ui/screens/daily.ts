@@ -1,3 +1,6 @@
+import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS, REGIONS } from '../../core/planet';
+import { SUBJECT_LABELS, type Subject } from '../../core/types';
+import { planetScene } from '../common/planet';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { activeTask } from '../../core/active-answer';
 import { answerPad } from '../common/active-answer';
@@ -43,6 +46,9 @@ export const mountDaily: MountFn = (root, ctx) => {
   let name = seats.p1 || (store.players[''] ? '' : recent[0] || '');
   let selected = '';
   let page = 0;
+  let showPlanet = false;
+  let region: Subject = ctx.settings.subject || 'english';
+  const catalog = planetCatalog();
   let day = dayKey();
   let started: number | undefined;
   let inQuiz = false;
@@ -136,6 +142,35 @@ export const mountDaily: MountFn = (root, ctx) => {
     void saveMatchLog(log).catch(() => false);
   }
 
+  function planetPanel() {
+    const profile = store.players[name];
+    const world = buildPlanet(profile, catalog);
+    const current = world[region];
+    const places = REGIONS[region];
+    const target = PLANET_STEPS[current.level];
+    const tabs = h('div', { class: 'kp-tabs' });
+    for (const subject of PLANET_SUBJECTS) {
+      const tab = button(SUBJECT_LABELS[subject] + ' · ' + REGIONS[subject][0], () => {
+        region = subject;
+        map();
+      });
+      tab.setAttribute('aria-pressed', String(subject === region));
+      tabs.appendChild(tab);
+    }
+    const due = current.due[0];
+    return h('section', { class: 'dy-card dy-chart kp-panel' },
+      h('div', { class: 'dy-row' },
+        h('h2', { class: 'cn-strong' }, '知识星球'),
+        h('span', null, '首次答对建家园，掌握后点亮星火'),
+        button('知识星座', () => { showPlanet = false; map(); })),
+      planetScene(world, region), tabs,
+      h('div', { class: 'dy-info' },
+        h('div', null,
+          h('strong', null, target ? '再答对 ' + (target - current.count) + ' 道没答对过的题，解锁' + places[current.level + 1] : places[0] + '已建成！'),
+          h('span', null, '答对过 ' + current.count + ' 题　·　已掌握 ' + current.mastered + ' 题　·　到期 ' + current.due.length + ' 题')),
+        due ? button('去复习', () => quiz(source.review(profile.items[due])), 'dy-go') : null));
+  }
+
   function map() {
     flush();
     flushDailyLog();
@@ -177,6 +212,11 @@ export const mountDaily: MountFn = (root, ctx) => {
         button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go'),
         direct ? button(direct.kind === 'number' ? '直接算' : '直接拼', () => quiz(next, true)) : null) :
         button(progress.earned ? '回到大厅' : '去选题', () => ctx.go(progress.earned ? 'home' : 'setup'), 'dy-go'));
+    if (showPlanet) {
+      body.appendChild(head);
+      body.appendChild(h('div', { class: 'dy-columns' }, left, planetPanel()));
+      return;
+    }
     const chart = h('section', { class: 'dy-card dy-chart' });
     const pages = Math.max(1, Math.ceil(keys.length / POINTS.length));
     page = Math.min(pages - 1, page);
@@ -190,6 +230,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     more.disabled = page + 1 >= pages;
     chart.appendChild(h('div', { class: 'dy-row' },
       h('h2', { class: 'cn-strong' }, '知识星座'), h('span', null, '点亮 ' + stats.mastered + ' / ' + keys.length),
+      button('知识星球', () => { showPlanet = true; map(); }, 'kp-open'),
       h('div', { class: 'dy-pages' }, prev, h('span', null, (page+1) + ' / ' + pages), more)));
     const field = h('div', { class: 'dy-field' });
     POINTS.forEach(([x,y], i) => {
@@ -307,6 +348,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       }
       ctx.audio.play(correct ? 'correct' : 'wrong');
       const player = ensureProfile(store, name, now);
+      const before = correct && !beforeItem?.r && !beforeItem?.vr ? buildPlanet(player, catalog) : undefined;
       const { item, key, reviewed, stamped } = applyAnswer(player, q, correct, now);
       const repair = reviewed && item.repaired !== dayKey(now);
       if (repair) item.repaired = dayKey(now);
@@ -327,6 +369,14 @@ export const mountDaily: MountFn = (root, ctx) => {
         starState(item) === 'lit' ? '答对了，星星点亮！' : '答对了，星火在闪耀！';
       explanation.textContent = q.mode === 'choice' && q.entry.explanation ? q.entry.explanation :
         correct ? item.b + ' / ' + MASTERED_BOX + ' 档　·　' + schedule(item) : '再答对一次，找回这颗星火。';
+      if (before) {
+        const after = buildPlanet(player, catalog);
+        const grown = PLANET_SUBJECTS.find(s => after[s].level > before[s].level);
+        if (grown) {
+          const place = REGIONS[grown][after[grown].level];
+          controls.appendChild(button('去看' + place, () => { region = grown; showPlanet = true; map(); }, 'kp-visit'));
+        }
+      }
       fitQuestion();
       controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item), direct), 'dy-go') :
         next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
