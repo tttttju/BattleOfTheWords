@@ -33,20 +33,29 @@ function append(el: Node, children: Child[]) {
 
 /**
  * 触屏友好的点击：pointerdown 立刻响应（大屏上 click 有延迟，两人同时点也互不影响）。
+ * 同时保留键盘回退（Enter/Space 触发的 detail === 0 click），确保聚焦按钮可用键盘激活。
  * 同一元素 250ms 内重复触发会被忽略（防抖，避免一次点击触发两次）。
  * 返回解绑函数。
  */
 export function onTap(el: HTMLElement, handler: (e: PointerEvent) => void): () => void {
   let last = -Infinity;
-  const fn = (e: PointerEvent) => {
-    if (e.button !== undefined && e.button > 0) return;
+  const trigger = (e: PointerEvent) => {
     const t = performance.now();
     if (t - last < 250) return;
     last = t;
     handler(e);
   };
+  const fn = (e: PointerEvent) => {
+    if (e.button !== undefined && e.button > 0) return;
+    trigger(e);
+  };
+  let keyClick: (e: MouseEvent) => void;
   el.addEventListener('pointerdown', fn);
-  return () => el.removeEventListener('pointerdown', fn);
+  el.addEventListener('click', keyClick = (e: MouseEvent) => { if (e.detail === 0) trigger(e as unknown as PointerEvent); });
+  return () => {
+    el.removeEventListener('pointerdown', fn);
+    el.removeEventListener('click', keyClick);
+  };
 }
 
 /** 生成一个短 id */

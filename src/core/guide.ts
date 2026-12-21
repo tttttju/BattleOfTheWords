@@ -44,7 +44,7 @@ export const LESSONS = {
     name: '上手练习', title: '答对出招，攒满自动放大招',
     steps: [
       `左一右二，各答各的，先打空对手血条就赢！连对 ${AWAKEN.ring} 题亮环、${AWAKEN.glow} 题发光、${AWAKEN.wings} 题展翼变身、${AWAKEN.guardian} 题召唤幻兽！`,
-      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。共用键盘时，左边 ${ANSWER_KEYS.p1.join('/')} 答题、${ACTION_KEYS.p1.skip} 跳过，右边 ${ANSWER_KEYS.p2.join('/')} 答题、${ACTION_KEYS.p2.skip} 跳过。`,
+      `答对自动攻击，连对更强。答错或超时会给对手回 ${config.wrongHeal} 血，跳过自己扣 ${SKIP_COST} 血。打久了进入「决胜时刻」，伤害翻倍、不再回血。共用键盘时，左边 ${ANSWER_KEYS.p1.join('/')} 答题、${ACTION_KEYS.p1.speak} 重听、${ACTION_KEYS.p1.skip} 跳过，右边 ${ANSWER_KEYS.p2.join('/')} 答题、${ACTION_KEYS.p2.speak} 重听、${ACTION_KEYS.p2.skip} 跳过，按 Esc 暂停（家长中心可改键）。`,
       `答对 ${config.superCharge} 题或挨打攒满能量，大招自动释放，直接打掉 ${config.superDamage} 血！`,
     ], cards: [],
   },
@@ -66,16 +66,16 @@ export const LESSONS = {
     name: '进阶技能', title: '满能量，三招选一招',
     steps: [
       '双人对战打开「进阶规则」，英雄会有不同本领；经典对战能量满后自动放大招，进阶规则改为三招选一招。低年级题包可能只开放经典玩法。',
-      `答对 ${config.superCharge} 题或挨打攒满能量后三选一：想马上出手就点「爆发」；有把握连对就点「强化」，接下来 ${config.boostQuestions} 次普攻打出 ${config.boostMultiplier} 倍伤害。`,
-      `对手要放大招了？点「守护」，${GUARD_MS / 1000} 秒内最多挡下 ${GUARD_HP} 点伤害。出招后要重新攒能量。`,
+      `答对 ${config.superCharge} 题或挨打攒满能量后三选一：想马上出手就点「爆发」（${ACTION_KEYS.p1.super}/${ACTION_KEYS.p2.super}）；有把握连对就点「强化」（${ACTION_KEYS.p1.boost}/${ACTION_KEYS.p2.boost}），接下来 ${config.boostQuestions} 次普攻打出 ${config.boostMultiplier} 倍伤害。`,
+      `对手要放大招了？点「守护」（${ACTION_KEYS.p1.ward}/${ACTION_KEYS.p2.ward}），${GUARD_MS / 1000} 秒内最多挡下 ${GUARD_HP} 点伤害。出招后要重新攒能量。`,
     ], cards: (Object.keys(HERO_TRAITS) as CharacterId[]).map(art => ({ name: '英雄天赋', text: trait(art), art })),
   },
   coop: {
     name: PLAY_LABELS.coop, title: '一起打恶魔，合击多一击',
     steps: [
-      `各答对一题自动合击，打满目标就赢，双方倒地就输。双人打恶魔时，合击 ${FUSION_COST} 次后各点一次手印，合体再打 ${FUSION_HITS} 击！`,
+      `各答对一题自动合击，打满目标就赢，双方倒地就输。双人打恶魔时，合击 ${FUSION_COST} 次后各点一次手印（${ACTION_KEYS.p1.fusion}/${ACTION_KEYS.p2.fusion}），合体再打 ${FUSION_HITS} 击！`,
       `恶魔每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒主动出击，狂暴后只要 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒。答错、超时或跳过也会被反击。共用键盘时，左边按 ${ACTION_KEYS.p1.skip}、右边按 ${ACTION_KEYS.p2.skip} 跳过。`,
-      `连对 ${COOP_RAGE_MAX} 题，下一题亮起时点「重击」，打出 ${COOP_SMASH_HITS} 击，还能打断恶魔蓄力！`,
+      `连对 ${COOP_RAGE_MAX} 题，下一题亮起时点「重击」（${ACTION_KEYS.p1.super}/${ACTION_KEYS.p2.super}），打出 ${COOP_SMASH_HITS} 击，还能打断恶魔蓄力！`,
     ], cards: [],
   },
   dragon: {
@@ -133,6 +133,7 @@ export const LESSONS = {
       { name: '认识钟表', text: '数学专项「认识钟表」在「完整开局设置」的数学里选，三档 90 题；一、二、三年级上册目录也各有一个钟表知识点（含看钟面读时与看时间选钟面四宫格），钟面由程序画出，不用另配图片。', art: 'nova' },
       { name: '护眼与声音', text: '护眼限时默认 20 分钟，家长中心里可以调整。朗读时音乐和音效会变轻，大招时背景音乐也会变轻。右上角可静音和全屏。', art: 'luna' },
       { name: '画面风格', text: `家长中心点「画面风格」，可选${RENDER_MODES.map(m => RENDER_MODE_LABELS[m]).join('、')}。两种风格随时能换，积分、解锁和存档都一样；低特效只减光效，不会关掉 3D。现在团团已经立体登场，其他角色会陆续换上 3D，换之前照常用精灵显示。`, art: 'tuantuan' },
+      { name: '对战快捷键', text: '家长中心点「对战快捷键」，可自定义双人答题、技能、朗读、合体和跳过键位，冲突时自动互换，也能一键恢复默认。对战按 Esc 暂停，单人或打 AI 时也能用 1–4 答题。', art: 'volt' },
     ],
   },
   collection: {

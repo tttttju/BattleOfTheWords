@@ -520,6 +520,7 @@
 }
 
 .bt-speak-btn {
+  position: relative;
   width: 62px;
   height: 50px;
   border-radius: 14px;
@@ -533,6 +534,25 @@
   flex-shrink: 0;
   box-shadow: none;
   transition: transform 0.08s ease;
+}
+.bt-speak-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bt-speak-key {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1.1;
+  pointer-events: none;
 }
 .bt-speak-btn:active {
   transform: translateY(1px);
@@ -1348,7 +1368,9 @@
 @media (hover: none) and (pointer: coarse) {
   .bt-key,
   .bt-super-key,
-  .bt-skip-key {
+  .bt-skip-key,
+  .bt-speak-key,
+  .ft-hand-key {
     display: none;
   }
 }

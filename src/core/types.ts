@@ -421,4 +421,6 @@ export interface Settings {
   names: Record<PlayerId, string>;
   muted: boolean;
   bgm: boolean; // 背景音乐开关
+  /** 自定义对战快捷键（缺省时使用 DEFAULT_SHORTCUTS） */
+  shortcuts?: import('./shortcuts').ShortcutConfig;
 }

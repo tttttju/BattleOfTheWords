@@ -3,6 +3,7 @@ import { rosterNames } from './roster';
 import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
 import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from './coop';
+import { isDefaultShortcuts, normalizeShortcuts } from './shortcuts';
 import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ClockMeta, type ChoicePack, type Settings, type WordList } from './types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
@@ -247,6 +248,10 @@ export function parseSettings(raw: string | null): Settings {
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
     if (Array.isArray(p.selectedListIds)) {
       d.selectedListIds = p.selectedListIds.filter((id: unknown) => typeof id === 'string');
+    }
+    if (p.shortcuts && typeof p.shortcuts === 'object') {
+      const normalized = normalizeShortcuts(p.shortcuts);
+      if (!isDefaultShortcuts(normalized)) d.shortcuts = normalized;
     }
     if (p.names && typeof p.names === 'object') {
       if (typeof p.names.p1 === 'string') d.names.p1 = p.names.p1;

@@ -16,6 +16,7 @@ import { openInsightsModal } from '../common/insights-modal';
 import { icon, type IconName } from '../common/icons';
 import { openPlaytimeModal } from '../common/playtime-modal';
 import { openRenderModal } from '../common/render-modal';
+import { openShortcutsModal } from '../common/shortcuts-modal';
 import { openSnapshotsModal } from '../common/snapshot-modal';
 import { openSoundModal } from '../common/sound-modal';
 import { openWeeklyModal } from '../common/weekly-modal';
@@ -125,6 +126,7 @@ export const mountParent: MountFn = (root, ctx) => {
   gControl.add('护眼限时', 'clock', () => replaceModal(openPlaytimeModal(root, ctx, undefined, true)));
   gControl.add('画面风格', 'sparkle', () => replaceModal(openRenderModal(root, ctx)));
   gControl.add('音效设置', 'music', () => replaceModal(openSoundModal(root, ctx)));
+  gControl.add('对战快捷键', 'keyboard', () => replaceModal(openShortcutsModal(root, ctx)));
   const motionBtn = gControl.add(
     readKey(MOTION_KEY) === '1' ? '开启大厅动效' : '关闭大厅动效',
     'sparkle',

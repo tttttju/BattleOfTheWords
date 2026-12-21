@@ -25,7 +25,7 @@ import { clockAriaLabel } from '../../core/clock';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
-import { ACTION_KEYS, ANSWER_KEYS, resolveShortcut } from '../../core/shortcuts';
+import { getShortcutLabels, normalizeShortcuts, resolveShortcut, type ShortcutLabelMap } from '../../core/shortcuts';
 import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer, createCoopAiPlayer } from '../../core/ai';
 import { autoSuperEnabled, createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
@@ -140,7 +140,7 @@ function coopHud(player: PlayerId, char: CharacterDef, params: BattleParams) {
   return { hud, combo, charge, progress, fill, trail, hpText, shields };
 }
 
-function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, isCoop: boolean) {
+function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, isCoop: boolean, labels: ShortcutLabelMap) {
   const limit = getTimeLimit(params.config, player);
   const secs = h('strong', { class: 'bt-timer-seconds' }, String(limit));
   const timerFill = h('i', { class: 'bt-timer-fill' });
@@ -148,20 +148,25 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
   const isAiP2 = player === 'p2' && Boolean(params.ai);
   const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, isAiP2 ? 'AI' : player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
   const speakButton = !isAiP2 && !params.choicePack
-    ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词' }, icon('speaker')) as HTMLButtonElement)
+    ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词', 'aria-keyshortcuts': labels.speak },
+      h('span', { class: 'bt-speak-icon' }, icon('speaker')),
+      h('em', { class: 'bt-speak-key display' }, labels.speak)) as HTMLButtonElement)
     : null;
   const prompt = h('div', { class: 'bt-prompt bt-prompt-ready' }, '准备迎战');
   const clockSlot = h('div', { class: 'bt-clock-slot', hidden: true });
   const options: HTMLButtonElement[] = [];
   const grid = h('div', { class: 'bt-options' });
   for (let i = 0; i < 4; i += 1) {
-    const button = h('button', { class: 'bt-option', type: 'button', disabled: true }, h('span', { class: 'bt-key' }, isAiP2 ? '' : ANSWER_KEYS[player][i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
+    const button = h('button', {
+      class: 'bt-option', type: 'button', disabled: true,
+      'aria-keyshortcuts': isAiP2 ? undefined : labels.answers[i],
+    }, isAiP2 ? null : h('span', { class: 'bt-key' }, labels.answers[i]), h('span', { class: 'bt-option-copy' }, '—'), h('span', { class: 'bt-mark' }));
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
   const skipLabel = forestStage(params)?.kind === 'chest' ? '跳过' : isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`;
-  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true, 'aria-keyshortcuts': ACTION_KEYS[player].skip },
-    skipLabel, isAiP2 ? null : h('em', { class: 'bt-skip-key display' }, ACTION_KEYS[player].skip));
+  const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true, 'aria-keyshortcuts': isAiP2 ? undefined : labels.skip },
+    skipLabel, isAiP2 ? null : h('em', { class: 'bt-skip-key display' }, labels.skip));
   // 合作局：队友已攒能量时，在答题区提示「答对就能合击」（单人闯关不显示）
   const comboHint = isCoop && !params.config.solo
     ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
@@ -170,29 +175,29 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
     prompt, clockSlot, params.config.forest === undefined ? comboHint : null, grid, feedback,
     params.config.forest !== undefined ? comboHint : null);
-  const superKey = ACTION_KEYS[player].super;
+  const superKey = labels.super;
   // 合作局复用这颗圆钮做主动攻击「重击」：未满时暗淡显示战意进度，攒满亮起。
   const rageText = isCoop ? h('small', null, `战意 0/${COOP_RAGE_MAX}`) : null;
   const superButton = h(
     'button',
-    { class: `bt-super-button bt-super-${player}${isCoop ? ' bt-coop-smash' : ''}${isAiP2 ? ' bt-passive' : ''}`, type: 'button', disabled: true },
+    { class: `bt-super-button bt-super-${player}${isCoop ? ' bt-coop-smash' : ''}${isAiP2 ? ' bt-passive' : ''}`, type: 'button', disabled: true, 'aria-keyshortcuts': isAiP2 ? undefined : superKey },
     h('span', { class: 'bt-super-ring', 'aria-hidden': 'true' }),
     h('span', { class: 'bt-super-main' }, icon('bolt', 28), isCoop ? '重击' : params.config.heroes ? '爆发' : '大招'),
     rageText || h('small', null, moveName(params, char)),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
   // 进阶规则：满气时多一个「强化」按钮，把珠子换成接下来几次答对的额外伤害。
-  const boostKey = ACTION_KEYS[player].boost;
+  const boostKey = labels.boost;
   const boostMain = h('span', { class: 'bt-boost-main' }, '强化');
   const boostButton = h(
     'button',
-    { class: `bt-boost-button bt-boost-${player}`, type: 'button', disabled: true, hidden: true },
+    { class: `bt-boost-button bt-boost-${player}`, type: 'button', disabled: true, hidden: true, 'aria-keyshortcuts': isAiP2 ? undefined : boostKey },
     boostMain,
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, boostKey) : null,
   ) as HTMLButtonElement;
   const guardButton = h('button', {
-    class: 'bt-boost-button bt-ward bt-ward-' + player, type: 'button', hidden: true,
-  }, '守护', h('em', { class: 'bt-super-key display' }, ACTION_KEYS[player].ward));
+    class: 'bt-boost-button bt-ward bt-ward-' + player, type: 'button', hidden: true, 'aria-keyshortcuts': isAiP2 ? undefined : labels.ward,
+  }, '守护', !isAiP2 ? h('em', { class: 'bt-super-key display' }, labels.ward) : null);
   const status = h('div', { class: 'bt-talent bt-talent-' + player });
   return { guardButton, status, panel, skip, prompt, clockSlot, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
 }
@@ -201,7 +206,7 @@ function forestStage(params: BattleParams) {
   return params.config.forest === undefined ? undefined : stageView(params.config.forest, Boolean(params.config.solo));
 }
 
-function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer, chars: Record<PlayerId, CharacterDef>) {
+function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer, chars: Record<PlayerId, CharacterDef>, shortcutLabels: Record<PlayerId, ShortcutLabelMap>) {
   root.className = 'screen screen-battle bt-root';
   const stage = forestStage(params);
   const isSolo = Boolean(params.config.solo);
@@ -263,7 +268,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     if (model) coopDemon.classList.add('lg-chief');
     arena.appendChild(coopDemon);
   }
-  const p1 = makePanel('p1', chars.p1, params, isCoop); const p2 = makePanel('p2', chars.p2, params, isCoop);
+  const p1 = makePanel('p1', chars.p1, params, isCoop, shortcutLabels.p1); const p2 = makePanel('p2', chars.p2, params, isCoop, shortcutLabels.p2);
   const footer = h('div', { class: 'bt-rule' }, stage ? stage.name + '　·　' + stage.goal + '　★ ' + stage.challenge : params.config.dragon
     ? '聚能 → 破盾 → 蓄力 → 合击　·　先完成就能支援队友，答对回血并打断巨龙'
     : params.config.heroes ? `满能量三选一　·　爆发立即出招　·　强化 ${params.config.boostQuestions} 次普攻 ×${params.config.boostMultiplier}　·　守护 ${GUARD_MS/1000} 秒挡 ${GUARD_HP} 伤害`
@@ -427,7 +432,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     lowFx: Boolean(ctx.settings.lowFx),
     schedule: isCoop ? (fn, ms) => { coopFx.schedule(fn, ms); } : (fn, ms) => { later(fn, ms); },
   });
-  const ui = buildUi(root, params, isCoop, battleStage, chars);
+  const shortcutCfg = normalizeShortcuts(ctx.settings.shortcuts);
+  const shortcutLabels = getShortcutLabels(shortcutCfg);
+  const ui = buildUi(root, params, isCoop, battleStage, chars, shortcutLabels);
   if (replaced) showUnlockBanner(root, '英雄还没解锁，已换回初始伙伴');
   const shots: Partial<Record<PlayerId, string>> = {};
   activePlayers.forEach(side => {
@@ -795,8 +802,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
     });
     if (view.speakButton) {
-      view.speakButton.textContent = '';
-      view.speakButton.appendChild(icon(listening() ? 'replay' : 'speaker'));
+      const iconWrap = view.speakButton.querySelector('.bt-speak-icon');
+      if (iconWrap) {
+        iconWrap.textContent = '';
+        iconWrap.appendChild(icon(listening() ? 'replay' : 'speaker'));
+      }
       view.speakButton.title = listening() ? '重听英文' : '朗读单词';
       view.speakButton.disabled = listening();
     }
@@ -885,24 +895,30 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const hands = coop && !params.ai && !params.trial && !dragon && !forestStage(params)
     ? PLAYERS.map(side => {
-      const button = h('button', { class: 'ft-hand ft-' + side, type: 'button', hidden: true });
-      unbinds.push(onTap(button, () => {
+      const text = h('span', { class: 'ft-hand-label' }, '');
+      const keyBadge = h('em', { class: 'ft-hand-key display' }, shortcutLabels[side].fusion);
+      const button = h('button', {
+        class: 'ft-hand ft-' + side, type: 'button', hidden: true,
+        'aria-keyshortcuts': shortcutLabels[side].fusion,
+      }, text, keyBadge);
+      const trigger = () => {
         if (!coop?.fusionReady() || paused || button.disabled) return;
         ctx.audio.play('select');
         events(coop.joinHands(side, performance.now()));
-      }));
+      };
+      unbinds.push(onTap(button, trigger));
       root.appendChild(button);
-      return { button, side };
+      return { button, text, side, trigger };
     }) : [];
   const syncCoopHud = (): void => {
     if (!coop) return;
-    for (const { button, side } of hands) {
+    for (const { button, text, side } of hands) {
       const s = coop.state;
       button.hidden = s.status !== 'fighting' || PLAYERS.some(id => s.players[id].phase === 'down');
       const ready = coop.fusionReady();
       button.disabled = !ready || s.hand === side;
       const label = !ready ? '合体 ' + s.fusionCharge + '/' + FUSION_COST : s.hand === side ? '等队友' : '✋ 合体';
-      if (button.textContent !== label) button.textContent = label;
+      if (text.textContent !== label) text.textContent = label;
     }
     if (coop.state.chestLeft !== undefined) {
       ui.modeBadge.textContent = '宝箱 · 剩 ' + coop.state.chestLeft + ' 题';
@@ -1470,7 +1486,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   });
   const smash = (player: PlayerId): void => {
     if (paused || koStarted || !fighting() || !coop) return;
-    events(coop.smash(player, performance.now()));
+    const list = coop.smash(player, performance.now());
+    if (!list.length) return;
+    events(list);
     ctx.audio.play('select');
   };
   const release = (player: PlayerId): void => {
@@ -1515,6 +1533,22 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const aiPlayer = aiEnabled && !isCoop ? createAiPlayer(params.ai!) : null;
   const coopAi = aiEnabled && isCoop ? createCoopAiPlayer(params.ai!) : null;
 
+  const speakWord = (p: PlayerId): void => {
+    const spk = ui.players[p].speakButton;
+    if (!spk || spk.disabled || spk.classList.contains('bt-hidden')) return;
+    const q = playerQuestion(p);
+    if (!q || q.mode === 'choice' || paused) return;
+    if (listening()) {
+      if (fighting() && playerCore(p).phase === 'answering') queueWord(p, q as Question, true);
+      return;
+    }
+    if (q.mode === 'en2zh' || q.mode === 'pic2en') speakEnglish((q as Question).word.en, ctx.settings.muted);
+  };
+  const triggerFusion = (p: PlayerId): void => {
+    const hand = hands.find((item) => item.side === p);
+    if (hand) hand.trigger();
+  };
+
   PLAYERS.forEach((p) => {
     if (!(aiEnabled && p === 'p2')) {
       ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
@@ -1524,30 +1558,27 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (boostBtn) unbinds.push(onTap(boostBtn, () => releaseBoost(p)));
     }
     const spk = ui.players[p].speakButton;
-    if (spk) {
-      unbinds.push(onTap(spk, () => {
-        const q = playerQuestion(p);
-        if (!q || q.mode === 'choice' || paused) return;
-        if (listening()) {
-          if (fighting() && playerCore(p).phase === 'answering') queueWord(p, q as Question, true);
-          return;
-        }
-        if (q.mode === 'en2zh' || q.mode === 'pic2en') speakEnglish((q as Question).word.en, ctx.settings.muted);
-      }));
-    }
+    if (spk) unbinds.push(onTap(spk, () => speakWord(p)));
   });
   unbinds.push(onTap(ui.pauseButton, pause));
   const keydown = (e: KeyboardEvent): void => {
     if (paused && root.querySelector('.gd-mask')) return;
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    const key = e.key.toLowerCase();
-    if (key === ' ' || key === 'escape') { e.preventDefault(); if (paused) resume(); else pause(); return; }
-    const hit = resolveShortcut(key, !aiEnabled && !isSolo);
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Escape' || e.key === 'Escape') {
+      e.preventDefault();
+      if (paused) resume(); else pause();
+      return;
+    }
+    if (paused) return;
+    const hit = resolveShortcut({ code: e.code, key: e.key }, !aiEnabled && !isSolo, shortcutCfg);
     if (!hit) return;
+    e.preventDefault();
     if (hit.action === 'answer') answer(hit.player, hit.index);
     else if (hit.action === 'super') { if (isCoop) smash(hit.player); else release(hit.player); }
     else if (hit.action === 'ward') ward(hit.player);
     else if (hit.action === 'boost') releaseBoost(hit.player);
+    else if (hit.action === 'speak') speakWord(hit.player);
+    else if (hit.action === 'fusion') triggerFusion(hit.player);
     else if (hit.action === 'skip') skipQuestion(hit.player);
   };
   window.addEventListener('keydown', keydown);

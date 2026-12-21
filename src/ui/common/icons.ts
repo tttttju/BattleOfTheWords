@@ -113,6 +113,11 @@ const ICONS: Record<string, ShapeDef[]> = {
     { tag: 'path', d: 'M12 2.5l2.2 7.3L21.5 12l-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2Z', fill: 'currentColor', opacity: '.28' },
     { tag: 'path', d: 'M12 2.5l2.2 7.3L21.5 12l-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2Z' },
   ],
+  keyboard: [
+    { tag: 'rect', x: '2.5', y: '5.5', width: '19', height: '13', rx: '2.5', fill: 'currentColor', opacity: '.18' },
+    { tag: 'rect', x: '2.5', y: '5.5', width: '19', height: '13', rx: '2.5' },
+    { tag: 'path', d: 'M6 9.5h1.5m2.5 0h1.5m2.5 0h1.5m2.5 0h1M6 13h1.5m2.5 0h1.5m2.5 0h1.5m2.5 0h1M8 16h8' },
+  ],
 };
 
 export type IconName =
@@ -120,7 +125,7 @@ export type IconName =
   | 'volumeOn' | 'volumeOff' | 'fullscreen' | 'arrowLeft'
   | 'swords' | 'book' | 'userPick' | 'dice' | 'plus'
   | 'check' | 'cross' | 'replay' | 'pause' | 'shield'
-  | 'bolt' | 'crown' | 'sparkle' | 'speaker' | 'clock';
+  | 'bolt' | 'crown' | 'sparkle' | 'keyboard' | 'speaker' | 'clock';
 
 export function icon(name: IconName, size = 30): SVGSVGElement {
   const svg = document.createElementNS(NS, 'svg');
