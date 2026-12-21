@@ -52,7 +52,6 @@ export const mountForest: MountFn = (root, ctx, params) => {
   const actionBtn = (label: string, cls: string, fn: () => void) => {
     const b = h('button', { type: 'button', class: 'btn ' + cls }, label);
     onTap(b, () => { ctx.audio.play('tap'); fn(); });
-    b.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) { ctx.audio.play('tap'); fn(); } });
     return b;
   };
   const storyBtn = actionBtn('探索故事', 'fr-story-open', () => { storyOpen = true; storyConfirm = false; renderStory(); });
@@ -104,7 +103,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
     cover.appendChild(h('div', { class: 'fr-story-tags' },
       h('span', null, '找线索'),
       h('span', null, '试灯换件'),
-      h('span', null, '小船与索篮'),
+      h('span', null, '小船与吊篮'),
       h('span', null, '新委托')));
     if (keepsake) {
       cover.appendChild(h('div', { class: 'fr-story-keepsake' },

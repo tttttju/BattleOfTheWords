@@ -5,7 +5,7 @@ import { SAMPLE_LISTS } from '../data/samples';
 import { createCoopBattle, FUSION_COST, FUSION_HITS } from './coop';
 import { createBattle } from './engine';
 import { DEFAULT_CONFIG, type PlayerId } from './types';
-import { CAMP_LIMITS, EVIDENCE } from './forest-camp';
+import { CAMP_LIMITS, CAMP_GAME, EVIDENCE } from './forest-camp';
 
 // 只运行独立的练习引擎，不挂接正式局的计时、档案、战绩和结算。
 // 练习中时间冻结，选错时给一次提示，选对才送入引擎。
@@ -121,18 +121,21 @@ export function nextPracticeLevel(level: number) {
 }
 
 
-// 探索故事练习：用 1 千克和 2 千克两个包，独立演练点物、重读、换件、撤回和试跑。
+// 探索故事练习：用 1 格和 2 格两个包，独立演练点物、重读、换件、撤回和试跑。
 export type StoryPracticeGoodId = 'small' | 'big';
-export const STORY_PRACTICE_GOODS: readonly { id: StoryPracticeGoodId; name: string; kg: number }[] = [
-  { id: 'small', name: '小包', kg: 1 },
-  { id: 'big', name: '大包', kg: 2 },
+export const STORY_PRACTICE_GOODS: readonly { id: StoryPracticeGoodId; name: string; slots: number }[] = [
+  { id: 'small', name: '小包', slots: 1 },
+  { id: 'big', name: '大包', slots: 2 },
 ];
 
-export type StoryPracticeStep = 'mailbox' | 'reread' | 'swap' | 'load' | 'done';
+export type StoryPracticeStep = 'mailbox' | 'reread' | 'signal' | 'swap' | 'pack' | 'load' | 'done';
 
 export function createStoryPractice() {
   let noteOpen = false;
   let reads = 0;
+  let matched = false;
+  let packed = false;
+  let coins = 0;
   let battery: 'old' | 'good' = 'old';
   let selected: StoryPracticeGoodId | null = null;
   let loaded: StoryPracticeGoodId[] = [];
@@ -140,12 +143,14 @@ export function createStoryPractice() {
   let result: string | null = null;
 
   const goodOf = (id: StoryPracticeGoodId) => STORY_PRACTICE_GOODS.find((g) => g.id === id)!;
-  const totalKg = () => loaded.reduce((n, id) => n + goodOf(id).kg, 0);
+  const totalSlots = () => loaded.reduce((n, id) => n + goodOf(id).slots, 0);
   const step = (): StoryPracticeStep => {
     if (result) return 'done';
     if (!noteOpen) return 'mailbox';
     if (!reads) return 'reread';
-    if (battery === 'old') return 'swap';
+    if (!matched) return 'signal';
+    if (!packed && battery === 'old') return 'swap';
+    if (!packed) return 'pack';
     return 'load';
   };
   const canTrial = () => !result && loaded.length === STORY_PRACTICE_GOODS.length && recalled;
@@ -153,8 +158,10 @@ export function createStoryPractice() {
     const st = step();
     if (st === 'mailbox') return '点一下邮筒，取出芽的便条。';
     if (st === 'reread') return '再读一遍便条，确认他们搬去了哪里。';
-    if (st === 'swap') return '把旧电芯换成好电芯，看看检修灯。';
-    if (st === 'done') return '五步都练会了！';
+    if (st === 'signal') return '灯号是 two，选出一样多的圆点。';
+    if (st === 'swap') return '把旧电池换成好电池，看看检修灯。';
+    if (st === 'pack') return '只有一件坏了。换好电池后灯还灭着，该带什么？';
+    if (st === 'done') return '七步都练会了！';
     if (!recalled) {
       if (loaded.length < STORY_PRACTICE_GOODS.length) return '点一件货物，再点小船把它装上。';
       return '两件都装上了。点船上的大包，练习撤回。';
@@ -170,11 +177,12 @@ export function createStoryPractice() {
       noteText: noteOpen ? EVIDENCE.note.text : '',
       reads,
       battery,
-      lampLit: battery === 'good',
+      lampLit: packed,
+      coins, ticket: coins === CAMP_GAME.fare,
       selected,
       loaded: loaded.slice(),
       table: STORY_PRACTICE_GOODS.filter((g) => loaded.indexOf(g.id) < 0).map((g) => g.id),
-      totalKg: totalKg(),
+      totalSlots: totalSlots(),
       recalled,
       canTrial: canTrial(),
       result,
@@ -190,9 +198,20 @@ export function createStoryPractice() {
     reads++;
     return true;
   }
+  function matchSignal(count: number): boolean {
+    if (step() !== 'signal' || count !== 2) return false;
+    matched = true;
+    return true;
+  }
   function swapBattery(): boolean {
     if (step() !== 'swap') return false;
     battery = 'good';
+    return true;
+  }
+  function packPart(part: 'battery' | 'bulb'): boolean {
+    if (step() !== 'pack' || part !== 'bulb') return false;
+    packed = true;
+    battery = 'old';
     return true;
   }
   function selectGood(id: StoryPracticeGoodId): boolean {
@@ -218,10 +237,15 @@ export function createStoryPractice() {
   function trialRun(): { ok: boolean; message: string } {
     if (result) return { ok: true, message: result };
     if (!canTrial()) return { ok: false, message: '先把两件货装上，再撤回一次大包，才能试跑。' };
-    const total = totalKg();
-    const formula = STORY_PRACTICE_GOODS.map((g) => g.kg).join('＋') + '＝' + total + ' 千克';
-    result = '试跑成功！' + formula + '，小船最多装 ' + CAMP_LIMITS.boatKg + ' 千克。';
+    const total = totalSlots();
+    const formula = STORY_PRACTICE_GOODS.map((g) => g.slots).join('＋') + '＝' + total + ' 格';
+    result = '试跑成功！' + formula + '，小船最多装 ' + CAMP_LIMITS.boatSlots + ' 格。';
     return { ok: true, message: result };
   }
-  return { state, openMailbox, rereadNote, swapBattery, selectGood, loadSelected, recallGood, trialRun };
+  function practiceTicket(): boolean {
+    if (!result || coins >= CAMP_GAME.fare) return false;
+    coins++;
+    return true;
+  }
+  return { state, practiceTicket, openMailbox, rereadNote, matchSignal, swapBattery, packPart, selectGood, loadSelected, recallGood, trialRun };
 }

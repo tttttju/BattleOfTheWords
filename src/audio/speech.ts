@@ -1,3 +1,4 @@
+import { playWordClip as playLocal } from './clip-player';
 /** 浏览器离线英文点读（基于 window.speechSynthesis，无联网依赖，不支持时静默降级）。 */
 
 import { playWordClip, wordClip } from './word-clips';
@@ -105,9 +106,9 @@ export function canSpeakChinese(): boolean {
   }
 }
 
-export function speakChinese(text: string, muted = false): boolean {
+export function speakChinese(text: string, muted = false, clip?: string): boolean {
   const spoken = normalizeChineseSpeech(text);
-  if (!spoken || muted || !canSpeakChinese()) return false;
+  if (!spoken || muted || (!clip && !canSpeakChinese())) return false;
   stopSpeaking();
   const my = ++speakGen;
   const release = beginSpeechDuck();
@@ -118,6 +119,15 @@ export function speakChinese(text: string, muted = false): boolean {
     release();
     releasePointRead = undefined;
   };
+  if (clip) {
+    stopClip = playLocal(clip, ok => {
+      if (my !== speakGen) return;
+      stopClip = undefined;
+      finish();
+      if (!ok) speakChinese(text, muted);
+    });
+    return true;
+  }
   try {
     const g = window;
     const synth = g.speechSynthesis as SpeechSynthesis;

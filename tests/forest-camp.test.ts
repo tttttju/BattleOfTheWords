@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  CAMP_LIMITS, GOODS, HOUSES, ORDERS, REASONS, addBasketTrip, advanceHint, campStage, chooseHouse, confirmChanged,
+  previousCampRuns, markAdultHelp, observationStep, CAMP_GAME, openTickets, sendParcel, bothRoutes, remainingCoins, payCoin, moveTicketGood, departTickets, campLetter,
+  CAMP_LIMITS, GOODS, campHouses, signalWord, ORDERS, REASONS, advanceHint, campStage, chooseHouse, confirmChanged,
   createCampRun, currentGoal, currentHintDecision, depart, evaluateTransport, goLocation, hintLevel, placedGoods,
   inspectMailbox, inspectPhoto, inspectPlate, inspectTelescope, installGood, maxHintLevel, missingGoods,
-  needsReason, parseCampRun, placeGoods, recapLines, reasonReviewLine, recallGoods, removeLastBasketTrip,
+  needsReason, parseCampRun, placeGoods, recapLines, reasonReviewLine, recallGoods,
   resetParts, selectBoxPart, sendReply, setDevice, startCommission, startRouteRetry, submitReason,
-  testLamp, toggleChanged, toggleReplyCard, trialRun, weightOf,
+  lampCards, testLamp, toggleChanged, trialRun, slotsOf,
   campPlayerKey, campSaveKey, campKeepsakeKey, saveCampRun, loadCampRun, restartCampRun, saveCampKeepsake, loadCampKeepsakes,
 } from '../src/core/forest-camp';
 import { saveCurrentUser } from '../src/core/user';
@@ -18,8 +19,6 @@ function locatedRun(fault: PartId = 'battery'): CampRun {
   inspectPlate(run);
   inspectTelescope(run);
   chooseHouse(run, 'luhua');
-  expect(toggleReplyCard(run, 'note').ok).toBe(true);
-  expect(toggleReplyCard(run, 'signal').ok).toBe(true);
   expect(sendReply(run).ok).toBe(true);
   expect(run.located).toBe(true);
   return run;
@@ -36,7 +35,7 @@ function repairedRun(fault: PartId = 'battery'): CampRun {
 }
 
 function clearLoad(run: CampRun): void {
-  // 切换设备一次会清空装载并把篮子恢复为一趟
+  // 切换设备一次会清空装载并把篮子恢复为两只空篮
   if (run.transport.device === 'boat') setDevice(run, 'basket');
   else setDevice(run, 'boat');
 }
@@ -52,7 +51,6 @@ function loadBaskets(run: CampRun, trips: GoodsId[][]): void {
   clearLoad(run);
   setDevice(run, 'basket');
   expect(placedGoods(run)).toHaveLength(0);
-  while (run.transport.baskets.length < trips.length) expect(addBasketTrip(run)).toBe(true);
   trips.forEach((trip, i) => trip.forEach((g) => expect(placeGoods(run, g, i)).toBe(true)));
 }
 
@@ -63,9 +61,8 @@ function countBasketPartitions(goods: readonly GoodsId[]): number {
     if (i === goods.length) {
       if (!groups.length) return;
       if (groups.length > 2) return;
-      for (let k = 0; k < groups.length; k++) if (weightOf(groups[k]) > CAMP_LIMITS.basketKg) return;
-      const minutes = CAMP_LIMITS.basketOutMin * groups.length + CAMP_LIMITS.basketBackMin * (groups.length - 1);
-      if (minutes <= CAMP_LIMITS.gateMin) count++;
+      for (let k = 0; k < groups.length; k++) if (slotsOf(groups[k]) > CAMP_LIMITS.basketSlots) return;
+      count++;
       return;
     }
     const g = goods[i];
@@ -86,28 +83,22 @@ function countBasketPartitions(goods: readonly GoodsId[]): number {
 
 function solutionCount(order: OrderId): number {
   const goods = ORDERS[order].goods;
-  const boat = weightOf(goods) <= CAMP_LIMITS.boatKg ? 1 : 0;
+  const boat = slotsOf(goods) <= CAMP_LIMITS.boatSlots ? 1 : 0;
   return boat + countBasketPartitions(goods);
 }
 
 describe('星火探索 · 消失的森林营地配置', () => {
   it('三座屋的方位与灯号各留一个陷阱，只有芦花屋同时符合两个条件', () => {
-    expect(HOUSES.map((h) => h.name)).toEqual(['松果屋', '风铃屋', '芦花屋']);
-    const songguo = HOUSES[0];
-    const fengling = HOUSES[1];
-    const luhua = HOUSES[2];
-    expect(songguo.signal).toEqual(['short', 'short', 'long']);
-    expect(songguo.position).toContain('西');
-    expect(fengling.signal).toEqual(['long', 'short', 'short']);
-    expect(luhua.signal).toEqual(['short', 'short', 'long']);
-    expect(luhua.position).toContain('东南');
-    const signalMatches = HOUSES.filter((h) => h.signal.join('') === luhua.signal.join(''));
-    const eastMatches = HOUSES.filter((h) => h.relation !== '白塔西边');
-    expect(signalMatches.map((h) => h.id)).toEqual(['songguo', 'luhua']);
-    expect(eastMatches.map((h) => h.id)).toEqual(['fengling', 'luhua']);
+    for (const count of [2, 3] as const) {
+      const houses = campHouses(count);
+      expect(houses.filter(h => !h.left && h.count === count).map(h => h.id)).toEqual(['luhua']);
+      expect(houses[0].count).toBe(count);
+      expect(houses[1].top).toBe(count === 2);
+      expect(houses[2].top).toBe(count === 3);
+    }
   });
 
-  it('三张运单在限重、用时与货物齐全下分别有 2、1、1 种解', () => {
+  it('三张运单在容量与货物齐全下分别有 2、1、1 种解', () => {
     expect(solutionCount('main')).toBe(2);
     expect(solutionCount('flag')).toBe(1);
     expect(solutionCount('frame')).toBe(1);
@@ -125,45 +116,30 @@ describe('星火探索 · 消失的森林营地配置', () => {
 });
 
 describe('任务一 · 哪一盏灯是芽的？', () => {
-  it('便条和灯号牌要到原地点点过才入册，回信只能贴两张卡', () => {
+  it('昨天的合影不占线索卡，缺信或灯号不记录判断', () => {
     const run = createCampRun();
-    expect(toggleReplyCard(run, 'note').ok).toBe(false);
-    expect(toggleReplyCard(run, 'note').message).toContain('旧营地');
-    inspectMailbox(run);
-    inspectPlate(run);
     inspectPhoto(run);
-    expect(run.evidence).toEqual({ note: true, signal: true, photo: true });
-    expect(toggleReplyCard(run, 'note').ok).toBe(true);
-    expect(toggleReplyCard(run, 'signal').ok).toBe(true);
-    const third = toggleReplyCard(run, 'photo');
-    expect(third.ok).toBe(false);
-    expect(third.message).toContain('只能贴两张');
-    expect(run.replyCards).toEqual(['note', 'signal']);
-    expect(toggleReplyCard(run, 'note').ok).toBe(true);
-    expect(run.replyCards).toEqual(['signal']);
+    chooseHouse(run, 'luhua');
+    inspectPlate(run);
+    expect(sendReply(run).code).toBe('incomplete');
+    expect(run.firstReply).toBeNull();
+    inspectMailbox(run);
+    expect(sendReply(run).cards).toEqual(['note', 'signal']);
   });
 
-  it('贴合影会被提醒「今天搬家了」，松果屋错在西边，风铃屋错在灯号', () => {
+  it('松果屋错在左边，风铃屋错在灯号', () => {
     const run = createCampRun();
-    inspectMailbox(run); inspectPlate(run); inspectPhoto(run);
-    chooseHouse(run, 'luhua');
-    toggleReplyCard(run, 'note'); toggleReplyCard(run, 'photo');
-    const photo = sendReply(run);
-    expect(photo.code).toBe('photo');
-    expect(photo.message).toContain('今天搬家了');
-
-    toggleReplyCard(run, 'photo');
-    toggleReplyCard(run, 'signal');
+    inspectMailbox(run); inspectPlate(run);
     chooseHouse(run, 'songguo');
     const west = sendReply(run);
     expect(west.code).toBe('west');
     expect(west.ok).toBe(false);
-    expect(west.message).toContain('白塔在松果屋的右边');
+    expect(west.message).toContain('松果屋在白塔左边');
 
     chooseHouse(run, 'fengling');
     const signal = sendReply(run);
     expect(signal.code).toBe('signal');
-    expect(signal.message).toContain('长、短、短');
+    expect(signal.message).toContain('再数数风铃屋');
     expect(run.located).toBe(false);
   });
 
@@ -172,9 +148,10 @@ describe('任务一 · 哪一盏灯是芽的？', () => {
     inspectMailbox(run); inspectPlate(run); inspectTelescope(run);
     // 第一封完整发出的信选错屋
     chooseHouse(run, 'songguo');
-    toggleReplyCard(run, 'note'); toggleReplyCard(run, 'signal');
     const first = sendReply(run);
     expect(first.ok).toBe(false);
+    run.usedSignalGuide = true;
+    run.heardSignal = true;
     expect(run.firstReply && run.firstReply.house).toBe('songguo');
     expect(run.firstReply && run.firstReply.ok).toBe(false);
 
@@ -183,6 +160,9 @@ describe('任务一 · 哪一盏灯是芽的？', () => {
     expect(second.ok).toBe(true);
     expect(second.message).toContain('芦花屋');
     expect(second.message).toContain('维修单');
+    const restored = parseCampRun(JSON.stringify(run))!.run;
+    expect(restored.firstReply).toMatchObject({ usedSignalGuide: false, heardSignal: false });
+    expect(restored.lastReply).toMatchObject({ usedSignalGuide: true, heardSignal: true });
     expect(run.located).toBe(true);
     expect(run.firstReply && run.firstReply.house).toBe('songguo');
     expect(run.lastReply && run.lastReply.ok).toBe(true);
@@ -192,13 +172,61 @@ describe('任务一 · 哪一盏灯是芽的？', () => {
   it('不选屋或卡不够时不发信，也不写首次判断', () => {
     const run = createCampRun();
     inspectMailbox(run);
-    toggleReplyCard(run, 'note');
     expect(sendReply(run).code).toBe('incomplete');
     expect(run.firstReply).toBeNull();
   });
 });
 
 describe('任务二 · 试出该带的零件', () => {
+  for (const fault of ['battery', 'bulb'] as const) {
+    it(fault + ' 故障下，灭灯后直接装另一件并复测，读档保留首次选择和提示', () => {
+      const run = locatedRun(fault);
+      const other = fault === 'battery' ? 'bulb' : 'battery';
+      expect(lampCards(run)).toHaveLength(1);
+      installGood(run, other);
+      expect(testLamp(run).lit).toBe(false);
+      advanceHint(run, 'lamp');
+      const resumed = parseCampRun(JSON.stringify(run))!.run;
+      expect(selectBoxPart(resumed, fault).ok).toBe(true);
+      expect(resumed.parts[fault]).toBe('good');
+      expect(resumed.parts[other]).toBe('old');
+      expect(resumed.lampTests.map(t => [t.source, t.lit])).toEqual([['test', false], ['box', true]]);
+      expect(lampCards(resumed).map(t => t.lit)).toEqual([false, false, true]);
+      resetParts(resumed);
+      testLamp(resumed);
+      expect(selectBoxPart(resumed, other).code).toBe('already');
+      const saved = parseCampRun(JSON.stringify(resumed))!.run;
+      expect(saved).toMatchObject({ fault, boxPart: fault, firstVerify: fault, firstVerifyHint: 1 });
+      expect(saved.lampTests).toHaveLength(2);
+    });
+  }
+
+  it('重复试灯只展示一张同组合图卡，错选后再看提示不覆盖首次记录', () => {
+    const run = locatedRun();
+    installGood(run, 'battery');
+    testLamp(run);
+    testLamp(run);
+    expect(lampCards(run)).toHaveLength(2);
+    expect(selectBoxPart(run, 'bulb').ok).toBe(false);
+    expect(run.parts).toEqual({ battery: 'old', bulb: 'good' });
+    advanceHint(run, 'lamp');
+    expect(selectBoxPart(run, 'battery').ok).toBe(true);
+    expect(run.firstVerifyHint).toBe(0);
+    expect(run.firstVerify).toBe('bulb');
+    expect(run.lampTests).toHaveLength(4);
+    expect(lampCards(run)).toHaveLength(3);
+  });
+
+  it('旧档已封盒时恢复正确组合，不伪造复测和提示', () => {
+    const run = repairedRun();
+    const legacy = { ...run, parts: { battery: 'old', bulb: 'good' }, firstVerifyHint: undefined,
+      lampTests: [{ battery: 'old', bulb: 'good', lit: false }] };
+    const saved = parseCampRun(JSON.stringify(legacy))!.run;
+    expect(saved.parts).toEqual({ battery: 'good', bulb: 'old' });
+    expect(saved.firstVerifyHint).toBeNull();
+    expect(saved.lampTests).toHaveLength(1);
+  });
+
   it('没定位不能试灯，没换件试灯不能装箱', () => {
     const run = createCampRun();
     expect(installGood(run, 'battery')).toBe(false);
@@ -210,7 +238,7 @@ describe('任务二 · 试出该带的零件', () => {
     expect(selectBoxPart(located, 'battery').code).toBe('need-test');
   });
 
-  it('旧电芯坏：好电芯＋旧灯泡亮，好灯泡＋旧电芯灭；换件会把另一件放回旧件', () => {
+  it('旧电池坏：好电池＋旧灯泡亮，好灯泡＋旧电池灭；换件会把另一件放回旧件', () => {
     const run = locatedRun('battery');
     installGood(run, 'battery');
     expect(run.parts).toEqual({ battery: 'good', bulb: 'old' });
@@ -224,7 +252,7 @@ describe('任务二 · 试出该带的零件', () => {
     expect(run.parts).toEqual({ battery: 'old', bulb: 'old' });
   });
 
-  it('旧灯泡坏：好灯泡＋旧电芯亮，电芯验货会留下灭灯记录', () => {
+  it('旧灯泡坏：好灯泡＋旧电池亮，电池验货会留下灭灯记录', () => {
     const run = locatedRun('bulb');
     installGood(run, 'battery');
     expect(testLamp(run).lit).toBe(false);
@@ -248,7 +276,7 @@ describe('任务二 · 试出该带的零件', () => {
     expect(selectBoxPart(run, 'battery').code).toBe('already');
   });
 
-  it('先换灯泡不亮也能直接推断电芯坏并封箱', () => {
+  it('先换灯泡不亮也能直接推断电池坏并封箱', () => {
     const run = locatedRun('battery');
     installGood(run, 'bulb');
     expect(testLamp(run).lit).toBe(false);
@@ -259,78 +287,58 @@ describe('任务二 · 试出该带的零件', () => {
   });
 });
 
-describe('任务三 · 雾合拢前怎么送到', () => {
-  it('小船一船 9 千克 12 分钟成功；缺一件时提示缺货且不记成功', () => {
+describe('任务三 · 三件货怎么装', () => {
+  it('小船一船 7 格成功；缺一件时提示缺货且不记成功', () => {
     const run = repairedRun();
     loadBoat(run, ['stand', 'shade']);
     const miss = trialRun(run);
     expect(miss.status).toBe('missing');
     expect(miss.missing).toEqual(['box']);
-    expect(miss.message).toContain('桌上还剩维修箱');
+    expect(miss.message).toContain('桌上还剩零件盒');
     placeGoods(run, 'box');
     const ok = trialRun(run);
     expect(ok.status).toBe('success');
-    expect(ok.minutes).toBe(12);
-    expect(ok.totalKg).toBe(9);
-    expect(ok.message).toContain('雾门在船后合上');
+    expect(ok.totalSlots).toBe(7);
+    expect(ok.message).toContain('顺利靠岸');
     expect(run.transport.mainDelivered).toBe(false);
   });
 
-  it('索篮两篮分别 4 和 3＋2 用 10 分钟，交换趟次也算对；空趟自动跳过', () => {
+  it('吊篮两篮分别 3 和 2＋2，交换也算对', () => {
     const run = repairedRun();
     loadBaskets(run, [['stand'], ['shade', 'box']]);
     const ok = trialRun(run);
     expect(ok.status).toBe('success');
-    expect(ok.minutes).toBe(10);
-    expect(ok.formula).toBe('4＋2＋4＝10');
-    expect(ok.message).toContain('雾门还剩 2 分钟');
+    expect(ok.formula).toBe('3，2＋2＝4');
 
     loadBaskets(run, [['shade', 'box'], ['stand']]);
     expect(evaluateTransport(run).status).toBe('success');
 
-    setDevice(run, 'basket');
-    // 中间夹着空趟：自动跳过
-    loadBaskets(run, [['stand'], [], ['shade', 'box'], []]);
-    const skipped = evaluateTransport(run);
-    expect(skipped.status).toBe('success');
-    expect(skipped.minutes).toBe(10);
-    expect(skipped.basketCount).toBe(2);
   });
 
-  it('索篮同篮灯座＋维修箱停在 6 千克超 1 千克，3＋2 恰好满载可以', () => {
+  it('吊篮同篮灯座＋零件盒停在 4 格超 1 格，2＋2 恰好满载可以', () => {
     const run = repairedRun();
     loadBaskets(run, [['stand', 'box'], ['shade']]);
     const over = evaluateTransport(run);
     expect(over.status).toBe('overload');
-    expect(over.tripIndex).toBe(0);
-    expect(over.overloadKg).toBe(1);
-    expect(over.message).toContain('秤停在 6');
-    expect(over.message).toContain('超了 1 千克');
+    expect(over.basketIndex).toBe(0);
+    expect(over.overloadSlots).toBe(1);
+    expect(over.message).toContain('3＋2＝5');
+    expect(over.message).toContain('超了 1 格');
 
     loadBaskets(run, [['shade', 'box'], ['stand']]);
     const exact = evaluateTransport(run);
     expect(exact.status).toBe('success');
-    expect(exact.minutes).toBe(10);
   });
 
-  it('索篮三件各跑三趟：第 12 分钟第三趟还在岸边，算式 4＋2＋4＋2＋4＝16', () => {
+  it('固定双篮，不能放到第三篮或重复发货', () => {
     const run = repairedRun();
-    loadBaskets(run, [['stand'], ['shade'], ['box']]);
-    const res = evaluateTransport(run);
-    expect(res.status).toBe('timeout');
-    expect(res.minutes).toBe(16);
-    expect(res.formula).toBe('4＋2＋4＋2＋4＝16');
-    expect(res.message).toContain('第 12 分钟');
-    expect(res.message).toContain('还在岸边');
-  });
-
-  it('三篮各一件时仍可合并回两篮；两篮相撞超载时先提示超载', () => {
-    const run = repairedRun();
-    loadBaskets(run, [['stand'], ['shade'], ['box']]);
-    expect(evaluateTransport(run).status).toBe('timeout');
-    recallGoods(run, 'shade');
-    placeGoods(run, 'shade', 0);
-    expect(evaluateTransport(run).status).toBe('overload');
+    loadBaskets(run, [['stand'], ['shade', 'box']]);
+    expect(placeGoods(run, 'stand', 0)).toBe(false);
+    run.transport.baskets[0].push('box');
+    expect(depart(run).ok).toBe(false);
+    clearLoad(run);
+    setDevice(run, 'basket');
+    expect(placeGoods(run, 'stand', 2)).toBe(false);
   });
 
   it('首次完整方案取第一次装齐后按试跑或出发的快照，之后不再覆盖', () => {
@@ -389,21 +397,20 @@ describe('任务三 · 雾合拢前怎么送到', () => {
     expect(run.transport.trialBasket && run.transport.trialBasket.status).toBe('overload');
   });
 
-  it('索篮最多四趟，最后空趟可收回，有货的趟不能收', () => {
+  it('旧版已送达的记录保留路线并清除旧单位的试跑', () => {
     const run = repairedRun();
-    setDevice(run, 'basket');
-    expect(addBasketTrip(run)).toBe(true);
-    expect(addBasketTrip(run)).toBe(true);
-    expect(addBasketTrip(run)).toBe(true);
-    expect(addBasketTrip(run)).toBe(false);
-    expect(run.transport.baskets).toHaveLength(4);
-    expect(removeLastBasketTrip(run)).toBe(true);
-    expect(run.transport.baskets).toHaveLength(3);
+    loadBoat(run, ['stand', 'shade', 'box']);
+    depart(run);
+    const restored = parseCampRun(JSON.stringify({ ...run, version: 1 }))!;
+    expect(restored.run.transport.mainDelivered).toBe(true);
+    expect(restored.run.transport.mainRoute).toBe('boat');
+    expect(restored.run.transport.trialBoat).toBeNull();
+    expect(restored.run.transport.baskets).toEqual([[], []]);
   });
 });
 
 describe('新委托 · 还能照上次那样送吗？', () => {
-  it('上次小船成功：新运单三件原货加 1 千克旗，船超载 1 千克，两篮 4＋1 与 3＋2 可以', () => {
+  it('上次小船成功：新运单三件原货加 1 格旗，船超载 1 格，两篮 3＋1 与 2＋2 可以', () => {
     const run = repairedRun();
     loadBoat(run, ['stand', 'shade', 'box']);
     depart(run);
@@ -412,51 +419,47 @@ describe('新委托 · 还能照上次那样送吗？', () => {
     expect(ORDERS.flag.goods).toEqual(['stand', 'shade', 'box', 'flag']);
     expect(startCommission(run)).toBe(false);
 
-    submitReason(run, 'basket5');
+    submitReason(run, 'basket4');
     loadBoat(run, ['stand', 'shade', 'box', 'flag']);
     const boat = trialRun(run);
     expect(boat.status).toBe('overload');
-    expect(boat.totalKg).toBe(10);
-    expect(boat.overloadKg).toBe(1);
+    expect(boat.totalSlots).toBe(8);
+    expect(boat.overloadSlots).toBe(1);
 
     setDevice(run, 'basket');
-    while (run.transport.baskets.length < 2) addBasketTrip(run);
     placeGoods(run, 'stand', 0); placeGoods(run, 'flag', 0);
     placeGoods(run, 'shade', 1); placeGoods(run, 'box', 1);
     const ok = trialRun(run);
     expect(ok.status).toBe('success');
-    expect(ok.minutes).toBe(10);
-    expect(ok.formula).toBe('4＋2＋4＝10');
+    expect(ok.formula).toBe('3＋1＝4，2＋2＝4');
     const done = depart(run);
     expect(done.ok).toBe(true);
     expect(run.transport.commissionDone).toBe(true);
     expect(campStage(run)).toBe('commission-done');
   });
 
-  it('上次索篮成功：新运单是一体灯架 6 千克，任何篮子都放不下，小船 6＋2＋1 可以', () => {
+  it('上次吊篮成功：新运单是连体大灯 5 格，任何篮子都放不下，小船 5＋2 可以', () => {
     const run = repairedRun('bulb');
     loadBaskets(run, [['stand'], ['shade', 'box']]);
     expect(depart(run).ok).toBe(true);
     expect(run.transport.mainRoute).toBe('basket');
     expect(startCommission(run)).toBe(true);
     expect(run.transport.order).toBe('frame');
-    expect(ORDERS.frame.goods).toEqual(['frame', 'box', 'flag']);
-    expect(GOODS.frame.kg).toBe(6);
+    expect(ORDERS.frame.goods).toEqual(['frame', 'box']);
+    expect(GOODS.frame.slots).toBe(5);
     expect(GOODS.frame.note).toContain('整件运');
 
-    while (run.transport.baskets.length < 3) addBasketTrip(run);
-    placeGoods(run, 'frame', 0); placeGoods(run, 'box', 1); placeGoods(run, 'flag', 2);
+    placeGoods(run, 'frame', 0); placeGoods(run, 'box', 1);
     const basket = evaluateTransport(run);
     expect(basket.status).toBe('overload');
-    expect(basket.tripIndex).toBe(0);
-    expect(basket.overloadKg).toBe(1);
+    expect(basket.basketIndex).toBe(0);
+    expect(basket.overloadSlots).toBe(1);
 
-    submitReason(run, 'basket5');
+    submitReason(run, 'basket4');
     setDevice(run, 'boat');
-    placeGoods(run, 'frame'); placeGoods(run, 'box'); placeGoods(run, 'flag');
+    placeGoods(run, 'frame'); placeGoods(run, 'box');
     const boat = trialRun(run);
     expect(boat.status).toBe('success');
-    expect(boat.minutes).toBe(12);
   });
 
   it('新委托首次完整装货后，试跑和出发前都要先贴「我考虑了」的牌', () => {
@@ -465,7 +468,6 @@ describe('新委托 · 还能照上次那样送吗？', () => {
     depart(run);
     startCommission(run);
     setDevice(run, 'basket');
-    addBasketTrip(run);
     placeGoods(run, 'stand', 0); placeGoods(run, 'flag', 0);
     placeGoods(run, 'shade', 1); placeGoods(run, 'box', 1);
     expect(needsReason(run)).toBe(true);
@@ -475,17 +477,17 @@ describe('新委托 · 还能照上次那样送吗？', () => {
     expect(run.transport.firstPlanNew).toBeNull();
     expect(run.transport.firstReason).toBeNull();
 
-    submitReason(run, 'basket5');
-    expect(run.transport.firstReason).toBe('basket5');
+    submitReason(run, 'basket4');
+    expect(run.transport.firstReason).toBe('basket4');
     expect(needsReason(run)).toBe(false);
     const ok = trialRun(run);
     expect(ok.status).toBe('success');
     expect(run.transport.firstPlanNew && run.transport.firstPlanNew.result.ok).toBe(true);
 
     // 换牌可以，但第一次贴的牌保留
-    submitReason(run, 'gate12');
-    expect(run.transport.reason).toBe('gate12');
-    expect(run.transport.firstReason).toBe('basket5');
+    submitReason(run, 'whole');
+    expect(run.transport.reason).toBe('whole');
+    expect(run.transport.firstReason).toBe('basket4');
   });
 
   it('哪件货变了可多选，首次确认的标记不再覆盖', () => {
@@ -515,7 +517,6 @@ describe('新委托 · 还能照上次那样送吗？', () => {
     expect(run.transport.mainRoute).toBe('boat');
     expect(missingGoods(run)).toEqual(['stand', 'shade', 'box']);
     // 重试路线送到后不改主线绑定
-    while (run.transport.baskets.length < 2) addBasketTrip(run);
     placeGoods(run, 'stand', 0); placeGoods(run, 'shade', 1); placeGoods(run, 'box', 1);
     const done = depart(run);
     expect(done.ok).toBe(true);
@@ -527,12 +528,99 @@ describe('新委托 · 还能照上次那样送吗？', () => {
   });
 });
 
+describe('X09 · 回信背面的选玩', () => {
+  function completed() {
+    const run = repairedRun();
+    loadBoat(run, ORDERS.main.goods);
+    depart(run);
+    expect(openTickets(run)).toBe(false);
+    expect(sendParcel(run, 'left')).toBe(false);
+    startCommission(run);
+    loadBaskets(run, [['stand', 'flag'], ['shade', 'box']]);
+    submitReason(run, 'boat7');
+    expect(depart(run).ok).toBe(true);
+    return run;
+  }
+
+  it('四格包可放任一空篮，两只篮只算一种工具，保留首次顺序', () => {
+    const run = completed();
+    expect(sendParcel(run, 'right')).toBe(true);
+    expect(sendParcel(run, 'right')).toBe(false);
+    expect(sendParcel(run, 'left')).toBe(true);
+    expect(bothRoutes(run.extra)).toBe(false);
+    run.extra.prompted = true;
+    expect(sendParcel(run, 'boat')).toBe(true);
+    const saved = parseCampRun(JSON.stringify(run))!.run;
+    expect(saved.extra.routes).toEqual(['right', 'left', 'boat']);
+    expect(bothRoutes(saved.extra)).toBe(true);
+    expect(saved.extra.bothBeforePrompt).toBe(false);
+    const other = completed();
+    sendParcel(other, 'boat');
+    sendParcel(other, 'left');
+    expect(other.extra.bothBeforePrompt).toBe(true);
+  });
+
+  it('六枚币分两组，未买票、漏装和超格均不能发货，改装后只结算一次', () => {
+    const run = completed();
+    const story = JSON.stringify(run.transport);
+    expect(openTickets(run)).toBe(true);
+    expect(remainingCoins(run.extra)).toBeLessThan(CAMP_GAME.boat);
+    expect(moveTicketGood(run.extra, 'box', 0)).toBe(false);
+    for (let i = 0; i < CAMP_GAME.fare; i++) expect(payCoin(run.extra, 0)).toBe(true);
+    expect(payCoin(run.extra, 0)).toBe(false);
+    expect(departTickets(run.extra)).toContain('票');
+    moveTicketGood(run.extra, 'box', 0);
+    const resumed = parseCampRun(JSON.stringify(run))!.run;
+    const e = resumed.extra;
+    expect(e.loads).toEqual([['box'], []]);
+    expect(e.coins).toEqual([3, 0]);
+    for (let i = 0; i < CAMP_GAME.fare; i++) payCoin(e, 1);
+    expect(remainingCoins(e)).toBe(0);
+    expect(departTickets(e)).toContain('三件');
+    expect(moveTicketGood(e, 'flag', 1)).toBe(false);
+    moveTicketGood(e, 'stand', 0);
+    moveTicketGood(e, 'shade', 1);
+    expect(departTickets(e)).toContain('超过');
+    moveTicketGood(e, 'box', 1);
+    expect(departTickets(e)).toBe('');
+    expect(e.ticketDone).toBe(true);
+    departTickets(e);
+    expect(e.attempts).toBe(4);
+    expect(moveTicketGood(e, 'box', 0)).toBe(false);
+    expect(JSON.stringify(resumed.transport)).toBe(story);
+    expect(parseCampRun(JSON.stringify(resumed))!.run.extra).toEqual(e);
+  });
+
+  it('旧档没有选玩也保留通关，坏币数、重复货物不能伪造胜利', () => {
+    const run = completed();
+    const legacy = parseCampRun(JSON.stringify({ ...run, extra: undefined }))!.run;
+    expect(campStage(legacy)).toBe('commission-done');
+    expect(legacy.extra.ticketsOpened).toBe(false);
+    const raw = { ...run, extra: { ticketsOpened: true, coins: [99, -1], loads: [['box'], ['box']], ticketDone: true } };
+    expect(parseCampRun(JSON.stringify(raw))!.run.extra).toMatchObject({ coins: [0, 0], loads: [[], []], ticketDone: false });
+  });
+
+  it('吊篮送达收到风铃，重试另一条路不改变回信', () => {
+    const run = repairedRun();
+    loadBaskets(run, [['stand'], ['shade', 'box']]);
+    depart(run);
+    expect(campLetter(run.transport)).toContain('风铃');
+    startCommission(run);
+    loadBoat(run, ORDERS.frame.goods);
+    submitReason(run, 'basket4');
+    depart(run);
+    startRouteRetry(run);
+    expect(campLetter(run.transport)).toContain('连体大灯');
+    expect(campLetter(run.transport)).toContain('风铃');
+  });
+});
+
 describe('回信复盘、提示与存档恢复', () => {
   it('复盘按实际记录生成：先验错零件、首次路线、新委托各有一句', () => {
     const run = locatedRun('battery');
     installGood(run, 'battery');
     expect(testLamp(run).lit).toBe(true);
-    // 先验灯泡错一次，再验电芯成功
+    // 先验灯泡错一次，再验电池成功
     const wrong = selectBoxPart(run, 'bulb');
     expect(wrong.ok).toBe(false);
     expect(selectBoxPart(run, 'battery').ok).toBe(true);
@@ -540,40 +628,39 @@ describe('回信复盘、提示与存档恢复', () => {
     depart(run);
     expect(recapLines(run)).toEqual([
       '你用便条和灯号找到了芽。',
-      '试过装灯泡灯不亮，换上电芯，塔灯亮了。',
-      '第一船装了 9 千克。',
+      '试过装灯泡灯不亮，换上电池，塔灯亮了。',
+      '第一船装了 7 格。',
     ]);
     startCommission(run);
-    submitReason(run, 'boat9');
+    submitReason(run, 'boat7');
     setDevice(run, 'basket');
-    addBasketTrip(run);
     placeGoods(run, 'stand', 0); placeGoods(run, 'flag', 0);
     placeGoods(run, 'shade', 1); placeGoods(run, 'box', 1);
     depart(run);
     expect(recapLines(run)).toEqual([
       '你用便条和灯号找到了芽。',
-      '试过装灯泡灯不亮，换上电芯，塔灯亮了。',
-      '第一船装了 9 千克。',
+      '试过装灯泡灯不亮，换上电池，塔灯亮了。',
+      '第一船装了 7 格。',
       '多一面旗后，你用两篮送到了。',
     ]);
-    expect(reasonReviewLine(run)).toContain(REASONS.boat9.label);
-    expect(reasonReviewLine(run)).toContain('超 1 千克');
+    expect(reasonReviewLine(run)).toContain(REASONS.boat7.label);
+    expect(reasonReviewLine(run)).toContain('超 1 格');
   });
 
-  it('索篮主线加一体灯架新委托的复盘与理由对照', () => {
+  it('吊篮主线加连体大灯新委托的复盘与理由对照', () => {
     const run = repairedRun('bulb');
     loadBaskets(run, [['stand'], ['shade', 'box']]);
     depart(run);
     startCommission(run);
-    submitReason(run, 'basket5');
+    submitReason(run, 'basket4');
     setDevice(run, 'boat');
-    placeGoods(run, 'frame'); placeGoods(run, 'box'); placeGoods(run, 'flag');
+    placeGoods(run, 'frame'); placeGoods(run, 'box');
     depart(run);
     const lines = recapLines(run);
     expect(lines).toContain('换上灯泡，塔灯亮了。');
-    expect(lines).toContain('两篮用了 10 分钟，把三件货送到。');
-    expect(lines).toContain('换成一体灯架后，改坐小船送到了。');
-    expect(reasonReviewLine(run)).toContain('一体灯架 6 千克');
+    expect(lines).toContain('两篮同时出发，把三件货送到。');
+    expect(lines).toContain('换成连体大灯后，改坐小船送到了。');
+    expect(reasonReviewLine(run)).toContain('连体大灯 5 格');
   });
 
   it('提示逐级展开、最高三级，换任务后指向对应决策', () => {
@@ -649,7 +736,7 @@ describe('回信复盘、提示与存档恢复', () => {
     expect(fixed).not.toBeNull();
     expect(fixed!.repaired).toBe(true);
     expect(fixed!.run.transport.boat).toEqual(['stand', 'shade', 'box']);
-    expect(fixed!.run.transport.baskets).toEqual([[]]);
+    expect(fixed!.run.transport.baskets).toEqual([[], []]);
   });
 });
 
@@ -665,12 +752,78 @@ describe('星火探索 · 分玩家存档与回信纪念（X04）', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); removeKey('wordarena.user.v1'); });
 
+  it('X10 阅读支持与思路提示分开，保留首次发信的提示级别', () => {
+    const run = createCampRun();
+    const step = run.observations.team;
+    step.pictures++;
+    sendReply(run);
+    expect(step.submissions).toBe(0);
+    inspectMailbox(run);
+    inspectPlate(run);
+    chooseHouse(run, 'songguo');
+    sendReply(run);
+    advanceHint(run, 'team');
+    chooseHouse(run, 'luhua');
+    sendReply(run);
+    expect(step).toMatchObject({ submissions: 2, firstHint: 0, pictures: 1 });
+    expect(observationStep(run)).toBe('lamp');
+    expect(run.firstReply?.house).toBe('songguo');
+  });
+
+  it('X10 家长标记互斥、按玩家归档，重玩清零且只留三次', () => {
+    const run = createCampRun();
+    const step = run.observations.team;
+    markAdultHelp(step, 'none');
+    markAdultHelp(step, 'read');
+    markAdultHelp(step, 'guide');
+    expect(step.adult).toEqual(['read', 'guide']);
+    step.ms = 4200;
+    saveCampRun(run, '甲');
+    expect(restartCampRun('甲').observations.team.adult).toEqual([]);
+    expect(previousCampRuns('甲')[0].observations.team).toEqual(step);
+    expect(previousCampRuns('乙')).toEqual([]);
+    for (let i = 0; i < 4; i++) restartCampRun('甲');
+    expect(previousCampRuns('甲')).toHaveLength(3);
+  });
+
+  it('X10 旧档或异常观察值不推断成独立完成', () => {
+    const run = createCampRun();
+    for (const observations of [undefined, { team: { firstHint: 7, ms: -1, adult: ['bad'] } }]) {
+      const saved = parseCampRun(JSON.stringify({ ...run, observations }));
+      expect(saved?.run.observations.team).toEqual(run.observations.team);
+    }
+  });
+
+  it('重玩切换英语灯号，续玩保留布局和阅读帮助，旧存档默认 two', () => {
+    expect(signalWord(restartCampRun('小林'))).toBe('two');
+    const run = restartCampRun('小林');
+    expect(inspectPlate(run)).toContain('three');
+    run.usedSignalGuide = true;
+    run.heardSignal = true;
+    saveCampRun(run, '小林');
+    expect(loadCampRun('小林')!.run).toMatchObject({ signalCount: 3, usedSignalGuide: true, heardSignal: true });
+    expect(restartCampRun('小林')).toMatchObject({ signalCount: 2, usedSignalGuide: false, heardSignal: false });
+    expect(parseCampRun(JSON.stringify({ ...run, signalCount: undefined }))!.run.signalCount).toBe(2);
+  });
+
+  it('首次读取旧档，后续写入单独的新版档案，试用包仍能读取原进度', () => {
+    const key = 'wordarena.forestcamp.v1.小林';
+    const legacy = JSON.stringify({ ...repairedRun(), version: 1 });
+    store.set(key, legacy);
+    const migrated = loadCampRun('小林')!;
+    expect(migrated.run.boxPart).toBe('battery');
+    expect(migrated.repaired).toBe(true);
+    saveCampRun(migrated.run, '小林');
+    expect(store.get(key)).toBe(legacy);
+    expect(loadCampRun('小林')!.repaired).toBe(false);
+  });
+
   it('不同玩家各有独立进度，游客使用共用档案', () => {
     expect(saveCurrentUser('小北', false)).not.toBeNull();
     const north = locatedRun('bulb');
     goLocation(north, 'lookout');
     expect(saveCampRun(north)).toBe(true);
-    expect(campSaveKey()).toBe('wordarena.forestcamp.v1.小北');
+    expect(campSaveKey()).toBe('wordarena.forestcamp.v2.小北');
     expect(loadCampRun()!.run.fault).toBe('bulb');
     expect(loadCampRun()!.run.location).toBe('lookout');
 
@@ -691,7 +844,7 @@ describe('星火探索 · 分玩家存档与回信纪念（X04）', () => {
     const guest = createCampRun({ fault: 'battery', now: 4000 });
     expect(saveCampRun(guest)).toBe(true);
     expect(loadCampRun()!.run.location).toBeNull();
-    expect(campKeepsakeKey()).toBe('wordarena.forestcamp.keepsake.v1._guest');
+    expect(campKeepsakeKey()).toBe('wordarena.forestcamp.keepsake.v2._guest');
   });
 
   it('发货成功才写营地回信纪念，重开换另一种故障并保留纪念', () => {
@@ -705,14 +858,14 @@ describe('星火探索 · 分玩家存档与回信纪念（X04）', () => {
     expect(saveCampKeepsake(run)).toBe(true);
     let keeps = loadCampKeepsakes();
     expect(keeps).toHaveLength(1);
-    expect(keeps[0].lines).toContain('第一船装了 9 千克。');
+    expect(keeps[0].lines).toContain('第一船装了 7 格。');
     expect(keeps[0].commissionDone).toBe(false);
     expect(keeps[0].letter).toContain('塔灯亮了');
 
     // 同一次尝试完成新委托：更新同一条纪念，不重复新增
     startCommission(run);
     loadBaskets(run, [['stand', 'flag'], ['shade', 'box']]);
-    submitReason(run, 'boat9');
+    submitReason(run, 'boat7');
     depart(run);
     saveCampRun(run);
     saveCampKeepsake(run);

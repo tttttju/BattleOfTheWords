@@ -1,16 +1,8 @@
-# 单词擂台 · 开发须知
-
-面向教室触控大屏（1～3 米视距）、亲子与儿童双人同屏对战的纯离线单文件游戏（原生 DOM + TypeScript，无前端框架）。
-
-## Git 提交要求
-- 后续提交的作者统一使用 `tttttju <13072494+tttttju@users.noreply.github.com>`。提交前用 `git var GIT_AUTHOR_IDENT` 核对身份，配置仅限本仓库。
-
-## 不可自动化判断准则
-- **大屏可读与触屏操作**：舞台固定 `1920×1080` 等比缩放；正文 ≥ 28px，按钮文字 ≥ 36px，可点区域 ≥ 90×90；不依赖 hover、双击、长按或拖拽。
-- **游戏文案**：简体中文，口吻简短像游戏，不写说明书腔。
-- **原创性**：美术、角色与文案保持原创。
-- **新手指引**：新增或调整玩家可见功能时，同步更新 `src/core/guide.ts` 和相关练习、测试。规则数值引用游戏配置，入口、操作和提示与实际界面一致。见 `docs/guide.md`。
-- **计划与进度**：只维护 `项目计划.md`，技术方案由它链接。
-
-## 验证命令（可执行规则由 `lint` / `test` 自动检查）
-- `npm run lint` / `npm run typecheck` / `npm test` / `npm run build`
+# 单词擂台
+- 亲子儿童同屏，教室触屏视距1～3米。离线单文件，原生DOM+TypeScript，无框架。
+- 提交前用 `git var GIT_AUTHOR_IDENT` 核对作者 `tttttju <13072494+tttttju@users.noreply.github.com>`，仅本仓库配置。
+- 1920×1080等比缩放，正文≥28px，按钮文字≥36px，热区≥90×90。不依赖hover、双击、长按或拖拽。
+- 美术、角色、文案原创，简体中文游戏短句。
+- 玩家可见改动同步 src/core/guide.ts、练习和测试。数值引用配置，操作与界面一致，见 docs/guide.md。
+- 仅维护项目计划.md，链接方案。展示进度附最新图，按勾选统计。未勾选行末标【待验收】橙、【进行中】、【待验证】或【未开发】灰。任务或状态变化运行 `node scripts/plan-progress.mjs`，同步提交计划和生成的 docs/img/plan-progress.svg。
+- 验证 npm run lint、npm run typecheck、npm test、npm run build。
