@@ -4,6 +4,8 @@ import {
   SHARDS_PER_SYNTH,
   UNLOCKS_KEY,
   buyUnlockItem,
+  canAffordPet,
+  canAffordWorkshop,
   claimDailyTask,
   claimStreakReward,
   equipUnlockItem,
@@ -15,7 +17,7 @@ import {
   settleUnlocks,
   synthesizeSticker,
 } from '../src/core/unlocks';
-import { ACHIEVEMENTS, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
+import { ACHIEVEMENTS, HIT_EFFECTS, HUD_FRAMES, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary } from '../src/core/types';
 
 function makeBattle(over: Partial<BattleParams> = {}): BattleParams {
@@ -141,9 +143,41 @@ describe('解锁与收藏扩展系统（U1～U3）', () => {
     expect(buyUnlockItem(key, 'theme', 'aurora', now).ok).toBe(true);
     expect(isThemeUnlocked('aurora', key, now)).toBe(true);
 
-    const prof = getUnlockProfile(key, now);
+    const prof = getUnlockProfile('n:小明', now);
     expect(prof.equipped.effect).toBe('rainbow');
     expect(prof.equipped.frame).toBe('ice');
+  });
+
+  it('canAffordWorkshop 和 canAffordPet 正确判定红点提醒', () => {
+    const base = getUnlockProfile('n:红点测试');
+    expect(canAffordWorkshop({ ...base, sparks: 0 })).toBe(false);
+    expect(canAffordPet({ ...base, sparks: 0 })).toBe(false);
+
+    const minWorkshopCost = Math.min(
+      ...UNLOCK_THEMES.map(t => t.cost),
+      ...HIT_EFFECTS.map(e => e.cost),
+      ...HUD_FRAMES.map(f => f.cost),
+      ...TITLES.map(t => t.cost),
+    );
+    const minWorkshopPos = Math.min(
+      ...[...UNLOCK_THEMES, ...HIT_EFFECTS, ...HUD_FRAMES, ...TITLES].map(x => x.cost).filter(c => c > 0),
+    );
+    expect(minWorkshopCost).toBeGreaterThanOrEqual(0);
+    expect(canAffordWorkshop({ ...base, sparks: minWorkshopPos - 1 })).toBe(false);
+    expect(canAffordWorkshop({ ...base, sparks: minWorkshopPos })).toBe(true);
+    expect(canAffordWorkshop({
+      ...base,
+      sparks: 99999,
+      themes: UNLOCK_THEMES.map(t => t.id),
+      effects: HIT_EFFECTS.map(e => e.id),
+      frames: HUD_FRAMES.map(f => f.id),
+      titles: TITLES.map(t => t.id),
+    })).toBe(false);
+
+    const minPetPos = Math.min(...PETS.map(p => p.cost).filter(c => c > 0));
+    expect(canAffordPet({ ...base, sparks: minPetPos - 1 })).toBe(false);
+    expect(canAffordPet({ ...base, sparks: minPetPos })).toBe(true);
+    expect(canAffordPet({ ...base, sparks: 99999, pets: PETS.map(p => p.id) })).toBe(false);
   });
 
   it('每日 3 任务全领额外赠宝箱，连续 3 天打卡解锁云朵猫与阶梯奖', () => {

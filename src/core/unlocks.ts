@@ -728,3 +728,33 @@ export function pendingUnlockBadgeCount(key: string, now = Date.now()): number {
   }
   return n;
 }
+
+/** 装扮工坊里是否有当前星火买得起的未拥有项目（用于红点提醒） */
+export function canAffordWorkshop(prof: UnlockProfile): boolean {
+  for (let i = 0; i < UNLOCK_THEMES.length; i++) {
+    const t = UNLOCK_THEMES[i];
+    if (!prof.themes.includes(t.id) && t.cost > 0 && prof.sparks >= t.cost) return true;
+  }
+  for (let i = 0; i < HIT_EFFECTS.length; i++) {
+    const e = HIT_EFFECTS[i];
+    if (!prof.effects.includes(e.id) && e.cost > 0 && prof.sparks >= e.cost) return true;
+  }
+  for (let i = 0; i < HUD_FRAMES.length; i++) {
+    const f = HUD_FRAMES[i];
+    if (!prof.frames.includes(f.id) && f.cost > 0 && prof.sparks >= f.cost) return true;
+  }
+  for (let i = 0; i < TITLES.length; i++) {
+    const ti = TITLES[i];
+    if (!prof.titles.includes(ti.id) && ti.cost > 0 && prof.sparks >= ti.cost) return true;
+  }
+  return false;
+}
+
+/** 星灵栏里是否有当前星火可领养的新伙伴（用于红点提醒） */
+export function canAffordPet(prof: UnlockProfile): boolean {
+  for (let i = 0; i < PETS.length; i++) {
+    const p = PETS[i];
+    if (!prof.pets.includes(p.id) && p.cost > 0 && prof.sparks >= p.cost) return true;
+  }
+  return false;
+}

@@ -71,6 +71,8 @@
 .dy-spark-pip.on { color: #ffdc79; text-shadow: 0 0 10px rgba(255, 204, 80, 0.7); }
 .dy-quiz { width: 1520px; margin: auto; padding: 32px 60px; text-align: center; }
 .dy-prompt { height: 184px; display: flex; justify-content: center; align-items: center; font-size: 54px; line-height: 1.1; font-weight: bold; word-break: break-word; }
+.dy-speak-btn { min-height: 90px; margin-left: 18px; flex-shrink: 0; display: inline-flex; align-items: center; }
+.dy-speak-btn svg { margin-right: 8px; }
 .dy-options { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 22px; }
 .dy-body .dy-option { font-size: 40px; line-height: 1.2; min-height: 142px; max-height: 150px; word-break: break-word; }
 .dy-body .dy-option:disabled { opacity: .72; filter: none; }

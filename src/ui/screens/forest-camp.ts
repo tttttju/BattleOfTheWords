@@ -1,7 +1,9 @@
 // 星火探索 · 第一关《消失的森林营地》界面
 // 入口：大厅 → 星火远征 → 探索故事 → 去找营地 / 继续探索。
 import type { MountFn } from '../../app';
+import { canSpeakChinese, speakChinese, stopSpeaking } from '../../audio/speech';
 import { h, onTap } from '../common/dom';
+import { icon } from '../common/icons';
 import * as C from '../../core/forest-camp';
 import type { CampLocationId, DeviceId, EvidenceId, GoodsId, HintDecision, HouseId, PartId, ReasonId, ReplyAttempt, TransportResult } from '../../core/forest-camp';
 import campMapUrl from './forest-camp-map.svg';
@@ -703,7 +705,8 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         h('span', { class: 'fc-good-art', html: ART[g === 'box' ? 'crate' : g === 'flag' ? 'sign' : g === 'frame' ? 'bulb' : g === 'stand' ? 'bench' : 'bulb'] }),
         h('span', { class: 'fc-good-copy' },
           h('strong', null, def.name),
-          h('small', null, def.note || (def.kg + ' 千克'))),
+          h('small', null, def.note || (def.kg + ' 千克')),
+          renderGoodBlocks(def.kg, g)),
         h('span', { class: 'fc-good-tag' }, placed ? (where === 'boat' ? '已上船' : '第' + ((where as number) + 1) + '篮') : (on ? '拿起了' : '点我拿起')));
       bind(b, () => {
         ctx.audio.play('tap');
@@ -795,6 +798,38 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     return b;
   }
 
+  function renderGoodBlocks(kg: number, goodId: GoodsId): HTMLElement {
+    const row = h('span', { class: 'fc-good-blocks', 'aria-hidden': 'true' });
+    for (let i = 0; i < kg; i++) {
+      row.appendChild(h('i', { class: 'fc-cap-cell filled fc-good-' + goodId }));
+    }
+    return row;
+  }
+
+  function renderCapacityBar(loaded: GoodsId[], limit: number, compact = false): HTMLElement {
+    const totalKg = C.weightOf(loaded);
+    const totalSlots = Math.max(limit, totalKg);
+    const bar = h('div', {
+      class: 'fc-cap-bar' + (compact ? ' is-compact' : '') + (totalKg > limit ? ' over' : ''),
+      role: 'img',
+      'aria-label': `已装 ${totalKg} 格，上限 ${limit} 格`,
+    });
+    const slots: GoodsId[] = [];
+    for (let i = 0; i < loaded.length; i++) {
+      const g = loaded[i];
+      for (let k = 0; k < C.GOODS[g].kg; k++) slots.push(g);
+    }
+    for (let i = 0; i < totalSlots; i++) {
+      const g = slots[i];
+      if (g) {
+        bar.appendChild(h('i', { class: 'fc-cap-cell filled fc-good-' + g + (i >= limit ? ' over' : '') }));
+      } else {
+        bar.appendChild(h('i', { class: 'fc-cap-cell empty' }));
+      }
+    }
+    return bar;
+  }
+
   function renderBoat(): HTMLElement {
     const t = run.transport;
     const kg = C.weightOf(t.boat);
@@ -804,6 +839,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     box.appendChild(h('div', { class: 'fc-boat-head' },
       h('strong', null, '小船舱'),
       h('span', { class: 'fc-boat-kg' }, `已装 ${kg} 千克 / 上限 ${C.CAMP_LIMITS.boatKg} 千克${over ? '（超出 ' + (kg - C.CAMP_LIMITS.boatKg) + ' 千克）' : ''}`)));
+    box.appendChild(renderCapacityBar(t.boat, C.CAMP_LIMITS.boatKg, false));
     const drop = h('div', { class: 'fc-boat-drop' + (selectedGood ? ' ready' : ''), tabindex: '0', role: 'button', 'aria-label': '把小船放进船舱', 'data-focus': 'drop-boat' });
     if (!t.boat.length) drop.appendChild(h('span', { class: 'fc-drop-hint' }, selectedGood ? `点这里把${C.GOODS[selectedGood].name}放上小船` : '点左边的货物，再点船舱放下'));
     t.boat.forEach((g) => {
@@ -881,7 +917,9 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       rows.appendChild(h('div', { class: 'fc-basket-row' },
         h('span', { class: 'fc-basket-label' }, '第 ' + (i + 1) + ' 趟'),
         drop,
-        h('span', { class: 'fc-basket-weight' + (over ? ' over' : '') }, `${w} / ${C.CAMP_LIMITS.basketKg} 千克`)));
+        h('div', { class: 'fc-basket-meter' },
+          h('span', { class: 'fc-basket-weight' + (over ? ' over' : '') }, `${w} / ${C.CAMP_LIMITS.basketKg} 千克`),
+          renderCapacityBar(b, C.CAMP_LIMITS.basketKg, true))));
     });
     box.appendChild(rows);
     box.appendChild(h('div', { class: 'fc-boat-hint' }, '点已放的货物可以拿回来；空趟会被自动跳过。'));
@@ -1056,9 +1094,14 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       }
     }
     actions.appendChild(hintBtn);
+    const speakBtn = canSpeakChinese()
+      ? h('button', { type: 'button', class: 'fc-speak-btn', 'aria-label': '朗读台词', title: '读给我听' }, icon('speaker', 34))
+      : null;
+    if (speakBtn) bind(speakBtn, () => speakChinese(dialog.text, ctx.settings.muted));
     return h('footer', { class: 'fc-bottom' },
       h('div', { class: 'fc-dialog' },
         h('span', { class: 'fc-dialog-name' }, dialog.name),
+        speakBtn,
         h('span', { class: 'fc-dialog-text' }, dialog.text)),
       actions);
   }
@@ -1269,6 +1312,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
   render();
 
   return () => {
+    stopSpeaking();
     document.removeEventListener('keydown', onKey);
     if (typeof window !== 'undefined') window.removeEventListener('pagehide', flushSession);
     flushSession();

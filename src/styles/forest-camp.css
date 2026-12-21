@@ -249,7 +249,7 @@
 .fc-boat-head strong { font-size: 38px; color: #ffe1a1; }
 .fc-boat-kg { font-size: 30px; color: #fff3d6; }
 .fc-boat.over .fc-boat-kg { color: #ffb3b3; }
-.fc-boat-drop { position: absolute; left: 70px; right: 120px; bottom: 86px; height: 250px; box-sizing: border-box; padding: 12px 18px; border-radius: 30px 30px 90px 90px; border: 4px dashed rgba(246, 207, 122, .55); background: rgba(110, 66, 30, .82); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; }
+.fc-boat-drop { position: absolute; left: 70px; right: 120px; bottom: 74px; height: 228px; box-sizing: border-box; padding: 12px 18px; border-radius: 30px 30px 90px 90px; border: 4px dashed rgba(246, 207, 122, .55); background: rgba(110, 66, 30, .82); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; }
 .fc-boat-drop.ready { border-color: var(--fc-gold); background: rgba(140, 88, 38, .9); box-shadow: 0 0 24px rgba(246, 207, 122, .3); }
 .fc-boat.over .fc-boat-drop { border-color: var(--fc-bad); }
 .fc-drop-hint { font-size: 32px; color: #ffe9c4; text-align: center; padding: 0 20px; line-height: 1.35; }
@@ -273,6 +273,41 @@
 .fc-basket-drop.over, .fc-basket-weight.over { color: #ffb3b3; }
 .fc-basket-drop.over { border-color: var(--fc-bad); }
 .fc-basket-weight { width: 180px; flex-shrink: 0; text-align: right; font-size: 32px; color: #fff3d6; }
+.fc-basket-meter { width: 188px; flex-shrink: 0; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-end; }
+.fc-basket-meter .fc-basket-weight { width: auto; }
+.fc-good-blocks { display: flex; align-items: center; margin-top: 6px; }
+.fc-good-blocks .fc-cap-cell { width: 24px; height: 14px; margin-right: 4px; border-radius: 4px; }
+.fc-cap-bar { display: flex; align-items: center; margin: 10px 96px 0 18px; padding: 8px 10px; border-radius: 14px; background: rgba(4, 20, 28, .55); border: 2px solid rgba(246, 207, 122, .35); }
+.fc-cap-bar.over { border-color: #ff6a6a; }
+.fc-cap-bar.is-compact { width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 4px 6px; border-radius: 10px; }
+.fc-cap-cell { flex: 1; height: 26px; margin-right: 5px; border-radius: 6px; box-sizing: border-box; }
+.fc-cap-cell:last-child { margin-right: 0; }
+.fc-cap-bar.is-compact .fc-cap-cell { height: 18px; margin-right: 3px; border-radius: 4px; }
+.fc-cap-cell.empty { background: rgba(255, 255, 255, .1); border: 1.5px dashed rgba(246, 207, 122, .35); }
+.fc-cap-cell.filled { border: 1.5px solid rgba(255, 250, 224, .75); }
+.fc-cap-cell.fc-good-stand { background: #e8b24b; }
+.fc-cap-cell.fc-good-shade { background: #58c6c9; }
+.fc-cap-cell.fc-good-box { background: #8ed66a; }
+.fc-cap-cell.fc-good-frame { background: #a892f5; }
+.fc-cap-cell.fc-good-flag { background: #f28a6b; }
+.fc-cap-cell.filled.over { background: #ff5b57; border-color: #ffd5d4; }
+.fc-speak-btn {
+  min-width: 90px;
+  min-height: 90px;
+  width: 90px;
+  height: 90px;
+  margin-right: 14px;
+  padding: 0;
+  border-radius: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--fc-line);
+  background: var(--fc-panel-2);
+  color: var(--fc-gold);
+  cursor: pointer;
+}
 .fc-baskets .fc-boat-hint { position: static; margin-top: 6px; text-align: left; padding-left: 4px; }
 
 /* ---------- 新委托 ---------- */

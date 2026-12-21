@@ -66,6 +66,79 @@ export function pickEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesi
   return fallback;
 }
 
+export function pickChineseVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  let fallback: SpeechSynthesisVoice | null = null;
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i];
+    const lang = (v.lang || '').toLowerCase();
+    if (lang === 'zh-cn' || lang === 'zh_cn') return v;
+    if (!fallback && lang.indexOf('zh') === 0) fallback = v;
+  }
+  return fallback;
+}
+
+/** 将数学与常见题干符号转成自然中文读法，便于低年级孩子听懂题目。 */
+export function normalizeChineseSpeech(text: string): string {
+  return (text || '')
+    .replace(/×/g, '乘')
+    .replace(/÷/g, '除以')
+    .replace(/[+＋]/g, '加')
+    .replace(/[−－]/g, '减')
+    .replace(/(\d)\s*-\s*(\d)/g, '$1减$2')
+    .replace(/[=＝]/g, '等于')
+    .replace(/_{2,}|（\s*）|\(\s*\)/g, '括号')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function canSpeakChinese(): boolean {
+  try {
+    const g = window;
+    return Boolean(
+      g &&
+        g.speechSynthesis &&
+        typeof g.speechSynthesis.speak === 'function' &&
+        typeof g.SpeechSynthesisUtterance === 'function',
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function speakChinese(text: string, muted = false): boolean {
+  const spoken = normalizeChineseSpeech(text);
+  if (!spoken || muted || !canSpeakChinese()) return false;
+  stopSpeaking();
+  const my = ++speakGen;
+  const release = beginSpeechDuck();
+  releasePointRead = release;
+  const finish = () => {
+    if (speakGen !== my) return;
+    clearDuckTimer();
+    release();
+    releasePointRead = undefined;
+  };
+  try {
+    const g = window;
+    const synth = g.speechSynthesis as SpeechSynthesis;
+    const utter = new g.SpeechSynthesisUtterance(spoken) as SpeechSynthesisUtterance;
+    utter.lang = 'zh-CN';
+    utter.rate = 0.94;
+    utter.onend = finish;
+    utter.onerror = finish;
+    if (typeof synth.getVoices === 'function') {
+      const voice = pickChineseVoice(synth.getVoices() || []);
+      if (voice) utter.voice = voice;
+    }
+    duckTimer = window.setTimeout(finish, 8000);
+    synth.speak(utter);
+    return true;
+  } catch {
+    finish();
+    return false;
+  }
+}
+
 export function speakEnglish(text: string, muted = false): boolean {
   const clean = (text || '').trim();
   if (!clean || muted) return false;

@@ -80,7 +80,20 @@
 }
 .cl-cup-info { height: 138px; font-size: 30px; }
 .cl-cup-info strong { color: #ffdc91; font-size: 38px; }
-.cl-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-gap: 6px; margin-bottom: 10px; }
+.cl-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); grid-gap: 6px; margin-bottom: 10px; }
+.cl-tabs .cl-btn { position: relative; }
+.cl-tab-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff5b57;
+  box-shadow: 0 0 0 3px rgba(255, 91, 87, 0.28);
+}
+.cl-honor-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-gap: 8px; margin-bottom: 10px; }
+.cl-honor-tabs .cl-btn { min-height: 60px; font-size: 26px; padding: 0 6px; }
 .cl-rewards .cl-btn { padding: 0 18px; }
 .cl-reward, .cl-cup {
   width: 100%; justify-content: space-between; margin-bottom: 8px; background: #101e39;

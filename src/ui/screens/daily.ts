@@ -1,7 +1,7 @@
 import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS, REGIONS } from '../../core/planet';
 import { SUBJECT_LABELS, type Subject } from '../../core/types';
 import { planetScene } from '../common/planet';
-import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
+import { canSpeak, canSpeakChinese, speakChinese, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { activeTask } from '../../core/active-answer';
 import { answerPad } from '../common/active-answer';
 import { summonScene } from '../common/guardian-book';
@@ -419,9 +419,13 @@ export const mountDaily: MountFn = (root, ctx) => {
     if (task?.kind === 'spell' && pad && !ctx.settings.muted && canSpeak(task.answer)) {
       pad.firstElementChild?.appendChild(button('听音', () => { speakEnglish(task.answer); pad.focus(); }));
     }
+    const readBtn = q.mode === 'choice' && canSpeakChinese()
+      ? h('button', { type: 'button', class: 'btn btn-ghost dy-speak-btn' }, icon('speaker', 30), '读题')
+      : null;
+    if (readBtn) onTap(readBtn, () => speakChinese(q.prompt, ctx.settings.muted));
     body.appendChild(h('section', { class: `dy-card dy-quiz${task ? ' dy-input' : ''}${clock ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
       h('div', { class: `dy-prompt${clock ? ' dy-prompt-clock' : ''}` },
-        clock ? createClockPrompt(clock) : null, h('span', null, task ? task.prompt : q.prompt)), pad || h('div', { class: 'dy-options' }, choices),
+        clock ? createClockPrompt(clock) : null, h('span', null, task ? task.prompt : q.prompt), readBtn), pad || h('div', { class: 'dy-options' }, choices),
       feedback, explanation, controls));
     pad?.focus();
     fitQuestion();

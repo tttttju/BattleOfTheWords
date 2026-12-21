@@ -29,11 +29,12 @@ import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import { petSvg } from '../common/pet-art';
 import { openChestModal } from '../common/unlock-modals';
-import { getUnlockProfile } from '../../core/unlocks';
+import { canAffordPet, canAffordWorkshop, getUnlockProfile, SHARDS_PER_SYNTH } from '../../core/unlocks';
 import { ACHIEVEMENTS, PETS, STICKERS, TITLES } from '../../data/unlock-catalog';
 
 type Pair = Pick<BattleParams, 'names' | 'chars' | 'ai'>;
-type Tab = 'rewards' | 'workshop' | 'pets' | 'achievements' | 'stickers' | 'cups' | 'badges';
+type Tab = 'rewards' | 'pets' | 'workshop' | 'stickers' | 'honors';
+type HonorSub = 'cups' | 'achievements' | 'badges';
 
 function button(text: string, run: () => void, css = '') {
   const b = h('button', { type: 'button', class: 'cl-btn cn-strong ' + css }, text);
@@ -61,6 +62,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
   let group = groups.findIndex(g => g.ids.includes(hero));
   let preview: Reward | undefined;
   let active: Tab = 'rewards';
+  let honorSub: HonorSub = 'cups';
   let cup: { name: string; goal: string; earned?: Earned } | undefined;
   let temporary = false;
   const room = h('div', { class: 'cl-room', role: 'dialog', 'aria-modal': 'true', 'aria-label': '英雄收藏室' });
@@ -243,8 +245,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     }
 
     rewards.textContent = '';
-    function tab(value: Tab, label: string) {
-      return button(label, () => { active = value; preview = undefined; cup = undefined; render(); }, active === value ? 'is-on' : '');
+    function tab(value: Tab, label: string, dot = false) {
+      const b = button(label, () => { active = value; preview = undefined; cup = undefined; render(); }, active === value ? 'is-on' : '');
+      if (dot) b.appendChild(h('i', { class: 'cl-tab-dot', 'aria-label': '有可解锁内容' }));
+      return b;
     }
     function inspect(name: string, goal: string, record?: Earned) {
       cup = { name, goal, earned: record };
@@ -254,42 +258,49 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       }
       render();
     }
+    const stickerDot = prof.chests > 0 || (prof.shards >= SHARDS_PER_SYNTH && prof.stickers.length < STICKERS.length);
     rewards.appendChild(h('div', { class: 'cl-tabs ul-tabs-wrap' },
       tab('rewards', '外观'),
-      tab('pets', `星灵 ${prof.pets.length}/${PETS.length}`),
-      tab('workshop', '工坊'),
-      tab('achievements', `成就 ${prof.achievements.length}/${ACHIEVEMENTS.length}`),
-      tab('stickers', `图鉴 ${prof.stickers.length}/${STICKERS.length}`),
-      tab('cups', '奖杯 ' + Object.keys(shelf.trophies).length + '/' + TROPHIES.length),
-      tab('badges', '徽章 ' + shelf.badges.length)));
+      tab('pets', '星灵', canAffordPet(prof)),
+      tab('workshop', '工坊', canAffordWorkshop(prof)),
+      tab('stickers', '图鉴', stickerDot),
+      tab('honors', '荣誉')));
     if (active === 'pets') {
       renderPetsTab(rewards, root, ctx, key, render);
     } else if (active === 'workshop') {
       renderWorkshopTab(rewards, root, ctx, key, render);
-    } else if (active === 'achievements') {
-      renderAchievementsTab(rewards, key);
     } else if (active === 'stickers') {
       renderStickersTab(rewards, root, ctx, key, render);
-    } else if (active === 'badges') {
-      rewards.appendChild(h('div', { class: 'cl-badges' }, shelf.badges.map(item => {
-        const badge = button(item.title, () => inspect(item.title, item.cheer, item), cup?.name === item.title ? 'is-on' : '');
-        badge.insertBefore(icon('sparkle', 52), badge.firstChild);
-        return badge;
-      })));
-      if (!shelf.badges.length) {
-        rewards.appendChild(h('div', { class: 'cl-empty' }, icon('sparkle', 104),
-          '打一局双人对战，答对至少一题，把结算称号收进来！'));
+    } else if (active === 'honors') {
+      const subBtn = (sub: HonorSub, label: string) =>
+        button(label, () => { honorSub = sub; cup = undefined; render(); }, honorSub === sub ? 'is-on' : '');
+      rewards.appendChild(h('div', { class: 'cl-honor-tabs' },
+        subBtn('cups', `奖杯 ${Object.keys(shelf.trophies).length}/${TROPHIES.length}`),
+        subBtn('achievements', `成就 ${prof.achievements.length}/${ACHIEVEMENTS.length}`),
+        subBtn('badges', `徽章 ${shelf.badges.length}`)));
+      if (honorSub === 'achievements') {
+        renderAchievementsTab(rewards, key);
+      } else if (honorSub === 'badges') {
+        rewards.appendChild(h('div', { class: 'cl-badges' }, shelf.badges.map(item => {
+          const badge = button(item.title, () => inspect(item.title, item.cheer, item), cup?.name === item.title ? 'is-on' : '');
+          badge.insertBefore(icon('sparkle', 52), badge.firstChild);
+          return badge;
+        })));
+        if (!shelf.badges.length) {
+          rewards.appendChild(h('div', { class: 'cl-empty' }, icon('sparkle', 104),
+            '打一局双人对战，答对至少一题，把结算称号收进来！'));
+        }
+      } else {
+        TROPHIES.forEach(item => {
+          const record = shelf.trophies[item.id];
+          const b = button('', () => inspect(item.name, item.goal, record),
+            'cl-cup' + (record ? ' earned' : '') + (cup?.name === item.name ? ' is-on' : ''));
+          b.appendChild(icon('trophy', 54));
+          b.appendChild(h('div', null, item.name, h('small', null, item.goal)));
+          if (record) b.appendChild(icon('check', 40));
+          rewards.appendChild(b);
+        });
       }
-    } else if (active === 'cups') {
-      TROPHIES.forEach(item => {
-        const record = shelf.trophies[item.id];
-        const b = button('', () => inspect(item.name, item.goal, record),
-          'cl-cup' + (record ? ' earned' : '') + (cup?.name === item.name ? ' is-on' : ''));
-        b.appendChild(icon('trophy', 54));
-        b.appendChild(h('div', null, item.name, h('small', null, item.goal)));
-        if (record) b.appendChild(icon('check', 40));
-        rewards.appendChild(b);
-      });
     } else {
       REWARDS.forEach(item => {
         const b = button('', () => {

@@ -26,7 +26,7 @@ import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common
 import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { getShortcutLabels, normalizeShortcuts, resolveShortcut, type ShortcutLabelMap } from '../../core/shortcuts';
-import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
+import { canSpeak, canSpeakChinese, speakChinese, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer, createCoopAiPlayer } from '../../core/ai';
 import { autoSuperEnabled, createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/engine';
 import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComboHintVisible, coopProgressLabel, coopSmashReady, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/coop';
@@ -148,8 +148,8 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
   const timer = h('div', { class: `bt-timer${limit === 0 ? ' bt-hidden' : ''}` }, secs, h('div', { class: 'bt-timer-track' }, timerFill));
   const isAiP2 = player === 'p2' && Boolean(params.ai);
   const label = h('div', { class: 'bt-panel-player' }, h('span', { class: 'bt-panel-badge display' }, isAiP2 ? 'AI' : player.toUpperCase()), h('strong', null, params.names[player] || char.nameZh));
-  const speakButton = !isAiP2 && !params.choicePack
-    ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: '朗读单词', 'aria-keyshortcuts': labels.speak },
+  const speakButton = !isAiP2
+    ? (h('button', { class: 'bt-speak-btn bt-hidden', type: 'button', title: params.choicePack ? '朗读题目' : '朗读单词', 'aria-keyshortcuts': labels.speak },
       h('span', { class: 'bt-speak-icon' }, icon('speaker')),
       h('em', { class: 'bt-speak-key display' }, labels.speak)) as HTMLButtonElement)
     : null;
@@ -785,7 +785,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (prompt.scrollHeight > prompt.clientHeight) prompt.classList.add('bt-dense');
     }
     replay(view.prompt, 'bt-question-in');
-    if (view.speakButton) view.speakButton.classList.toggle('bt-hidden', (q.mode !== 'en2zh' && q.mode !== 'pic2en') || !canSpeak(q.word.en));
+    if (view.speakButton) {
+      const canRead = q.mode === 'choice'
+        ? canSpeakChinese() && Boolean(q.prompt.trim())
+        : (q.mode === 'en2zh' || q.mode === 'pic2en') && canSpeak(q.word.en);
+      view.speakButton.classList.toggle('bt-hidden', !canRead);
+    }
     view.feedback.className = 'bt-feedback'; view.feedback.textContent = ''; view.lastTick = -1;
     view.options.forEach((b, i) => {
       const copy = b.querySelector('.bt-option-copy') as HTMLElement;
@@ -809,7 +814,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         iconWrap.textContent = '';
         iconWrap.appendChild(icon(listening() ? 'replay' : 'speaker'));
       }
-      view.speakButton.title = listening() ? '重听英文' : '朗读单词';
+      view.speakButton.title = q.mode === 'choice' ? '朗读题目' : listening() ? '重听英文' : '朗读单词';
       view.speakButton.disabled = listening();
     }
     if (q.mode === 'choice' || !listening()) { lock(player, false); return; }
@@ -1550,7 +1555,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       level: params.config.forest,
       topic: () => guideFor(dragon ? 'dragon' : isCoop ? 'coop' : 'duel', !!params.config.heroes, params.config.forest),
     });
-    const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), fun.toggle(), h('div', { class: 'actions' }, goOn, help, again, home)));
+    const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, '休息一下'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), fun.toggle(), h('div', { class: 'actions' }, goOn, help, again, home)));
     const leave = () => {
       flushPlaytime();
       if (forestStage(params)) ctx.go('forest', { level: params.config.forest });
@@ -1579,7 +1584,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const spk = ui.players[p].speakButton;
     if (!spk || spk.disabled || spk.classList.contains('bt-hidden')) return;
     const q = playerQuestion(p);
-    if (!q || q.mode === 'choice' || paused) return;
+    if (!q || paused) return;
+    if (q.mode === 'choice') {
+      speakChinese(q.prompt, ctx.settings.muted);
+      return;
+    }
     if (listening()) {
       if (fighting() && playerCore(p).phase === 'answering') queueWord(p, q as Question, true);
       return;
