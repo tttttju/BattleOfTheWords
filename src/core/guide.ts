@@ -94,7 +94,7 @@ export const LESSONS = {
   forest: {
     name: '星火远征', title: '单人或双人闯关，收集星星',
     steps: [
-      `点「下一页」看新世界。选亮起的关卡，可切换「双人合作」或「单人闯关」，点「选题出发」。共 ${FOREST.length} 关，每关都可以换题。`,
+      `点「下一页」看新世界。选亮起的关卡，可切换「双人合作」或「单人闯关」，点「直接出发」开打，也可点「换题 / 换人」更换题库和英雄。共 ${FOREST.length} 关，每关都可以换题。`,
       `通关拿一星，解锁下一关。通关时正确率达到 ${FOREST_ACCURACY}% 再拿一星，完成挑战还能拿一星。`,
       '新首领打到一半会亮起火环！点通关的关卡补星。单人双人共用地图，重试不丢星。',
     ], cards: FOREST.map((stage,i): GuideCard => ({
@@ -219,6 +219,15 @@ function known(): Versions | null {
 export function guideUpdates(): Topic[] {
   const seen = known();
   return seen ? TOPICS.filter(id => seen[id] !== current[id]) : [];
+}
+
+const PARENT_GUIDE_SCREENS: ReadonlyArray<ScreenName> = ['parent', 'lists', 'packs', 'trial'];
+export function guideTopicsFor(screen: ScreenName): Topic[] {
+  return PARENT_GUIDE_SCREENS.indexOf(screen) >= 0 ? TOPICS.slice() : TOPICS.filter(id => id !== 'teacher');
+}
+export function guideUpdatesFor(screen: ScreenName): Topic[] {
+  const allowed = guideTopicsFor(screen);
+  return guideUpdates().filter(id => allowed.indexOf(id) >= 0);
 }
 
 export function viewTopic(id: Topic) {

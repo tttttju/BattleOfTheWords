@@ -329,12 +329,6 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const studyTermButtons = h('div', { class: 'sc-study-terms', role: 'group', 'aria-label': '选择册别' });
   const studyTopicButtons = h('div', { class: 'sc-study-topics', role: 'group', 'aria-label': '选择知识点' });
   const studyPicker = h('div', { class: 'sc-study-picker' }, studyGradeButtons, studyTermButtons, studyTopicButtons);
-  const studyManage = h('button', { class: 'btn btn-ghost sc-study-manage', type: 'button' }, '管理题包');
-  onTap(studyManage, () => {
-    if (subject === 'english') return;
-    tap();
-    ctx.go('packs', { subject, level });
-  });
   const customHint = h('div', { class: 'sc-pack-custom-hint' });
   const packTitle = h('div', { class: 'sc-pack-heading cn-strong' });
   const packLevels = h('div', { role: 'group', 'aria-label': '选择题目难度' }, packTitle, customHint);
@@ -429,12 +423,6 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       onTap(chip, () => choosePack(pack));
       packChooser.appendChild(chip);
     }
-    const manage = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理题包');
-    onTap(manage, () => {
-      tap();
-      ctx.go('packs', { subject: packSubject, level });
-    });
-    packChooser.appendChild(manage);
   }
   function renderPackLevels(): void {
     if (subject === 'english') return;
@@ -615,10 +603,10 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     heading.hidden = usesPack;
     heading.textContent = 'WORD LIST';
     title.textContent = usesPack ? SUBJECT_LABELS[subject] + '题包' : '选词表';
-    filterRow.hidden = multiBtn.hidden = manageBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
+    filterRow.hidden = multiBtn.hidden = modeSection.hidden = grid.hidden = usesPack;
     cambridgeBar.hidden = !isCambridge;
     englishBar.hidden = !isEnglishGrade;
-    studyPicker.hidden = studyManage.hidden = subject === 'english' || !studyGradesFor(subject).length;
+    studyPicker.hidden = subject === 'english' || !studyGradesFor(subject).length;
     packChooser.hidden = !usesPack;
     packLevels.hidden = !usesPack;
     words = multi
@@ -692,16 +680,10 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       return;
     }
     if (!lists.length) {
-      const addBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '去添加词表');
-      onTap(addBtn, () => {
-        tap();
-        ctx.go('lists', { level });
-      });
       grid.appendChild(
         h('div', { class: 'sc-empty' },
           h('div', { class: 'sc-empty-msg cn-strong' }, '还没有词表'),
-          h('div', { class: 'sc-empty-sub dim' }, '先加一份，才能开战'),
-          addBtn,
+          h('div', { class: 'sc-empty-sub dim' }, '请让家长在「家长中心 → 词表管理」中添加词表'),
         ),
       );
       return;
@@ -768,16 +750,10 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     renderGrid();
   });
 
-  const manageBtn = h('button', { class: 'btn btn-ghost btn-sm sc-manage-btn', type: 'button' }, '管理词表');
-  onTap(manageBtn, () => {
-    tap();
-    ctx.go('lists', { level });
-  });
-
   const left = h('div', { class: 'panel sc-setup-left' },
     h('div', { class: 'sc-setup-head' },
       heading, title,
-      multiBtn, manageBtn, studyManage,
+      multiBtn,
     ),
     subjects,
     filterRow,

@@ -18,7 +18,8 @@
 .fr-node:disabled .fr-stars { color: #daeafa; font-size: 36px; }
 .fr-info { bottom: 48px; left: 110px; right: 110px; padding: 28px 56px; border: 3px solid #49788e; border-radius: 44px; background: #0c1e32f5; font-size: 36px; line-height: 1.55; }
 .fr-info strong { font-size: 46px; color: #9ffadc; }
-.fr-info .btn { min-width: 334px; min-height: 124px; font-size: 46px; }
+.fr-info .btn { min-width: 248px; min-height: 116px; font-size: 42px; }
+.fr-info .fr-pick-btn { min-width: 196px; min-height: 112px; margin-right: 16px; font-size: 36px; white-space: nowrap; }
 .fr-tasks { color: #daecf6; font-size: 32px; margin-top: 10px; }
 .fr-tasks span { margin-right: 46px; }
 .fr-tasks .earned { color: #ffda70; }
@@ -57,7 +58,7 @@
 .fr-info-copy { min-width: 0; flex: 1; padding-right: 24px; }
 .fr-info-actions { display: flex; align-items: center; flex-shrink: 0; }
 .fr-mode-switch { display: flex; padding: 8px; margin-right: 20px; border-radius: 28px; background: #081829; border: 2px solid #356077; }
-.fr-mode-btn { min-width: 172px; min-height: 92px; padding: 0 20px; border: 2px solid transparent; border-radius: 22px; background: transparent; color: #bfe4f2; font-size: 36px; cursor: pointer; white-space: nowrap; }
+.fr-mode-btn { min-width: 156px; min-height: 92px; padding: 0 14px; border: 2px solid transparent; border-radius: 22px; background: transparent; color: #bfe4f2; font-size: 36px; cursor: pointer; white-space: nowrap; }
 .fr-mode-btn + .fr-mode-btn { margin-left: 10px; }
 .fr-mode-btn.on { background: #ffdc7c; color: #16243b; border-color: #ffefb8; box-shadow: 0 6px 0 #8a5b1e; }
 .fr-setup-row { display: flex; align-items: center; justify-content: space-between; width: 100%; }

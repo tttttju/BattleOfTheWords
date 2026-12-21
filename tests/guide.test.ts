@@ -1,7 +1,7 @@
 import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
 import { REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { guideFor, guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
+import { guideFor, guideTopicsFor, guideUpdates, guideUpdatesFor, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
 import { createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
 import { CAMP_LIMITS } from '../src/core/forest-camp';
 import { DEFAULT_CONFIG, SUBJECT_LABELS } from '../src/core/types';
@@ -194,6 +194,22 @@ describe('新手指引同步', () => {
     writeKey(key,'{');
     viewTopic('teacher');
     expect(guideUpdates()).toEqual([]);
+  });
+
+  it('孩子界面隐藏家长与工具篇目，家长及工具界面完整展示', () => {
+    for (const screen of ['home', 'setup', 'battle', 'result', 'daily', 'forest', 'camp', 'user'] as const) {
+      expect(guideTopicsFor(screen)).not.toContain('teacher');
+    }
+    for (const screen of ['parent', 'lists', 'packs', 'trial'] as const) {
+      expect(guideTopicsFor(screen)).toContain('teacher');
+    }
+    viewTopic('duel');
+    const data = JSON.parse(readKey(key)!);
+    data.teacher = 'v0';
+    data.setup = 'v0';
+    writeKey(key, JSON.stringify(data));
+    expect(guideUpdatesFor('home')).toEqual(['setup']);
+    expect(guideUpdatesFor('parent')).toEqual(['setup', 'teacher']);
   });
 });
 

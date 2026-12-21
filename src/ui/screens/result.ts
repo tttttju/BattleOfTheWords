@@ -25,15 +25,10 @@ import { canSpeak, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { characterFor } from '../../characters';
 import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type CoopPlayerSummary, type CoopResultParams, type DuelResultParams, type PlayerId, type ResultParams, type Settings, type WordEntry } from '../../core/types';
 import { pickPlayerBadge } from '../../core/badges';
-import { QuestionDeck } from '../../core/questions';
-import { makeChoiceQuestion } from '../../core/choice-questions';
-import { choicePackFromMissed } from '../../core/choice-pack';
-import { buildReviewList } from '../../core/wordlist';
-import { saveChoicePack, saveList } from '../../core/storage';
 import { wordPic } from '../../data/word-pics';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
 import { clockAriaLabel } from '../../core/clock';
-import { h, onTap, uid } from '../common/dom';
+import { h, onTap } from '../common/dom';
 
 const DEMO: ResultParams = {
   battle: {
@@ -223,7 +218,7 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
   const missBody = missList(missed, missedChoices, muted, sum.answered, sum.correct);
 
   const card = h('div', { class: 'panel sc-score-card sc-score-' + id + (isWinner && !isDraw ? ' sc-score-win' : '') + (!isDraw && !isWinner ? ' sc-score-lose' : '') },
-    isWinner && !isDraw ? h('div', { class: 'sc-win-badge display' }, academyCrestSvg(34), 'WIN') : null, // V07：胜者徽章沿用星与弧
+    isWinner && !isDraw ? h('div', { class: 'sc-win-badge cn-strong' }, academyCrestSvg(34), '胜出') : null, // V07：胜者徽章沿用星与弧
     h('div', { class: 'sc-score-top' },
       resultPose(battle, id, isWinner, img, h('span', { class: 'sc-cheer' }, badge.title)),
       h('div', { class: 'sc-score-meta' },
@@ -298,26 +293,6 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
   return card;
 }
 
-interface MissedPair {
-  a: { missedWords?: WordEntry[]; missedChoices?: ChoiceEntry[] };
-  b: { missedWords?: WordEntry[]; missedChoices?: ChoiceEntry[] };
-}
-
-/** 团队复习合并同题，个人清单保留归属：合并双方错词并按 en 去重。 */
-function mergeMissed(pair: MissedPair): { missed: WordEntry[]; missedChoices: ChoiceEntry[] } {
-  const seen = new Set<string>();
-  const missed = (pair.a.missedWords || []).concat(pair.b.missedWords || []).filter(word => {
-    const key = word.en.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const choicesById = new Map(
-    (pair.a.missedChoices || []).concat(pair.b.missedChoices || []).map(entry => [entry.id, entry] as const),
-  );
-  return { missed, missedChoices: Array.from(choicesById.values()) };
-}
-
 function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, groups: ReviewGroup[], label: string, trigger: HTMLElement) {
   const title = (g: ReviewGroup) => g.side
     ? g.side.toUpperCase() + ' ' + (g.owner || (battle.trial ? '试玩' : '共用档案'))
@@ -328,7 +303,7 @@ function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, g
   };
   if (groups.length === 1) return start(groups[0]);
   const panel = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': label },
-    h('h2', null, '轮到谁练？'), h('p', null, '各练各的错题，一起练不记个人修复。'));
+    h('h2', null, '轮到谁练？'), h('p', null, '各练各的错题，一起练不记入个人记录。'));
   const mask = h('div', { class: 'sc-review-mask' }, panel);
   for (const group of groups) {
     const count = battle.choicePack ? group.missedChoices.length : group.missed.length;
@@ -374,15 +349,15 @@ function openReviewDialog(
   const render = () => {
     dialog.textContent = '';
     if (index === total) {
-      dialog.appendChild(h('h2', null, '变式修复完成 · 答对 ' + correct + ' / ' + total));
-      dialog.appendChild(h('p', null, '独立修复 ' + repairedCount + ' · 辅助练习 ' + assistedCount));
+      dialog.appendChild(h('h2', null, '练习完成 · 答对 ' + correct + ' / ' + total));
+      dialog.appendChild(h('p', null, '独立攻克 ' + repairedCount + ' 题 · 提示热身 ' + assistedCount + ' 题'));
       dialog.appendChild(
         h(
           'p',
           { class: 'sc-review-explanation' },
-          owner === null ? '练习完成，本次不记个人修复。' : repairedCount > 0
-            ? `已用变式修复 ${repairedCount} 个错因，5～9 天后再练可检验真正稳固。`
-            : '下次试试自己答，独立答对变式就能修复。',
+          owner === null ? '练习完成，大家都更熟练啦！' : repairedCount > 0
+            ? `太棒了！独立攻克了 ${repairedCount} 道难题，过几天再练记得更牢！`
+            : '热身完成！下次试试不看提示自己答对哦！',
         ),
       );
     } else {
@@ -393,8 +368,8 @@ function openReviewDialog(
       const causeBanner = h(
         'div',
         { class: 'sc-review-cause' },
-        h('span', { class: 'sc-review-cause-tag' }, '错因：' + item.cause.tag),
-        h('span', { class: 'sc-review-cause-note' }, task && q.mode !== 'choice' ? '看中文拼英文' : item.variantNote),
+        h('span', { class: 'sc-review-cause-tag' }, '小提示：' + item.cause.tag),
+        h('span', { class: 'sc-review-cause-note' }, task && q.mode !== 'choice' ? '看中文拼出英文' : item.variantNote),
       );
       let assisted = owner === null;
       const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '排除两项');
@@ -416,7 +391,7 @@ function openReviewDialog(
         onTap(speakBtn, () => {
           if ((task || q.mode === 'zh2en') && !ctx.settings.muted && next.disabled) {
             assisted = true;
-            feedback.textContent = '已朗读 · 本题算辅助练习';
+            feedback.textContent = '听完发音啦 · 这题先热身';
           }
           speakEnglish(word, ctx.settings.muted);
         });
@@ -441,7 +416,7 @@ function openReviewDialog(
           choices.hidden = false;
           promptNode.textContent = q.prompt;
           hint.textContent = '排除两项';
-          feedback.textContent = '切换后算辅助练习';
+          feedback.textContent = '换成选择题啦 · 先热身试试';
           return;
         }
         if (!reduced) {
@@ -451,12 +426,12 @@ function openReviewDialog(
             if (i !== q.answerIndex && i !== keep) btn.disabled = true;
           });
           hint.textContent = '看答案';
-          feedback.textContent = '还剩两个选项 · 本题算辅助练习';
+          feedback.textContent = '去掉两个错项 · 选选看吧';
           return;
         }
         assistedCount++;
         choices.children[q.answerIndex].classList.add('sc-review-correct');
-        feedback.textContent = '辅助练习 · 答案是 ' + q.options[q.answerIndex];
+        feedback.textContent = '答案是 ' + q.options[q.answerIndex] + '，记住它哦';
         finish();
       });
       function settle(matched: boolean, expected: string) {
@@ -466,8 +441,8 @@ function openReviewDialog(
           correct++;
           const rep = owner === null ? { repaired: false } : recordVariantRepair(store, owner, item.originalKey, item.cause.tag, item.isVariant, assisted ? 'assisted' : true);
           if (rep.repaired) repairedCount++;
-          feedback.textContent = rep.repaired ? '答对了！已记入错因修复。'
-            : assisted ? '辅助练习答对了！掌握度不变。' : '答对了！本次未记入修复。';
+          feedback.textContent = rep.repaired ? '太棒了！这道难题拿下啦！'
+            : assisted ? '答对啦！下次试试自己独立拿下！' : '答对啦！继续加油！';
         } else {
           feedback.textContent = '正确答案：' + expected + ' · ' + item.cause.tip;
         }
@@ -507,7 +482,7 @@ function openReviewDialog(
         h(
           'div',
           { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
-          h('p', { class: 'sc-review-counter' }, opts.label + '（变式 ' + (index + 1) + ' / ' + total + '）'),
+          h('p', { class: 'sc-review-counter' }, opts.label + '（第 ' + (index + 1) + ' / ' + total + ' 关）'),
           causeBanner,
           promptNode,
           help,
@@ -525,39 +500,6 @@ function openReviewDialog(
   render();
   root.appendChild(mask);
   dialog.querySelector<HTMLElement>('.answer-pad')?.focus();
-}
-
-/** 保存错题包 / 双方错词（团队合并同题）。 */
-function makeSave(
-  ctx: { audio: { play(name: string): void }; settings: { choicePackIds?: Partial<Record<string, string>> }; updateSettings(patch: unknown): void },
-  battle: BattleParams,
-  missed: WordEntry[],
-  missedChoices: ChoiceEntry[],
-): { button: HTMLButtonElement | null; savedWords: WordEntry[]; added: number } {
-  const isChoice = Boolean(battle.choicePack);
-  const canSave = isChoice ? missedChoices.length > 0 : missed.length > 0;
-  const savedWords = buildReviewList(missed, battle.words);
-  const added = savedWords.length - missed.length;
-  if (!canSave) return { button: null, savedWords, added };
-  const save = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '保存错题包' : '保存双方错词') as HTMLButtonElement;
-  onTap(save, () => {
-    if (save.disabled) return;
-    ctx.audio.play('tap');
-    if (isChoice && battle.choicePack) {
-      const pack = choicePackFromMissed(battle.choicePack, missedChoices, uid('cp-'), Date.now());
-      saveChoicePack(pack);
-      const ids = { ...(ctx.settings.choicePackIds || {}), [pack.subject]: pack.id };
-      ctx.updateSettings({ subject: pack.subject, choicePackIds: ids });
-      save.textContent = '已存入题包';
-    } else {
-      const now = Date.now();
-      saveList({ id: uid('wl-'), name: battle.listName + ' · 错词', words: savedWords,
-        grade: '其他', unit: '', builtin: false, createdAt: now, updatedAt: now });
-      save.textContent = '已存入词表';
-    }
-    save.disabled = true;
-  });
-  return { button: save, savedWords, added };
 }
 
 export const mountResult: MountFn = (root, ctx, params) => {
@@ -582,7 +524,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
     ? h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '平局')
     : star
       ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, icon('crown', 84), '擂台战报')
-      : h('div', { class: 'sc-result-big display sc-result-victory' }, 'VICTORY');
+      : h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '胜利！');
   const sub = isDraw
     ? '势均力敌，再来一局！'
     : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 守擂 ' + winningStreak(data.battle, winner) + ' 连胜' : ' 获胜！');
@@ -617,16 +559,9 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const isChoice = Boolean(data.battle.choicePack);
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '换题包 / 换人' : '换词表 / 换人');
   const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
-  const { missed, missedChoices } = mergeMissed({
-    a: data.summary.players.p1,
-    b: data.summary.players.p2,
-  });
   const groups = reviewGroups(data.battle, data.summary.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
-  const saved = makeSave(ctx, data.battle, missed, missedChoices);
-  const save = saved.button;
-  const added = saved.added;
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
     startReview(root, ctx, data.battle, groups, reviewLabel, review);
@@ -677,8 +612,6 @@ export const mountResult: MountFn = (root, ctx, params) => {
   }
   root.appendChild(
     h('div', { class: 'sc-result-head' },
-      save ? h('div', { class: 'sc-save-review' }, save,
-        !isChoice && added ? h('small', null, '保存时补入 ' + added + ' 个原词，可用于对战') : null) : null,
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, sub),
       restBanner,
@@ -874,12 +807,9 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const syncRestBanner = () => updateRestBanner(restBanner);
   syncRestBanner();
 
-  const { missed, missedChoices } = mergeMissed({ a: coop.players.p1, b: coop.players.p2 });
   const groups = reviewGroups(data.battle, coop.players);
   const reviewLabel = isChoice ? '练本局错题' : '练本局错词';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
-  const saved = makeSave(ctx, data.battle, missed, missedChoices);
-  const save = saved.button;
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
     startReview(root, ctx, data.battle, groups, reviewLabel, review);
@@ -937,7 +867,6 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   }
   root.appendChild(
     h('div', { class: 'sc-result-head' },
-      save ? h('div', { class: 'sc-save-review' }, save) : null,
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, award && !cleared && award.stage.kind === 'chest'
         ? '题数用完 · 还差 ' + remaining + ' 击' : sub),

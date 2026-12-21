@@ -4,7 +4,7 @@ import { FUSION_HITS } from '../../core/coop';
 import { prepareAura, showAura } from './awakening';
 import type { AppContext, ScreenName } from '../../app';
 import { characterFor } from '../../characters';
-import { guideUpdates, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic, type GuideCard, type Topic } from '../../core/guide';
+import { guideTopicsFor, guideUpdatesFor, LESSONS, SCREEN_GUIDE, viewTopic, type GuideCard, type Topic } from '../../core/guide';
 import { fusionPractice, createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS, type ClockHandId } from '../../core/guide-practice';
 import { createClockPrompt } from './clock-face';
 import { getPlaytimeStatus } from '../../core/playtime';
@@ -287,16 +287,18 @@ interface GuideOptions {
 
 export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenName, options: GuideOptions = {}) {
   const home = screen === 'home';
+  const visibleTopics = guideTopicsFor(screen);
   const badge = h('span', { class: 'gd-badge' }, '有更新');
   const entry = button(home ? '新手指引' : '玩法指引', () => {
     if (root.querySelector('.gd-mask')) return;
     ctx.audio.play('tap');
-    const first = options.topic?.() ?? (home ? guideUpdates()[0] : undefined) ?? SCREEN_GUIDE[screen];
+    const rawFirst = options.topic?.() ?? (home ? guideUpdatesFor(screen)[0] : undefined) ?? SCREEN_GUIDE[screen];
+    const first = visibleTopics.indexOf(rawFirst) >= 0 ? rawFirst : visibleTopics[0];
     open(first);
   }, 'gd-open gd-' + screen);
   entry.insertBefore(icon('book', 38), entry.firstChild);
   if (home) {
-    badge.hidden = !guideUpdates().length;
+    badge.hidden = !guideUpdatesFor(screen).length;
     entry.appendChild(badge);
   }
 
@@ -316,7 +318,7 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
     function dismiss() {
       mask.remove();
       for (const el of behind) el.removeAttribute('inert');
-      badge.hidden = !guideUpdates().length;
+      badge.hidden = !guideUpdatesFor(screen).length;
       entry.focus();
     }
     mask.addEventListener('keydown', e => {
@@ -333,25 +335,25 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       currentTopic = id;
       track({ e: 'guide', step: id, act: 'show' });
       const lesson = LESSONS[id];
-      const next = TOPICS[TOPICS.indexOf(id)+1];
-      const changed = guideUpdates();
+      const next = visibleTopics[visibleTopics.indexOf(id)+1];
+      const changed = guideUpdatesFor(screen);
       viewTopic(id);
       menu.textContent = '';
-      const size = TOPICS.length <= 9 ? 9 : 8;
-      menu.classList.toggle('gd-compact', TOPICS.length > 8);
-      const offset = Math.floor(TOPICS.indexOf(id) / size) * size;
-      TOPICS.slice(offset, offset + size).forEach((key,i) => {
+      const size = visibleTopics.length <= 9 ? 9 : 8;
+      menu.classList.toggle('gd-compact', visibleTopics.length > 8);
+      const offset = Math.floor(visibleTopics.indexOf(id) / size) * size;
+      visibleTopics.slice(offset, offset + size).forEach((key,i) => {
         const b = button(LESSONS[key].name, () => { ctx.audio.play('tap'); render(key); }, 'gd-tab');
         b.insertBefore(h('span', null, String(offset+i+1).padStart(2, '0')), b.firstChild);
         b.setAttribute('aria-pressed', String(key === id));
         if (changed.includes(key)) b.appendChild(h('i', { title: '有更新' }));
         menu.appendChild(b);
       });
-      if (TOPICS.length > size) {
-        const prev = button('上页', () => render(TOPICS[Math.max(0, offset - size)]));
-        const more = button('下页', () => render(TOPICS[offset + size] ?? id));
+      if (visibleTopics.length > size) {
+        const prev = button('上页', () => render(visibleTopics[Math.max(0, offset - size)]));
+        const more = button('下页', () => render(visibleTopics[offset + size] ?? id));
         prev.disabled = offset === 0;
-        more.disabled = offset + size >= TOPICS.length;
+        more.disabled = offset + size >= visibleTopics.length;
         menu.appendChild(h('div', { class: 'gd-pages' }, prev, more));
       }
       title.textContent = lesson.title;

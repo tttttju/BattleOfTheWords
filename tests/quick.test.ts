@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AI_PROFILES } from '../src/core/ai';
 import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/mastery';
 import { removeKey } from '../src/core/kv';
-import { quickBattle } from '../src/core/quick';
+import { quickBattle, quickForestBattle } from '../src/core/quick';
 import { parseSettings } from '../src/core/storage';
 import { ENGLISH_GRADE_LISTS } from '../src/data/english-grades';
 import { choicePacksForSubject } from '../src/data/choice-packs';
@@ -96,5 +96,34 @@ describe('快速开局 quickBattle（F02 / A3）', () => {
     const hardBattle = quickBattle(base, 1, savedFor('乐乐'), now);
     expect(hardBattle.ai).toBe('hard');
     expect(hardBattle.names.p2).toBe(AI_PROFILES.hard.label);
+  });
+
+  it('星火远征一键出发按合作规则生成双人/单人参数，沿用已选学科题包', () => {
+    const mathPack = choicePacksForSubject('math')[0];
+    const saved = {
+      ...base,
+      subject: 'math' as const,
+      choicePackIds: { ...base.choicePackIds, math: mathPack.id },
+      chars: { p1: 'blaze' as const, p2: 'frost' as const },
+      names: { p1: '小明', p2: '小红' },
+      config: { ...base.config, timePerQuestion: 10 },
+      ai: 'easy' as const,
+    };
+    const duo = quickForestBattle(saved, 0, false);
+    expect(duo.playMode).toBe('coop');
+    expect(duo.config.forest).toBe(0);
+    expect(duo.config.timePerQuestion).toBe(0);
+    expect(duo.config.solo).toBeUndefined();
+    expect(duo.ai).toBe('easy');
+    expect(duo.quick).toBeUndefined();
+    expect(duo.choicePack?.id).toBe(mathPack.id);
+
+    const solo = quickForestBattle(saved, 0, true);
+    expect(solo.playMode).toBe('coop');
+    expect(solo.config.forest).toBe(0);
+    expect(solo.config.timePerQuestion).toBe(0);
+    expect(solo.config.solo).toBe(true);
+    expect(solo.ai).toBeNull();
+    expect(solo.choicePack?.id).toBe(mathPack.id);
   });
 });

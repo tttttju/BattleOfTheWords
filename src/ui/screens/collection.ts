@@ -40,9 +40,10 @@ function button(text: string, run: () => void, css = '') {
   return b;
 }
 
-export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1') {
+export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1', onCloseChanged?: () => void) {
   if (root.querySelector('.cl-room')) return;
   ctx.audio.startBgm('study');
+  let deployedChanged = false;
   const ids: CharacterId[] = [...CHARACTER_IDS];
   if (loadCustomCharacter('pet-p1')) ids.push('pet-p1');
   if (loadCustomCharacter('pet-p2')) ids.push('pet-p2');
@@ -125,6 +126,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       room.remove();
       behind.forEach(el => el.removeAttribute('inert'));
       ctx.audio.startBgm('lobby');
+      if (deployedChanged && onCloseChanged) onCloseChanged();
     });
     head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
     const prof = getUnlockProfile(key);
@@ -215,7 +217,26 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '熟练度 ' + xp),
         h('span', null, last ? '已满级' : '再答对 ' + (level*XP_PER_LEVEL-xp) + ' 题升级')));
       stand.appendChild(h('div', { class: 'cl-track' }, h('i', { style: { width: (last ? 100 : xp % XP_PER_LEVEL / XP_PER_LEVEL * 100) + '%' } })));
-      stand.appendChild(toggle);
+      const deploySide: PlayerId = key === seats.p2 && !pair.ai ? 'p2' : 'p1';
+      const unlockedForSeat = available(hero, getUnlockProfile(seats[deploySide]).glory.total);
+      const isDeployed = ctx.settings.chars[deploySide] === hero;
+      const deployBtn = button(
+        !unlockedForSeat ? '未解锁' : isDeployed ? (deploySide === 'p2' ? 'P2 已出战 ✓' : '已出战 ✓') : (deploySide === 'p2' ? '派 P2 出战' : '派 TA 出战'),
+        () => {
+          if (!unlockedForSeat) {
+            heroBook(root, ctx, seats[deploySide], Math.max(0, GUARDIANS.findIndex(g => g.id === hero)));
+            return;
+          }
+          if (isDeployed) return;
+          ctx.audio.play('correct');
+          ctx.updateSettings({ chars: { ...ctx.settings.chars, [deploySide]: hero } });
+          deployedChanged = true;
+          render();
+        },
+        'cl-deploy' + (isDeployed && unlockedForSeat ? ' is-done' : unlockedForSeat ? ' is-on' : ''),
+      ) as HTMLButtonElement;
+      if (isDeployed && unlockedForSeat) deployBtn.disabled = true;
+      stand.appendChild(h('div', { class: 'cl-stand-actions' }, toggle, deployBtn));
     }
 
     rewards.textContent = '';

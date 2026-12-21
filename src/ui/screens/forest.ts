@@ -9,6 +9,7 @@ import dragon from '../battle/cloud-dragon.svg';
 import campMapUrl from './forest-camp-map.svg';
 import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/forest-camp';
 import { getPlaytimeStatus } from '../../core/playtime';
+import { quickForestBattle } from '../../core/quick';
 import { openRestLockModal } from '../common/playtime-modal';
 
 export const mountForest: MountFn = (root, ctx, params) => {
@@ -22,13 +23,32 @@ export const mountForest: MountFn = (root, ctx, params) => {
   let storyConfirm = false;
   const storyLayer = h('div', { class: 'fr-story-layer', hidden: true });
   const back = h('button', { class: 'btn', type: 'button' }, icon('arrowLeft'), '回大厅');
-  const start = h('button', { class: 'btn btn-primary', type: 'button' }, '选题出发');
+  const start = h('button', { class: 'btn btn-primary', type: 'button' }, '直接出发') as HTMLButtonElement;
+  const pickSetup = h('button', { class: 'btn btn-ghost fr-pick-btn', type: 'button' }, '换题 / 换人') as HTMLButtonElement;
   const coopBtn = h('button', { class: 'fr-mode-btn cn-strong', type: 'button' }, '双人合作') as HTMLButtonElement;
   const soloBtn = h('button', { class: 'fr-mode-btn cn-strong', type: 'button' }, '单人闯关') as HTMLButtonElement;
   const modeSwitch = h('div', { class: 'fr-mode-switch', role: 'group', 'aria-label': '闯关人数' }, coopBtn, soloBtn);
   onTap(coopBtn, () => { if (!solo) return; ctx.audio.play('tap'); solo = false; refresh(); });
   onTap(soloBtn, () => { if (solo) return; ctx.audio.play('tap'); solo = true; refresh(); });
-  onTap(start, () => { ctx.audio.play('tap'); ctx.go('setup', { level, solo }); });
+  onTap(pickSetup, () => {
+    if (pickSetup.disabled) return;
+    ctx.audio.play('tap');
+    ctx.go('setup', { level, solo });
+  });
+  onTap(start, () => {
+    if (start.disabled) return;
+    ctx.audio.play('tap');
+    const launch = () => ctx.go('battle', quickForestBattle(ctx.settings, level, solo));
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onUnlocked: launch,
+        restLabel: '好的，回大厅',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
+    launch();
+  });
   const actionBtn = (label: string, cls: string, fn: () => void) => {
     const b = h('button', { type: 'button', class: 'btn ' + cls }, label);
     onTap(b, () => { ctx.audio.play('tap'); fn(); });
@@ -163,6 +183,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
     const stage = stageView(level, solo);
     map.style.setProperty('--realm', stage?.world?.color ?? 'transparent');
     start.disabled = !stage;
+    pickSetup.disabled = !stage;
     if (!stage) {
       title.textContent = '前方还有新世界！';
       goal.textContent = '先通关第 ' + (next + 1) + ' 关，再来探险吧';
@@ -177,7 +198,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
     ['通关', (solo ? '正确率 ≥ ' : '全队正确率 ≥ ') + FOREST_ACCURACY + '%', stage.challenge].forEach((task,i) => {
       tasks.appendChild(h('span', { class: progress[level][i] ? 'earned' : '' }, (progress[level][i] ? '★ ' : '☆ ') + task));
     });
-    start.textContent = progress[level][0] ? '再闯一次' : '选题出发';
+    start.textContent = progress[level][0] ? '再闯一次' : '直接出发';
   }
   refresh();
   root.appendChild(map);
@@ -191,6 +212,6 @@ export const mountForest: MountFn = (root, ctx, params) => {
     ...nodes, prev, more,
     h('div', { class: 'fr-info' },
       h('div', { class: 'fr-info-copy' }, title, goal, tasks),
-      h('div', { class: 'fr-info-actions' }, modeSwitch, start)));
+      h('div', { class: 'fr-info-actions' }, modeSwitch, pickSetup, start)));
   return () => { document.removeEventListener('keydown', onStoryKey); };
 };

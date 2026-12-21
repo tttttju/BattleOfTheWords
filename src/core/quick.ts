@@ -4,9 +4,13 @@ import { choicePackById, choicePackFor, isBuiltinChoicePack, studyForPack } from
 import { ENGLISH_GRADE_LISTS } from '../data/english-grades';
 import { SAMPLE_LISTS } from '../data/samples';
 import { AI_PROFILES, adaptiveAiFromProfile } from './ai';
+import { profileKey } from './collection';
+import { expedition } from './forest';
+import { available } from './guardians';
 import { lastGame } from './last-game';
 import { loadMastery } from './mastery';
 import { loadCustomChoicePacks, loadLists } from './storage';
+import { getUnlockProfile } from './unlocks';
 import { loadCurrentUser, userProfileName } from './user';
 import {
   CHOICE_SUBJECTS,
@@ -195,4 +199,34 @@ export function quickBattle(
     fairPlay,
     quick: true,
   };
+}
+
+/**
+ * 星火远征地图一键「直接出发」：沿用当前学科、题包/词表与已解锁角色，按合作远征规则生成开战参数。
+ */
+export function quickForestBattle(settings: Settings, level: number, solo: boolean): BattleParams {
+  const base = quickBattle(settings, 2, settings);
+  const ai = solo ? null : (settings.ai || null);
+  const names = { p1: base.names.p1, p2: ai ? AI_PROFILES[ai].label : base.names.p2 };
+  const chars = { ...base.chars };
+  const seats = { names, ai };
+  for (const side of ['p1', 'p2'] as const) {
+    if (side === 'p2' && solo) continue;
+    const glory = getUnlockProfile(profileKey(seats, side)).glory.total;
+    if (!available(chars[side], glory)) {
+      chars[side] = side === 'p1' ? 'blaze' : 'frost';
+    }
+  }
+  const params: BattleParams = {
+    ...base,
+    chars,
+    names,
+    ai,
+    quick: undefined,
+    config: {
+      ...base.config,
+      timePerQuestion: 0,
+    },
+  };
+  return expedition(params, level, solo);
 }

@@ -303,7 +303,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('book', 34), '选题·选角色');
   onTap(duelSetupBtn, () => { track({ e: 'entry', btn: 'duel-setup' }); setup('duel'); });
 
-  const collection = () => openCollection(root, ctx, ctx.settings);
+  const collection = () => openCollection(root, ctx, ctx.settings, 'p1', () => ctx.go('home'));
   const roomBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('trophy', 34), '收藏室');
   onTap(roomBtn, () => {
     ctx.audio.play('tap');

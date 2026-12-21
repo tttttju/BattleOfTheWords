@@ -69,6 +69,15 @@
 .cl-track { height: 22px; background: #061631; border: 2px solid #7389aa; border-radius: 20px; overflow: hidden; margin: 0 18px; }
 .cl-track i { display: block; height: 100%; background: linear-gradient(90deg,#32bbc5,#abfff2); }
 .cl-equip { min-width: 320px; margin-top: 24px; }
+.cl-stand-actions { display: flex; align-items: center; justify-content: center; margin-top: 18px; }
+.cl-stand-actions .cl-btn { min-width: 224px; margin: 0 8px; }
+.cl-deploy.is-done {
+  border-color: #7ee8c7;
+  background: linear-gradient(#245753, #173a3b);
+  color: #b7ffea;
+  box-shadow: none;
+  opacity: .9;
+}
 .cl-cup-info { height: 138px; font-size: 30px; }
 .cl-cup-info strong { color: #ffdc91; font-size: 38px; }
 .cl-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); grid-gap: 6px; margin-bottom: 10px; }
