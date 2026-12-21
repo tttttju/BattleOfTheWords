@@ -1,9 +1,13 @@
 import type { MountFn } from '../../app';
+import { characterFor } from '../../characters';
+import { favoriteHeroFor } from '../../core/collection';
+import { syncLastGame } from '../../core/last-game';
 import { rosterNames } from '../../core/roster';
 import { loadRoster, saveRoster } from '../../core/storage';
 import { GUEST_NAME, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../../core/user';
 import { h, onTap } from '../common/dom';
 import { academyCrestSvg, icon } from '../common/icons';
+import { portraitStyle } from '../common/portrait';
 
 export const mountUser: MountFn = (root, ctx, params) => {
   root.classList.add('bg-stripes', 'sc-user');
@@ -18,7 +22,9 @@ export const mountUser: MountFn = (root, ctx, params) => {
       if (roster.indexOf(user.name) < 0) saveRoster(roster.concat(user.name).join('\n'));
     }
     ctx.audio.play('correct');
-    ctx.updateSettings({ names: { ...ctx.settings.names, p1: userProfileName(user) } });
+    const nextNames = { ...ctx.settings.names, p1: userProfileName(user) };
+    ctx.updateSettings({ names: nextNames });
+    syncLastGame({ names: nextNames });
     ctx.go('home');
   };
 
@@ -37,10 +43,17 @@ export const mountUser: MountFn = (root, ctx, params) => {
     for (let i = 0; i < roster.length; i++) {
       const name = roster[i];
       const isCurrent = Boolean(current && !current.guest && current.name === name);
+      const fav = characterFor(favoriteHeroFor(name));
+      const avatar = h(
+        'i',
+        { class: 'sc-user-avatar', 'aria-hidden': 'true' },
+        h('img', { src: fav.portrait, style: portraitStyle(fav.id), alt: '', draggable: 'false' }),
+      );
+      avatar.style.setProperty('--avatar-accent', fav.color);
       const btn = h(
         'button',
         { class: 'btn sc-user-name' + (isCurrent ? ' is-current' : ''), type: 'button' },
-        h('i', { class: 'sc-user-initial', 'aria-hidden': 'true' }, name.slice(0, 1)), // 中性首字印记
+        avatar,
         name,
       );
       onTap(btn, () => {
@@ -95,6 +108,20 @@ export const mountUser: MountFn = (root, ctx, params) => {
     commit('', true);
   });
 
+  const collapseNew = roster.length >= 2;
+  const newRow = h('div', { class: 'sc-user-new', hidden: collapseNew }, input, confirm);
+  const addToggle = collapseNew
+    ? h('button', { class: 'btn btn-ghost sc-user-add-toggle', type: 'button' }, '＋ 新玩家')
+    : null;
+  if (addToggle) {
+    onTap(addToggle, () => {
+      ctx.audio.play('tap');
+      addToggle.hidden = true;
+      newRow.hidden = false;
+      input.focus();
+    });
+  }
+
   const currentLine = current
     ? h('p', { class: 'sc-user-current' }, '当前玩家：' + userLabel(current))
     : null;
@@ -126,7 +153,8 @@ export const mountUser: MountFn = (root, ctx, params) => {
       'div',
       { class: 'sc-user-sec' },
       h('h2', { class: 'sc-user-sec-title cn-strong' }, '用新名字开始'),
-      h('div', { class: 'sc-user-new' }, input, confirm),
+      addToggle,
+      newRow,
     ),
     h(
       'div',

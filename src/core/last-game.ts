@@ -9,6 +9,17 @@ export function rememberGame(settings: Settings) {
   writeKey(KEY, JSON.stringify(settings));
 }
 
+/** 同步大厅换人/收藏室换将到上次开局快照，确保首页一键开打立即生效。 */
+export function syncLastGame(patch: Partial<Pick<Settings, 'names' | 'chars'>>): void {
+  const prev = lastGame();
+  if (!prev) return;
+  rememberGame({
+    ...prev,
+    ...(patch.names ? { names: { ...prev.names, ...patch.names } } : {}),
+    ...(patch.chars ? { chars: { ...prev.chars, ...patch.chars } } : {}),
+  });
+}
+
 export function lastGame(): Settings | null {
   const raw = readKey(KEY);
   if (!raw) return null;

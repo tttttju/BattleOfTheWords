@@ -65,6 +65,10 @@
 .dy-info { background: #0e1f44e6; border: 2px solid #799fea55; border-radius: 30px; padding: 16px 28px; height: 132px; font-size: 30px; }
 .dy-info strong { font-size: 36px; display: block; max-width: 790px; margin-bottom: 6px; }
 .dy-info span { color: #bddaff; }
+.dy-info-meta { display: flex; align-items: center; flex-wrap: wrap; }
+.dy-sparks { display: inline-flex; align-items: center; margin: 0 16px; }
+.dy-spark-pip { font-style: normal; font-size: 30px; color: #5673a6; margin-right: 4px; }
+.dy-spark-pip.on { color: #ffdc79; text-shadow: 0 0 10px rgba(255, 204, 80, 0.7); }
 .dy-quiz { width: 1520px; margin: auto; padding: 32px 60px; text-align: center; }
 .dy-prompt { height: 184px; display: flex; justify-content: center; align-items: center; font-size: 54px; line-height: 1.1; font-weight: bold; word-break: break-word; }
 .dy-options { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 22px; }

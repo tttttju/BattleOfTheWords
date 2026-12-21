@@ -130,19 +130,32 @@
   color: var(--good);
 }
 /* 姓名首字中性印记（V07）：不新增头像存档，无绑定时统一使用 */
-.sc-user-initial {
-  width: 56px;
-  height: 56px;
-  margin-right: 16px;
+.sc-user-avatar {
+  width: 60px;
+  height: 60px;
+  margin-right: 14px;
   border-radius: 50%;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font: 800 28px/1 var(--font-cn);
-  color: var(--gold);
-  background: var(--gold-soft);
-  border: 1.5px solid var(--filigree);
+  background: var(--panel-2);
+  border: 2.5px solid var(--avatar-accent, var(--gold));
+}
+.sc-user-avatar img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+.sc-user-add-toggle {
+  min-width: 240px;
+  min-height: 92px;
+  padding: 0 32px;
+  font-size: 36px;
+}
+.sc-user-new[hidden] {
+  display: none;
 }
 .sc-user-empty {
   margin: 4px 8px;

@@ -12,6 +12,7 @@ import {
   profileName, setOriginal, shelfFor, type CollectionResult, type Earned, type Reward,
 } from '../../core/collection';
 import { loadCustomCharacter } from '../../core/custom-character';
+import { syncLastGame } from '../../core/last-game';
 import { loadMastery } from '../../core/mastery';
 import { loadRoster } from '../../core/storage';
 import { isCelStyleHero, rewardTitleFor } from '../../core/hero-growth';
@@ -229,7 +230,9 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
           }
           if (isDeployed) return;
           ctx.audio.play('correct');
-          ctx.updateSettings({ chars: { ...ctx.settings.chars, [deploySide]: hero } });
+          const nextChars = { ...ctx.settings.chars, [deploySide]: hero };
+          ctx.updateSettings({ chars: nextChars });
+          syncLastGame({ chars: nextChars });
           deployedChanged = true;
           render();
         },

@@ -8,7 +8,7 @@ import { mulberry32 } from '../src/core/rng';
 import { loadMastery, MASTERY_KEY } from '../src/core/mastery';
 import { readKey, removeKey, writeKey } from '../src/core/kv';
 import {
-  appearanceLevel, collectionSettlement, levelOf, MAX_LEVEL, profileKey, profileKeys, REWARDS,
+  appearanceLevel, collectionSettlement, favoriteHeroFor, levelOf, MAX_LEVEL, profileKey, profileKeys, REWARDS,
   setOriginal, shelfFor, XP_PER_LEVEL,
 } from '../src/core/collection';
 
@@ -147,5 +147,25 @@ describe('收藏室与英雄成长', () => {
     expect(appearanceSrc).not.toContain('★ᴗ★');
     expect(appearanceSrc).toContain('look-fx-royal-crown');
     expect(appearanceSrc).toContain('scopedSvg');
+  });
+
+  it('favoriteHeroFor 返回玩家经验最高的内置英雄，无记录时稳定映射', () => {
+    const a = favoriteHeroFor('乐乐');
+    expect(favoriteHeroFor('乐乐')).toBe(a);
+    expect(a.indexOf('pet-')).toBe(-1);
+
+    writeKey(key, JSON.stringify([
+      {
+        key: 'n:乐乐',
+        heroes: {
+          'pet-p1': { xp: 99, original: false },
+          blaze: { xp: 4, original: false },
+          nova: { xp: 12, original: false },
+        },
+        badges: [],
+        trophies: {},
+      },
+    ]));
+    expect(favoriteHeroFor('乐乐')).toBe('nova');
   });
 });

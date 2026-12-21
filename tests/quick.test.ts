@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AI_PROFILES } from '../src/core/ai';
+import { lastGame, rememberGame, syncLastGame } from '../src/core/last-game';
 import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/mastery';
 import { removeKey } from '../src/core/kv';
 import { quickBattle, quickForestBattle } from '../src/core/quick';
@@ -125,5 +126,28 @@ describe('快速开局 quickBattle（F02 / A3）', () => {
     expect(solo.config.solo).toBe(true);
     expect(solo.ai).toBeNull();
     expect(solo.choicePack?.id).toBe(mathPack.id);
+  });
+
+  it('syncLastGame 将大厅换人和收藏室换将同步到上次开局快照', () => {
+    removeKey('wordarena.last-game.v1');
+    // 无快照时安静跳过
+    syncLastGame({ names: { p1: '甲', p2: '乙' } });
+    expect(lastGame()).toBeNull();
+
+    const saved = {
+      ...base,
+      subject: 'english' as const,
+      lastListId: ENGLISH_GRADE_LISTS[0].id,
+      names: { p1: '小明', p2: '' },
+      chars: { p1: 'blaze' as const, p2: 'frost' as const },
+    };
+    rememberGame(saved);
+    syncLastGame({ names: { p1: '小明', p2: '爸爸' }, chars: { p1: 'volt', p2: 'frost' } });
+    const updated = lastGame();
+    expect(updated?.names).toEqual({ p1: '小明', p2: '爸爸' });
+    expect(updated?.chars).toEqual({ p1: 'volt', p2: 'frost' });
+    const quick = quickBattle(base, 2);
+    expect(quick.names.p2).toBe('爸爸');
+    expect(quick.chars.p1).toBe('volt');
   });
 });

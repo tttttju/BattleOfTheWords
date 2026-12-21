@@ -28,7 +28,19 @@ import { selectPlayer } from './roster';
 const POINTS = [[142, 214], [381, 99], [640, 170], [900, 82], [981, 340], [675, 394], [397, 330]];
 const STATES = { dim: '待纠正', warm: '修炼中', lit: '已点亮' };
 const label = (item: MasteryItem) => item.e?.prompt ?? item.en ?? '';
-const schedule = (item: MasteryItem) => isDue(item) ? '现在可练' : dayKey(item.d).slice(5).replace('-', ' 月 ') + ' 日复习';
+const schedule = (item: MasteryItem) => item.b >= MASTERED_BOX
+  ? '已经点亮啦！'
+  : isDue(item)
+    ? '今天可以充能'
+    : dayKey(item.d).slice(5).replace('-', ' 月 ') + ' 日再来充能';
+
+function sparkMeter(box: number): HTMLElement {
+  const wrap = h('span', { class: 'dy-sparks', role: 'img', 'aria-label': `星火能量 ${Math.min(box, MASTERED_BOX)} / ${MASTERED_BOX}` });
+  for (let i = 0; i < MASTERED_BOX; i++) {
+    wrap.appendChild(h('i', { class: 'dy-spark-pip' + (i < box ? ' on' : '') }, i < box ? '✦' : '☆'));
+  }
+  return wrap;
+}
 
 function button(text: string, action: () => void, css = '') {
   const el = h('button', { type: 'button', class: 'btn ' + css }, text);
@@ -46,7 +58,7 @@ export const mountDaily: MountFn = (root, ctx) => {
   let name = seats.p1 || (store.players[''] ? '' : recent[0] || '');
   let selected = '';
   let page = 0;
-  let showPlanet = false;
+  let showPlanet = true;
   let region: Subject = ctx.settings.subject || 'english';
   const catalog = planetCatalog();
   let day = dayKey();
@@ -162,7 +174,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       h('div', { class: 'dy-row' },
         h('h2', { class: 'cn-strong' }, '知识星球'),
         h('span', null, '首次答对建家园，掌握后点亮星火'),
-        button('知识星座', () => { showPlanet = false; map(); })),
+        button('知识星座', () => { showPlanet = false; map(); }, 'kp-open')),
       planetScene(world, region), tabs,
       h('div', { class: 'dy-info' },
         h('div', null,
@@ -208,13 +220,13 @@ export const mountDaily: MountFn = (root, ctx) => {
     const progressLine = h('div', { class: 'dy-track' },
       Array.from({ length: DAILY_GOAL }, (_, i) => h('i', { class: i < progress.count ? 'full' : '' })));
     const left = h('section', { class: 'dy-card dy-log' },
-      h('div', { class: 'dy-row' }, h('strong', { class: 'dy-person' }, name || '共用档案'), button('换玩家', switchName)),
+      h('div', { class: 'dy-row' }, h('strong', { class: 'dy-person' }, name || '大家一起练'), button('换玩家', switchName)),
       badge,
       h('h2', { class: 'cn-strong' }, progress.earned ? `今日星章到手！荣耀 +${GLORY.daily}` : '今日星章'),
       h('div', { class: 'dy-score' }, '答对 ' + progress.count + ' / ' + DAILY_GOAL + '　·　累计 ' + progress.total + ' 枚'),
       progressLine,
-      h('div', { class: 'dy-hint' }, '新题和到期题，每题每天算一次'),
-      h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道到期' :
+      h('div', { class: 'dy-hint' }, '新题和复习题，每题每天算一次'),
+      h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道待充能' :
         next ? '新题 · ' + source.label : progress.earned ? '到期题已练完，明天见！' : '没有新题了，去开局页换一组吧'),
       next ? h('div', { class: 'dy-start' },
         button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go'),
@@ -271,9 +283,9 @@ export const mountDaily: MountFn = (root, ctx) => {
       h('span', { class: 'warm' }, '✦ 修炼中'), h('span', { class: 'lit' }, '★ 已点亮')));
     chart.appendChild(current ? h('div', { class: 'dy-info' },
       h('div', null, h('strong', null, label(current)),
-        h('span', null, STATES[starState(current)] + ' · ' + current.b + ' / ' + MASTERED_BOX + ' 档　' + schedule(current))),
+        h('div', { class: 'dy-info-meta' }, h('span', null, STATES[starState(current)]), sparkMeter(current.b), h('span', null, schedule(current)))),
       isDue(current) ? button('练这题', () => quiz(source.review(current))) : null)
-      : h('div', { class: 'dy-info' }, '答错了？再试一次就能找回星火。按时复习到 ' + MASTERED_BOX + ' 档，点亮星星！'));
+      : h('div', { class: 'dy-info' }, '答错了？再试一次就能找回星火。按时充能满 ' + MASTERED_BOX + ' 颗星火，点亮星星！'));
     body.appendChild(head);
     body.appendChild(h('div', { class: 'dy-columns' }, left, chart));
   }
@@ -301,7 +313,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     }
     syncScore();
     const head = h('div', { class: 'dy-head' }, button('回星图', map),
-      h('h1', { class: 'cn-strong' }, (name || '共用档案') + ' · 每日修炼'), playtimePill(), score);
+      h('h1', { class: 'cn-strong' }, (name || '大家一起练') + ' · 每日修炼'), playtimePill(), score);
     const feedback = h('div', { class: 'dy-feedback', 'aria-live': 'polite' }, '点一下正确答案');
     const controls = h('div', { class: 'dy-controls' });
     const explanation = h('div', { class: 'dy-tip' });

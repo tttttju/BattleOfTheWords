@@ -3,6 +3,7 @@ import { characterFor, type CharacterDef } from '../../characters';
 import { needsBackupReminder } from '../../core/backup';
 import { profileKey } from '../../core/collection';
 import { readKey } from '../../core/kv';
+import { syncLastGame } from '../../core/last-game';
 import { REVIEW_MIN } from '../../core/modes';
 import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 import { track } from '../../core/metrics';
@@ -25,6 +26,7 @@ import { openParentGateModal, openPlaytimeModal, openRestLockModal } from '../co
 import { buildReviewBattle, reviewStatus } from '../common/review';
 import { openDailyQuestModal, showUnlockBanner } from '../common/unlock-modals';
 import { openCollection } from './collection';
+import { selectPlayer } from './roster';
 
 const WORLDS: { id: ThemeId; label: string; symbol: IconName }[] = [
   { id: 'night', label: '星夜', symbol: 'moonStar' },
@@ -331,10 +333,34 @@ export const mountHome: MountFn = (root, ctx) => {
       h('strong', null, ch.nameZh),
       titleName ? h('em', { class: 'ul-home-title' }, titleName) : h('small', { class: 'display' }, ch.nameEn),
     );
+    const p2PickBtn = side === 'p2'
+      ? h('button', { class: 'btn sc-theme sc-home-p2-pick', type: 'button', title: '选择 P2 玩家' })
+      : null;
+    const syncP2Pick = () => {
+      if (!p2PickBtn) return;
+      const n2 = (ctx.settings.names.p2 || '').trim();
+      p2PickBtn.textContent = '';
+      p2PickBtn.appendChild(icon('userPick', 28));
+      p2PickBtn.appendChild(document.createTextNode(n2 ? 'P2 · ' + n2 : 'P2 · 选伙伴'));
+    };
+    if (p2PickBtn) {
+      syncP2Pick();
+      onTap(p2PickBtn, (e) => {
+        e.stopPropagation();
+        ctx.audio.play('tap');
+        selectPlayer(root, '选择 P2 玩家（双人对战）', (ctx.settings.names.p1 || '').trim(), chosen => {
+          const nextNames = { ...ctx.settings.names, p2: chosen };
+          ctx.updateSettings({ names: nextNames });
+          syncLastGame({ names: nextNames });
+          syncP2Pick();
+        });
+      });
+    }
     const petNode = petId ? h('div', { class: 'ul-home-pet' }, petSvg(petId, 78)) : null;
     const box = h(
       'div',
       { class: 'sc-home-char sc-home-char-' + side, title: '点点 ' + ch.nameZh + ' 打个招呼' },
+      p2PickBtn,
       h('div', { class: 'sc-home-pedestal' }),
       bubble,
       petNode,
@@ -394,7 +420,8 @@ export const mountHome: MountFn = (root, ctx) => {
     showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);
   }
   root.appendChild(makeShowcase('p1', p1, '准备出招！'));
-  root.appendChild(makeShowcase('p2', p2, '来比一局！'));
+  const p2Cheer = ctx.settings.playMode === 'coop' ? '一起去闯关！' : ctx.settings.ai ? '随时陪你练！' : '来比一局！';
+  root.appendChild(makeShowcase('p2', p2, p2Cheer));
   root.appendChild(
     h(
       'div',

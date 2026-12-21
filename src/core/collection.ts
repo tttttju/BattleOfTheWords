@@ -1,6 +1,6 @@
 import { pickPlayerBadge } from './badges';
 import { readKey, writeKey } from './kv';
-import { PLAYERS, type BattleParams, type BattleSummary, type CharacterId, type CoopSummary, type PlayerId } from './types';
+import { PLAYERS, type BattleParams, type BattleSummary, type BuiltinCharacterId, type CharacterId, type CoopSummary, type PlayerId } from './types';
 
 const KEY = 'wordarena.collection.v1';
 export const XP_PER_LEVEL = 5;
@@ -41,6 +41,35 @@ export interface CollectionResult {
 
 export function levelOf(xp: number): number {
   return Math.min(MAX_LEVEL, 1 + Math.floor(xp / XP_PER_LEVEL));
+}
+
+const DEFAULT_AVATAR_HEROES: readonly BuiltinCharacterId[] = [
+  'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'luna', 'chime',
+];
+
+/** 返回玩家最常用的内置英雄（用于选人卡片头像）；无记录时按名字稳定映射。 */
+export function favoriteHeroFor(name: string): BuiltinCharacterId {
+  const clean = name.trim();
+  const shelf = shelfFor(clean ? 'n:' + clean : 'p1');
+  let bestId: BuiltinCharacterId | null = null;
+  let bestXp = -1;
+  const keys = Object.keys(shelf.heroes) as CharacterId[];
+  for (let i = 0; i < keys.length; i++) {
+    const id = keys[i];
+    if (id.indexOf('pet-') === 0) continue;
+    const xp = shelf.heroes[id]?.xp ?? 0;
+    if (xp > bestXp) {
+      bestXp = xp;
+      bestId = id as BuiltinCharacterId;
+    }
+  }
+  if (bestId && bestXp > 0) return bestId;
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (Math.imul(hash, 31) + clean.charCodeAt(i)) | 0;
+  }
+  const idx = Math.abs(hash) % DEFAULT_AVATAR_HEROES.length;
+  return DEFAULT_AVATAR_HEROES[idx];
 }
 
 // 名字随人换边。匿名玩家按座位分开，同名冲突时右侧使用右座档案。
