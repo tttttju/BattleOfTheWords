@@ -25,7 +25,7 @@ export type SoundStyle = 'arcade' | 'playful' | 'quiet';
 
 export type BgmLayer = 'normal' | 'intense' | 'boss';
 
-export type BgmScene = 'lobby' | 'battle' | 'boss' | 'study';
+export type BgmScene = 'lobby' | 'battle' | 'boss' | 'study' | 'explore';
 
 export type StingerName = 'win' | 'lose';
 

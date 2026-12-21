@@ -75,6 +75,7 @@ interface ScenePlayback {
   source: AudioBufferSourceNode | null;
   synth: SynthTrackHandle | null;
   usingBuffer: boolean;
+  usingIntenseVariant: boolean;
   stopped: boolean;
 }
 
@@ -342,6 +343,8 @@ export function createAudio(): IAudio {
   let currentPlayback: ScenePlayback | null = null;
   const bgmClipBuffers: Partial<Record<BgmScene, AudioBuffer>> = {};
   const bgmClipDecoding: Partial<Record<BgmScene, boolean>> = {};
+  const bgmVariantBuffers: Partial<Record<BgmScene, AudioBuffer>> = {};
+  const bgmVariantDecoding: Partial<Record<BgmScene, boolean>> = {};
   const stingerBuffers: Partial<Record<StingerName, AudioBuffer>> = {};
   const stingerDecoding: Partial<Record<StingerName, boolean>> = {};
   const lastPlay: { [k: string]: number } = {};
@@ -541,8 +544,41 @@ export function createAudio(): IAudio {
     return bgmClipBuffers[scene] || null;
   }
 
+  function wantsIntenseVariant(scene: BgmScene): boolean {
+    return !lowFx && bgmLayer === 'intense' && !customBuffers.bgm && !bundledBuffers.bgm && Boolean(bgmVariantBuffers[scene]);
+  }
+
   function bufferForScene(scene: BgmScene): AudioBuffer | null {
-    return customBuffers.bgm || bundledBuffers.bgm || sceneClipBuffer(scene) || null;
+    if (customBuffers.bgm) return customBuffers.bgm;
+    if (bundledBuffers.bgm) return bundledBuffers.bgm;
+    if (wantsIntenseVariant(scene)) return bgmVariantBuffers[scene] || null;
+    return sceneClipBuffer(scene) || null;
+  }
+
+  function decodeBgmVariant(scene: BgmScene): void {
+    if (!ctx || bgmVariantBuffers[scene] || bgmVariantDecoding[scene]) return;
+    const url = BGM_CLIPS.variants[scene];
+    if (!url) return;
+    bgmVariantDecoding[scene] = true;
+    const c = ctx;
+    clipRaw(url).then(function (raw) {
+      if (!raw) {
+        bgmVariantDecoding[scene] = false;
+        return;
+      }
+      decodeAudioCompat(c, raw).then(function (decoded) {
+        bgmVariantDecoding[scene] = false;
+        if (!decoded) return;
+        bgmVariantBuffers[scene] = decoded;
+        if (bgmWanted && bgmEnabled && unlocked && bgmScene === scene && wantsIntenseVariant(scene)) {
+          if (!currentPlayback || !currentPlayback.usingIntenseVariant || currentPlayback.scene !== scene) {
+            startScenePlayback(scene, BGM_CROSSFADE);
+          }
+        }
+      });
+    }).catch(function () {
+      bgmVariantDecoding[scene] = false;
+    });
   }
 
   function decodeBgmClip(scene: BgmScene): void {
@@ -592,8 +628,8 @@ export function createAudio(): IAudio {
     });
   }
 
-  function currentRateTarget(): number {
-    if (lowFx) return 1;
+  function currentRateTarget(usingIntenseVariant = false): number {
+    if (lowFx || usingIntenseVariant) return 1;
     return bgmLayer === 'intense' ? 1.05 : 1;
   }
 
@@ -605,8 +641,8 @@ export function createAudio(): IAudio {
   function applyDynamics(fadeSec = 0.25): void {
     if (!ctx) return;
     const now = ctx.currentTime;
-    const rate = currentRateTarget();
     const pb = currentPlayback;
+    const rate = currentRateTarget(Boolean(pb && pb.usingIntenseVariant));
     if (pb) {
       if (pb.source) {
         try {
@@ -725,12 +761,16 @@ export function createAudio(): IAudio {
 
   function startScenePlayback(scene: BgmScene, fadeInSec: number): void {
     if (!ctx || !bgmGain || !unlocked || !bgmEnabled || !bgmWanted) return;
+    const usingIntenseVariant = wantsIntenseVariant(scene);
     const buffer = bufferForScene(scene);
     if (!buffer && soundStyle === 'quiet') {
       fadeOutCurrent(0.1);
       return;
     }
-    if (!customBuffers.bgm && !bundledBuffers.bgm && !sceneClipBuffer(scene)) decodeBgmClip(scene);
+    if (!customBuffers.bgm && !bundledBuffers.bgm) {
+      if (!sceneClipBuffer(scene)) decodeBgmClip(scene);
+      if (BGM_CLIPS.variants[scene] && !bgmVariantBuffers[scene]) decodeBgmVariant(scene);
+    }
     const old = currentPlayback;
     if (old) fadeOutPlayback(old, BGM_CROSSFADE);
     const now = ctx.currentTime;
@@ -749,13 +789,13 @@ export function createAudio(): IAudio {
       bgmRunning = false;
       return;
     }
-    const pb: ScenePlayback = { scene, gain, source: null, synth: null, usingBuffer: false, stopped: false };
+    const pb: ScenePlayback = { scene, gain, source: null, synth: null, usingBuffer: false, usingIntenseVariant, stopped: false };
     if (buffer) {
       try {
         const src = ctx.createBufferSource();
         src.buffer = buffer;
         src.loop = true;
-        src.playbackRate.setValueAtTime(currentRateTarget(), now);
+        src.playbackRate.setValueAtTime(currentRateTarget(usingIntenseVariant), now);
         src.connect(gain);
         src.start(now + 0.02);
         pb.source = src;
@@ -798,8 +838,11 @@ export function createAudio(): IAudio {
   function runBgm(): void {
     if (!ctx || !bgmGain || !unlocked || !bgmEnabled || !bgmWanted) return;
     if (currentPlayback && !currentPlayback.stopped && currentPlayback.scene === bgmScene) {
-      // 已在播放当前场景；如采样刚解码出来则切到采样底轨。
-      if (!currentPlayback.usingBuffer && bufferForScene(bgmScene)) startScenePlayback(bgmScene, BGM_CROSSFADE);
+      // 已在播放当前场景；如采样刚解码出来或决胜变奏轨状态变化，则平滑切换。
+      const wantVariant = wantsIntenseVariant(bgmScene);
+      if ((!currentPlayback.usingBuffer && bufferForScene(bgmScene)) || currentPlayback.usingIntenseVariant !== wantVariant) {
+        startScenePlayback(bgmScene, BGM_CROSSFADE);
+      }
       return;
     }
     const first = !currentPlayback;
@@ -1738,11 +1781,14 @@ export function createAudio(): IAudio {
     },
     startBgm: function (scene?: BgmScene) {
       if (!supported) return;
-      if (scene === 'lobby' || scene === 'battle' || scene === 'boss' || scene === 'study') bgmScene = scene;
+      if (scene === 'lobby' || scene === 'battle' || scene === 'boss' || scene === 'study' || scene === 'explore') bgmScene = scene;
       bgmWanted = true;
       try {
         if (unlocked && bgmEnabled) {
-          if (!customBuffers.bgm && !bundledBuffers.bgm) decodeBgmClip(bgmScene);
+          if (!customBuffers.bgm && !bundledBuffers.bgm) {
+            decodeBgmClip(bgmScene);
+            if (BGM_CLIPS.variants[bgmScene]) decodeBgmVariant(bgmScene);
+          }
           runBgm();
         }
       } catch (_e) {}
@@ -1781,6 +1827,14 @@ export function createAudio(): IAudio {
       bgmLayer = layer;
       if (melody !== undefined) worldMelody = melody;
       if (currentPlayback && currentPlayback.synth) currentPlayback.synth.setLayer(layer, melody);
+      if (bgmRunning && bgmWanted && bgmEnabled && unlocked && currentPlayback && !currentPlayback.stopped) {
+        if (BGM_CLIPS.variants[bgmScene] && !bgmVariantBuffers[bgmScene]) decodeBgmVariant(bgmScene);
+        const wantVariant = wantsIntenseVariant(bgmScene);
+        if (currentPlayback.usingIntenseVariant !== wantVariant) {
+          startScenePlayback(bgmScene, BGM_CROSSFADE);
+          return;
+        }
+      }
       applyDynamics(0.3);
       syncPulse();
     },

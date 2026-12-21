@@ -1,0 +1,57 @@
+{
+  "processedAt": "2026-12-21T23:29:56.108Z",
+  "manifest": "audio-work/manifest.json",
+  "encoder": "afconvert",
+  "format": "m4a",
+  "loopMode": "tail-wrap",
+  "tracks": [
+    {
+      "slot": "bgm-lobby",
+      "kind": "scene",
+      "scene": "lobby",
+      "variant": null,
+      "name": null,
+      "format": "m4a",
+      "bytes": 516408
+    },
+    {
+      "slot": "bgm-battle",
+      "kind": "scene",
+      "scene": "battle",
+      "variant": null,
+      "name": null,
+      "format": "m4a",
+      "bytes": 658727
+    },
+    {
+      "slot": "bgm-battle-intense",
+      "kind": "variant",
+      "scene": "battle",
+      "variant": "intense",
+      "name": null,
+      "format": "m4a",
+      "bytes": 680217
+    },
+    {
+      "slot": "bgm-boss",
+      "kind": "scene",
+      "scene": "boss",
+      "variant": null,
+      "name": null,
+      "format": "m4a",
+      "bytes": 645628
+    },
+    {
+      "slot": "bgm-explore",
+      "kind": "scene",
+      "scene": "explore",
+      "variant": null,
+      "name": null,
+      "format": "m4a",
+      "bytes": 496729
+    }
+  ],
+  "totalBytes": 2997709,
+  "processed": 5,
+  "failed": 0
+}

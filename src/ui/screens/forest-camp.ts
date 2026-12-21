@@ -68,7 +68,7 @@ function houseSignal(signal: readonly C.SignalMark[], animate: boolean): HTMLEle
 }
 
 export const mountForestCamp: MountFn = (root, ctx) => {
-  ctx.audio.startBgm('study');
+  ctx.audio.startBgm('explore');
 
   // 护眼限时：进入时检查；中途到达可完成本局，重新开始需再次检查
   if (getPlaytimeStatus().locked) {

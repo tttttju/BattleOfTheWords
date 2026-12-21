@@ -1,5 +1,5 @@
-// 升级后的 Web Audio 16 小节多场景合成编曲：完整版缺省采样与精简版的统一兜底。
-// 支持大厅 / 对战 / 首领战 / 每日修炼四种场景，按行程序推进和声与 A/B 段落。
+// 升级后的 Web Audio 物理乐器拟真 16 小节多场景合成编曲：
+// 完整版缺省采样与精简版的统一兜底。支持大厅 / 对战 / 首领战 / 每日修炼 / 森林探索五种场景。
 import type { BgmLayer, BgmScene, SoundStyle } from './types';
 
 export const SYNTH_BARS = 16;
@@ -10,6 +10,7 @@ export const SYNTH_SCENE_BPM: Record<BgmScene, number> = {
   battle: 132,
   boss: 142,
   study: 84,
+  explore: 104,
 };
 
 export interface SynthTrackOptions {
@@ -55,7 +56,7 @@ function env(g: GainNode, t0: number, peak: number, attack: number, dur: number,
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(p, t0 + a);
     if (holdEnd > t0 + a + 0.002) g.gain.setValueAtTime(p, holdEnd);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(a + 0.004, dur));
   } catch (_e) {}
 }
 
@@ -68,6 +69,7 @@ function releaseVoice(v: Voice): void {
   }
 }
 
+// 统一 C 大调 / A 小调家族和弦进行（支持跨场景平滑过渡）
 const CHORDS: number[][] = [
   [261.63, 329.63, 392.0], // C
   [220.0, 261.63, 329.63], // Am
@@ -75,10 +77,21 @@ const CHORDS: number[][] = [
   [196.0, 246.94, 293.66], // G
 ];
 
+const EXPLORE_CHORDS: number[][] = [
+  [261.63, 329.63, 392.0], // C
+  [196.0, 246.94, 293.66], // G
+  [220.0, 261.63, 329.63], // Am
+  [174.61, 220.0, 261.63], // F
+];
+
+const LOBBY_A: number[] = [523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33];
+const LOBBY_B: number[] = [783.99, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33, 523.25];
 const LEAD_A: number[] = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 783.99, 880.0];
 const LEAD_B: number[] = [783.99, 880.0, 1046.5, 880.0, 783.99, 659.25, 587.33, 523.25];
 const BOSS_A: number[] = [110.0, 146.83, 164.81, 130.81, 110.0, 123.47, 146.83, 98.0];
 const BOSS_B: number[] = [164.81, 196.0, 220.0, 196.0, 164.81, 146.83, 130.81, 123.47];
+const EXPLORE_A: number[] = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 392.0];
+const EXPLORE_B: number[] = [659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 659.25, 523.25];
 
 export function createSynthTrack(ctx: Ctx, dest: AudioNode, noiseBuf: AudioBuffer, options: SynthTrackOptions): SynthTrackHandle {
   const scene = options.scene;
@@ -110,7 +123,18 @@ export function createSynthTrack(ctx: Ctx, dest: AudioNode, noiseBuf: AudioBuffe
     return v;
   }
 
-  function osc(v: Voice, type: OscillatorType, freq: number, t: number, dur: number, peak: number, attack = 0.008, freqEnd?: number, filterFreq?: number): void {
+  function osc(
+    v: Voice,
+    type: OscillatorType,
+    freq: number,
+    t: number,
+    dur: number,
+    peak: number,
+    attack = 0.008,
+    freqEnd?: number,
+    filterFreq?: number,
+    filterEnd?: number,
+  ): void {
     try {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -122,7 +146,10 @@ export function createSynthTrack(ctx: Ctx, dest: AudioNode, noiseBuf: AudioBuffe
       if (filterFreq != null) {
         const f = ctx.createBiquadFilter();
         f.type = 'lowpass';
-        f.frequency.setValueAtTime(filterFreq, t);
+        f.frequency.setValueAtTime(Math.max(40, filterFreq), t);
+        if (filterEnd != null) {
+          f.frequency.exponentialRampToValueAtTime(Math.max(40, filterEnd), t + Math.max(0.02, dur));
+        }
         g.connect(f);
         f.connect(dest);
         v.nodes.push(f);
@@ -160,153 +187,220 @@ export function createSynthTrack(ctx: Ctx, dest: AudioNode, noiseBuf: AudioBuffe
     return style === 'quiet' ? 0.55 : style === 'playful' ? 0.88 : 1;
   }
 
+  // ── 物理乐器拟真音色库 ──────────────────────────────────────────────
+
+  // 温暖马林巴木琴：基频正弦 + 4x 泛音短木槌瞬态
+  function marimba(t: number, freq: number, dur = 0.24, peak = 0.14): void {
+    const v = newVoice(t, dur + 0.06);
+    const s = peakScale();
+    osc(v, 'sine', freq, t, dur, peak * s, 0.004);
+    if (!lowFx) {
+      osc(v, 'sine', freq * 4, t, Math.min(0.045, dur * 0.25), peak * 0.28 * s, 0.002);
+    }
+  }
+
+  // 钢片琴 / 八音盒：微失谐双正弦 + 轻亮 2x 泛音
+  function celesta(t: number, freq: number, dur = 0.36, peak = 0.09): void {
+    const v = newVoice(t, dur + 0.08);
+    const s = peakScale();
+    osc(v, 'sine', freq, t, dur, peak * s, 0.004);
+    if (!lowFx) {
+      osc(v, 'sine', freq * 1.0018, t, dur * 0.9, peak * 0.45 * s, 0.005);
+      osc(v, 'sine', freq * 2, t, dur * 0.45, peak * 0.22 * s, 0.003);
+    }
+  }
+
+  // 拨弦贝斯（Pizzicato）：三角波 + 动态低通扫频衰减，告别生硬锯齿嗡鸣
+  function pizzicato(t: number, freq: number, dur = 0.16, peak = 0.22): void {
+    const v = newVoice(t, dur + 0.06);
+    const s = peakScale();
+    const startCut = clamp(freq * 5.5, 320, 1600);
+    const endCut = clamp(freq * 1.5, 120, 420);
+    osc(v, 'triangle', freq, t, dur, peak * s, 0.004, undefined, startCut, endCut);
+  }
+
+  // 竖琴拨弦（Harp）：三角波 + 柔正弦泛音，用于修炼与森林探索
+  function harp(t: number, freq: number, dur = 0.42, peak = 0.085): void {
+    const v = newVoice(t, dur + 0.08);
+    const s = peakScale();
+    osc(v, 'triangle', freq, t, dur, peak * s, 0.008, undefined, 2600, 900);
+    if (!lowFx) {
+      osc(v, 'sine', freq * 2, t, dur * 0.55, peak * 0.25 * s, 0.01);
+    }
+  }
+
+  // 柔和木笛（Woodwind Flute）：慢起音柔正弦 + 轻 2x 气声泛音
+  function flute(t: number, freq: number, dur = 0.38, peak = 0.075): void {
+    const v = newVoice(t, dur + 0.08);
+    const s = peakScale();
+    osc(v, 'sine', freq, t, dur, peak * s, 0.028, undefined, 2800);
+    if (!lowFx) {
+      osc(v, 'triangle', freq * 2, t, dur * 0.85, peak * 0.14 * s, 0.04, undefined, 2200);
+    }
+  }
+
+  // 温暖圆号（Brass Horn）：用于首领战英雄动机，动态滤波避免刺耳
+  function brassHorn(t: number, freq: number, dur = 0.24, peak = 0.11): void {
+    const v = newVoice(t, dur + 0.08);
+    const s = peakScale();
+    osc(v, 'sawtooth', freq, t, dur, peak * s, 0.018, undefined, 1350, 620);
+  }
+
+  // 暖弦乐铺底（Warm Pad）：微失谐双滤波三角波营造立体氛围
+  function pad(t: number, chord: number[], dur: number, peak = 0.036): void {
+    if (lowFx) return;
+    const v = newVoice(t, dur + 0.2);
+    const s = peakScale();
+    const atk = Math.min(0.65, dur * 0.3);
+    for (let i = 0; i < chord.length; i++) {
+      osc(v, 'triangle', chord[i], t, dur, peak * s, atk, undefined, 1150);
+      osc(v, 'triangle', chord[i] * 1.0023, t, dur, peak * 0.55 * s, atk, undefined, 980);
+    }
+  }
+
+  // 打击乐：温润底鼓 / 轻刷子军鼓 / 沙锤
   function kick(t: number, heavy = false): void {
     const v = newVoice(t, 0.2);
     const s = peakScale();
-    osc(v, 'sine', heavy ? 86 : 94, t, heavy ? 0.16 : 0.12, (heavy ? 0.62 : 0.52) * s, 0.003, heavy ? 42 : 48, 220);
-    if (!lowFx) noise(v, t, 0.03, 0.09 * s, 'highpass', 400);
+    osc(v, 'sine', heavy ? 92 : 100, t, heavy ? 0.18 : 0.13, (heavy ? 0.58 : 0.48) * s, 0.003, heavy ? 40 : 46, 200);
+    if (!lowFx) noise(v, t, 0.022, 0.06 * s, 'bandpass', 650, 1.2);
   }
 
   function snare(t: number): void {
     const v = newVoice(t, 0.14);
     const s = peakScale();
-    noise(v, t, 0.09, 0.19 * s, 'bandpass', 1800, 0.9);
-    osc(v, 'sine', 185, t, 0.05, 0.09 * s, 0.002, 120);
+    noise(v, t, 0.085, 0.15 * s, 'bandpass', 1950, 1.0);
+    osc(v, 'triangle', 190, t, 0.048, 0.085 * s, 0.002, 125);
   }
 
-  function hat(t: number, accent: boolean): void {
+  function shaker(t: number, accent: boolean): void {
     if (lowFx) return;
-    const v = newVoice(t, 0.06);
+    const v = newVoice(t, 0.055);
     const s = peakScale();
-    noise(v, t, accent ? 0.035 : 0.024, (accent ? 0.032 : 0.018) * s, 'highpass', 5500, 0.6);
+    noise(v, t, accent ? 0.032 : 0.02, (accent ? 0.028 : 0.015) * s, 'highpass', 5800, 0.8);
   }
 
-  function bass(t: number, freq: number, dur = 0.1): void {
-    const v = newVoice(t, dur + 0.08);
-    const s = peakScale();
-    osc(v, 'sawtooth', freq, t, dur, 0.18 * s, 0.008, undefined, 380);
-  }
+  // ── 五大场景 16 小节编曲 ────────────────────────────────────────────
 
-  function pad(t: number, chord: number[], dur: number): void {
-    if (lowFx) return;
-    const v = newVoice(t, dur + 0.2);
-    const s = peakScale();
-    for (let i = 0; i < chord.length; i++) {
-      osc(v, 'triangle', chord[i], t, dur, 0.045 * s, Math.min(0.8, dur * 0.35));
-    }
-  }
-
-  function stab(t: number, chord: number[], dur = 0.16, peak = 0.07): void {
-    const v = newVoice(t, dur + 0.08);
-    const s = peakScale();
-    for (let i = 0; i < chord.length; i++) {
-      osc(v, 'sawtooth', chord[i], t, dur, peak * s, 0.006, undefined, 900);
-    }
-  }
-
-  function lobbyStep(step: number, bar: number, inBar: number, t: number, chord: number[]): void {
-    const s = peakScale();
+  function lobbyStep(_step: number, bar: number, inBar: number, t: number, chord: number[]): void {
+    const sectionB = bar >= 8;
+    const stepDur = 60 / (bpm * speed) / 4;
     if (inBar === 0) {
-      pad(t, chord, (60 / (bpm * speed)) * 4 * 0.92);
-      bass(t, chord[0] / 4, 0.22);
+      pad(t, chord, stepDur * 16 * 0.94, 0.032);
+      pizzicato(t, chord[0] / 2, 0.26, 0.18);
     }
+    if (inBar === 8) pizzicato(t, chord[2] / 2, 0.22, 0.13);
     if (inBar % 4 === 0) {
-      const box = [523.25, 659.25, 783.99, 880.0, 1046.5, 880.0, 783.99, 659.25];
-      const note = box[(bar * 4 + (inBar >> 2) + (bar >= 8 ? 2 : 0)) % box.length];
-      const v = newVoice(t, 0.24);
-      osc(v, 'triangle', note, t, 0.22, 0.1 * s, 0.006);
+      const seq = sectionB ? LOBBY_B : LOBBY_A;
+      const note = seq[(bar * 4 + (inBar >> 2)) % seq.length];
+      if (sectionB) celesta(t, note, 0.34, 0.085);
+      else marimba(t, note, 0.26, 0.11);
     }
-    if (inBar % 8 === 4) {
-      const v = newVoice(t, 0.2);
-      osc(v, 'sine', chord[2] * 2, t, 0.18, 0.065 * s, 0.005);
+    if (inBar === 6 || inBar === 14) {
+      celesta(t, chord[2] * 2, 0.24, 0.045);
     }
-    if (inBar % 4 === 2) hat(t, false);
+    if (inBar % 4 === 2) shaker(t, false);
   }
 
-  function battleStep(step: number, bar: number, inBar: number, t: number, chord: number[]): void {
-    const s = peakScale();
+  function battleStep(_step: number, bar: number, inBar: number, t: number, chord: number[]): void {
     const sectionB = bar >= 8;
     const stepDur = 60 / (bpm * speed) / 4;
     if (inBar === 0 || inBar === 8) kick(t, false);
     if (bar % 4 === 3 && inBar === 10) kick(t, false);
     if (inBar === 4 || inBar === 12) snare(t);
-    if (inBar % 2 === 0) hat(t, inBar % 4 === 0);
-    if (inBar === 0) pad(t, chord, stepDur * 16 * 0.9);
+    if (inBar % 2 === 0) shaker(t, inBar % 4 === 0);
+    if (inBar === 0) pad(t, chord, stepDur * 16 * 0.9, 0.028);
     if (inBar % 2 === 0) {
       const pattern = [0, 0, 7, 0, 12, 7, 0, 4];
       const semi = pattern[(bar * 8 + (inBar >> 1)) % pattern.length];
-      bass(t, (chord[0] / 2) * Math.pow(2, semi / 12), 0.086);
+      pizzicato(t, (chord[0] / 2) * Math.pow(2, semi / 12), 0.12, 0.21);
     }
     if (inBar % 4 === 0) {
       const lead = melody && melody.length ? melody : sectionB ? LEAD_B : LEAD_A;
       const note = lead[(bar * 4 + (inBar >> 2)) % lead.length];
-      const v = newVoice(t, 0.2);
-      osc(v, 'triangle', note, t, 0.18, 0.14 * s, 0.005, undefined, 3200);
+      marimba(t, note, 0.22, 0.15);
+      if (sectionB && !lowFx && inBar === 0) celesta(t, note * 2, 0.22, 0.045);
     }
-    if (inBar === 0 && (bar === 0 || bar === 2 || (sectionB && bar === 8) || (sectionB && bar === 10))) stab(t, chord, 0.14, 0.055);
-    if (layer === 'intense' && !lowFx && inBar % 4 === 0) {
+    if (layer === 'intense' && !lowFx && inBar % 2 === 0) {
       const arp = [659.25, 783.99, 880.0, 1046.5];
-      const v = newVoice(t, 0.14);
-      osc(v, 'triangle', arp[(bar + (inBar >> 2)) % arp.length], t, 0.12, 0.075 * s, 0.004);
+      celesta(t, arp[(bar + (inBar >> 1)) % arp.length], 0.13, 0.06);
     }
     if (layer === 'boss' && !lowFx && (inBar === 0 || inBar === 6 || inBar === 10)) {
-      const v = newVoice(t, 0.18);
-      osc(v, 'sawtooth', chord[0] / 2, t, 0.14, 0.1 * s, 0.006, undefined, 320);
+      brassHorn(t, chord[0] / 2, 0.18, 0.095);
     }
   }
 
-  function bossStep(step: number, bar: number, inBar: number, t: number, chord: number[]): void {
-    const s = peakScale();
+  function bossStep(_step: number, bar: number, inBar: number, t: number, chord: number[]): void {
     const sectionB = bar >= 8;
     const stepDur = 60 / (bpm * speed) / 4;
-    if (inBar === 0 || inBar === 8) kick(t, true);
+    if (inBar === 0 || inBar === 8 || (bar % 4 === 3 && inBar === 14)) kick(t, true);
     if (inBar === 4 || inBar === 12) snare(t);
-    if (inBar % 2 === 0) hat(t, inBar % 4 === 0);
-    if (inBar === 0) pad(t, chord, stepDur * 16 * 0.9);
+    if (inBar % 2 === 0) shaker(t, inBar % 4 === 0);
+    if (inBar === 0) pad(t, chord, stepDur * 16 * 0.9, 0.032);
     if (inBar % 2 === 0) {
       const ost = [0, 7, 12, 7, 0, 7, 12, 15];
       const semi = ost[(bar * 8 + (inBar >> 1)) % ost.length];
-      bass(t, (chord[0] / 2) * Math.pow(2, semi / 12), 0.07);
+      pizzicato(t, (chord[0] / 2) * Math.pow(2, semi / 12), 0.1, 0.22);
       if (!lowFx && inBar % 4 === 0) {
-        const v = newVoice(t, 0.1);
-        osc(v, 'triangle', (chord[0] * 2) * Math.pow(2, semi / 12), t, 0.085, 0.035 * s, 0.003);
+        marimba(t, (chord[0] * 2) * Math.pow(2, semi / 12), 0.1, 0.055);
       }
     }
     if (inBar % 4 === 0) {
       const motif = melody && melody.length ? melody : sectionB ? BOSS_B : BOSS_A;
       const note = motif[(bar * 4 + (inBar >> 2)) % motif.length];
-      const v = newVoice(t, 0.22);
-      osc(v, 'sawtooth', note * 2, t, 0.18, 0.11 * s, 0.006, undefined, 1200);
+      brassHorn(t, note * 2, 0.22, 0.115);
     }
-    if (inBar === 0 && bar % 2 === 0) stab(t, [chord[0] / 2, chord[1] / 2, chord[2] / 2], 0.2, 0.06);
   }
 
-  function studyStep(step: number, bar: number, inBar: number, t: number, chord: number[]): void {
-    const s = peakScale();
+  function studyStep(_step: number, bar: number, inBar: number, t: number, chord: number[]): void {
     const stepDur = 60 / (bpm * speed) / 4;
     if (inBar === 0) {
-      pad(t, chord, stepDur * 16 * 0.96);
-      bass(t, chord[0] / 4, 0.4);
+      pad(t, chord, stepDur * 16 * 0.96, 0.03);
+      pizzicato(t, chord[0] / 2, 0.42, 0.13);
     }
     if (inBar % 2 === 0) {
       const arp = [0, 1, 2, 1, 0, 2, 1, 2];
       const note = chord[arp[(bar * 8 + (inBar >> 1)) % arp.length] % chord.length] * 2;
-      const v = newVoice(t, 0.34);
-      osc(v, 'sine', note, t, 0.3, 0.075 * s, 0.012);
+      harp(t, note, 0.36, 0.075);
     }
     if (inBar === 8 && bar % 2 === 1) {
-      const v = newVoice(t, 0.5);
-      osc(v, 'triangle', chord[0] * 4, t, 0.45, 0.04 * s, 0.02);
+      celesta(t, chord[0] * 4, 0.5, 0.042);
+    }
+  }
+
+  function exploreStep(_step: number, bar: number, inBar: number, t: number, chord: number[]): void {
+    const sectionB = bar >= 8;
+    const stepDur = 60 / (bpm * speed) / 4;
+    if (inBar === 0) {
+      pad(t, chord, stepDur * 16 * 0.92, 0.026);
+      pizzicato(t, chord[0] / 2, 0.24, 0.17);
+    }
+    if (inBar === 6 || inBar === 12) {
+      pizzicato(t, chord[1] / 2, 0.18, 0.12);
+    }
+    if (inBar % 4 === 2) shaker(t, inBar === 6 || inBar === 14);
+    if (inBar % 4 === 0) {
+      const seq = sectionB ? EXPLORE_B : EXPLORE_A;
+      const note = seq[(bar * 4 + (inBar >> 2)) % seq.length];
+      marimba(t, note, 0.24, 0.115);
+      if (sectionB && inBar % 8 === 0) {
+        flute(t, note, 0.42, 0.07);
+      }
+    }
+    if (!lowFx && (inBar === 2 || inBar === 10)) {
+      harp(t, chord[(inBar === 2 ? 1 : 2)] * 2, 0.28, 0.05);
     }
   }
 
   function scheduleStep(step: number, t: number): void {
     const bar = Math.floor(step / SYNTH_STEPS_PER_BAR) % SYNTH_BARS;
     const inBar = step % SYNTH_STEPS_PER_BAR;
-    const chord = CHORDS[(bar + (scene === 'battle' && bar >= 8 ? 1 : 0)) % CHORDS.length];
+    const chordList = scene === 'explore' ? EXPLORE_CHORDS : CHORDS;
+    const chord = chordList[(bar + (scene === 'battle' && bar >= 8 ? 1 : 0)) % chordList.length];
     if (scene === 'lobby') lobbyStep(step, bar, inBar, t, chord);
     else if (scene === 'battle') battleStep(step, bar, inBar, t, chord);
     else if (scene === 'boss') bossStep(step, bar, inBar, t, chord);
+    else if (scene === 'explore') exploreStep(step, bar, inBar, t, chord);
     else studyStep(step, bar, inBar, t, chord);
   }
 
