@@ -4,7 +4,7 @@ import { needsBackupReminder } from '../../core/backup';
 import { profileKey } from '../../core/collection';
 import { readKey } from '../../core/kv';
 import { REVIEW_MIN } from '../../core/modes';
-import { getPlaytimeStatus } from '../../core/playtime';
+import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
 import { track } from '../../core/metrics';
 import { quickBattle } from '../../core/quick';
 import { buildTodayPlan, resolveTodayPlanLaunch } from '../../core/today-plan';
@@ -21,7 +21,7 @@ import { guideButton } from '../common/guide';
 import { openHistoryModal } from '../common/history-modal';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
 import { petSvg } from '../common/pet-art';
-import { openParentGateModal, openRestLockModal } from '../common/playtime-modal';
+import { openParentGateModal, openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
 import { buildReviewBattle, reviewStatus } from '../common/review';
 import { openDailyQuestModal, showUnlockBanner } from '../common/unlock-modals';
 import { openCollection } from './collection';
@@ -162,10 +162,35 @@ export const mountHome: MountFn = (root, ctx) => {
     closeModal = openDailyQuestModal(root, ctx, p1Key, syncQuestBadge);
   });
 
+  const playtimeBtn = h(
+    'button',
+    { class: 'btn sc-theme sc-pt-btn sc-home-pt', type: 'button', title: '护眼游玩限时' },
+  );
+  const syncPlaytime = () => {
+    const st = getPlaytimeStatus();
+    playtimeBtn.textContent = '';
+    playtimeBtn.appendChild(icon('clock', 28));
+    playtimeBtn.appendChild(document.createTextNode(formatRemainingBadge(st)));
+    playtimeBtn.classList.toggle('is-active', st.enabled && !st.locked && !st.lowRemaining);
+    playtimeBtn.classList.toggle('is-warn', st.lowRemaining);
+    playtimeBtn.classList.toggle('is-locked', st.locked);
+  };
+  syncPlaytime();
+  onTap(playtimeBtn, () => {
+    ctx.audio.play('tap');
+    closeModal = openPlaytimeModal(root, ctx, syncPlaytime);
+  });
+
   /* 统一护眼限时检查 */
   const guarded = (launch: () => void) => {
     if (getPlaytimeStatus().locked) {
-      closeModal = openRestLockModal(root, ctx, { onUnlocked: launch });
+      closeModal = openRestLockModal(root, ctx, {
+        onStatusChange: syncPlaytime,
+        onUnlocked: () => {
+          syncPlaytime();
+          launch();
+        },
+      });
       return;
     }
     launch();
@@ -363,7 +388,7 @@ export const mountHome: MountFn = (root, ctx) => {
       },
     }),
   );
-  root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, questBtn, muteBtn, fsBtn, parentBtn));
+  root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, questBtn, playtimeBtn, muteBtn, fsBtn, parentBtn));
   if (loginInfo.gain.newPets.length) {
     const pn = PETS.find(p => p.id === loginInfo.gain.newPets[0])?.name || '新星灵';
     showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);

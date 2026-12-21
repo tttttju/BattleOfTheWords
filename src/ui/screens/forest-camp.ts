@@ -86,15 +86,14 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     });
     return () => { close(); };
   }
-  const sessionAt = Date.now();
-  let sessionRecorded = false;
-  const recordSession = () => {
-    if (sessionRecorded) return;
-    sessionRecorded = true;
-    const ms = Date.now() - sessionAt;
+  let sessionAt = Date.now();
+  const flushSession = () => {
+    const now = Date.now();
+    const ms = now - sessionAt;
+    sessionAt = now;
     if (ms > 0) recordPlaytime(ms);
   };
-  if (typeof window !== 'undefined') window.addEventListener('pagehide', recordSession);
+  if (typeof window !== 'undefined') window.addEventListener('pagehide', flushSession);
 
   // ---------- 本地界面状态 ----------
   let run: C.CampRun;
@@ -1231,10 +1230,11 @@ export const mountForestCamp: MountFn = (root, ctx) => {
   }
 
   function requestRestart(): void {
+    flushSession();
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onUnlocked: () => restartGame(),
-        restLabel: '好的，回暂停',
+        restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
@@ -1270,7 +1270,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
 
   return () => {
     document.removeEventListener('keydown', onKey);
-    if (typeof window !== 'undefined') window.removeEventListener('pagehide', recordSession);
-    recordSession();
+    if (typeof window !== 'undefined') window.removeEventListener('pagehide', flushSession);
+    flushSession();
   };
 };

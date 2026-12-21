@@ -753,17 +753,19 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
 
 function updateRestBanner(restBanner: HTMLElement): void {
   const st = getPlaytimeStatus();
-  const show = st.locked || st.lowRemaining;
+  const show = st.enabled && !st.unlockedToday;
   restBanner.hidden = !show;
   restBanner.classList.toggle('is-warn', !st.locked && st.lowRemaining);
+  restBanner.classList.toggle('is-ok', !st.locked && !st.lowRemaining);
+  if (!show) return;
+  restBanner.textContent = '';
+  restBanner.appendChild(icon('clock', 24));
   if (st.locked) {
-    restBanner.textContent = '';
-    restBanner.appendChild(icon('clock', 24));
     restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
   } else if (st.lowRemaining) {
-    restBanner.textContent = '';
-    restBanner.appendChild(icon('clock', 24));
     restBanner.appendChild(document.createTextNode('今日护眼时长仅余 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
+  } else {
+    restBanner.appendChild(document.createTextNode('今日护眼时长余 ' + formatPlaytime(st.remainingMs)));
   }
 }
 

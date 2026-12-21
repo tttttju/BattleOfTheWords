@@ -1296,7 +1296,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     playtimeBtn.textContent = '';
     playtimeBtn.appendChild(icon('clock', 28));
     playtimeBtn.appendChild(document.createTextNode(formatRemainingBadge(st)));
-    playtimeBtn.classList.toggle('is-active', st.enabled && !st.locked);
+    playtimeBtn.classList.toggle('is-active', st.enabled && !st.locked && !st.lowRemaining);
+    playtimeBtn.classList.toggle('is-warn', st.lowRemaining);
     playtimeBtn.classList.toggle('is-locked', st.locked);
   };
   syncPlaytimeBtn();

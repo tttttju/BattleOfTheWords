@@ -407,8 +407,8 @@ export class CoopEngine<Q extends BattleQuestion> {
 
   /** 每帧调用：处理超时、feedback 结束后发下一题或标记完成。 */
   update(now: number): CoopEvent[] {
-    this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
+    this.lastNow = now;
     const events: CoopEvent[] = [];
     const active = this.activePlayers();
     for (let i = 0; i < active.length; i++) {
@@ -453,8 +453,12 @@ export class CoopEngine<Q extends BattleQuestion> {
   }
 
   summary(): CoopSummary {
-    const ended = this.state.endedAt !== null ? this.state.endedAt : this.lastNow;
-    const durationMs = ended - this.state.startedAt - this.pausedTotal;
+    const ended = this.state.endedAt !== null
+      ? this.state.endedAt
+      : this.state.status === 'paused'
+        ? this.pausedAt
+        : this.lastNow;
+    const durationMs = this.state.startedAt > 0 ? ended - this.state.startedAt - this.pausedTotal : 0;
     return {
       outcome: this.state.outcome ?? 'defeated',
       ...(this.state.dragon ? { dragon: {

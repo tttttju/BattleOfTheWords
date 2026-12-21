@@ -4,6 +4,7 @@ import {
   DEFAULT_DAILY_LIMIT_MIN,
   DEFAULT_WARN_BEFORE_MIN,
   extendPlaytimeToday,
+  formatLiveRemaining,
   formatPlaytime,
   formatRemainingBadge,
   getPlaytimeStatus,
@@ -16,6 +17,9 @@ import {
   todayKey,
   unlockPlaytimeToday,
 } from '../src/core/playtime';
+import { createBattle } from '../src/core/engine';
+import { createCoopBattle } from '../src/core/coop';
+import { DEFAULT_CONFIG } from '../src/core/types';
 
 describe('亲子护眼游玩时长限制', () => {
   beforeEach(() => {
@@ -176,5 +180,47 @@ describe('亲子护眼游玩时长限制', () => {
       JSON.stringify({ date: '2026-12-06', usedMs: 0 }),
     );
     expect(getPlaytimeStatus(day).dailyLimitMin).toBe(DEFAULT_DAILY_LIMIT_MIN);
+  });
+
+  it('formatLiveRemaining 能结合本局进行时长实时扣减并在不足 1 分钟时显示秒数', () => {
+    const day = new Date(2026, 11, 6, 19, 0, 0);
+    const st = setDailyLimit(10, day);
+    expect(formatLiveRemaining(st, 0)).toEqual({ text: '余 10 分', locked: false, warn: false });
+    // 进入 5 分钟预警区
+    expect(formatLiveRemaining(st, 6 * 60000)).toEqual({ text: '余 4 分', locked: false, warn: true });
+    // 不足 1 分钟精确到秒
+    expect(formatLiveRemaining(st, 9 * 60000 + 15000)).toEqual({ text: '余 45 秒', locked: false, warn: true });
+    // 到点后显示已到点
+    expect(formatLiveRemaining(st, 10 * 60000 + 2000)).toEqual({ text: '已到点', locked: true, warn: false });
+    // 今日不限与关闭限时
+    expect(formatLiveRemaining(unlockPlaytimeToday(day), 5 * 60000)).toEqual({ text: '今日不限', locked: false, warn: false });
+    expect(formatLiveRemaining(setDailyLimit(0, day), 5 * 60000)).toEqual({ text: '护眼', locked: false, warn: false });
+  });
+
+  it('对战与合作引擎未开局或暂停挂机期间不把暂停时间计入 durationMs', () => {
+    const words = [
+      { en: 'apple', zh: '苹果' },
+      { en: 'banana', zh: '香蕉' },
+      { en: 'cat', zh: '猫' },
+      { en: 'dog', zh: '狗' },
+    ];
+    const duel = createBattle(words, { ...DEFAULT_CONFIG, timePerQuestion: 0 });
+    duel.update(5000);
+    expect(duel.summary().durationMs).toBe(0);
+    duel.start(10000);
+    duel.update(22000);
+    duel.pause(25000);
+    // 模拟暂停期间持续渲染帧推进
+    duel.update(625000);
+    expect(duel.summary().durationMs).toBe(15000);
+
+    const coop = createCoopBattle(words, { ...DEFAULT_CONFIG, timePerQuestion: 0 });
+    coop.update(4000);
+    expect(coop.summary().durationMs).toBe(0);
+    coop.start(10000);
+    coop.update(18000);
+    coop.pause(20000);
+    coop.update(320000);
+    expect(coop.summary().durationMs).toBe(10000);
   });
 });

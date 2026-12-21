@@ -289,8 +289,8 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   }
 
   update(now: number): BattleEvent[] {
-    this.lastNow = now;
     if (this.state.status !== 'fighting') return [];
+    this.lastNow = now;
     const events: BattleEvent[] = [];
     this.armSuddenDeath(now, events);
     if (autoSuperEnabled(this.state.config)) {
@@ -364,8 +364,12 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
   }
 
   summary(): BattleSummary {
-    const ended = this.state.endedAt !== null ? this.state.endedAt : this.lastNow;
-    const durationMs = ended - this.state.startedAt - this.pausedTotal;
+    const ended = this.state.endedAt !== null
+      ? this.state.endedAt
+      : this.state.status === 'paused'
+        ? this.pausedAt
+        : this.lastNow;
+    const durationMs = this.state.startedAt > 0 ? ended - this.state.startedAt - this.pausedTotal : 0;
     return {
       winner: this.state.winner,
       durationMs: durationMs < 0 ? 0 : durationMs,

@@ -36,7 +36,8 @@ import { recordBattleHistory } from '../../core/history';
 import { requestPersist } from '../../core/backup';
 import { track } from '../../core/metrics';
 import { choiceKey, isDue, loadMastery, MasterySession, wordKey } from '../../core/mastery';
-import { recordPlaytime } from '../../core/playtime';
+import { formatLiveRemaining, getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
+import { openRestLockModal } from '../common/playtime-modal';
 import { matchModeFor, MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/match-log';
 import { recordDailyGame } from '../../core/daily-summary';
 import { isBattlePackGraduated, tierForBattleQuestion } from '../../core/tier';
@@ -255,7 +256,8 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
   const stageLabel = h('div', { class: 'bt-stage-label' });
   if (params.config.dragon) root.appendChild(stageLabel);
   const modeBadge = h('div', { class: 'bt-mode' }, modeLabel);
-  const center = h('div', { class: `bt-center-hud${isCoop ? ' bt-coop-center' : ''}` }, centerBadge, modeBadge, pauseButton);
+  const playtimeBadge = h('div', { class: 'bt-playtime', hidden: 'true' });
+  const center = h('div', { class: `bt-center-hud${isCoop ? ' bt-coop-center' : ''}` }, centerBadge, modeBadge, pauseButton, playtimeBadge);
   if (isCoop) {
     coopDemon = h('div', { class: 'bt-coop-demon', 'aria-hidden': 'true' },
       h('div', { class: 'bt-coop-demon-stage' },
@@ -303,7 +305,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
     superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
-  return { root, stageLabel, skills: { p1, p2 }, modeBadge, modeLabel, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1), p2: makePlayer('p2', p2, h2) } as Record<PlayerId, PlayerUi> };
+  return { root, stageLabel, skills: { p1, p2 }, modeBadge, modeLabel, playtimeBadge, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, players: { p1: makePlayer('p1', p1, h1), p2: makePlayer('p2', p2, h2) } as Record<PlayerId, PlayerUi> };
 }
 
 export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefined) => {
@@ -1507,6 +1509,27 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (list.length) actions[player].boost++;
     events(list);
   };
+  const initialPlaytime = getPlaytimeStatus();
+  let lastPlaytimeText = '';
+  const syncBattlePlaytime = (): void => {
+    if (!initialPlaytime.enabled || initialPlaytime.unlockedToday) {
+      ui.playtimeBadge.hidden = true;
+      return;
+    }
+    const elapsedMs = coop ? coop.summary().durationMs : engine.summary().durationMs;
+    const live = formatLiveRemaining(initialPlaytime, elapsedMs);
+    const label = live.locked ? '已到点' : live.text;
+    ui.playtimeBadge.hidden = false;
+    ui.playtimeBadge.classList.toggle('is-warn', live.warn);
+    ui.playtimeBadge.classList.toggle('is-locked', live.locked);
+    if (lastPlaytimeText !== label) {
+      lastPlaytimeText = label;
+      ui.playtimeBadge.textContent = '';
+      ui.playtimeBadge.appendChild(icon('clock', 22));
+      ui.playtimeBadge.appendChild(document.createTextNode(label));
+    }
+  };
+  syncBattlePlaytime();
   let playtimeFlushed = false;
   const flushPlaytime = (durationMs?: number): void => {
     if (playtimeFlushed) return;
@@ -1514,6 +1537,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const ms = durationMs !== undefined ? durationMs : (coop ? coop.summary().durationMs : engine.summary().durationMs);
     if (ms > 0) recordPlaytime(ms);
   };
+  const onPageHide = (): void => flushPlaytime();
+  window.addEventListener('pagehide', onPageHide);
   const clearModal = (): void => { const modal = ui.root.querySelector('.bt-pause-mask'); if (modal) modal.remove(); };
   const resume = (): void => { if (paused && !speechError) { clearModal(); events(resumeEngine(performance.now())); } };
   const pause = (): void => {
@@ -1526,7 +1551,24 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       topic: () => guideFor(dragon ? 'dragon' : isCoop ? 'coop' : 'duel', !!params.config.heroes, params.config.forest),
     });
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, 'BATTLE PAUSED'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), fun.toggle(), h('div', { class: 'actions' }, goOn, help, again, home)));
-    ui.root.appendChild(mask); unbinds.push(onTap(goOn, resume)); unbinds.push(onTap(again, () => { flushPlaytime(); ctx.go('battle', params); })); unbinds.push(onTap(home, () => { flushPlaytime(); if (forestStage(params)) ctx.go('forest', { level: params.config.forest }); else ctx.go(params.trial ? 'trial' : 'home'); }));
+    const leave = () => {
+      flushPlaytime();
+      if (forestStage(params)) ctx.go('forest', { level: params.config.forest });
+      else ctx.go(params.trial ? 'trial' : 'home');
+    };
+    ui.root.appendChild(mask);
+    unbinds.push(onTap(goOn, resume));
+    unbinds.push(onTap(again, () => {
+      flushPlaytime();
+      const relaunch = () => ctx.go('battle', params);
+      if (getPlaytimeStatus().locked) {
+        clearModal();
+        openRestLockModal(root, ctx, { onUnlocked: relaunch, restLabel: '好的，去休息', onRest: leave });
+        return;
+      }
+      relaunch();
+    }));
+    unbinds.push(onTap(home, leave));
   };
   // 合作局允许 P2 交给 AI 当队友（单人打恶魔）；对战局沿用原陪练。
   const aiEnabled = Boolean(params.ai) && !isSolo;
@@ -1640,6 +1682,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     painters.forEach(paint => paint(now));
     recorder.sampleHp(now, playerCore('p1').hp, playerCore('p2').hp);
     updateTimer(now);
+    syncBattlePlaytime();
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
@@ -1710,6 +1753,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }
   return () => {
+    window.removeEventListener('pagehide', onPageHide);
+    flushPlaytime();
     let quitLog: ReturnType<MatchRecorder['flush']> | null = null;
     if (!recorder.isFlushed && recorder.hasStarted) {
       try {

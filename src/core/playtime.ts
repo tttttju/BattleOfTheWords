@@ -259,6 +259,23 @@ export function formatRemainingBadge(status: PlaytimeStatus): string {
   return '余 ' + mins + ' 分';
 }
 
+export interface LiveRemainingView {
+  text: string;
+  locked: boolean;
+  warn: boolean;
+}
+
+/** 结合本局已进行时长计算实时剩余可玩时间展示（不足 1 分钟精确到秒）。 */
+export function formatLiveRemaining(status: PlaytimeStatus, elapsedMs = 0): LiveRemainingView {
+  if (!status.enabled) return { text: '护眼', locked: false, warn: false };
+  if (status.unlockedToday) return { text: '今日不限', locked: false, warn: false };
+  const rem = Math.max(0, status.remainingMs - Math.max(0, elapsedMs));
+  if (rem <= 0) return { text: '已到点', locked: true, warn: false };
+  const warn = status.warnBeforeMin > 0 && rem <= status.warnBeforeMin * 60000;
+  if (rem < 60000) return { text: '余 ' + Math.max(1, Math.ceil(rem / 1000)) + ' 秒', locked: false, warn };
+  return { text: '余 ' + Math.ceil(rem / 60000) + ' 分', locked: false, warn };
+}
+
 /** 生成家长验证口算题（两步乘加，4 选 1 触屏大按钮，无需弹出软键盘） */
 export function createParentChallenge(rand: () => number = Math.random): ParentChallenge {
   const a = 6 + Math.floor(rand() * 4); // 6..9

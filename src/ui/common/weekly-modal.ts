@@ -4,6 +4,8 @@ import { REVIEW_MIN } from '../../core/modes';
 import { weeklyReport } from '../../core/weekly';
 import { h, onTap } from './dom';
 import { icon } from './icons';
+import { getPlaytimeStatus } from '../../core/playtime';
+import { openRestLockModal } from './playtime-modal';
 import { buildReviewBattle, usableReviewWords } from './review';
 
 function fmtDelta(n: number, unit = ''): string {
@@ -140,8 +142,15 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
     onTap(reviewBtn, () => {
       if (!canReview) return;
       ctx.audio.play('tap');
-      close();
-      ctx.go('battle', buildReviewBattle(ctx.settings, usable));
+      const launch = () => {
+        close();
+        ctx.go('battle', buildReviewBattle(ctx.settings, usable));
+      };
+      if (getPlaytimeStatus().locked) {
+        openRestLockModal(root, ctx, { onUnlocked: launch });
+        return;
+      }
+      launch();
     });
 
     const closeBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '关闭');

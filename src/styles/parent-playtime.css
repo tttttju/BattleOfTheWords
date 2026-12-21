@@ -5,6 +5,15 @@
   border-color: var(--gold);
   color: var(--gold);
 }
+.sc-pt-btn.is-warn {
+  border-color: #ffb84d;
+  background: rgba(255, 184, 77, 0.2);
+  color: #ffe0a3;
+}
+.academy .sc-pt-btn.is-warn {
+  background: rgba(214, 154, 18, 0.16);
+  color: #9b6400;
+}
 .sc-pt-btn.is-locked {
   border-color: #ff8c5a;
   background: rgba(255, 126, 77, 0.22);
@@ -13,6 +22,74 @@
 .academy .sc-pt-btn.is-locked {
   background: rgba(226, 102, 56, 0.14);
   color: #b8421b;
+}
+.sc-home-pt {
+  white-space: nowrap;
+}
+.sc-home-pt svg {
+  margin-right: 8px;
+}
+
+.bt-playtime {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  font: 800 22px/28px var(--font-cn);
+  white-space: nowrap;
+}
+.bt-playtime[hidden] {
+  display: none;
+}
+.bt-playtime svg {
+  margin-right: 6px;
+}
+.bt-playtime.is-warn {
+  border-color: #ffb84d;
+  background: rgba(255, 184, 77, 0.24);
+  color: #ffe0a3;
+}
+.bt-playtime.is-locked {
+  border-color: #ff8c5a;
+  background: rgba(255, 126, 77, 0.28);
+  color: #ffd7c2;
+}
+.academy .bt-playtime.is-warn {
+  color: #9b6400;
+  background: rgba(214, 154, 18, 0.18);
+}
+.academy .bt-playtime.is-locked {
+  color: #b8421b;
+  background: rgba(226, 102, 56, 0.18);
+}
+
+.dy-playtime {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.dy-playtime svg {
+  margin-right: 8px;
+}
+.dy-playtime.is-warn {
+  border-color: #ffb84d;
+  color: #ffe0a3;
+}
+.dy-playtime.is-locked {
+  border-color: #ff8c5a;
+  background: rgba(255, 126, 77, 0.22);
+  color: #ffd7c2;
 }
 
 .sc-pt-modal {
@@ -289,6 +366,16 @@
   color: var(--gold);
   background: var(--gold-soft);
   border-color: var(--gold);
+}
+.sc-result-rest-pill.is-ok {
+  color: var(--text);
+  background: var(--surface-card);
+  border-color: var(--line-strong);
+}
+.academy .sc-result-rest-pill.is-ok {
+  color: var(--text);
+  background: var(--surface-card);
+  border-color: var(--line-strong);
 }
 .academy .sc-result-rest-pill {
   color: #b8421b;

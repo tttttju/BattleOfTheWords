@@ -13,7 +13,7 @@ import {
   applyAnswer, choiceArchiveKeys, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
   MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem, wordKey,
 } from '../../core/mastery';
-import { getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
+import { formatRemainingBadge, getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
 import type { BattleQuestion } from '../../core/types';
 import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/match-log';
 import { ensureInstall, pidForName } from '../../core/install';
@@ -171,6 +171,13 @@ export const mountDaily: MountFn = (root, ctx) => {
         due ? button('去复习', () => quiz(source.review(profile.items[due])), 'dy-go') : null));
   }
 
+  function playtimePill(): HTMLElement | null {
+    const st = getPlaytimeStatus();
+    if (!st.enabled || st.unlockedToday) return null;
+    const cls = 'dy-playtime' + (st.locked ? ' is-locked' : st.lowRemaining ? ' is-warn' : '');
+    return h('span', { class: cls }, icon('clock', 24), formatRemainingBadge(st));
+  }
+
   function map() {
     flush();
     flushDailyLog();
@@ -195,6 +202,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     body.textContent = '';
     const home = button('回大厅', () => ctx.go('home'));
     const head = h('div', { class: 'dy-head' }, home, h('h1', { class: 'cn-strong' }, '每日修炼'),
+      playtimePill(),
       guideButton(root, ctx, 'daily'));
     const badge = h('div', { class: 'dy-medal' + (progress.earned ? ' earned' : '') }, icon('trophy', 86));
     const progressLine = h('div', { class: 'dy-track' },
@@ -293,7 +301,7 @@ export const mountDaily: MountFn = (root, ctx) => {
     }
     syncScore();
     const head = h('div', { class: 'dy-head' }, button('回星图', map),
-      h('h1', { class: 'cn-strong' }, (name || '共用档案') + ' · 每日修炼'), score);
+      h('h1', { class: 'cn-strong' }, (name || '共用档案') + ' · 每日修炼'), playtimePill(), score);
     const feedback = h('div', { class: 'dy-feedback', 'aria-live': 'polite' }, '点一下正确答案');
     const controls = h('div', { class: 'dy-controls' });
     const explanation = h('div', { class: 'dy-tip' });
