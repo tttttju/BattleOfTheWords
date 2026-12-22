@@ -103,9 +103,12 @@ npm run build:hosted # 生成全量托管版（分文件按需加载 + PWA 离�
 npm run build:social # 生成社媒首发托管版（dist-social/，首屏 gzip 约 0.42 MB）
 npm run build:core   # 生成 L0 底座轻享单文件版（dist-core/，约 11.4 MB）
 npm run e2e          # 无头 Chromium 三构建（full / lite / hosted）端到端回归
+npm run e2e:editions # 五预设功能与具名存档往返，追加 -- --guest 验证游客存档
 npm run analyze -- exports/*.json  # 合并匿名分析包并生成离线报告
 npm run preview      # 本地预览构建成品
 ```
+
+五预设回归前依次运行 `npm run build`、`npm run build:core`、`npm run build:classroom`、`npm run build:social` 和 `npm run build:family`。测试为每个版本创建独立的临时浏览器档案，从完整版经基础版、教室版、分享版、家庭版回到完整版，通过家长中心的 JSON 导入导出验证名单、玩家、远征星数和探索进度。分享版仅在本机托管。
 
 `npm run build` 生成 `dist/index.html`，并复制到 `dist/星火学院.html`（完整版约 64 MB，含 1,156 词发音与 285 张涂色画稿；`npm run build:lite` 约 54 MB；`npm run build:core` 约 11.4 MB）。在线版由「发布在线版」工作流手动构建分文件托管版（默认 `social` 预设，首屏 gzip 约 0.42 MB，按需加载图片与音频并支持 PWA 离线缓存），见[部署说明](docs/guides/部署说明.md)与版本开关定义 [config/editions.mjs](config/editions.mjs)。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放（窄屏手机竖屏自动展示横屏/平板引导）。
 

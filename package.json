@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node scripts/verify/e2e.mjs",
+    "e2e:editions": "node scripts/verify/editions.mjs",
     "test:ui": "node scripts/acceptance/ui-verify.mjs",
     "preview": "vite preview",
     "preview:hosted": "node scripts/build/serve-hosted.mjs",

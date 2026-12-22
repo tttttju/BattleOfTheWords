@@ -1,3 +1,4 @@
+import { rosterNames } from '../battle/roster';
 import { listKeys, readKey, writeKey } from './kv';
 import { track } from '../analytics/metrics';
 import { parseSettings } from './storage';
@@ -27,6 +28,9 @@ export const BACKUP_WHITELIST: readonly string[] = [
 ];
 
 const PRESET_PREFIX = 'wordarena.preset.';
+// 裁剪掉探索玩法的版本也要能原样转存，不依赖关卡代码。
+const CAMP_PREFIX = 'wordarena.forestcamp.';
+const CAMP_KEY = /^wordarena\.forestcamp\.(?:(?:keepsake\.)?v[12]|history\.v1)\.[^\r\n]{1,64}$/;
 const WHITELIST_SET = new Set<string>(BACKUP_WHITELIST);
 const FORBIDDEN_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
 
@@ -44,7 +48,7 @@ export type BackupValidation =
 
 export function isAllowedBackupKey(key: string): boolean {
   if (FORBIDDEN_KEYS.has(key)) return false;
-  if (WHITELIST_SET.has(key)) return true;
+  if (WHITELIST_SET.has(key) || CAMP_KEY.test(key)) return true;
   if (key.indexOf(PRESET_PREFIX) === 0 && key.length > PRESET_PREFIX.length && key.length <= 64) {
     return /^[a-z0-9._-]+$/i.test(key.slice(PRESET_PREFIX.length));
   }
@@ -59,9 +63,7 @@ export function buildPayload(now = Date.now()): BackupFile {
     const val = readKey(k);
     if (val !== null) keys[k] = val;
   }
-  const presets = listKeys(PRESET_PREFIX);
-  for (let i = 0; i < presets.length; i++) {
-    const k = presets[i];
+  for (const k of [...listKeys(PRESET_PREFIX), ...listKeys(CAMP_PREFIX)]) {
     if (!isAllowedBackupKey(k)) continue;
     const val = readKey(k);
     if (val !== null) keys[k] = val;
@@ -132,6 +134,9 @@ export function validateBackup(raw: string): BackupValidation {
       if (v.length > 64 || /[\r\n]/.test(v)) {
         return { ok: false, reason: '预设字段格式有误：' + k };
       }
+    } else if (k === 'wordarena.roster.v1') {
+      // saveRoster 按行保存纯文本，空名单也是有效存档。
+      if (rosterNames(v).join('\n') !== v) return { ok: false, reason: '玩家名单格式有误' };
     } else {
       try {
         JSON.parse(v);

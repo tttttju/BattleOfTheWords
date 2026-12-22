@@ -4,10 +4,13 @@ import {
   BACKUP_REMIND_DAYS,
   applyBackup,
   buildBackup,
+  buildPayload,
+  isAllowedBackupKey,
   needsBackupReminder,
   validateBackup,
 } from '../src/core/platform/backup';
 import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
+import { loadRoster, saveRoster } from '../src/core/platform/storage';
 import { USER_KEY } from '../src/core/platform/user';
 
 describe('档案备份与迁移（F03）', () => {
@@ -68,6 +71,50 @@ describe('档案备份与迁移（F03）', () => {
     expect(res.written).toBe(3);
     expect(readKey('wordarena.forest.v1')).toBe(JSON.stringify({ stars: [3, 2] }));
     expect(readKey('wordarena.preset.pet-p1')).toBe('luna');
+  });
+
+  it('全量备份和自动快照保留各玩家的探索新旧进度、学习观察、回信和历史', () => {
+    const source = installMockStorage();
+    const entries = [
+      ['wordarena.forestcamp.v1.小林', '{"located":true}'],
+      ['wordarena.forestcamp.v2.小明', '{"observations":{"team":{"pictures":1}}}'],
+      ['wordarena.forestcamp.keepsake.v1.小林', '[]'],
+      ['wordarena.forestcamp.keepsake.v2.小明', '[{"letter":"回信"}]'],
+      ['wordarena.forestcamp.history.v1._guest', '[{"signalCount":3}]'],
+    ];
+    for (const [key, value] of entries) source.set(key, value);
+    const file = buildBackup();
+    const snapshot = buildPayload();
+    const target = installMockStorage();
+    const checked = validateBackup(JSON.stringify(file));
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    expect(applyBackup(checked.file).failed).toEqual([]);
+    for (const [key, value] of entries) {
+      expect(snapshot.keys[key]).toBe(value);
+      expect(target.get(key)).toBe(value);
+      removeKey(key);
+    }
+  });
+
+  it('探索备份拒绝空玩家、未知版本、越界键名和损坏记录', () => {
+    for (const suffix of ['v2.', 'v3.小明', 'history.v2.小林', 'metrics.v1.小明', 'v2.' + 'a'.repeat(65)]) {
+      expect(isAllowedBackupKey('wordarena.forestcamp.' + suffix)).toBe(false);
+    }
+    const file = buildBackup();
+    file.keys['wordarena.forestcamp.v2.小明'] = '{';
+    expect(validateBackup(JSON.stringify(file)).ok).toBe(false);
+  });
+
+  it('实名玩家的换行名单可以跨设备导入', () => {
+    saveRoster('小明\n小雨');
+    const raw = JSON.stringify(buildBackup());
+    installMockStorage();
+    const checked = validateBackup(raw);
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    expect(applyBackup(checked.file).failed).toEqual([]);
+    expect(loadRoster()).toEqual(['小明', '小雨']);
   });
 
   it('当前玩家随存档备份与恢复', () => {
