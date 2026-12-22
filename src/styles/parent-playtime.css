@@ -694,7 +694,7 @@
 .sc-rules-panel[hidden] {
   display: none;
 }
-.sc-home-p2-pick {
+.sc-home-pick {
   position: absolute;
   left: 50%;
   top: 18px;
@@ -710,7 +710,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sc-home-p2-pick svg {
+.sc-home-pick svg {
   margin-right: 10px;
   flex-shrink: 0;
 }

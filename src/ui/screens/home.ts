@@ -334,34 +334,35 @@ export const mountHome: MountFn = (root, ctx) => {
       h('strong', null, ch.nameZh),
       titleName ? h('em', { class: 'ul-home-title' }, titleName) : h('small', { class: 'display' }, ch.nameEn),
     );
-    const p2PickBtn = side === 'p2'
-      ? h('button', { class: 'btn sc-theme sc-home-p2-pick', type: 'button', title: '选择 P2 玩家' })
-      : null;
-    const syncP2Pick = () => {
-      if (!p2PickBtn) return;
-      const n2 = (ctx.settings.names.p2 || '').trim();
-      p2PickBtn.textContent = '';
-      p2PickBtn.appendChild(icon('userPick', 28));
-      p2PickBtn.appendChild(document.createTextNode(n2 ? 'P2 · ' + n2 : 'P2 · 选伙伴'));
+    const pickBtn = h('button', { class: 'btn sc-theme sc-home-pick', type: 'button', title: side === 'p1' ? '切换 P1 玩家' : '选择 P2 玩家' });
+    const syncPick = () => {
+      const n = ((side === 'p1' ? ctx.settings.names.p1 : ctx.settings.names.p2) || '').trim();
+      pickBtn.textContent = '';
+      pickBtn.appendChild(icon('userPick', 28));
+      const label = side === 'p1' ? (n || currentUser) : (n || '选伙伴');
+      pickBtn.appendChild(document.createTextNode((side === 'p1' ? 'P1 · ' : 'P2 · ') + label));
     };
-    if (p2PickBtn) {
-      syncP2Pick();
-      onTap(p2PickBtn, (e) => {
-        e.stopPropagation();
-        ctx.audio.play('tap');
-        selectPlayer(root, '选择 P2 玩家（双人对战）', (ctx.settings.names.p1 || '').trim(), chosen => {
-          const nextNames = { ...ctx.settings.names, p2: chosen };
-          ctx.updateSettings({ names: nextNames });
-          syncLastGame({ names: nextNames });
-          syncP2Pick();
-        });
+    syncPick();
+    onTap(pickBtn, (e) => {
+      e.stopPropagation();
+      ctx.audio.play('tap');
+      if (side === 'p1') {
+        track({ e: 'entry', btn: 'user' });
+        ctx.go('user', { switching: true });
+        return;
+      }
+      selectPlayer(root, '选择 P2 玩家（双人对战）', (ctx.settings.names.p1 || '').trim(), chosen => {
+        const nextNames = { ...ctx.settings.names, p2: chosen };
+        ctx.updateSettings({ names: nextNames });
+        syncLastGame({ names: nextNames });
+        syncPick();
       });
-    }
+    });
     const petNode = petId ? h('div', { class: 'ul-home-pet' }, petSvg(petId, 78)) : null;
     const box = h(
       'div',
       { class: 'sc-home-char sc-home-char-' + side, title: '点点 ' + ch.nameZh + ' 打个招呼' },
-      p2PickBtn,
+      pickBtn,
       h('div', { class: 'sc-home-pedestal' }),
       bubble,
       petNode,
