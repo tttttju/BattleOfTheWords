@@ -1,4 +1,5 @@
 import { available, progress } from '../../core/guardians';
+import { preload as preloadCharVoice, sameVoiceFamily, speak as speakCharVoice, stopAll as stopCharVoice } from '../../audio/char-voice';
 import { showUnlockBanner } from '../common/unlock-modals';
 import { awakened, bossArt, landscape, scatter } from '../common/legend';
 import { bossPhase } from '../../core/awakening';
@@ -413,6 +414,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
   const levels = { p1: appearanceLevel(params, 'p1'), p2: appearanceLevel(params, 'p2') };
   const chars = { p1: characterFor(params.chars.p1, levels.p1), p2: characterFor(params.chars.p2, levels.p2) };
+  // 角色语音（docs/character-voice.md）：静音或家长关闭时不播；同族撞声 P2 侧 +6% 变速，跟随玩家侧。
+  const charVoiceOff = (): boolean => ctx.settings.muted || ctx.settings.charVoice === false;
+  const charVoiceRate = (p: PlayerId): number =>
+    sameVoiceFamily(chars.p1.id, chars.p2.id) && p === 'p2' ? 1.06 : 1;
   const star = isStarDuel(params);
   const timers = new Set<number>(); const unbinds: Array<() => void> = [];
   let raf = 0; let disposed = false; let paused = false; let koStarted = false; let koDelay = 0; let coopEnded = false; let redBgmBoosted = false;
@@ -996,6 +1001,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     battleStage.cast(e.player, { durationMs: 620 });
     replay(ui.arena, 'bt-screen-shake-heavy');
     ctx.audio.play('superStart');
+    speakCharVoice(chars[e.player].id, 'super', { muted: charVoiceOff(), rate: charVoiceRate(e.player) });
   };
   const coopHit = (e: Extract<CoopEvent, { type: 'hit' }>): void => {
     const now = performance.now();
@@ -1305,6 +1311,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const paint = animateSignature(canvas, signature, star && (c.id === 'blaze' || c.id === 'frost'), c);
     painters.add(paint);
     ctx.audio.play('superStart');
+    speakCharVoice(c.id, 'super', { muted: charVoiceOff(), rate: charVoiceRate(from) });
     superDuckCount += 1;
     syncSuperDuck();
     later(() => { superDuckCount = Math.max(0, superDuckCount - 1); syncSuperDuck(); }, SUPER_END_MS);
@@ -1548,6 +1555,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const resume = (): void => { if (paused && !speechError) { clearModal(); events(resumeEngine(performance.now())); } };
   const pause = (): void => {
     if (!fighting() || paused || koStarted) return; events(pauseEngine(performance.now()));
+    stopCharVoice(); // 暂停（护眼/休息锁）期间不播角色语音
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
     const home = h('button', { class: 'btn btn-ghost', type: 'button' }, params.trial ? '返回试玩' : forestStage(params) ? '返回地图' : '返回主页');
@@ -1704,6 +1712,24 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     : 'FIGHT!';
   const showCount = (text: string, sound: 'countdown' | 'fight'): void => { countdown.textContent = text; countdown.className = `bt-countdown display${text === fightText ? ' bt-fight' : ''}`; replay(countdown, 'bt-count-pop'); ctx.audio.play(sound); };
   later(() => showCount('3', 'countdown'), 1200); later(() => showCount('2', 'countdown'), 1900); later(() => showCount('1', 'countdown'), 2600); later(() => showCount(fightText, 'fight'), 3300);
+  // O04 开场报名词：P1 0ms / P2 700ms 错开，任一按键或触控立即全停，宁可不听见也不挡第一题
+  if (!charVoiceOff()) {
+    preloadCharVoice(activePlayers.map(p => chars[p].id), ['name', 'call', 'super', 'end']);
+    for (const p of activePlayers) {
+      later(() => speakCharVoice(chars[p].id, 'call', { muted: charVoiceOff(), rate: charVoiceRate(p) }), p === 'p1' ? 0 : 700);
+    }
+    const stopIntroVoice = (): void => stopCharVoice();
+    window.addEventListener('keydown', stopIntroVoice, { once: true });
+    window.addEventListener('pointerdown', stopIntroVoice, { once: true });
+    unbinds.push(() => {
+      window.removeEventListener('keydown', stopIntroVoice);
+      window.removeEventListener('pointerdown', stopIntroVoice);
+    });
+    later(() => {
+      window.removeEventListener('keydown', stopIntroVoice);
+      window.removeEventListener('pointerdown', stopIntroVoice);
+    }, 3000);
+  }
   later(() => {
     countdown.remove(); ui.root.classList.remove('bt-opening');
     ctx.audio.setBgmLayer(isCoop ? 'boss' : 'normal', world?.melody);
@@ -1799,7 +1825,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       });
     }
     saveMastery(null, false);
-    disposed = true; battleStage.dispose(); coopFx.dispose(); stopListening(); stopSpeaking(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
+    disposed = true; battleStage.dispose(); coopFx.dispose(); stopListening(); stopSpeaking(); stopCharVoice(); cancelAnimationFrame(raf); timers.forEach((id) => window.clearTimeout(id)); timers.clear();
     unbinds.forEach((fn) => fn()); window.removeEventListener('keydown', keydown);
     superDuckCount = 0; comboIntensity.p1 = 0; comboIntensity.p2 = 0;
     syncSuperDuck(); ctx.audio.setBgmIntensity(0); ctx.audio.setBgmLayer('normal'); ctx.audio.stopBgm();

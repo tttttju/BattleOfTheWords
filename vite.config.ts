@@ -110,6 +110,18 @@ export default defineConfig(({ mode }) => {
               find: /^\.\/audio\/bgm-clips$/,
               replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
             },
+            {
+              find: /^\.\/char-voice$/,
+              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
+            },
+            {
+              find: /^\.\.\/\.\.\/audio\/char-voice$/,
+              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
+            },
+            {
+              find: /^\.\/audio\/char-voice$/,
+              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
+            },
           ],
         }
       : undefined,

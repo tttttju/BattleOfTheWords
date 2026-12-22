@@ -1,5 +1,5 @@
 import { routeAnswerKey } from './ui/common/active-answer';
-import { stopName } from './audio/beast';
+import { stopAll as stopCharVoice } from './audio/char-voice';
 import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
 import { mountTrial } from './ui/screens/trial';
@@ -129,7 +129,7 @@ function reportPerformance(bootMs: number): void {
 }
 
 const ENUM_SETTING_KEYS = [
-  'theme', 'soundStyle', 'lowFx', 'renderMode', 'muted', 'bgm', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
+  'theme', 'soundStyle', 'lowFx', 'renderMode', 'muted', 'bgm', 'charVoice', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
 ] as const;
 
 export function startApp(host: HTMLElement): AppContext {
@@ -216,7 +216,7 @@ export function startApp(host: HTMLElement): AppContext {
       stage.innerHTML = '';
       stage.className = `screen-${screen}`;
       const root = document.createElement('div');
-      stopName();
+      stopCharVoice();
       root.className = `screen screen-${screen}`;
       stage.appendChild(root);
       unmount = SCREENS[screen](root, ctx, params);
@@ -257,7 +257,8 @@ export function startApp(host: HTMLElement): AppContext {
       }
       syncTheme();
       saveSettings(settings);
-      if (patch.muted) stopName();
+      if (patch.muted) stopCharVoice();
+      if (patch.charVoice === false) stopCharVoice();
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
       if (patch.lowFx !== undefined) audio.setLowFx(Boolean(settings.lowFx));

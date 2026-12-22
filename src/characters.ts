@@ -21,7 +21,9 @@ export interface CharacterDef {
   color: string; // 主色（血条、面板描边、特效）
   glow: string; // 发光色
   element: 'fire' | 'ice' | 'thunder' | 'steel' | 'leaf' | 'star' | 'water' | 'wind' | 'sand' | 'ink' | 'chime' | 'moon' | 'staff' | 'rake' | 'beads' | 'dragon' | 'fan' | 'axe' | 'halberd' | 'lotus' | 'pebble' | 'drum' | 'claw' | 'plume' | 'dance' | 'horn' | 'echo' | 'surge'; // 普通攻击特效的属性
-  superZh: string; // 大招中文名
+  superZh: string; // 大招中文名（super 槽语音文本，音文同源）
+  voiceLine: string; // 报名词：call 槽语音文本，与屏幕文案同源（docs/character-voice.md）
+  pron?: string; // 语音生成注音写法：生僻字/多音字名字的 TTS 指令标注
   superEn: string; // 大招英文名
   superLine: string; // 过场副标题
   hit: string;
@@ -36,7 +38,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     const color = 'color' in g ? g.color : { 萌趣伙伴:'#22cf88', 超能战队:'#24aaff', 幻兽骑士:'#ac68ff', 传说神兽:'#ffa923' }[g.series];
     defs[g.id] = { id: g.id, nameZh: g.name, nameEn: 'pinyin' in g ? g.pinyin : g.id.toUpperCase(), title: g.series,
       color, glow: '#fff1ac', element: g.element, superZh: g.move, superEn: g.series,
-      superLine: g.line, ...poses(g.id) };
+      superLine: g.line, voiceLine: g.voice, pron: 'pron' in g ? g.pron : undefined, ...poses(g.id) };
     return defs;
   }, {} as Record<GuardianId, CharacterDef>),
   blaze: {
@@ -50,6 +52,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '爆炎连拳',
     superEn: 'INFERNO RUSH',
     superLine: '拳出如火 · 一口气打穿',
+    voiceLine: '焰！出拳就要快！',
     ...poses('blaze'),
   },
   frost: {
@@ -63,6 +66,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '冰河千枪',
     superEn: 'GLACIER STORM',
     superLine: '千枪落雪 · 冻住全场',
+    voiceLine: '霜。冷静也是力量。',
     ...poses('frost'),
   },
   volt: {
@@ -76,6 +80,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '万雷天降',
     superEn: 'THUNDER FALL',
     superLine: '雷光一闪 · 快到看不见',
+    voiceLine: '雷！闪一下就够。',
     ...poses('volt'),
   },
   titan: {
@@ -89,150 +94,182 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     superZh: '钢铁重炮',
     superEn: 'TITAN CANNON',
     superLine: '全弹发射 · 一炮定胜负',
+    voiceLine: '钢。站住，别退。',
     ...poses('titan'),
   },
   sprout: {
     id: 'sprout', nameZh: '芽', nameEn: 'SPROUT', title: 'GARDEN SPRINTER',
     color: '#83d65b', glow: '#dbffad', element: 'leaf',
     superZh: '春叶回旋', superEn: 'LEAF PARADE', superLine: '春风到啦 · 一起长高',
+    voiceLine: '芽！一起长高吧！',
     ...poses('sprout'),
   },
   nova: {
     id: 'nova', nameZh: '星', nameEn: 'NOVA', title: 'STAR COURIER',
     color: '#e598fa', glow: '#ffe0ff', element: 'star',
     superZh: '星光接力', superEn: 'STARRY RELAY', superLine: '披风一扬 · 点亮夜空',
+    voiceLine: '星！披风一扬，走！',
     ...poses('nova'),
   },
   tide: {
     id: 'tide', nameZh: '潮', nameEn: 'TIDE', title: 'WAVE OTTER',
     color: '#2585ff', glow: '#9ee4ff', element: 'water',
     superZh: '浪花翻滚', superEn: 'TIDAL SPLASH', superLine: '水花飞溅 · 一浪推开',
+    voiceLine: '潮！浪来了，站稳！',
     ...poses('tide'),
   },
   breeze: {
     id: 'breeze', nameZh: '风', nameEn: 'BREEZE', title: 'SKY DANCER',
     color: '#18d69a', glow: '#a8ffe2', element: 'wind',
     superZh: '清风回旋', superEn: 'SKY SPIRAL', superLine: '乘风起舞 · 轻盈制胜',
+    voiceLine: '风！跟我转起来！',
     ...poses('breeze'),
   },
   dune: {
     id: 'dune', nameZh: '砂', nameEn: 'DUNE', title: 'DUNE PANGOLIN',
     color: '#d9913b', glow: '#ffe2a8', element: 'sand',
     superZh: '流砂回旋', superEn: 'SANDSPIRAL ROLL', superLine: '鳞甲飞旋 · 卷起漫天流砂',
+    voiceLine: '砂！沙子会自己动。',
     ...poses('dune'),
   },
   ink: {
     id: 'ink', nameZh: '墨', nameEn: 'INK', title: 'INK MAGICIAN',
     color: '#8b68e8', glow: '#dfd0ff', element: 'ink',
     superZh: '墨潮翻卷', superEn: 'INK VORTEX', superLine: '妙笔生辉 · 墨浪席卷全场',
+    voiceLine: '墨。一笔就够。',
     ...poses('ink'),
   },
   chime: {
     id: 'chime', nameZh: '音', nameEn: 'CHIME', title: 'BELL MUSICIAN',
     color: '#f29f24', glow: '#ffebb3', element: 'chime',
     superZh: '金铃回响', superEn: 'GOLDEN CHIME', superLine: '双钹齐鸣 · 音波震彻擂台',
+    voiceLine: '音！听这一下。',
     ...poses('chime'),
   },
   luna: {
     id: 'luna', nameZh: '月', nameEn: 'LUNA', title: 'MOON KEEPER',
     color: '#6ca8ff', glow: '#dcebff', element: 'moon',
     superZh: '月华流萤', superEn: 'MOONLIT GLOW', superLine: '提灯引月 · 漫天流萤点亮',
+    voiceLine: '月。灯亮着，不怕。',
     ...poses('luna'),
   },
   wukong: {
     id: 'wukong', nameZh: '空', nameEn: 'WUKONG', title: 'MONKEY KING',
     color: '#ff7a24', glow: '#ffe27a', element: 'staff',
     superZh: '金箍棒影', superEn: 'GOLDEN STAFF', superLine: '如意金箍 · 棒影千重',
+    voiceLine: '空！棒子先到。',
     ...poses('wukong'),
   },
   bajie: {
     id: 'bajie', nameZh: '能', nameEn: 'BAJIE', title: 'CLOUD WARRIOR',
     color: '#f07c98', glow: '#ffd4e0', element: 'rake',
     superZh: '九齿钉耙', superEn: 'CLOUD RAKE', superLine: '一耙开山 · 气势如虹',
+    voiceLine: '能！耙子开山！',
     ...poses('bajie'),
   },
   wujing: {
     id: 'wujing', nameZh: '净', nameEn: 'WUJING', title: 'RIVER GUARDIAN',
     color: '#2a9d8f', glow: '#9ff2e6', element: 'beads',
     superZh: '降妖宝杖', superEn: 'RIVER STAFF', superLine: '宝珠镇浪 · 沉稳制胜',
+    voiceLine: '净！宝杖镇浪！',
     ...poses('wujing'),
   },
   bailong: {
     id: 'bailong', nameZh: '龙', nameEn: 'BAILONG', title: 'JADE DRAGON',
     color: '#47b8e0', glow: '#d4f7ff', element: 'dragon',
     superZh: '白龙腾云', superEn: 'JADE DRAGON', superLine: '祥云踏浪 · 龙吟九天',
+    voiceLine: '龙。祥云听我。',
     ...poses('bailong'),
   },
   tieshan: {
     id: 'tieshan', nameZh: '扇', nameEn: 'TIESHAN', title: 'PALM PRINCESS',
     color: '#28c47a', glow: '#c2ffe0', element: 'fan',
     superZh: '芭蕉飓风', superEn: 'PALM GALE', superLine: '宝扇轻挥 · 翠风卷云',
+    voiceLine: '扇！风从我这儿起。',
     ...poses('tieshan'),
   },
   bullking: {
     id: 'bullking', nameZh: '牛', nameEn: 'BULLKING', title: 'TITAN BULL',
     color: '#c95b36', glow: '#ffd29e', element: 'axe',
     superZh: '平天巨斧', superEn: 'TITAN AXE', superLine: '力拔山河 · 巨斧开天',
+    voiceLine: '牛！力拔山河！',
     ...poses('bullking'),
   },
   erlang: {
     id: 'erlang', nameZh: '圣', nameEn: 'ERLANG', title: 'SKY GENERAL',
     color: '#4b8df8', glow: '#d6ecff', element: 'halberd',
     superZh: '天眼神枪', superEn: 'SKY HALBERD', superLine: '天眼开明 · 三尖破空',
+    voiceLine: '圣！天眼一开。',
     ...poses('erlang'),
   },
   nezha: {
     id: 'nezha', nameZh: '莲', nameEn: 'NEZHA', title: 'LOTUS WARRIOR',
     color: '#ff4f5e', glow: '#ffd0b0', element: 'lotus',
     superZh: '混天火轮', superEn: 'LOTUS WHEEL', superLine: '脚踏风火 · 混天绫舞',
+    voiceLine: '莲！火轮转起来！',
     ...poses('nezha'),
   },
   jingwei: {
     id: 'jingwei', nameZh: '精卫', nameEn: 'JINGWEI', title: 'SEA WARDEN',
     color: '#ee8849', glow: '#ffe2a2', element: 'pebble',
     superZh: '衔石填海', superEn: 'STONE CAUSEWAY', superLine: '一石一木 · 东海成堤',
+    voiceLine: '精卫！一石一木，搬！',
     ...poses('jingwei'),
   },
   kui: {
     id: 'kui', nameZh: '夔', nameEn: 'KUI', title: 'THUNDER OX',
     color: '#40adae', glow: '#b0f8eb', element: 'drum',
     superZh: '流波震雷', superEn: 'THUNDER STOMP', superLine: '一足踏浪 · 雷动流波',
+    voiceLine: '夔！一足踏浪。',
+    pron: '夔，读作 kuí，同『魁』',
     ...poses('kui'),
   },
   luwu: {
     id: 'luwu', nameZh: '陆吾', nameEn: 'LUWU', title: 'KUNLUN WARDEN',
     color: '#d28b36', glow: '#ffdfa0', element: 'claw',
     superZh: '九尾镇昆仑', superEn: 'NINE TAIL SEAL', superLine: '九尾齐展 · 昆仑落印',
+    voiceLine: '陆吾！昆仑我来守。',
+    pron: '陆吾，读作 lù wú',
     ...poses('luwu'),
   },
   bifang: {
     id: 'bifang', nameZh: '毕方', nameEn: 'BIFANG', title: 'EMBER CRANE',
     color: '#db5252', glow: '#ffbf92', element: 'plume',
     superZh: '赤羽流火', superEn: 'EMBER PLUMES', superLine: '一足凌空 · 赤羽如雨',
+    voiceLine: '毕方！赤羽落雨。',
+    pron: '毕方，读作 bì fāng',
     ...poses('bifang'),
   },
   dijiang: {
     id: 'dijiang', nameZh: '帝江', nameEn: 'DIJIANG', title: 'SKY DANCER',
     color: '#e25b49', glow: '#ffe29b', element: 'dance',
     superZh: '天山六拍', superEn: 'SIX SKY BEATS', superLine: '六足应节 · 四翼回旋',
+    voiceLine: '帝江。六足应节。',
+    pron: '帝江，读作 dì jiāng',
     ...poses('dijiang'),
   },
   bo: {
     id: 'bo', nameZh: '驳', nameEn: 'BO', title: 'IVORY GUARD',
     color: '#b78b4b', glow: '#fff2c9', element: 'horn',
     superZh: '独角破阵', superEn: 'IVORY LANCE', superLine: '玄尾扬尘 · 金角冲阵',
+    voiceLine: '驳！金角冲阵。',
+    pron: '驳，读作 bó，同『博』',
     ...poses('bo'),
   },
   huan: {
     id: 'huan', nameZh: '讙', nameEn: 'HUAN', title: 'ECHO CAT',
     color: '#9770cd', glow: '#e2c3ff', element: 'echo',
     superZh: '百声回谷', superEn: 'VALLEY ECHO', superLine: '一目凝神 · 百声齐应',
+    voiceLine: '讙！百声齐应。',
+    pron: '讙，读作 huān，同『欢』',
     ...poses('huan'),
   },
   luoyu: {
     id: 'luoyu', nameZh: '蠃鱼', nameEn: 'LUOYU', title: 'WINGED CARP',
     color: '#259fba', glow: '#abf6ff', element: 'surge',
     superZh: '振翼潮生', superEn: 'RISING TIDE', superLine: '双翼掠水 · 飞潮逐浪',
+    voiceLine: '蠃鱼！双翼掠水。',
+    pron: '蠃鱼，读作 luǒ yú',
     ...poses('luoyu'),
   },
 };

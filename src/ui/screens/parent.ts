@@ -150,6 +150,18 @@ export const mountParent: MountFn = (root, ctx) => {
     },
   );
 
+  const charVoiceBtn = gControl.add(
+    ctx.settings.charVoice ? '关闭角色语音' : '开启角色语音',
+    'music',
+    () => {
+      const next = !ctx.settings.charVoice;
+      ctx.updateSettings({ charVoice: next });
+      const span = charVoiceBtn.querySelector('span');
+      if (span) span.textContent = next ? '关闭角色语音' : '开启角色语音';
+      showToast(next ? '已开启角色语音' : '已关闭角色语音（对局更安静）');
+    },
+  );
+
   // 4. 档案迁移
   const backupMeta = h(
     'div',

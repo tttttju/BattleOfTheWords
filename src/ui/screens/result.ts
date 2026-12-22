@@ -1,4 +1,5 @@
 import { activeTask, INPUT_BOX } from '../../core/active-answer';
+import { speak as speakCharVoice } from '../../audio/char-voice';
 import { answerPad } from '../common/active-answer';
 import { reviewGroups, type ReviewGroup } from '../../core/review-groups';
 import { resultPose } from '../common/awakening';
@@ -518,6 +519,12 @@ export const mountResult: MountFn = (root, ctx, params) => {
   }
 
   ctx.audio.playStinger(isDraw ? 'lose' : 'win');
+  // O04 结算收尾：号角起音后 320ms 进胜者 end 槽，短句不抢奖励带
+  if (!isDraw && winner) {
+    window.setTimeout(() => {
+      speakCharVoice(data.battle.chars[winner], 'end', { muted: ctx.settings.muted || ctx.settings.charVoice === false });
+    }, 320);
+  }
   const bgmTimer = window.setTimeout(() => { ctx.audio.startBgm('lobby'); }, 1600);
 
   const headline = isDraw
