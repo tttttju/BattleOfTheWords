@@ -14,6 +14,7 @@ export const REWARDS = [
   { level: 20, id: 'royal', name: '星耀桂冠', kind: '典藏' },
 ] as const;
 export const MAX_LEVEL = REWARDS[REWARDS.length - 1].level;
+export const COLOR_LEVELS = [3, 5, 10, 15, MAX_LEVEL] as const;
 export type Reward = typeof REWARDS[number];
 const CHAIN_GOAL = 5;
 const PERFECT_GOAL = 5;

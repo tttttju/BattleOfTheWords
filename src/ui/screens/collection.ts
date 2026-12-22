@@ -1,3 +1,5 @@
+import { coloringCards } from '../../core/coloring';
+import { coloringButton } from './coloring';
 import { portraitStyle } from '../common/portrait';
 import { simpleFx } from '../common/legend';
 import { speakName, stopName } from '../../audio/beast';
@@ -42,7 +44,7 @@ function button(text: string, run: () => void, css = '') {
   return b;
 }
 
-export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1', onCloseChanged?: () => void) {
+export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, side: PlayerId = 'p1', onCloseChanged?: () => void, showCards = false) {
   if (root.querySelector('.cl-room')) return;
   ctx.audio.startBgm('study');
   let deployedChanged = false;
@@ -241,7 +243,12 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
         'cl-deploy' + (isDeployed && unlockedForSeat ? ' is-done' : unlockedForSeat ? ' is-on' : ''),
       ) as HTMLButtonElement;
       if (isDeployed && unlockedForSeat) deployBtn.disabled = true;
-      stand.appendChild(h('div', { class: 'cl-stand-actions' }, toggle, deployBtn));
+      const book = coloringButton(room, key, hero, xp);
+      stand.appendChild(h('div', { class: 'cl-stand-actions' + (book ? ' with-book' : '') }, toggle, book?.entry, deployBtn));
+      if (showCards && book) {
+        showCards = false;
+        book.open();
+      }
     }
 
     rewards.textContent = '';
@@ -340,10 +347,11 @@ export function resultCollection(root: HTMLElement, ctx: AppContext, battle: Bat
     }
     const recent = gain.unlocks[gain.unlocks.length - 1];
     const reward = recent && characterFor(battle.chars[side]).tangCat ? TANG_REWARDS[recent.id] : recent?.kind;
-    const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side), 'cl-result');
-    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : reward ? '解锁' + reward
+    const count = coloringCards(battle.chars[side]).filter(card => card.level > gain.before && card.level <= gain.level).length;
+    const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side,undefined,count > 0), 'cl-result');
+    btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : count ? '涂色卡 +' + count : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : reward ? '解锁' + reward
       : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));
-    btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室');
+    btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室' + (count ? ' 新涂色卡 ' + count + ' 张' : ''));
     pose.classList.add('cl-gain');
     pose.appendChild(btn);
   }

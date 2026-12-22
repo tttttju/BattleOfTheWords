@@ -6,6 +6,18 @@ describe('仓库可执行规则检查（替代文档铁律）', () => {
     expect(lintRepo()).toEqual([]);
   });
 
+  it('新增角色不能漏画、复用同一张画稿或放空文件', () => {
+    const errors = lintSyntheticFixture({
+      'src/assets/chars/new-idle.webp': '',
+      'src/assets/coloring/new-3.webp': 'RIFF0000WEBP',
+      'src/assets/coloring/new-5.webp': 'RIFF0000WEBP',
+      'src/assets/coloring/new-10.webp': '',
+    });
+    expect(errors).toContain('src/assets/coloring/new-15.webp: missing coloring card');
+    expect(errors).toContain('src/assets/coloring/new-10.webp: invalid WebP header');
+    expect(errors).toContainEqual(expect.stringContaining('new-5.webp: duplicate coloring card'));
+  });
+
   it('AGENTS.md 按 UTF-8 字节计量，允许 4096 字节，超出一字节即报错', () => {
     const atLimit = '字'.repeat(1365) + 'a';
     expect(lintSyntheticFixture({ 'AGENTS.md': atLimit })).toEqual([]);

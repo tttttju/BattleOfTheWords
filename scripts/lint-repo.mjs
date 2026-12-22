@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -231,6 +232,30 @@ export function lintRepo(root = REPO_ROOT) {
     const size = fs.statSync(agentsPath).size;
     if (size > AGENTS_MAX_BYTES) {
       errors.push(`AGENTS.md: ${size} bytes exceeds ${AGENTS_MAX_BYTES}-byte prose budget (move enforceable rules into lint/tests)`);
+    }
+  }
+
+  // Check source bytes too: different Vite URLs may point to identical drawings.
+  // The pilot and knight outfits belong to the same cat preset.
+  const seen = new Map();
+  const poses = walk(path.join(root, 'src/assets/chars'), '-idle.webp');
+  for (const pose of poses) {
+    const hero = path.basename(pose, '-idle.webp');
+    if (hero === 'tang-pilot' || hero === 'tang-knight') continue;
+    for (const level of [3, 5, 10, 15, 20]) {
+      const name = `src/assets/coloring/${hero}-${level}.webp`;
+      const file = path.join(root, name);
+      if (!fs.existsSync(file)) {
+        errors.push(name + ': missing coloring card');
+        continue;
+      }
+      const bytes = fs.readFileSync(file);
+      if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
+        errors.push(name + ': invalid WebP header');
+      }
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (seen.has(hash)) errors.push(name + ': duplicate coloring card of ' + seen.get(hash));
+      seen.set(hash, name);
     }
   }
 

@@ -1,5 +1,5 @@
 import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
-import { REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
+import { COLOR_LEVELS, REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { guideFor, guideTopicsFor, guideUpdates, guideUpdatesFor, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
 import { createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
@@ -85,6 +85,8 @@ describe('新手指引同步', () => {
   it('收藏室指引覆盖成长、奖励和奖杯数量', () => {
     const text = JSON.stringify(LESSONS.collection);
     expect(text).toContain('深海奇兵');
+    expect(text).toContain('涂色卡');
+    expect(text).toContain(COLOR_LEVELS.join('、'));
     expect(text).toContain('小猫糖糖');
     expect(text).toContain(MAX_LEVEL + '级十二星盘');
     for (const r of REWARDS) expect(text).toContain(r.level + '级' + r.kind);

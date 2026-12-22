@@ -7,7 +7,7 @@ import { FUSION_COST, FUSION_HITS } from './coop';
 import { AWAKEN, GROWTH } from './awakening';
 import { DAILY_GOAL, MASTERED_BOX } from './mastery';
 import { TANG_REWARDS } from './tang-growth';
-import { MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
+import { COLOR_LEVELS, MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL } from './collection';
 import { SHARDS_PER_SYNTH } from './unlocks';
 import { STICKERS } from '../data/unlock-catalog';
 import type { ScreenName } from '../app';
@@ -152,6 +152,7 @@ export const LESSONS = {
       { name: '深海奇兵', text: `英雄图鉴点「深海奇兵」，选贝贝试试金贝拍浪！攒到 ${guardian('otter')!.score} 荣耀就能带它出战。`, art: 'otter' },
       { name: '课堂体验', text: '家长中心点「课堂体验」，暂时开放所有英雄。刷新后关闭。想保留进度，两人记得用不同名字！', art: 'emperor' },
       { name: '英雄成长', text: REWARDS.map(r => r.level + '级' + r.kind).join('、'), art: 'blaze' },
+      { name: '英雄涂色卡', text: `英雄升到 ${COLOR_LEVELS.join('、')} 级，各得一张。收藏室选英雄，点「涂色卡」保存图片或打印。上传的角色没有卡片。`, art: 'tuantuan' },
       { name: '小猫糖糖', text: '选「自定义」里的糖糖，来收藏室点奖励试穿！' + REWARDS.slice(1).map(r => r.level + '级' + TANG_REWARDS[r.id]).join('、'), art: 'nova' },
       { name: '奖杯墙', text: `一共 ${TROPHIES.length} 座奖杯，点奖杯看获得经历。「${TROPHIES[1].name}」要${TROPHIES[1].goal}。`, art: 'frost' },
       { name: '独角破盾', text: '进阶对战选獬豸，' + trait('xiezhi') + '。只破守护和冰盾。', art: 'xiezhi' },
