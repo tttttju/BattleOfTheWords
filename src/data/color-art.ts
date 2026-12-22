@@ -1,4 +1,4 @@
-import { COLOR_LEVELS } from '../core/collection';
+import { COLOR_LEVELS } from '../core/progression/collection';
 
 const artwork = import.meta.glob<string>('../assets/coloring/*.webp', { eager: true, import: 'default' });
 

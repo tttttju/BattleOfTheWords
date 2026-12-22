@@ -1,4 +1,4 @@
-import type { CustomCharacter } from '../core/custom-character';
+import type { CustomCharacter } from '../core/progression/custom-character';
 import duneIdle from '../assets/chars/presets/dune-idle.webp';
 import duneAttack from '../assets/chars/presets/dune-attack.webp';
 import duneHit from '../assets/chars/presets/dune-hit.webp';

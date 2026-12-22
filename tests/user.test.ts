@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readKey, removeKey } from '../src/core/kv';
-import { USER_KEY, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../src/core/user';
+import { readKey, removeKey } from '../src/core/platform/kv';
+import { USER_KEY, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../src/core/platform/user';
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();

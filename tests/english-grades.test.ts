@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMBRIDGE_LEVELS } from '../src/data/cambridge';
 import { ENGLISH_GRADE_LISTS, ENGLISH_STUDY_GRADES, englishStudyForList } from '../src/data/english-grades';
-import { loadLists } from '../src/core/storage';
+import { loadLists } from '../src/core/platform/storage';
 import { wordClip } from '../src/audio/word-clips';
 import { wordPic } from '../src/data/word-pics';
 

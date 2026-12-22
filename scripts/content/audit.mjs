@@ -23,7 +23,7 @@ function collectFileStemSet(dir, ext) {
 }
 
 export async function runContentAudit(opts = {}) {
-  const docsDir = resolve(opts.docsDir || join(REPO_ROOT, 'docs'));
+  const docsDir = resolve(opts.docsDir || join(REPO_ROOT, 'docs', 'acceptance'));
   const jsonPath = resolve(opts.jsonPath || join(REPO_ROOT, '_reports', 'content-audit.json'));
   const writeFiles = opts.writeFiles !== false;
 
@@ -98,7 +98,7 @@ export async function runContentAudit(opts = {}) {
 
 async function main() {
   const args = process.argv.slice(2);
-  let docsDir = join(REPO_ROOT, 'docs');
+  let docsDir = join(REPO_ROOT, 'docs', 'acceptance');
   let jsonPath = join(REPO_ROOT, '_reports', 'content-audit.json');
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out-docs' && args[i + 1]) docsDir = args[++i];

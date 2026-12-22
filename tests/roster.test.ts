@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawPair, nextChallenge, rosterNames, winningStreak } from '../src/core/roster';
+import { drawPair, nextChallenge, rosterNames, winningStreak } from '../src/core/battle/roster';
 import { DEFAULT_CONFIG, type BattleParams } from '../src/core/types';
 
 const battle: BattleParams = {

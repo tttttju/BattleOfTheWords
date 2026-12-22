@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { awakened, bossArt } from '../src/ui/common/legend';
-import { FOREST } from '../src/core/forest';
-import { bossPhase } from '../src/core/awakening';
-import { LESSONS } from '../src/core/guide';
+import { FOREST } from '../src/core/modes/forest';
+import { bossPhase } from '../src/core/battle/awakening';
+import { LESSONS } from '../src/core/guide/guide';
 
 it('28 位免费英雄（奇幻、西游、山海）均有独立觉醒，上传角色保留原图', () => {
   const forms = ([

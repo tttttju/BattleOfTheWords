@@ -1,0 +1,52 @@
+# 在线版发布：仅手动触发，避免日常推送覆盖试用中的冻结包。
+# 使用前在仓库 Settings → Pages → Source 选择「GitHub Actions」。
+name: 发布在线版
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 要发布的分支、标签或提交（试用期间填冻结包版本）
+        required: true
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: 准备站点
+        run: |
+          mkdir -p _site
+          cp dist/index.html _site/index.html
+          sha256sum _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

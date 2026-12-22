@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { adaptiveAiFromProfile, buildTodayPlan, resolveTodayPlanLaunch } from '../src/core/today-plan';
-import { DAILY_GOAL, dayKey, defaultMasteryStore, type MasteryProfile } from '../src/core/mastery';
-import { loadSettings } from '../src/core/storage';
+import { adaptiveAiFromProfile, buildTodayPlan, resolveTodayPlanLaunch } from '../src/core/learning/today-plan';
+import { DAILY_GOAL, dayKey, defaultMasteryStore, type MasteryProfile } from '../src/core/learning/mastery';
+import { loadSettings } from '../src/core/platform/storage';
 import type { Settings } from '../src/core/types';
 
 function makeSettings(name = '小明'): Settings {

@@ -7,7 +7,7 @@ import {
   buildClockLevel,
 } from '../src/data/clock-questions';
 import { CHOICE_PACKS, choicePackById, choicePackFor } from '../src/data/choice-packs';
-import { formatClockTime } from '../src/core/clock';
+import { formatClockTime } from '../src/core/questions/clock';
 
 const skillCounts = (entries: readonly { clock?: { skill: string } }[]) => {
   const out: Record<string, number> = {};

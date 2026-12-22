@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_IDS, CHARACTERS } from '../src/characters';
-import { COLOR_LEVELS, coloringCards } from '../src/core/coloring';
-import { levelOf, XP_PER_LEVEL } from '../src/core/collection';
-import { selectCharacterPreset } from '../src/core/custom-character';
+import { COLOR_LEVELS, coloringCards } from '../src/core/progression/coloring';
+import { levelOf, XP_PER_LEVEL } from '../src/core/progression/collection';
+import { selectCharacterPreset } from '../src/core/progression/custom-character';
 import { CHARACTER_PRESETS } from '../src/data/character-presets';
 
 describe('英雄涂色册', () => {

@@ -69,7 +69,7 @@ describe('3D 模型清单与 GLB 资产（P1）', () => {
   });
 
   it('模型门禁：check-models 对现有模型全部通过', async () => {
-    const { checkGlb } = (await import('../scripts/check-models.mjs')) as {
+    const { checkGlb } = (await import('../scripts/check/check-models.mjs')) as {
       checkGlb: (file: string) => { errors: string[] };
     };
     for (const charId of Object.keys(MODEL_BY_CHAR)) {
@@ -109,7 +109,7 @@ describe('3D 模型清单与 GLB 资产（P1）', () => {
     expect(sw).toContain("headers.has('range')");
     const main = readFileSync(resolve(ROOT, 'src/main.ts'), 'utf8');
     expect(main).toContain('registerHosted()');
-    const pwa = readFileSync(resolve(ROOT, 'src/core/pwa.ts'), 'utf8');
+    const pwa = readFileSync(resolve(ROOT, 'src/core/platform/pwa.ts'), 'utf8');
     expect(pwa).toContain('link[rel="manifest"]');
     expect(pwa).toContain('isSecureContext');
     const model = readFileSync(resolve(ROOT, 'src/ui/battle/stage/model-source.ts'), 'utf8');

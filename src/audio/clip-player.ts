@@ -1,4 +1,4 @@
-import { reportError } from '../core/error-report';
+import { reportError } from '../core/platform/error-report';
 
 let reportedClipError = false;
 export function playWordClip(url: string, finish: (ok: boolean) => void): () => void {

@@ -1,7 +1,7 @@
 // 认识钟表 · 题库生成器（T 段）：三档 72 题固定池 + 年级目录复用（换种子、换题面措辞）。
 // 全部程序化生成、固定题池；每局题序与选项位置仍由对战引擎洗牌。
 import { mulberry32, shuffle } from '../core/rng';
-import { formatClockTime } from '../core/clock';
+import { formatClockTime } from '../core/questions/clock';
 import type { ChoiceDifficulty, ChoiceEntry, ChoicePack, ClockMeta, ClockSpec } from '../core/types';
 
 export const CLOCK_PACK_ID = 'builtin-math-clock';

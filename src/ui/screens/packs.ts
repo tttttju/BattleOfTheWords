@@ -1,9 +1,9 @@
 import type { MountFn } from '../../app';
-import { loadMastery } from '../../core/mastery';
-import { choicePackKeys, packGraduated, tierForChoicePack } from '../../core/tier';
+import { loadMastery } from '../../core/learning/mastery';
+import { choicePackKeys, packGraduated, tierForChoicePack } from '../../core/learning/tier';
 import { gradBadge, tierBadge } from '../common/tier-badges';
-import { parseChoicePackText, type ChoicePackParseError } from '../../core/choice-pack';
-import { deleteChoicePack, saveChoicePack } from '../../core/storage';
+import { parseChoicePackText, type ChoicePackParseError } from '../../core/questions/choice-pack';
+import { deleteChoicePack, saveChoicePack } from '../../core/platform/storage';
 import { CHOICE_SUBJECTS, SUBJECT_LABELS, type ChoicePack, type ChoiceSubject, type Grade } from '../../core/types';
 import { choicePacksForSubject, isBuiltinChoicePack } from '../../data/choice-packs';
 import { icon } from '../common/icons';

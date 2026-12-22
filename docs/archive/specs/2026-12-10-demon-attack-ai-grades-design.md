@@ -6,7 +6,7 @@
 
 | 现状 | 代码位置 | 问题 |
 | --- | --- | --- |
-| 合作局只有「答对打恶魔」，恶魔从不还手 | `src/core/coop.ts` | 没有紧张感，答错无代价 |
+| 合作局只有「答对打恶魔」，恶魔从不还手 | `src/core/battle/coop.ts` | 没有紧张感，答错无代价 |
 | 每人固定 6 题，目标击数上限 18 | `COOP_QUESTIONS_PER_PLAYER`、`COOP_TARGET_HITS_MAX` | 想打长局做不到 |
 | 合作局隐藏 AI 开关，必须两人 | `setup.ts` 的 `syncPlayModeUi` | 一个孩子没法玩合作 |
 | 英语只有主题词表和剑桥级别，没有年级入口 | `setup.ts` 对 english 隐藏年级选择器 | 家长不知道选哪份词表 |
@@ -105,8 +105,8 @@
 
 ### 5.5.3 代码落点
 
-- `src/core/coop.ts`：`COOP_RAGE_MAX`、`COOP_SMASH_HITS`、`CoopPlayerState.rage`、`CoopState.smashStrikes`、`CoopHitKind` 增加 `smash`、新事件 `smash`、`smash(player, now)`、`coopSmashReady()`；`end` 事件与 `CoopSummary` 带上重击次数。
-- `src/core/ai.ts`：`CoopAiPlayer.step` 返回值从下标改为 `CoopAiAction`（`answer` / `smash`），战意满格且本题已开 500ms 时先放重击。
+- `src/core/battle/coop.ts`：`COOP_RAGE_MAX`、`COOP_SMASH_HITS`、`CoopPlayerState.rage`、`CoopState.smashStrikes`、`CoopHitKind` 增加 `smash`、新事件 `smash`、`smash(player, now)`、`coopSmashReady()`；`end` 事件与 `CoopSummary` 带上重击次数。
+- `src/core/battle/ai.ts`：`CoopAiPlayer.step` 返回值从下标改为 `CoopAiAction`（`answer` / `smash`），战意满格且本题已开 500ms 时先放重击。
 - `src/ui/battle/battle.ts`：合作局复用大招圆钮做「重击」，未满时暗淡显示「战意 n/4」，满格亮起；`coopSmash` 演出（喊招 + 蓄力动作 + 震屏）；`smash` 命中按重击姿态与音效播放；W / P 键与点击都可发动。
 - `src/ui/screens/result.ts`、`setup.ts`：结算与设置页补重击次数与规则说明。
 
@@ -142,7 +142,7 @@
 
 ### 5.6.3 代码落点
 
-- `src/core/coop.ts`：`COOP_AMBUSH_INTERVAL_MS`、`CoopState.ambushes / ambushAt`、新事件 `ambush`、`ambushDue()`、`ambushTarget()`；把扣血收敛到 `damagePlayer()`，反击与偷袭共用护盾/倒地/收局逻辑。
+- `src/core/battle/coop.ts`：`COOP_AMBUSH_INTERVAL_MS`、`CoopState.ambushes / ambushAt`、新事件 `ambush`、`ambushDue()`、`ambushTarget()`；把扣血收敛到 `damagePlayer()`，反击与偷袭共用护盾/倒地/收局逻辑。
 - `src/ui/battle/battle.ts`：`coopAmbush` 演出（目标身上红色「偷袭」警示 → 恶魔腾空砸下 → 重受击 + 伤害数字 + 震屏）；狂暴横幅补「每 10 秒偷袭」。
 - `src/ui/screens/setup.ts`、`result.ts`：说明与结算补偷袭口径。
 

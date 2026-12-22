@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReviewList, mergeWordLists, importWordText, parseWordText, serializeWords, validateForBattle } from '../src/core/wordlist';
+import { buildReviewList, mergeWordLists, importWordText, parseWordText, serializeWords, validateForBattle } from '../src/core/questions/wordlist';
 import { SAMPLE_LISTS } from '../src/data/samples';
 
 describe('parseWordText', () => {

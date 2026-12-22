@@ -188,7 +188,7 @@ export interface PlayerState<Q extends BattleQuestion = BattleQuestion> {
   maxCombo: number;
   charge: number; // 大招充能 0..superCharge
   superReady: boolean; // charge 已满：经典规则等待自动释放，进阶规则等待玩家选择
-  talent?: import('./heroes').Talent;
+  talent?: import('./battle/heroes').Talent;
   hitsTaken: number; // 本局累计受击次数，用于受击攒气
   redSuperUsed: boolean; // 红血超必杀本局是否已用过（每局一次）
   boostLeft: number; // 强化剩余次数，0 表示未强化
@@ -341,7 +341,7 @@ export type BuiltinCharacterId =
   | 'sprout' | 'nova' | 'tide' | 'breeze'
   | 'dune' | 'ink' | 'chime' | 'luna'
   | 'wukong' | 'bajie' | 'wujing' | 'bailong'
-  | 'tieshan' | 'bullking' | 'erlang' | 'nezha' | 'jingwei' | 'kui' | 'luwu' | 'bifang' | 'dijiang' | 'bo' | 'huan' | 'luoyu' | import('./guardians').GuardianId;
+  | 'tieshan' | 'bullking' | 'erlang' | 'nezha' | 'jingwei' | 'kui' | 'luwu' | 'bifang' | 'dijiang' | 'bo' | 'huan' | 'luoyu' | import('./progression/guardians').GuardianId;
 
 export type CustomCharacterId = 'pet-p1' | 'pet-p2';
 export type CharacterId = BuiltinCharacterId | CustomCharacterId;
@@ -384,13 +384,13 @@ export interface BattleParams {
 export interface DuelResultParams {
   battle: BattleParams;
   summary: BattleSummary;
-  unlocks?: import('./unlocks').UnlockSettlement;
+  unlocks?: import('./progression/unlocks').UnlockSettlement;
 }
 
 export interface CoopResultParams {
   battle: BattleParams;
   coop: CoopSummary;
-  unlocks?: import('./unlocks').UnlockSettlement;
+  unlocks?: import('./progression/unlocks').UnlockSettlement;
 }
 
 export type ResultParams = DuelResultParams | CoopResultParams;
@@ -422,5 +422,5 @@ export interface Settings {
   muted: boolean;
   bgm: boolean; // 背景音乐开关
   /** 自定义对战快捷键（缺省时使用 DEFAULT_SHORTCUTS） */
-  shortcuts?: import('./shortcuts').ShortcutConfig;
+  shortcuts?: import('./platform/shortcuts').ShortcutConfig;
 }

@@ -11,7 +11,7 @@ import {
   saveMastery,
   startOfDay,
   wordKey,
-} from '../src/core/mastery';
+} from '../src/core/learning/mastery';
 import type { BattleQuestion, ChoiceEntry, ChoiceQuestion, PlayerId } from '../src/core/types';
 
 function memoryStorage(): Storage {

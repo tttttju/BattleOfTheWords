@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS } from '../src/core/planet';
-import { applyAnswer, defaultMasteryStore, ensureProfile, wordKey } from '../src/core/mastery';
-import { makeChoiceQuestion } from '../src/core/choice-questions';
+import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS } from '../src/core/learning/planet';
+import { applyAnswer, defaultMasteryStore, ensureProfile, wordKey } from '../src/core/learning/mastery';
+import { makeChoiceQuestion } from '../src/core/questions/choice-questions';
 import { MATH_PACK } from '../src/data/math';
 import { SCIENCE_PACK } from '../src/data/science';
 import { CHINESE_PACK } from '../src/data/chinese';

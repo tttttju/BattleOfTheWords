@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { wordKey } from '../src/core/mastery';
-import { loadSettings } from '../src/core/storage';
+import { wordKey } from '../src/core/learning/mastery';
+import { loadSettings } from '../src/core/platform/storage';
 import { buildReviewBattle, reviewOptionWords, reviewStatus, usableReviewWords } from '../src/ui/common/review';
 
 function memoryStorage(): Storage {

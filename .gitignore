@@ -1,5 +1,10 @@
-node_modules/
+# 构建产物（在线版由 .github/workflows/pages.yml 发布）
 dist/
+dist-lite/
+dist-hosted/
+docs/index.html
+
+node_modules/
 _reports/
 _tasks/
 素材/
@@ -9,8 +14,6 @@ _tasks/
 *.mp4
 *.webm
 拆解与规划.md
-pronunciation-work/html-size.json
-dist-lite
-dist-hosted/
-voice-work/raw/
+production/pronunciation/html-size.json
+production/voice/raw/
 .DS_Store

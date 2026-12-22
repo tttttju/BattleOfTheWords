@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkBuildArtifacts, evaluateGateReport, findChromium } from '../scripts/e2e.mjs';
+import { checkBuildArtifacts, evaluateGateReport, findChromium } from '../scripts/verify/e2e.mjs';
 
 describe('E2E 发布门禁与 macOS 浏览器发现（N03）', () => {
   it('在 macOS 上自动发现系统 Google Chrome，且支持 CHROMIUM_PATH 覆盖', () => {

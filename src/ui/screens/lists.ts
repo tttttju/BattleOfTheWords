@@ -1,6 +1,6 @@
 import { icon } from '../common/icons';
-import { loadMastery } from '../../core/mastery';
-import { packGraduated, tierForWordList, wordListKeys } from '../../core/tier';
+import { loadMastery } from '../../core/learning/mastery';
+import { packGraduated, tierForWordList, wordListKeys } from '../../core/learning/tier';
 import { gradBadge, tierBadge } from '../common/tier-badges';
 import { englishStudyForList } from '../../data/english-grades';
 import type { MountFn } from '../../app';
@@ -12,8 +12,8 @@ import {
   importListsJson,
   loadLists,
   saveList,
-} from '../../core/storage';
-import { importWordText, parseWordText, serializeWords, validateForBattle, type ParseError } from '../../core/wordlist';
+} from '../../core/platform/storage';
+import { importWordText, parseWordText, serializeWords, validateForBattle, type ParseError } from '../../core/questions/wordlist';
 import { h, onTap, uid } from '../common/dom';
 
 type FilterKey = '全部' | '小学' | '初中' | '高中' | '我的';

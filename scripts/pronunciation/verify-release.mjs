@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
-const workDir = path.resolve(repoRoot, 'pronunciation-work');
+const workDir = path.resolve(repoRoot, 'production/pronunciation');
 const baselineFile = path.join(workDir, 'paths-baseline.json');
 const htmlRecord = path.join(workDir, 'html-size.json');
 
@@ -26,8 +26,8 @@ const AUDIO_DIRS = [
   { id: 'builtin', rel: 'src/assets/voice/builtin' },
 ];
 
-// 单文件游戏的产物（copy-single.mjs 生成的两份拷贝都记录，docs/index.html 供 Pages）。
-const HTML_FILES = ['dist/index.html', 'dist/单词擂台.html', 'docs/index.html'];
+// 单文件游戏的产物（vite 输出与 copy-single.mjs 生成的分发拷贝）。
+const HTML_FILES = ['dist/index.html', 'dist/单词擂台.html'];
 
 function argValue(flag, fallback) {
   const idx = process.argv.indexOf(flag);

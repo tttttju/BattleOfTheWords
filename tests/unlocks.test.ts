@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 import {
   DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
@@ -16,7 +16,7 @@ import {
   pendingUnlockBadgeCount,
   recordUnlockLogin,
   settleUnlocks,
-} from '../src/core/unlocks';
+} from '../src/core/progression/unlocks';
 import { ACHIEVEMENTS, HIT_EFFECTS, HUD_FRAMES, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary } from '../src/core/types';
 

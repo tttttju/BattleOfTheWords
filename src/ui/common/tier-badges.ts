@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { tierMultiplierLabel, type QuestionTier } from '../../core/tier';
+import { tierMultiplierLabel, type QuestionTier } from '../../core/learning/tier';
 
 export function tierBadge(tier: QuestionTier, extraClass = ''): HTMLElement | null {
   const label = tierMultiplierLabel(tier);

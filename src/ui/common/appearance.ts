@@ -1,4 +1,4 @@
-import { REWARDS, type Reward } from '../../core/collection';
+import { REWARDS, type Reward } from '../../core/progression/collection';
 import { h } from './dom';
 
 const SMILE_SVG = `<svg viewBox="0 0 120 120" fill="none" aria-hidden="true">

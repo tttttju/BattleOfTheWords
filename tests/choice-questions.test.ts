@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ChoiceDeck, makeChoiceQuestion } from '../src/core/choice-questions';
-import { createChoiceBattle } from '../src/core/engine';
+import { ChoiceDeck, makeChoiceQuestion } from '../src/core/questions/choice-questions';
+import { createChoiceBattle } from '../src/core/battle/engine';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type ChoiceDifficulty } from '../src/core/types';
 import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject } from '../src/data/choice-packs';

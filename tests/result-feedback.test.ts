@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resultFeedback } from '../src/core/result-feedback';
+import { resultFeedback } from '../src/core/battle/result-feedback';
 
 describe('resultFeedback', () => {
   it('零答题不显示全对', () => {

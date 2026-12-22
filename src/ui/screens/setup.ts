@@ -1,34 +1,34 @@
 import { portraitStyle } from '../common/portrait';
 import { speakName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
-import { appearanceLevel, profileKey } from '../../core/collection';
-import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/guardians';
-import { getUnlockProfile } from '../../core/unlocks';
+import { appearanceLevel, profileKey } from '../../core/progression/collection';
+import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/progression/guardians';
+import { getUnlockProfile } from '../../core/progression/unlocks';
 import { heroBook } from '../common/guardian-book';
-import { guideFor } from '../../core/guide';
+import { guideFor } from '../../core/guide/guide';
 import { guideButton } from '../common/guide';
-import { PLAY_LABELS, QUESTION_LABELS } from '../../core/modes';
-import { expedition, FOREST, stageView, unlocked } from '../../core/forest';
-import { rememberGame } from '../../core/last-game';
+import { PLAY_LABELS, QUESTION_LABELS } from '../../core/battle/modes';
+import { expedition, FOREST, stageView, unlocked } from '../../core/modes/forest';
+import { rememberGame } from '../../core/battle/last-game';
 import { icon } from '../common/icons';
-import { openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
-import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
+import { openPlaytimeModal, openRestLockModal } from '../modals/playtime-modal';
+import { formatRemainingBadge, getPlaytimeStatus } from '../../core/learning/playtime';
 import { wordClip } from '../../audio/word-clips';
 import { localEnglishVoice, readLocalWord, readSystemWord } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { pickExtraCharacter } from './character-picker';
-import { loadCustomCharacter } from '../../core/custom-character';
+import { loadCustomCharacter } from '../../core/progression/custom-character';
 import { CHARACTERS, CHARACTER_GROUPS, characterFor, type CharacterGroup } from '../../characters';
-import { drawPair } from '../../core/roster';
+import { drawPair } from '../../core/battle/roster';
 import { rosterButton, selectPlayer } from './roster';
-import { AI_PROFILES } from '../../core/ai';
+import { AI_PROFILES } from '../../core/battle/ai';
 import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack, studyForPack, studyGradesFor } from '../../data/choice-packs';
 import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
 import type { StudyGrade, WordGrade } from '../../data/study-catalog';
-import { englishSelection, selectedPack } from '../../core/study';
-import { loadRoster } from '../../core/storage';
-import { loadMastery } from '../../core/mastery';
-import { choicePackKeys, packGraduated, tierForChoicePackDifficulty, tierForWordList, wordListKeys } from '../../core/tier';
+import { englishSelection, selectedPack } from '../../core/questions/study';
+import { loadRoster } from '../../core/platform/storage';
+import { loadMastery } from '../../core/learning/mastery';
+import { choicePackKeys, packGraduated, tierForChoicePackDifficulty, tierForWordList, wordListKeys } from '../../core/learning/tier';
 import { gradBadge, tierBadge } from '../common/tier-badges';
 import { DEFAULT_CONFIG, CHOICE_DIFFICULTY_LABELS, CHOICE_SUBJECTS, COOP_MAX_HP, HP_PRESETS, SUBJECT_LABELS } from '../../core/types';
 import type {
@@ -53,19 +53,19 @@ import {
   cambridgeLevelToWordList,
   type CambridgeLevelId,
 } from '../../data/cambridge';
-import { mergeWordLists, validateForBattle } from '../../core/wordlist';
+import { mergeWordLists, validateForBattle } from '../../core/questions/wordlist';
 import {
   COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS,
   COOP_TARGET_HITS_DEFAULT,
   COOP_TARGET_HITS_MAX,
   COOP_TARGET_HITS_MIN,
   normalizeCoopTargetHits,
-} from '../../core/coop';
+} from '../../core/battle/coop';
 import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
 
-import { trait } from '../../core/heroes';
-import { createDragon } from '../../core/dragon';
+import { trait } from '../../core/battle/heroes';
+import { createDragon } from '../../core/battle/dragon';
 
 type GradeFilter = 'all' | 'grade' | '小学' | 'cambridge' | '初中' | '高中' | 'mine';
 

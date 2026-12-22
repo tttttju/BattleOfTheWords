@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lookFeatureFlags } from '../../../core/hero-growth';
+import { lookFeatureFlags } from '../../../core/progression/hero-growth';
 import type { PlayerId } from '../../../core/types';
 import { clonePuppet, type ModelTemplate } from './model-source';
 

@@ -8,10 +8,10 @@ import {
   resetParts, selectBoxPart, sendReply, setDevice, startCommission, startRouteRetry, submitReason,
   lampCards, testLamp, toggleChanged, trialRun, slotsOf,
   campPlayerKey, campSaveKey, campKeepsakeKey, saveCampRun, loadCampRun, restartCampRun, saveCampKeepsake, loadCampKeepsakes,
-} from '../src/core/forest-camp';
-import { saveCurrentUser } from '../src/core/user';
-import { removeKey } from '../src/core/kv';
-import type { CampRun, DeviceId, GoodsId, OrderId, PartId } from '../src/core/forest-camp';
+} from '../src/core/modes/forest-camp';
+import { saveCurrentUser } from '../src/core/platform/user';
+import { removeKey } from '../src/core/platform/kv';
+import type { CampRun, DeviceId, GoodsId, OrderId, PartId } from '../src/core/modes/forest-camp';
 
 function locatedRun(fault: PartId = 'battery'): CampRun {
   const run = createCampRun({ fault });

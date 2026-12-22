@@ -1,12 +1,12 @@
 import { moveName } from '../battle/star-duel';
 import type { MountFn } from '../../app';
 import { characterFor, CHARACTER_GROUPS } from '../../characters';
-import { trait } from '../../core/heroes';
-import { getPlaytimeStatus } from '../../core/playtime';
-import { CRITERIA, loadTrial, newTrial, participant, RATINGS, saveTrial, TRIAL_STEPS, trialBattle } from '../../core/trial';
+import { trait } from '../../core/battle/heroes';
+import { getPlaytimeStatus } from '../../core/learning/playtime';
+import { CRITERIA, loadTrial, newTrial, participant, RATINGS, saveTrial, TRIAL_STEPS, trialBattle } from '../../core/modes/trial';
 import { PLAYERS } from '../../core/types';
 import { h, onTap } from '../common/dom';
-import { openRestLockModal } from '../common/playtime-modal';
+import { openRestLockModal } from '../modals/playtime-modal';
 
 export const mountTrial: MountFn = (root, ctx, params) => {
   root.classList.add('bg-stripes', 'trial');

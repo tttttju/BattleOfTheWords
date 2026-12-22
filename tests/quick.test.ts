@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { AI_PROFILES } from '../src/core/ai';
-import { lastGame, rememberGame, syncLastGame } from '../src/core/last-game';
-import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/mastery';
-import { removeKey } from '../src/core/kv';
-import { quickBattle, quickForestBattle } from '../src/core/quick';
-import { parseSettings } from '../src/core/storage';
+import { AI_PROFILES } from '../src/core/battle/ai';
+import { lastGame, rememberGame, syncLastGame } from '../src/core/battle/last-game';
+import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/learning/mastery';
+import { removeKey } from '../src/core/platform/kv';
+import { quickBattle, quickForestBattle } from '../src/core/battle/quick';
+import { parseSettings } from '../src/core/platform/storage';
 import { ENGLISH_GRADE_LISTS } from '../src/data/english-grades';
 import { choicePacksForSubject } from '../src/data/choice-packs';
 

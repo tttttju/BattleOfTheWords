@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { runCoopReplay, runDuelReplay, type CoopReplayAction, type DuelReplayAction } from '../src/core/replay';
+import { runCoopReplay, runDuelReplay, type CoopReplayAction, type DuelReplayAction } from '../src/core/battle/replay';
 import { DEFAULT_CONFIG, type BattleConfig, type WordEntry } from '../src/core/types';
-import { COOP_AMBUSH_INTERVAL_MS } from '../src/core/coop';
-import { awakening } from '../src/core/awakening';
-import { DEFAULT_BUDGETS, evaluateBudget } from '../scripts/budget-report.mjs';
+import { COOP_AMBUSH_INTERVAL_MS } from '../src/core/battle/coop';
+import { awakening } from '../src/core/battle/awakening';
+import { DEFAULT_BUDGETS, evaluateBudget } from '../scripts/check/budget-report.mjs';
 
 const WORDS: WordEntry[] = [
   { en: 'apple', zh: '苹果' },

@@ -5,9 +5,9 @@ import {
   reviewDoneToday,
   wordKey,
   type MasteryStore,
-} from '../../core/mastery';
-import { averageLevel, boxAccuracy, fairTargets, type SelectableItem } from '../../core/selection';
-import { loadLists } from '../../core/storage';
+} from '../../core/learning/mastery';
+import { averageLevel, boxAccuracy, fairTargets, type SelectableItem } from '../../core/questions/selection';
+import { loadLists } from '../../core/platform/storage';
 import { CAMBRIDGE_LEVELS, cambridgeLevelToWordList, cambridgeTopicToWordList } from '../../data/cambridge';
 import type {
   BattleConfig,

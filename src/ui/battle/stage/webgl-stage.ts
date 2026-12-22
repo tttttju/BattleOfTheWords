@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '../../../characters';
-import { awakening } from '../../../core/awakening';
+import { awakening } from '../../../core/battle/awakening';
 import type { PlayerId, RenderMode } from '../../../core/types';
 import { loadModel, modelForCharacter } from './model-source';
 import { SpriteStage, type StageSchedule } from './sprite-stage';
@@ -30,7 +30,7 @@ export interface WebGLStageOptions {
   lowFx?: boolean;
 }
 
-// 宽顶柔光箱、暖色主光与冷色补光：与 prototypes/tuantuan/viewer.mjs 的光照一致。
+// 宽顶柔光箱、暖色主光与冷色补光：与 production/prototypes/tuantuan/viewer.mjs 的光照一致。
 function makeStudioEnv(): THREE.DataTexture {
   const studio = new Float32Array(128 * 64 * 4);
   for (let j = 0; j < 64; j++) {

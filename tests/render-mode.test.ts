@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LESSONS } from '../src/core/guide';
-import { RENDER_MODES, RENDER_MODE_LABELS, renderModeLabel, renderModeOf } from '../src/core/render-mode';
-import { parseSettings } from '../src/core/storage';
+import { LESSONS } from '../src/core/guide/guide';
+import { RENDER_MODES, RENDER_MODE_LABELS, renderModeLabel, renderModeOf } from '../src/core/platform/render-mode';
+import { parseSettings } from '../src/core/platform/storage';
 import { resolveStageKind } from '../src/ui/battle/stage';
 
 describe('双渲染模式 · 画面风格设置（P0）', () => {

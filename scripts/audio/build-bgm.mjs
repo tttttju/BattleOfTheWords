@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const WORK_DIR = path.join(REPO_ROOT, 'audio-work');
+const WORK_DIR = path.join(REPO_ROOT, 'production/audio');
 const OUT_DIR = path.join(REPO_ROOT, 'src', 'assets', 'bgm');
 
 const VALID_SCENES = new Set(['lobby', 'battle', 'boss', 'study', 'explore']);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
-import { createCoopBattle } from '../src/core/coop';
-import { pickPlayerBadge } from '../src/core/badges';
+import { createBattle } from '../src/core/battle/engine';
+import { createCoopBattle } from '../src/core/battle/coop';
+import { pickPlayerBadge } from '../src/core/battle/badges';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type PlayerSummary, type WordEntry } from '../src/core/types';
 

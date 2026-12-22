@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickPlayerBadge } from '../src/core/badges';
+import { pickPlayerBadge } from '../src/core/battle/badges';
 import type { PlayerSummary } from '../src/core/types';
 
 function sum(patch: Partial<PlayerSummary> = {}): PlayerSummary {

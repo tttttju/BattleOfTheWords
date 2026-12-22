@@ -1,7 +1,7 @@
 import { characterFor } from '../../characters';
-import { levelOf, profileName, XP_PER_LEVEL } from '../../core/collection';
-import { coloringCards } from '../../core/coloring';
-import { readKey, writeKey } from '../../core/kv';
+import { levelOf, profileName, XP_PER_LEVEL } from '../../core/progression/collection';
+import { coloringCards } from '../../core/progression/coloring';
+import { readKey, writeKey } from '../../core/platform/kv';
 import type { CharacterId } from '../../core/types';
 import { printCards, saveCard } from '../common/color-export';
 import { h, onTap } from '../common/dom';

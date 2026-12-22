@@ -4,7 +4,7 @@
 // 生成：manifest.json、prompts.json、conflicts.csv、production-record.csv、
 // paths-baseline.json（升级前相对路径清单，供 verify-release 校验）、sample-plan.md。
 //
-// 用法：node scripts/pronunciation/extract-words.mjs [--out pronunciation-work]
+// 用法：node scripts/pronunciation/extract-words.mjs [--out production/pronunciation]
 // 只读仓库资源，不联网；制作机密钥通过环境变量传给供应商工具，不在本脚本里出现。
 
 import fs from 'node:fs';
@@ -82,7 +82,7 @@ function scanDir(dir) {
     .map((name) => name.slice(0, -4));
 }
 
-const outDir = path.resolve(repoRoot, argValue('--out', 'pronunciation-work'));
+const outDir = path.resolve(repoRoot, argValue('--out', 'production/pronunciation'));
 fs.mkdirSync(outDir, { recursive: true });
 
 const sampleLists = await loadSampleLists();

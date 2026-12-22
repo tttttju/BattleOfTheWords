@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { AWAKEN, GROWTH, awakening, growthStage } from '../src/core/awakening';
-import { LESSONS } from '../src/core/guide';
-import { createPractice } from '../src/core/guide-practice';
+import { AWAKEN, GROWTH, awakening, growthStage } from '../src/core/battle/awakening';
+import { LESSONS } from '../src/core/guide/guide';
+import { createPractice } from '../src/core/guide/guide-practice';
 
 it('连对逐步觉醒，断连后全部收起', () => {
   for (const part of Object.keys(AWAKEN) as (keyof typeof AWAKEN)[]) {

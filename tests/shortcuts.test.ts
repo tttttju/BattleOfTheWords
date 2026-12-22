@@ -7,9 +7,9 @@ import {
   normalizeShortcuts,
   resolveShortcut,
   updateShortcutBinding,
-} from '../src/core/shortcuts';
-import { LESSONS } from '../src/core/guide';
-import { parseSettings } from '../src/core/storage';
+} from '../src/core/platform/shortcuts';
+import { LESSONS } from '../src/core/guide/guide';
+import { parseSettings } from '../src/core/platform/storage';
 
 describe('战斗快捷键', () => {
   it('双方全部 20 个默认键位互不重叠且左右镜像对称', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createCoopAiPlayer } from '../src/core/ai';
-import { CoopEngine, createCoopBattle } from '../src/core/coop';
+import { createCoopAiPlayer } from '../src/core/battle/ai';
+import { CoopEngine, createCoopBattle } from '../src/core/battle/coop';
 import { DEFAULT_CONFIG } from '../src/core/types';
 
 const WORDS = [

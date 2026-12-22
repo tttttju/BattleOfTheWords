@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_PACKS } from '../src/data/choice-packs';
-import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../src/core/clock';
+import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../src/core/questions/clock';
 import { CLOCK_ERROR_LABELS, CLOCK_PACK_ID, CLOCK_SKILL_LABELS } from '../src/data/clock-questions';
-import { parseChoicePackText } from '../src/core/choice-pack';
-import { importListsJson } from '../src/core/storage';
-import { importWordText, parseWordText, validateForBattle } from '../src/core/wordlist';
+import { parseChoicePackText } from '../src/core/questions/choice-pack';
+import { importListsJson } from '../src/core/platform/storage';
+import { importWordText, parseWordText, validateForBattle } from '../src/core/questions/wordlist';
 import type { ChoicePack, ChoiceSubject } from '../src/core/types';
 import txtRaw from '../templates/英语词表模板.txt?raw';
 import csvRaw from '../templates/英语词表模板.csv?raw';

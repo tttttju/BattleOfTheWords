@@ -1,15 +1,15 @@
 import { beforeEach, expect, it } from 'vitest';
 import { characterFor, CHARACTER_IDS, FREE_IDS } from '../src/characters';
-import { applyBackup, buildBackup } from '../src/core/backup';
-import { profileKey } from '../src/core/collection';
-import { awardGlory, readGlory, POINTS } from '../src/core/glory';
-import { available, classroom, guardian, GUARDIANS, progress } from '../src/core/guardians';
-import { LESSONS } from '../src/core/guide';
-import { createPractice } from '../src/core/guide-practice';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
-import { defaultMasteryStore, ensureProfile, applyAnswer, MasterySession } from '../src/core/mastery';
+import { applyBackup, buildBackup } from '../src/core/platform/backup';
+import { profileKey } from '../src/core/progression/collection';
+import { awardGlory, readGlory, POINTS } from '../src/core/progression/glory';
+import { available, classroom, guardian, GUARDIANS, progress } from '../src/core/progression/guardians';
+import { LESSONS } from '../src/core/guide/guide';
+import { createPractice } from '../src/core/guide/guide-practice';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
+import { defaultMasteryStore, ensureProfile, applyAnswer, MasterySession } from '../src/core/learning/mastery';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary, type CoopSummary } from '../src/core/types';
-import { getUnlockProfile, recordDailyStampUnlock, settleUnlocks, UNLOCKS_KEY } from '../src/core/unlocks';
+import { getUnlockProfile, recordDailyStampUnlock, settleUnlocks, UNLOCKS_KEY } from '../src/core/progression/unlocks';
 import { awakened } from '../src/ui/common/legend';
 
 const battle: BattleParams = {

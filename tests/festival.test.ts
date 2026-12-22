@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fusionPractice } from '../src/core/guide-practice';
-import { FUSION_COST, FUSION_HITS } from '../src/core/coop';
-import { COSTUMES, COSTUME_STEP, fusionMove, canWear, PARTY_EVERY } from '../src/core/festival';
-import { LESSONS } from '../src/core/guide';
-import { equipUnlockItem, getUnlockProfile } from '../src/core/unlocks';
+import { fusionPractice } from '../src/core/guide/guide-practice';
+import { FUSION_COST, FUSION_HITS } from '../src/core/battle/coop';
+import { COSTUMES, COSTUME_STEP, fusionMove, canWear, PARTY_EVERY } from '../src/core/progression/festival';
+import { LESSONS } from '../src/core/guide/guide';
+import { equipUnlockItem, getUnlockProfile } from '../src/core/progression/unlocks';
 
 describe('幻兽合体', () => {
   it('先后按下，两侧各算一次，暂停不能消耗', () => {

@@ -1,6 +1,6 @@
 # 单词擂台 · 阶梯积分与防刷激励设计稿
 
-2026-12-16 · 设计稿 · 配套 [legend-heroes.md](../../legend-heroes.md) 与 [2026-12-16-data-export-design.md](2026-12-16-data-export-design.md)。
+2026-12-16 · 设计稿 · 配套 [legend-heroes.md](../../design/heroes/legend-heroes.md) 与 [2026-12-16-data-export-design.md](2026-12-16-data-export-design.md)。
 
 目标：在保持亲子友好与间隔复习体验的前提下，拉开不同难度题库的积分梯度，对「已通过且反复重刷」的低级内容做**温和递减直至 0 分**的调控，并用正向激励引导孩子持续向更高难度进阶。
 
@@ -8,7 +8,7 @@
 
 ## 一、现状与问题
 
-当前积分规则集中在 [glory.ts](../../../src/core/glory.ts) 与 [unlocks.ts](../../../src/core/unlocks.ts)：
+当前积分规则集中在 [glory.ts](../../../src/core/progression/glory.ts) 与 [unlocks.ts](../../../src/core/progression/unlocks.ts)：
 
 - 每答对 1 题固定 `+2` 分，不论一年级入门词还是高中词表；
 - 每局完赛 `+5`、胜利 `+5`、完美 `+10`、连击最高 `+18`，且每答对 10 题发 1 个宝箱（`CHEST_EVERY_CORRECT = 10`）；
@@ -43,13 +43,13 @@
 | **T3** | 进阶 | 英语初中 / KET / PET；数语科 `challenge` | **3 分** |
 | **T4** | 突破 | 英语高中；高年级综合拓展 | **4 分** |
 
-- **节奏兼容**：T2 保持与现行 `2 分/题` 一致，不破坏 [legend-heroes.md](../../legend-heroes.md) 的解锁节奏估算；T3/T4 明显加速解锁新英雄。
+- **节奏兼容**：T2 保持与现行 `2 分/题` 一致，不破坏 [legend-heroes.md](../../design/heroes/legend-heroes.md) 的解锁节奏估算；T3/T4 明显加速解锁新英雄。
 - **自建题库防刷**：自建词表与自建四选一题包统一按 **T2** 计分，防止通过自建极简题库套取 T4 高分。
 - **混合题包**：若一局内包含多档题目（如多词表合并或混合难度题包），按**每道题自身所属阶梯**分别计基础分。
 
 ### 3.2 三层温和衰减机制
 
-#### 第 1 层：单题掌握度衰减（复用 [mastery.ts](../../../src/core/mastery.ts) 的 `b: 0..5`）
+#### 第 1 层：单题掌握度衰减（复用 [mastery.ts](../../../src/core/learning/mastery.ts) 的 `b: 0..5`）
 
 按玩家作答**前**该题的掌握档位 `b` 与到期状态 `isDue` 决定单题倍率：
 
@@ -110,7 +110,7 @@
 2. **选题/选词表卡片**：
    - 已毕业题包显示金色 **「已精通」** 徽章；
    - 高阶梯题包显示 **「×2 / ×3 / ×4 积分」** 标识，引导主动选择更高挑战。
-3. **新手指引同步**（[guide.ts](../../../src/core/guide.ts)）：
+3. **新手指引同步**（[guide.ts](../../../src/core/guide/guide.ts)）：
    - 在积分/英雄解锁相关指引里用一句话说明：「新题、复习和更高难度积分更高；已经练透的题反复刷分会慢慢变少」。
 
 ---
@@ -119,7 +119,7 @@
 
 ### 6.1 存储扩展（全部兼容旧存档，纳入全量备份）
 
-在 [glory.ts](../../../src/core/glory.ts) 的 `Glory` 结构（存于 `wordarena.unlocks.v1`）中新增 3 个轻量字段：
+在 [glory.ts](../../../src/core/progression/glory.ts) 的 `Glory` 结构（存于 `wordarena.unlocks.v1`）中新增 3 个轻量字段：
 
 ```ts
 export type QuestionTier = 1 | 2 | 3 | 4;
@@ -142,12 +142,12 @@ export interface Glory {
 
 | 模块 | 改动要点 |
 |---|---|
-| `src/core/tier.ts`（新增） | 统一映射词表 / 题包 / 单题到 `T1..T4`；纯函数计算单题倍率、题包毕业判定、当日连刷倍率、降维倍率与下一级推荐 |
-| [mastery.ts](../../../src/core/mastery.ts) | `MasterySession` 在 `record()` 时读取作答前 `b` 与 `isDue`，汇总 `Participation` 的 `scoredPoints`、`effectiveCorrect`、`masteredRepeats` |
-| [glory.ts](../../../src/core/glory.ts) | `awardGlory()` 按新公式结算答题分、局奖倍率、AI 加成与跃级突破奖励，更新 `dayPlays` / `peakTier` / `tierCleared` |
-| [unlocks.ts](../../../src/core/unlocks.ts) | `CHEST_EVERY_CORRECT` 改按 `effectiveCorrect` 累加（排除 0 分熟题）；旧存档读取时自动补齐默认字段 |
+| `src/core/learning/tier.ts`（新增） | 统一映射词表 / 题包 / 单题到 `T1..T4`；纯函数计算单题倍率、题包毕业判定、当日连刷倍率、降维倍率与下一级推荐 |
+| [mastery.ts](../../../src/core/learning/mastery.ts) | `MasterySession` 在 `record()` 时读取作答前 `b` 与 `isDue`，汇总 `Participation` 的 `scoredPoints`、`effectiveCorrect`、`masteredRepeats` |
+| [glory.ts](../../../src/core/progression/glory.ts) | `awardGlory()` 按新公式结算答题分、局奖倍率、AI 加成与跃级突破奖励，更新 `dayPlays` / `peakTier` / `tierCleared` |
+| [unlocks.ts](../../../src/core/progression/unlocks.ts) | `CHEST_EVERY_CORRECT` 改按 `effectiveCorrect` 累加（排除 0 分熟题）；旧存档读取时自动补齐默认字段 |
 | [result.ts](../../../src/ui/screens/result.ts) | 结算卡显示分项明细与温和引导文案，提供一键「挑战下一级」入口 |
-| [guide.ts](../../../src/core/guide.ts) | 同步更新新手指引说明与规则数值引用 |
+| [guide.ts](../../../src/core/guide/guide.ts) | 同步更新新手指引说明与规则数值引用 |
 
 ---
 

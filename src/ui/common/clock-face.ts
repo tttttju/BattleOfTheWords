@@ -1,5 +1,5 @@
 // 认识钟表 · 钟面渲染器（纯函数：结构化数据进，SVG 元素出，不接受任何字符串 markup）。
-import { CLOCK_VIEW, clockAriaLabel, clockGeometry, clockHandTip } from '../../core/clock';
+import { CLOCK_VIEW, clockAriaLabel, clockGeometry, clockHandTip } from '../../core/questions/clock';
 import type { ClockMeta, ClockSpec } from '../../core/types';
 import { h } from './dom';
 

@@ -3,7 +3,7 @@
 设计稿：`docs/archive/specs/2026-12-08-builtin-pronunciation-design.md`。
 本目录脚本负责制作与发布流程中的可自动化环节；读音对错、音色偏好、教学清晰度
 仍由人工盲听与校听判定。所有候选与中间产物放在 `src/assets/` 之外
-（默认 `pronunciation-work/`），避免被构建误收录（§1）。
+（默认 `production/pronunciation/`），避免被构建误收录（§1）。
 
 ## 环境准备
 
@@ -24,7 +24,7 @@
 
 ## 各输出文件
 
-`extract-words.mjs` 写入 `pronunciation-work/`：
+`extract-words.mjs` 写入 `production/pronunciation/`：
 
 - `manifest.json` — 当前内置音频的词键、合并释义、所属词表、样词标记、多释义标记。包含主题词表、研究与论证、一至五年级及剑桥分级词汇。
 - `prompts.json` — 逐词生成输入（正文只传目标词；多释义词把释义放进指令字段，生成前需先完成 `conflicts.csv` 评审）。

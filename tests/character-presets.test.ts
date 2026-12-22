@@ -1,7 +1,7 @@
 import { characterFor } from '../src/characters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadCharacterPreset, loadCustomCharacter, loadUploadedCharacter, saveCustomCharacter, selectCharacterPreset } from '../src/core/custom-character';
-import type { CustomCharacter } from '../src/core/custom-character';
+import { loadCharacterPreset, loadCustomCharacter, loadUploadedCharacter, saveCustomCharacter, selectCharacterPreset } from '../src/core/progression/custom-character';
+import type { CustomCharacter } from '../src/core/progression/custom-character';
 
 const upload: CustomCharacter = { name: '自己画的龙', base: 'blaze', image: 'data:image/png;base64,AA==' };
 

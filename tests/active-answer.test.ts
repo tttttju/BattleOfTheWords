@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { activeTask, inputState } from '../src/core/active-answer';
-import { makeChoiceQuestion } from '../src/core/choice-questions';
+import { activeTask, inputState } from '../src/core/battle/active-answer';
+import { makeChoiceQuestion } from '../src/core/questions/choice-questions';
 import { MATH_PACK } from '../src/data/math';
 import { mulberry32 } from '../src/core/rng';
 import type { Question } from '../src/core/types';

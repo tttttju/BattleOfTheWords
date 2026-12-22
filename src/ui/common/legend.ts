@@ -1,5 +1,5 @@
 import type { CharacterId } from '../../core/types';
-import { WORLDS, type World } from '../../core/festival';
+import { WORLDS, type World } from '../../core/progression/festival';
 import { h } from './dom';
 
 const art = import.meta.glob<string>('../../assets/legend/*.webp', { eager: true, import: 'default' });

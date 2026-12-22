@@ -1,7 +1,7 @@
-import { awakening } from '../../core/awakening';
-import { profileKey } from '../../core/collection';
+import { awakening } from '../../core/battle/awakening';
+import { profileKey } from '../../core/progression/collection';
 import type { BattleParams, PlayerId } from '../../core/types';
-import { getUnlockProfile, type UnlockProfile } from '../../core/unlocks';
+import { getUnlockProfile, type UnlockProfile } from '../../core/progression/unlocks';
 import { h } from './dom';
 import { petSvg } from './pet-art';
 

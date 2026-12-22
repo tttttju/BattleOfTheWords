@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BACKUP_AT_KEY } from '../src/core/backup';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
+import { BACKUP_AT_KEY } from '../src/core/platform/backup';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 import {
   SNAPSHOT_AUTO_KEY,
   SNAPSHOT_MARK_KEY,
@@ -17,7 +17,7 @@ import {
   snapshotHash,
   useSnapshotDriver,
   type SnapshotMeta,
-} from '../src/core/snapshots';
+} from '../src/core/platform/snapshots';
 
 describe('自动存档快照', () => {
   const originalLs = (globalThis as any).localStorage;

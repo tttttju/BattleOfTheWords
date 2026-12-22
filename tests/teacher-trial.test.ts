@@ -1,10 +1,10 @@
 import { beforeEach, expect, it } from 'vitest';
-import { actionCounts, finishTrial, loadTrial, newTrial, participant, saveTrial, trialBattle } from '../src/core/trial';
-import { removeKey, writeKey } from '../src/core/kv';
-import { lastGame, rememberGame } from '../src/core/last-game';
-import { loadSettings } from '../src/core/storage';
-import { createBattle } from '../src/core/engine';
-import { createCoopBattle } from '../src/core/coop';
+import { actionCounts, finishTrial, loadTrial, newTrial, participant, saveTrial, trialBattle } from '../src/core/modes/trial';
+import { removeKey, writeKey } from '../src/core/platform/kv';
+import { lastGame, rememberGame } from '../src/core/battle/last-game';
+import { loadSettings } from '../src/core/platform/storage';
+import { createBattle } from '../src/core/battle/engine';
+import { createCoopBattle } from '../src/core/battle/coop';
 
 beforeEach(() => {
   removeKey('wordarena.trial.v1');

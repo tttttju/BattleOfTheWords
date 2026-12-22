@@ -1,5 +1,5 @@
 import { CHARACTERS } from '../../characters';
-import { loadCharacterPreset, loadUploadedCharacter, selectCharacterPreset } from '../../core/custom-character';
+import { loadCharacterPreset, loadUploadedCharacter, selectCharacterPreset } from '../../core/progression/custom-character';
 import type { CustomCharacterId } from '../../core/types';
 import { CHARACTER_PRESETS } from '../../data/character-presets';
 import { h, onTap } from '../common/dom';
