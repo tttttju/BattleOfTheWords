@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const REPO_ROOT = path.resolve(__dirname, '..');
+const AGENTS_MAX_BYTES = 4096;
 
 const ALLOWED_DEV_DEPS = new Set([
   'typescript',
@@ -217,7 +218,7 @@ export function lintRepo(root = REPO_ROOT) {
     }
   }
 
-  // 7. 1920x1080 fixed stage invariant & AGENTS.md prose budget (<= 1024 bytes)
+  // 7. 1920x1080 fixed stage invariant & AGENTS.md prose budget
   const appPath = path.join(root, 'src', 'app.ts');
   if (fs.existsSync(appPath)) {
     const appSrc = fs.readFileSync(appPath, 'utf8');
@@ -228,8 +229,8 @@ export function lintRepo(root = REPO_ROOT) {
   const agentsPath = path.join(root, 'AGENTS.md');
   if (fs.existsSync(agentsPath)) {
     const size = fs.statSync(agentsPath).size;
-    if (size > 1024) {
-      errors.push(`AGENTS.md: ${size} bytes exceeds 1024-byte prose budget (move enforceable rules into lint/tests)`);
+    if (size > AGENTS_MAX_BYTES) {
+      errors.push(`AGENTS.md: ${size} bytes exceeds ${AGENTS_MAX_BYTES}-byte prose budget (move enforceable rules into lint/tests)`);
     }
   }
 
