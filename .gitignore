@@ -12,3 +12,5 @@ _tasks/
 pronunciation-work/html-size.json
 dist-lite
 dist-hosted/
+voice-work/raw/
+.DS_Store
