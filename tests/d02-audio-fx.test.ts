@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAudio } from '../src/audio/audio';
-import { parseSettings } from '../src/core/storage';
+import { parseSettings } from '../src/core/platform/storage';
 
 describe('分层音乐、听力避让与低特效模式（D02）', () => {
   it('createAudio 支持分层切换与听力避让状态管理且在无浏览器音频时不抛错', () => {

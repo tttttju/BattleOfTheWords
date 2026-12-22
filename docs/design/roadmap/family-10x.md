@@ -25,7 +25,7 @@
 - 零运行时依赖；ES2017 和 Chrome 61 兼容，CSS 不用 flex `gap`，不用嵌套写法。
 - UI 事件用 `onTap`；可点区域 ≥ 90×90；按钮文字 ≥ 36px；不依赖悬停或长按。
 - 简体中文，文案短，像游戏不像说明书。
-- 改了玩家能看到的功能，就要同步更新 `src/core/guide.ts`、`docs/guides/guide.md` 和相关测试。
+- 改了玩家能看到的功能，就要同步更新 `src/core/guide/guide.ts`、`docs/guides/guide.md` 和相关测试。
 - 每个里程碑结束时，在 `word-arena/` 里依次跑通 `npm run lint`、`typecheck`、`test`、`build`。
 
 ## 1. 路线总览
@@ -65,7 +65,7 @@ flowchart LR
 
 **目标**：不联网、不记名字，也能自动算出再战率、回访天数、开局耗时，由家长一键导出。
 
-### 数据结构 · 新增 `src/core/metrics.ts`
+### 数据结构 · 新增 `src/core/analytics/metrics.ts`
 
 ```ts
 export const METRICS_KEY = 'wordarena.metrics.v1';
@@ -96,7 +96,7 @@ export function exportMetrics(now: number): string;                     // JSON�
 | `open`、`home` | `src/app.ts` 的 `startApp`，以及 `ctx.go('home')` 挂载完成后 |
 | `start`、`first-q`、`end` | `src/ui/battle/battle.ts`：开局、首题渲染，以及第 302 行 `recordBattleHistory` 和第 1092 行 `flushPlaytime` 附近 |
 | `after` | `src/ui/screens/result.ts`：再战（第 444、451、571 行）、复习、设置、回大厅、下一关等按钮的回调 |
-| `daily-stamp` | `src/core/mastery.ts` 发星章的地方 |
+| `daily-stamp` | `src/core/learning/mastery.ts` 发星章的地方 |
 
 ### 导出入口
 先放在现有“教师工具”面板（`home.ts` 第 137 行）里的「导出试玩数据」，M2 再移进家长中心。导出的 JSON 里附一段中文汇总，可以直接对照填写 `项目计划.md` 的计分表。
@@ -128,7 +128,7 @@ export function exportMetrics(now: number): string;                     // JSON�
 ```
 
 - **一个人打 / 两个人打**：有可用的上次配置（`lastGame()`）就沿用学科、题包和角色，把人数改成 AI 或双人后直接进战斗。没有就用默认快速局：英语一年级词表、焰对霜、短局、每题不限时，AI 选中档。
-- 在 `setup.ts` 里抽出纯函数 `quickBattle(settings, players: 1 | 2): BattleParams`，放到新文件 `src/core/quick.ts`，便于测试。
+- 在 `setup.ts` 里抽出纯函数 `quickBattle(settings, players: 1 | 2): BattleParams`，放到新文件 `src/core/battle/quick.ts`，便于测试。
 - 第二行入口沿用现有按钮，只调整样式和位置。
 - 右上角「家长」进入家长中心，用 `playtime.ts` 里现成的 `createParentChallenge` 做算术验证。
 
@@ -144,7 +144,7 @@ export function exportMetrics(now: number): string;                     // JSON�
 | 其他 | 教师工具（原样保留，折叠到最后） |
 
 ### 配套
-- `src/core/guide.ts`、`docs/guides/guide.md`：更新“首页”和“开局”相关篇目，入口名称要和界面一致。
+- `src/core/guide/guide.ts`、`docs/guides/guide.md`：更新“首页”和“开局”相关篇目，入口名称要和界面一致。
 - `src/styles/screens.css`：新增首页布局样式，遵守 Chrome 61 CSS 规则。
 - 顺带拆分 `home.ts`：把首页按钮分组函数拆出来，避免继续变大。
 
@@ -158,7 +158,7 @@ export function exportMetrics(now: number): string;                     // JSON�
 
 ## M3 · 档案备份与迁移（2 人日）
 
-### 新增 `src/core/backup.ts`
+### 新增 `src/core/platform/backup.ts`
 
 ```ts
 export interface BackupFile {
@@ -182,7 +182,7 @@ export async function requestPersist(): Promise<'granted' | 'denied' | 'unsuppor
 
 ### 自动存档快照（2026-12-15 追加）
 
-- 新增 `src/core/snapshots.ts`：复用 `buildPayload()` 生成白名单快照，写入 IndexedDB（`wordarena.snapshots.v1`），不占 localStorage 的 5MB 配额。
+- 新增 `src/core/platform/snapshots.ts`：复用 `buildPayload()` 生成白名单快照，写入 IndexedDB（`wordarena.snapshots.v1`），不占 localStorage 的 5MB 配额。
 - 触发：打开页面、进入家长中心、结算页各尝试一次；5 分钟内节流，内容哈希相同不重复写。
 - 保留：最近 7 个有快照的日期各一份，再往前每个自然周一份；改数据后当天只留最新副本，单份典型 30～150KB。
 - 恢复：`applyBackup()` 原样写入，失败字段照旧报告；自动快照只解决误删和改坏，换设备仍靠导出文件。
@@ -211,13 +211,13 @@ export async function requestPersist(): Promise<'granted' | 'denied' | 'unsuppor
 
 ## M4 · 本周战报（2～3 人日）
 
-### 数据补充（`src/core/mastery.ts`，向后兼容）
+### 数据补充（`src/core/learning/mastery.ts`，向后兼容）
 在 `MasteryProfile` 里加一个可选字段 `agg?: Record<string, [answered, right, newlyMastered]>`，按 `dayKey` 记录，只保留 60 天（复用 `MAX_DAYS`）。在 `applyAnswer` 中累计；档位升到 `MASTERED_BOX` 时，`newlyMastered` 加 1。旧档案没有这个字段时按 0 处理。
 
-### 新增 `src/core/weekly.ts`（纯函数）
+### 新增 `src/core/learning/weekly.ts`（纯函数）
 `weeklyReport(profile, now)` 返回：本周练习天数、答题数、正确率、新掌握数、到期待复习数、易错前 5（按本周答错次数排序，带中文和英文）、与上周对比（箭头加差值）。
 
-### 界面 · `src/ui/common/weekly-modal.ts`
+### 界面 · `src/ui/modals/weekly-modal.ts`
 从家长中心「看进度」进入，按玩家切换。所有内容放在一屏内，方便家长截图发给家人。底部按钮「用易错词开一局」，直接开复习局（复用 `buildReviewBattle`）。
 
 ### 测试 · 新增 `tests/weekly.test.ts`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AI_PROFILES, createAiPlayer } from '../src/core/ai';
-import { createBattle } from '../src/core/engine';
+import { AI_PROFILES, createAiPlayer } from '../src/core/battle/ai';
+import { createBattle } from '../src/core/battle/engine';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type WordEntry } from '../src/core/types';
 

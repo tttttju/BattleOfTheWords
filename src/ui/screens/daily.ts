@@ -1,28 +1,28 @@
-import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS, REGIONS } from '../../core/planet';
+import { buildPlanet, planetCatalog, PLANET_STEPS, PLANET_SUBJECTS, REGIONS } from '../../core/learning/planet';
 import { SUBJECT_LABELS, type Subject } from '../../core/types';
 import { planetScene } from '../common/planet';
 import { canSpeak, canSpeakChinese, speakChinese, speakEnglish, stopSpeaking } from '../../audio/speech';
-import { activeTask } from '../../core/active-answer';
+import { activeTask } from '../../core/battle/active-answer';
 import { answerPad } from '../common/active-answer';
 import { summonScene } from '../common/guardian-book';
-import { recordDailyStampUnlock } from '../../core/unlocks';
-import { POINTS as GLORY } from '../../core/glory';
+import { recordDailyStampUnlock } from '../../core/progression/unlocks';
+import { POINTS as GLORY } from '../../core/progression/glory';
 import type { MountFn } from '../../app';
-import { dailySource } from '../../core/daily';
+import { dailySource } from '../../core/learning/daily';
 import {
   applyAnswer, choiceArchiveKeys, DAILY_GOAL, dailyProgress, dayKey, ensureProfile, isDue, loadMastery,
   MASTERED_BOX, masteryStats, saveMastery, starState, type MasteryItem, wordKey,
-} from '../../core/mastery';
-import { formatRemainingBadge, getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
+} from '../../core/learning/mastery';
+import { formatRemainingBadge, getPlaytimeStatus, recordPlaytime } from '../../core/learning/playtime';
 import type { BattleQuestion } from '../../core/types';
-import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/match-log';
-import { ensureInstall, pidForName } from '../../core/install';
+import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/analytics/match-log';
+import { ensureInstall, pidForName } from '../../core/analytics/install';
 import { h, onTap } from '../common/dom';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
-import { clockAriaLabel } from '../../core/clock';
+import { clockAriaLabel } from '../../core/questions/clock';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
-import { openRestLockModal } from '../common/playtime-modal';
+import { openRestLockModal } from '../modals/playtime-modal';
 import { selectPlayer } from './roster';
 
 const POINTS = [[142, 214], [381, 99], [640, 170], [900, 82], [981, 340], [675, 394], [397, 330]];

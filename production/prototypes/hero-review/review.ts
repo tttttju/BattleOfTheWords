@@ -1,5 +1,5 @@
 import { CHARACTERS, CHARACTER_GROUPS, FREE_IDS } from '../../../src/characters';
-import { BOOK_ORDER } from '../../../src/core/guardians';
+import { BOOK_ORDER } from '../../../src/core/progression/guardians';
 import { awakened } from '../../../src/ui/common/legend';
 import { portraitStyle } from '../../../src/ui/common/portrait';
 import { h } from '../../../src/ui/common/dom';

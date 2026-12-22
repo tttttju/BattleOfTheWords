@@ -1,4 +1,4 @@
-import { growthStage } from '../../core/awakening';
+import { growthStage } from '../../core/battle/awakening';
 import type { PetId } from '../../data/unlock-catalog';
 
 const NS = 'http://www.w3.org/2000/svg';

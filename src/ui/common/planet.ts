@@ -1,4 +1,4 @@
-import { PLANET_SUBJECTS, type Planet } from '../../core/planet';
+import { PLANET_SUBJECTS, type Planet } from '../../core/learning/planet';
 import type { Subject } from '../../core/types';
 import { h } from './dom';
 

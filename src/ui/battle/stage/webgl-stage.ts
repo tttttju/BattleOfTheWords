@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CharacterDef } from '../../../characters';
-import { awakening } from '../../../core/awakening';
+import { awakening } from '../../../core/battle/awakening';
 import type { PlayerId, RenderMode } from '../../../core/types';
 import { loadModel, modelForCharacter } from './model-source';
 import { SpriteStage, type StageSchedule } from './sprite-stage';

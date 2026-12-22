@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { autoSuperEnabled, createBattle } from '../src/core/engine';
-import { parseSettings } from '../src/core/storage';
+import { autoSuperEnabled, createBattle } from '../src/core/battle/engine';
+import { parseSettings } from '../src/core/platform/storage';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type PlayerId, type WordEntry } from '../src/core/types';
 

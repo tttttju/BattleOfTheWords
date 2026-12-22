@@ -1,30 +1,30 @@
 import type { MountFn } from '../../app';
 import { characterFor, type CharacterDef } from '../../characters';
-import { needsBackupReminder } from '../../core/backup';
-import { profileKey } from '../../core/collection';
-import { readKey } from '../../core/kv';
-import { syncLastGame } from '../../core/last-game';
-import { REVIEW_MIN } from '../../core/modes';
-import { formatRemainingBadge, getPlaytimeStatus } from '../../core/playtime';
-import { track } from '../../core/metrics';
-import { quickBattle } from '../../core/quick';
-import { buildTodayPlan, resolveTodayPlanLaunch } from '../../core/today-plan';
+import { needsBackupReminder } from '../../core/platform/backup';
+import { profileKey } from '../../core/progression/collection';
+import { readKey } from '../../core/platform/kv';
+import { syncLastGame } from '../../core/battle/last-game';
+import { REVIEW_MIN } from '../../core/battle/modes';
+import { formatRemainingBadge, getPlaytimeStatus } from '../../core/learning/playtime';
+import { track } from '../../core/analytics/metrics';
+import { quickBattle } from '../../core/battle/quick';
+import { buildTodayPlan, resolveTodayPlanLaunch } from '../../core/learning/today-plan';
 import {
   getUnlockProfile,
   pendingUnlockBadgeCount,
   recordUnlockLogin,
-} from '../../core/unlocks';
+} from '../../core/progression/unlocks';
 import type { ThemeId } from '../../core/types';
-import { loadCurrentUser, userLabel } from '../../core/user';
+import { loadCurrentUser, userLabel } from '../../core/platform/user';
 import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
-import { openHistoryModal } from '../common/history-modal';
+import { openHistoryModal } from '../modals/history-modal';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
 import { petSvg } from '../common/pet-art';
-import { openParentGateModal, openPlaytimeModal, openRestLockModal } from '../common/playtime-modal';
+import { openParentGateModal, openPlaytimeModal, openRestLockModal } from '../modals/playtime-modal';
 import { buildReviewBattle, reviewStatus } from '../common/review';
-import { openDailyQuestModal, showUnlockBanner } from '../common/unlock-modals';
+import { openDailyQuestModal, showUnlockBanner } from '../modals/unlock-modals';
 import { openCollection } from './collection';
 import { selectPlayer } from './roster';
 

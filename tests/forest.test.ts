@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createCoopBattle, createCoopChoiceBattle } from '../src/core/coop';
-import { expedition, FOREST, forestProgress, forestResult, unlocked } from '../src/core/forest';
-import { removeKey, writeKey } from '../src/core/kv';
+import { createCoopBattle, createCoopChoiceBattle } from '../src/core/battle/coop';
+import { expedition, FOREST, forestProgress, forestResult, unlocked } from '../src/core/modes/forest';
+import { removeKey, writeKey } from '../src/core/platform/kv';
 import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type PlayerId } from '../src/core/types';
 
 const key = 'wordarena.forest.v1';

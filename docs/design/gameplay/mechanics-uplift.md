@@ -12,13 +12,13 @@
 
 | 事实 | 出处 |
 |---|---|
-| 降维判定 `tier <= peakTier - 2`，peakTier 跨学科混算 | `src/core/glory.ts`、`src/core/tier.ts` `computePeakTier` |
-| 打卡 `streakDays` 为"昨天没来即归 1"的硬连续 | `src/core/unlocks.ts` |
-| 首页一键局 AI 固定 `normal`；自适应难度只接入了今日编排 | `src/core/quick.ts`、`src/core/today-plan.ts` `adaptiveAiFromProfile` |
-| 每日修炼单题复习固定 `en2zh` | `src/core/daily.ts` `wordQuestion` |
-| `calib` 每局采集各档位实际答对/作答数，但预测仍用静态表 | `src/core/mastery.ts`、`src/core/selection.ts` `MASTERY_BOX_ACCURACY` |
+| 降维判定 `tier <= peakTier - 2`，peakTier 跨学科混算 | `src/core/progression/glory.ts`、`src/core/learning/tier.ts` `computePeakTier` |
+| 打卡 `streakDays` 为"昨天没来即归 1"的硬连续 | `src/core/progression/unlocks.ts` |
+| 首页一键局 AI 固定 `normal`；自适应难度只接入了今日编排 | `src/core/battle/quick.ts`、`src/core/learning/today-plan.ts` `adaptiveAiFromProfile` |
+| 每日修炼单题复习固定 `en2zh` | `src/core/learning/daily.ts` `wordQuestion` |
+| `calib` 每局采集各档位实际答对/作答数，但预测仍用静态表 | `src/core/learning/mastery.ts`、`src/core/questions/selection.ts` `MASTERY_BOX_ACCURACY` |
 | 公平出题要求双方署名；匿名亲子局不生效 | `src/ui/common/review.ts`、使用说明 |
-| 合作局倒地者 `question = null`，只能旁观 | `src/core/coop.ts` `damagePlayer` |
+| 合作局倒地者 `question = null`，只能旁观 | `src/core/battle/coop.ts` `damagePlayer` |
 | 十二英雄换边模拟胜率 45.2%～53.6%；星（nova）45.2% 偏弱；瑞兽带宽 43.4%～55.8% | [b-stage.md](../roadmap/b-stage.md)、项目计划 R 段 |
 
 ## 2. A 批 · 规则级修正（低风险、高确定性）
@@ -34,7 +34,7 @@
 
 - **问题**：北极星是一周主动打开 ≥4 天；硬连续 streak 下，每周一三五日玩的孩子永远停在 1～2 天，打卡里程碑拿不到，机制在惩罚目标节奏（真实家庭数据 7 天活跃 4 天、中间断档 2 天已印证）。
 - **改动**：新增周目标层"本自然周（周一 0:00 起）累计 4 个有效学习日 → 周末宝箱"，计数口径与有效学习日对齐（完赛或获得每日星章均算，不只依赖每日修炼 `mastery.stamps`，避免高频打双人/巨龙的家庭漏领），复用现有宝箱发放通道；硬连续 streak 保留为额外彩蛋，不作主激励。
-- **同步**：属玩家可见功能，落地时更新 `src/core/guide.ts` 对应章节与练习、家长周报文案。
+- **同步**：属玩家可见功能，落地时更新 `src/core/guide/guide.ts` 对应章节与练习、家长周报文案。
 - **验收**：单测覆盖跨周清零、周内第 4 个有效学习日触发、重复领取拦截、旧档兼容；周宝箱计入现有红点口径。
 
 ### A3 一键开局接入自适应 AI
@@ -110,4 +110,4 @@
 | 第三批（F04 一周试玩收数后） | C6（匿名与新题包兜底） + C7 | F04 亲子观察证实痛点 |
 | 持续 | D8 / D9 / B6 | 每项过换边模拟门槛与真人数据确认 |
 
-每批统一执行 `npm run lint`、`npm run typecheck`、`npm test`、`npm run build`；涉及对战与出题的批次另跑 `npm run e2e` 与确定性回放回归。玩家可见改动（A2、B4、C7）同步 `src/core/guide.ts` 与相关练习、测试。方案获批后在[项目计划](../../../项目计划.md)追加阶段与任务，不在本文档另建任务清单。
+每批统一执行 `npm run lint`、`npm run typecheck`、`npm test`、`npm run build`；涉及对战与出题的批次另跑 `npm run e2e` 与确定性回放回归。玩家可见改动（A2、B4、C7）同步 `src/core/guide/guide.ts` 与相关练习、测试。方案获批后在[项目计划](../../../项目计划.md)追加阶段与任务，不在本文档另建任务清单。

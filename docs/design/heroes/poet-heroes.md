@@ -70,14 +70,14 @@
 
 |触点|改动|
 |---|---|
-|[guardians.ts](../../../src/core/guardians.ts)|BOOK_ORDER 追加八条：id、name、score、series（唐诗四友/宋词四友）、move、element、line、pinyin、color，显式指定系列与主色，沿用瑞兽写法|
+|[guardians.ts](../../../src/core/progression/guardians.ts)|BOOK_ORDER 追加八条：id、name、score、series（唐诗四友/宋词四友）、move、element、line、pinyin、color，显式指定系列与主色，沿用瑞兽写法|
 |[characters.ts](../../../src/characters.ts)|由 GUARDIANS 自动生成，无需新增 element 枚举；核对系列色回退分支|
-|[heroes.ts](../../../src/core/heroes.ts)|进阶天赋引用：李白/辛弃疾→焰，杜甫/苏轼→霜，孟浩然/杨万里→雷，王维/李清照→风；经典局不创建|
+|[heroes.ts](../../../src/core/battle/heroes.ts)|进阶天赋引用：李白/辛弃疾→焰，杜甫/苏轼→霜，孟浩然/杨万里→雷，王维/李清照→风；经典局不创建|
 |素材|src/assets/chars/{id}-{portrait,idle,attack,hit,win}.webp 与 src/assets/legend/{id}.webp，id 为 libai、dufu、haoran、wangwei、sushi、qingzhao、wanli、qiji|
 |element 与主色|李白 star #9fc6ff、杜甫 leaf #8fbf5f、孟浩然 wind #ffb45e、王维 ink #5ec2b0、辛弃疾 thunder #e8a23c、苏轼 surge #4f9fe0、杨万里 water #6fd694、李清照 lotus #f28fb4|
 |音频|8 句报名字＋8 句胜利名句，按角色标识内嵌两版构建|
 |图鉴与选人|新增两个四人组分页，沿用 K07 分页规范，不把标签挤进一行；诗卷卡随第二批|
-|指引与测试|同步 [guide.ts](../../../src/core/guide.ts)、guide-practice 与相关测试；名册检查 tests/hero-design.test.ts 增补 101～108；平衡模拟走 D10 门禁（新英雄对 20 位轮换胜率 45%～55%）|
+|指引与测试|同步 [guide.ts](../../../src/core/guide/guide.ts)、guide-practice 与相关测试；名册检查 tests/hero-design.test.ts 增补 101～108；平衡模拟走 D10 门禁（新英雄对 20 位轮换胜率 45%～55%）|
 
 ## 七、分批交付与验收
 

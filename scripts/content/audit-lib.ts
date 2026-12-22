@@ -1,5 +1,5 @@
 import type { ChoiceEntry, ChoicePack, ChoiceSubject, WordList } from '../../src/core/types';
-import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/clock';
+import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/questions/clock';
 
 export interface AuditIssue {
   severity: 'error' | 'warn' | 'info';

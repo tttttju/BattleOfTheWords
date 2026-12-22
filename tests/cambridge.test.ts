@@ -7,7 +7,7 @@ import {
   cambridgeWordsForLevel,
   cambridgeWordsForTopic,
 } from '../src/data/cambridge';
-import { validateForBattle } from '../src/core/wordlist';
+import { validateForBattle } from '../src/core/questions/wordlist';
 
 describe('剑桥五级主题词库', () => {
   it('完整收录 5 个等级、52 个主题与 1095 条词条', () => {

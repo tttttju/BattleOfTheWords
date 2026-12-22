@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack } from '../src/data/choice-packs';
 import { MATH_STUDY_GRADES, mathStudyForPack } from '../src/data/math-grade-packs';
-import { formatClockTime } from '../src/core/clock';
+import { formatClockTime } from '../src/core/questions/clock';
 
 const levels = ['basic', 'intermediate', 'challenge'] as const;
 const grades = ['一', '二', '三', '四', '五', '六'];

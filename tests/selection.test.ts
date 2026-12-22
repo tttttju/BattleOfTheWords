@@ -10,7 +10,7 @@ import {
   pickByTarget,
   predictItem,
   type SelectableItem,
-} from '../src/core/selection';
+} from '../src/core/questions/selection';
 import type { ItemSelector } from '../src/core/types';
 
 function selector(values: Record<string, number>, target?: number): ItemSelector {

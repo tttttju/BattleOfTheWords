@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { choicePackForbiddenFieldError, choicePackFromMissed, parseChoicePackText } from '../src/core/choice-pack';
-import { deleteChoicePack, loadCustomChoicePacks, loadSettings, saveChoicePack, saveSettings } from '../src/core/storage';
+import { choicePackForbiddenFieldError, choicePackFromMissed, parseChoicePackText } from '../src/core/questions/choice-pack';
+import { deleteChoicePack, loadCustomChoicePacks, loadSettings, saveChoicePack, saveSettings } from '../src/core/platform/storage';
 import type { ChoicePack } from '../src/core/types';
 
 function memoryStorage(): Storage {

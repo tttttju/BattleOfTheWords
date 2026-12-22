@@ -8,9 +8,9 @@ import {
   loadSettings,
   saveList,
   saveSettings,
-} from '../src/core/storage';
-import { loadCustomCharacter, saveCustomCharacter } from '../src/core/custom-character';
-import { COOP_TARGET_HITS_DEFAULT, COOP_TARGET_HITS_MAX } from '../src/core/coop';
+} from '../src/core/platform/storage';
+import { loadCustomCharacter, saveCustomCharacter } from '../src/core/progression/custom-character';
+import { COOP_TARGET_HITS_DEFAULT, COOP_TARGET_HITS_MAX } from '../src/core/battle/coop';
 import { DEFAULT_CONFIG, type WordList } from '../src/core/types';
 
 function memoryStorage(): Storage {

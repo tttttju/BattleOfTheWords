@@ -1,25 +1,25 @@
-import { coloringCards } from '../../core/coloring';
+import { coloringCards } from '../../core/progression/coloring';
 import { coloringButton } from './coloring';
 import { portraitStyle } from '../common/portrait';
 import { simpleFx } from '../common/legend';
 import { speakName, stopName } from '../../audio/beast';
 import { paintPixiu, pixiuLevel, PALETTE } from '../common/pixiu';
 import { heroBook } from '../common/guardian-book';
-import { BOOK_ORDER as GUARDIANS, available, progress } from '../../core/guardians';
+import { BOOK_ORDER as GUARDIANS, available, progress } from '../../core/progression/guardians';
 import { costume } from '../common/festival';
 import type { AppContext } from '../../app';
 import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
 import {
   MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL, levelOf, profileKey, profileKeys,
   profileName, setOriginal, shelfFor, type CollectionResult, type Earned, type Reward,
-} from '../../core/collection';
-import { loadCustomCharacter } from '../../core/custom-character';
-import { syncLastGame } from '../../core/last-game';
-import { loadMastery } from '../../core/mastery';
-import { loadRoster } from '../../core/storage';
-import { isCelStyleHero, rewardTitleFor } from '../../core/hero-growth';
+} from '../../core/progression/collection';
+import { loadCustomCharacter } from '../../core/progression/custom-character';
+import { syncLastGame } from '../../core/battle/last-game';
+import { loadMastery } from '../../core/learning/mastery';
+import { loadRoster } from '../../core/platform/storage';
+import { isCelStyleHero, rewardTitleFor } from '../../core/progression/hero-growth';
 import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
-import { TANG_REWARDS } from '../../core/tang-growth';
+import { TANG_REWARDS } from '../../core/progression/tang-growth';
 import { decorateHero } from '../common/appearance';
 import {
   renderAchievementsTab,
@@ -30,8 +30,8 @@ import {
 import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import { petSvg } from '../common/pet-art';
-import { openChestModal } from '../common/unlock-modals';
-import { canAffordPet, canAffordWorkshop, getUnlockProfile, SHARDS_PER_SYNTH } from '../../core/unlocks';
+import { openChestModal } from '../modals/unlock-modals';
+import { canAffordPet, canAffordWorkshop, getUnlockProfile, SHARDS_PER_SYNTH } from '../../core/progression/unlocks';
 import { ACHIEVEMENTS, PETS, STICKERS, TITLES } from '../../data/unlock-catalog';
 
 type Pair = Pick<BattleParams, 'names' | 'chars' | 'ai'>;

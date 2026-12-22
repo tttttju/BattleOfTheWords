@@ -1,6 +1,6 @@
 # 星火大陆 · 百位英雄设定与美术规范
 
-[项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [荣耀配置](../../../src/core/guardians.ts) · [渲染路线](../visual/dual-render-plan.md)
+[项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [荣耀配置](../../../src/core/progression/guardians.ts) · [渲染路线](../visual/dual-render-plan.md)
 
 ## 一场跨越八地的擂台赛
 
@@ -116,14 +116,14 @@
 
 每位新增可培养英雄同步交付五张独立黑白线稿，基础六图另计。保持五官、比例和招牌道具，依次画初见、日常、招式、冒险和典藏。白底黑线，保留大块闭合涂色区，不把标题、单词、姓名画进图片。低等级少用细碎花纹。按 A4 打印检查边缘、线宽和角色辨识度。
 
-1. 在 [角色卡目录](../../../src/core/coloring.ts) 添加同 ID 的主题及双语词。问候和绝招名称取自角色表。预设共用同一套画稿，用户上传的照片不生成卡片。
-2. 在 [涂色卡目录](../../../src/assets/coloring/) 放入 `ID-3.webp`、`ID-5.webp`、`ID-10.webp`、`ID-15.webp`、`ID-20.webp`。等级取自 [收藏配置](../../../src/core/collection.ts) 的 COLOR_LEVELS。离线构建自动收录，按玩家与英雄熟练度解锁。
+1. 在 [角色卡目录](../../../src/core/progression/coloring.ts) 添加同 ID 的主题及双语词。问候和绝招名称取自角色表。预设共用同一套画稿，用户上传的照片不生成卡片。
+2. 在 [涂色卡目录](../../../src/assets/coloring/) 放入 `ID-3.webp`、`ID-5.webp`、`ID-10.webp`、`ID-15.webp`、`ID-20.webp`。等级取自 [收藏配置](../../../src/core/progression/collection.ts) 的 COLOR_LEVELS。离线构建自动收录，按玩家与英雄熟练度解锁。
 3. 运行 npm run lint 检查缺图、文件头与重复内容。类型检查和 [全角色测试](../../../tests/coloring.test.ts) 核对目录、标题、词汇和资源映射。构建后用外部 playwright-core 运行 `node scripts/acceptance/coloring.cjs dist/index.html` 做离线回归。另在收藏室逐一核对新角色五张图与标题、招式及配色参考。
 
 ### 每组交付检查
 
 - 一人六图，百人合计 600 张基础交付物。56 人基线已有 280 张基础图和 56 张觉醒图（**56/56 觉醒全覆盖，原 12 位 2D 描边角色已 12/12 全部重绘为 512px 定格木偶全套五姿态**），余下 44×6 张新图与 16 位 310px 守护者高清化另计，可运行 `npm run art:audit` 核对精确清单。
-- 3D 舞台（[three-actor.ts](../../../src/ui/battle/stage/three-actor.ts)）已同步接入收藏室 1～20 级升级外观（星芒/欢呼/流星/极光环/星环/浮空星耀桂冠），与 2D 共享 [hero-growth.ts](../../../src/core/hero-growth.ts) 规则。
+- 3D 舞台（[three-actor.ts](../../../src/ui/battle/stage/three-actor.ts)）已同步接入收藏室 1～20 级升级外观（星芒/欢呼/流星/极光环/星环/浮空星耀桂冠），与 2D 共享 [hero-growth.ts](../../../src/core/progression/hero-growth.ts) 规则。
 - 先画一位的待机、头像、觉醒对照，再核准整组。并排检查母样、同物种、同队剪影和左右镜像。深色、浅色、暖色场景下复核透明边缘、头肩占比、脚底、眼神、持物和配色。逐帧检查切换是否跳位、动作能否中断。
 - 固定 1920×1080 等比缩放，正文 ≥28px、按钮字 ≥36px、触区 ≥90×90。1～3 米实看，孩子不看字能指出同一角色的头像、待机和觉醒，记录混淆对。检查双人同选、试练、开战、受击、胜负、收藏、静音、低特效和手动返回。用点按完成全流程。
 - 玩家可见变更同步指引、练习和测试。运行 lint、typecheck、test、build，发布前 build:all 和 e2e，打开 ≤2 秒、首题 ≤5 秒，记录包体变化。未通过就保留上一版图和 ID，按差异返修；不删除已获得角色。

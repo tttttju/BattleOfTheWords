@@ -93,14 +93,14 @@
 | 位置 | 变更 |
 | --- | --- |
 | `src/core/types.ts` | `DEFAULT_CONFIG.maxHp` 改为 5000；`BattleConfig` 增加 `suddenDeathSec`（默认 120，0 = 关闭）和 `suddenMultiplier`（默认 2）；更新血量注释 |
-| `src/core/engine.ts` | `copyConfig` 透传两个新字段；记录不计暂停的对局用时；到点后改写本局配置里的伤害阶梯、大招伤害和回血，并发出一个提示事件 |
+| `src/core/battle/engine.ts` | `copyConfig` 透传两个新字段；记录不计暂停的对局用时；到点后改写本局配置里的伤害阶梯、大招伤害和回血，并发出一个提示事件 |
 | `src/core/types.ts`（事件） | `BattleEvent` 增加决胜时刻事件 |
 | `src/ui/battle/battle.ts` | 收到事件后播放一次中央提示，文案例如「决胜时刻！伤害翻倍」 |
 | `src/ui/screens/setup.ts` | `HP_ITEMS` 改为 3000 / 5000 / 10000，并显示预计时长；旧存档里的 1200 / 2000 / 3000 落到「标准」 |
-| `src/core/last-game.ts` | 「再来一局」的血量白名单同步为新档位，否则旧设置下按钮会消失 |
-| `src/core/coop.ts`、`src/ui/screens/setup.ts` | 合作局开局时把 `maxHp` 固定为 2000（森林学院已经这样处理） |
+| `src/core/battle/last-game.ts` | 「再来一局」的血量白名单同步为新档位，否则旧设置下按钮会消失 |
+| `src/core/battle/coop.ts`、`src/ui/screens/setup.ts` | 合作局开局时把 `maxHp` 固定为 2000（森林学院已经这样处理） |
 | `tests/engine.test.ts` 等依赖 2000 血的测试 | 显式传入血量或按新默认值更新断言；新增决胜时刻测试 |
-| `src/core/guide.ts`、`docs/guides/guide.md` | 增加决胜时刻的说明，时间引用游戏配置 |
+| `src/core/guide/guide.ts`、`docs/guides/guide.md` | 增加决胜时刻的说明，时间引用游戏配置 |
 | `README.md`、`docs/guides/使用说明.md`、`docs/acceptance/teacher-trial.md`、`docs/acceptance/a06-playtest.md` | 更新血量与时长描述；试玩记录单里的「2000 血」同步修改 |
 
 ## 七、验收清单

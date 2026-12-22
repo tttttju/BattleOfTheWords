@@ -1,5 +1,5 @@
 import { CHARACTERS, FREE_IDS } from '../../characters';
-import { loadUploadedCharacter, saveCustomCharacter } from '../../core/custom-character';
+import { loadUploadedCharacter, saveCustomCharacter } from '../../core/progression/custom-character';
 import type { BuiltinCharacterId, CustomCharacterId } from '../../core/types';
 import { h, onTap } from '../common/dom';
 

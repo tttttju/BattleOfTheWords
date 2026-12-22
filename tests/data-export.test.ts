@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { removeKey, writeKey } from '../src/core/kv';
-import { BACKUP_WHITELIST } from '../src/core/backup';
-import { setErrorReporter } from '../src/core/error-report';
-import { ensureInstall, INSTALL_KEY, pidForName } from '../src/core/install';
-import { buildAnalysisPackageData, exportAnalysisPackage } from '../src/core/export-package';
+import { removeKey, writeKey } from '../src/core/platform/kv';
+import { BACKUP_WHITELIST } from '../src/core/platform/backup';
+import { setErrorReporter } from '../src/core/platform/error-report';
+import { ensureInstall, INSTALL_KEY, pidForName } from '../src/core/analytics/install';
+import { buildAnalysisPackageData, exportAnalysisPackage } from '../src/core/analytics/export-package';
 import {
   MatchRecorder,
   loadMatchLogs,
@@ -11,7 +11,7 @@ import {
   saveMatchLog,
   trimMatchLogs,
   type MatchLog,
-} from '../src/core/match-log';
+} from '../src/core/analytics/match-log';
 import {
   recordDailyBonus,
   recordDailyGame,
@@ -20,13 +20,13 @@ import {
   recordDailyPlaytime,
   loadDailySummary,
   DAILY_SUMMARY_KEY,
-} from '../src/core/daily-summary';
-import { buildTeacherCsv, buildTeacherCsvData } from '../src/core/teacher-csv';
-import { buildZip, crc32 } from '../src/core/zip';
-import { loadMastery, MasterySession, MASTERED_BOX, wordKey, loadMastery as loadMasteryAgain, applyAnswer, ensureProfile, saveMastery } from '../src/core/mastery';
-import { track, loadEvents, exportMetrics, clearEvents } from '../src/core/metrics';
-import { saveRoster } from '../src/core/storage';
-import { extendPlaytimeToday, recordPlaytime, setDailyLimit, getPlaytimeStatus } from '../src/core/playtime';
+} from '../src/core/learning/daily-summary';
+import { buildTeacherCsv, buildTeacherCsvData } from '../src/core/analytics/teacher-csv';
+import { buildZip, crc32 } from '../src/core/platform/zip';
+import { loadMastery, MasterySession, MASTERED_BOX, wordKey, loadMastery as loadMasteryAgain, applyAnswer, ensureProfile, saveMastery } from '../src/core/learning/mastery';
+import { track, loadEvents, exportMetrics, clearEvents } from '../src/core/analytics/metrics';
+import { saveRoster } from '../src/core/platform/storage';
+import { extendPlaytimeToday, recordPlaytime, setDailyLimit, getPlaytimeStatus } from '../src/core/learning/playtime';
 import { DEFAULT_CONFIG, type BattleParams } from '../src/core/types';
 import { mergePackages, analyzeData, renderMarkdown, renderHtml, normalizeInput } from '../scripts/analyze/index.mjs';
 

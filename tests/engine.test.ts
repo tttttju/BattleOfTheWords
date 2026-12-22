@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
+import { createBattle } from '../src/core/battle/engine';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, type BattleConfig, type BattleEvent, type WordEntry } from '../src/core/types';
 

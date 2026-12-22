@@ -4,7 +4,7 @@ import {
   loadMatchHistory,
   loadMissedStats,
   recordBattleHistory,
-} from '../src/core/history';
+} from '../src/core/analytics/history';
 import { DEFAULT_CONFIG, type DuelResultParams, type WordEntry } from '../src/core/types';
 
 function makeResult(p1Missed: WordEntry[], p2Missed: WordEntry[], winner: 'p1' | 'p2' | null = 'p1'): DuelResultParams {

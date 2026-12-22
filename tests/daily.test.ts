@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   applyAnswer, MASTERY_BOX_ACCURACY, DAILY_GOAL, dailyProgress, dayKey, defaultMasteryStore, ensureProfile, loadMastery,
   MASTERED_BOX, masteryStats, MasterySession, saveMastery, starState, startOfDay,
-} from '../src/core/mastery';
-import { dailySource } from '../src/core/daily';
-import { parseSettings } from '../src/core/storage';
+} from '../src/core/learning/mastery';
+import { dailySource } from '../src/core/learning/daily';
+import { parseSettings } from '../src/core/platform/storage';
 import type { BattleQuestion } from '../src/core/types';
-import { makeChoiceQuestion } from '../src/core/choice-questions';
+import { makeChoiceQuestion } from '../src/core/questions/choice-questions';
 import { buildBattleSelectors } from '../src/ui/common/review';
 
 const now = new Date(2026,11,13,21).getTime();

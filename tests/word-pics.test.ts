@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { QuestionDeck } from '../src/core/questions';
+import { QuestionDeck } from '../src/core/questions/questions';
 import { mulberry32 } from '../src/core/rng';
-import { loadLists, loadSettings, saveSettings } from '../src/core/storage';
+import { loadLists, loadSettings, saveSettings } from '../src/core/platform/storage';
 import { CAMBRIDGE_LEVELS, cambridgeTopicToWordList } from '../src/data/cambridge';
 import { countWordPics, filterWordsWithPics, hasWordPic, wordPic, wordPicKey } from '../src/data/word-pics';
 

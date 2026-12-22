@@ -19,7 +19,7 @@ import './styles/festival.css';
 import './styles/legend.css';
 import './styles/user.css';
 import { startApp } from './app';
-import { registerHosted } from './core/pwa';
+import { registerHosted } from './core/platform/pwa';
 
 startApp(document.getElementById('app')!);
 registerHosted();

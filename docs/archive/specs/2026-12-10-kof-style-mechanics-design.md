@@ -59,11 +59,11 @@
 | 位置 | 变更 |
 | --- | --- |
 | `src/core/types.ts` | `BattleConfig` 增加 `victimChargeEvery`（默认 2，0 = 关）、`redHpSuperDamage`（默认 400）、`boostMultiplier`（默认 1.5）、`boostQuestions`（默认 3）；`PlayerState` 增加受击计数、红血已用标记、强化剩余次数；`BattleEvent` 复用 `charge` 事件给受击方，新增 `boost` 事件 |
-| `src/core/engine.ts` | `applyAttack` 末尾累计受击并给受击方攒珠；`releaseSuper` 判断红血与已用标记；新增 `releaseBoost`；`onCorrect` 消耗强化次数并放大伤害 |
-| `src/core/coop.ts` | 不改规则；新配置字段透传但忽略 |
+| `src/core/battle/engine.ts` | `applyAttack` 末尾累计受击并给受击方攒珠；`releaseSuper` 判断红血与已用标记；新增 `releaseBoost`；`onCorrect` 消耗强化次数并放大伤害 |
+| `src/core/battle/coop.ts` | 不改规则；新配置字段透传但忽略 |
 | `src/ui/battle/battle.ts` | 受击方 `charge` 事件沿用现有充能演出；`boost` 事件播一个短促强化状态；进阶开关开启时渲染「强化」按钮（≥90×90，按钮文字 ≥36px） |
-| `src/ui/screens/setup.ts`、`src/core/storage.ts` | 「进阶规则」开关，沿用公平出题开关的样式与校验写法 |
-| `src/core/badges.ts`、`src/ui/screens/result.ts` | 满血获胜称号 |
+| `src/ui/screens/setup.ts`、`src/core/platform/storage.ts` | 「进阶规则」开关，沿用公平出题开关的样式与校验写法 |
+| `src/core/battle/badges.ts`、`src/ui/screens/result.ts` | 满血获胜称号 |
 | `tests/engine.test.ts` 或新增 `tests/comeback.test.ts` | 见第五节 |
 
 AI 控制器只依赖 `superReady`，受击攒气让它自然获得大招，无需改 `ai.ts`；是否让 AI 使用「强化」留待后续，首版 AI 只用大招。

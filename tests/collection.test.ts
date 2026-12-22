@@ -1,16 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
-import { createCoopBattle } from '../src/core/coop';
+import { createBattle } from '../src/core/battle/engine';
+import { createCoopBattle } from '../src/core/battle/coop';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary } from '../src/core/types';
 import { mulberry32 } from '../src/core/rng';
-import { loadMastery, MASTERY_KEY } from '../src/core/mastery';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
+import { loadMastery, MASTERY_KEY } from '../src/core/learning/mastery';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 import {
   appearanceLevel, collectionSettlement, favoriteHeroFor, levelOf, MAX_LEVEL, profileKey, profileKeys, REWARDS,
   setOriginal, shelfFor, XP_PER_LEVEL,
-} from '../src/core/collection';
+} from '../src/core/progression/collection';
 
 const key = 'wordarena.collection.v1';
 function battle(): BattleParams {

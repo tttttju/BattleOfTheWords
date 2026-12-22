@@ -1,6 +1,6 @@
 import { paintPixiu } from '../../common/pixiu';
 import type { CharacterDef } from '../../../characters';
-import { heroGrowthKind, isCelStyleHero } from '../../../core/hero-growth';
+import { heroGrowthKind, isCelStyleHero } from '../../../core/progression/hero-growth';
 import type { PlayerId } from '../../../core/types';
 import { h } from '../../common/dom';
 import { decorateHero } from '../../common/appearance';

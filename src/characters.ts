@@ -1,6 +1,6 @@
-import { GUARDIANS, type GuardianId } from './core/guardians';
-import { tangSuit } from './core/tang-growth';
-import { loadCustomCharacter } from './core/custom-character';
+import { GUARDIANS, type GuardianId } from './core/progression/guardians';
+import { tangSuit } from './core/progression/tang-growth';
+import { loadCustomCharacter } from './core/progression/custom-character';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
 const mainArtwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });

@@ -10,8 +10,8 @@ import {
   lookFeatureFlags,
   rewardTitleFor,
   suitForHero,
-} from '../src/core/hero-growth';
-import { REWARDS } from '../src/core/collection';
+} from '../src/core/progression/hero-growth';
+import { REWARDS } from '../src/core/progression/collection';
 
 describe('角色成长外观架构与 3D 同步（P2）', () => {
   it('区分三类成长策略：糖糖换装、貔貅分区换色、通用极光星耀', () => {

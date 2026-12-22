@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ChoiceDeck } from '../src/core/choice-questions';
-import { wordKey } from '../src/core/mastery';
-import { QuestionDeck } from '../src/core/questions';
+import { ChoiceDeck } from '../src/core/questions/choice-questions';
+import { wordKey } from '../src/core/learning/mastery';
+import { QuestionDeck } from '../src/core/questions/questions';
 import { mulberry32 } from '../src/core/rng';
-import { predictItem } from '../src/core/selection';
+import { predictItem } from '../src/core/questions/selection';
 import type { ChoiceEntry, ItemSelector, WordEntry } from '../src/core/types';
 
 function words(n: number): WordEntry[] {

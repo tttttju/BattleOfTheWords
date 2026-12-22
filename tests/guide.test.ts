@@ -1,16 +1,16 @@
-import { DAILY_GOAL, MASTERED_BOX } from '../src/core/mastery';
-import { COLOR_LEVELS, REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/collection';
+import { DAILY_GOAL, MASTERED_BOX } from '../src/core/learning/mastery';
+import { COLOR_LEVELS, REWARDS, TROPHIES, XP_PER_LEVEL, MAX_LEVEL } from '../src/core/progression/collection';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { guideFor, guideTopicsFor, guideUpdates, guideUpdatesFor, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide';
-import { createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide-practice';
-import { CAMP_LIMITS } from '../src/core/forest-camp';
+import { guideFor, guideTopicsFor, guideUpdates, guideUpdatesFor, LESSONS, SCREEN_GUIDE, TOPICS, viewTopic } from '../src/core/guide/guide';
+import { createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS } from '../src/core/guide/guide-practice';
+import { CAMP_LIMITS } from '../src/core/modes/forest-camp';
 import { DEFAULT_CONFIG, SUBJECT_LABELS } from '../src/core/types';
-import { PLAY_LABELS, QUESTION_LABELS } from '../src/core/modes';
-import { GUARD_HP, GUARD_MS, HERO_TRAITS } from '../src/core/heroes';
-import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from '../src/core/coop';
-import { FOREST, FOREST_ACCURACY } from '../src/core/forest';
-import { createDragon, DRAGON_STAGES } from '../src/core/dragon';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
+import { PLAY_LABELS, QUESTION_LABELS } from '../src/core/battle/modes';
+import { GUARD_HP, GUARD_MS, HERO_TRAITS } from '../src/core/battle/heroes';
+import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from '../src/core/battle/coop';
+import { FOREST, FOREST_ACCURACY } from '../src/core/modes/forest';
+import { createDragon, DRAGON_STAGES } from '../src/core/battle/dragon';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 
 const key = 'wordarena.guide.v1';
 describe('新手指引同步', () => {

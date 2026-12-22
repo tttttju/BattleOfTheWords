@@ -77,10 +77,10 @@ export interface ClockMeta {
 | 题包注册 | src/data/choice-packs.ts | `CLOCK_PACK` 进 `math.additionalPacks`，排在加减、乘除专项之后 |
 | 题库生成 | src/data/clock-questions.ts（新增） | 三档生成器＋错因干扰项构造＋72 题固定池 |
 | 年级目录 | src/data/math-grade-packs.ts | 一、二、三年级各加一个 TopicDefinition，换种子取 24 题 |
-| 错因变式 | src/core/variants.ts | 在正则分支前加 clock 分支：按 `skill` 换新时间重新生成，干扰项保留原错因码；同题重做不计修复（N07 规则不变） |
+| 错因变式 | src/core/learning/variants.ts | 在正则分支前加 clock 分支：按 `skill` 换新时间重新生成，干扰项保留原错因码；同题重做不计修复（N07 规则不变） |
 | 每日修炼 / 周报 | 无需改动 | 掌握度按 entry.id 记录，周报按知识点聚合，钟面题自动进入现有闭环 |
-| 新手指引 | src/core/guide.ts、src/core/guide-practice.ts | 数学相关篇更新钟面说明；新增互动练习「认钟面三步」：认短针→认长针→分针走一大格是 5 分钟；guide.test.ts 同步 |
-| 存档与导入 | src/core/choice-pack.ts、src/core/storage.ts | 自建题包解析**拒绝** clock 字段并给出明确错误；内置包按 id 引用，备份与快照格式不变 |
+| 新手指引 | src/core/guide/guide.ts、src/core/guide/guide-practice.ts | 数学相关篇更新钟面说明；新增互动练习「认钟面三步」：认短针→认长针→分针走一大格是 5 分钟；guide.test.ts 同步 |
+| 存档与导入 | src/core/questions/choice-pack.ts、src/core/platform/storage.ts | 自建题包解析**拒绝** clock 字段并给出明确错误；内置包按 id 引用，备份与快照格式不变 |
 | 2D/3D | 无需改动 | 钟面是题板 DOM，与舞台渲染器无关；验收时照例跑 3D→2D 回退 |
 
 **体积影响**：零新增二进制资产，SVG 与题库都是代码，预计包体增量 <30KB，打开速度门禁不受影响。

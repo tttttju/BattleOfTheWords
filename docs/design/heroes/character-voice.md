@@ -171,7 +171,7 @@
 
 | 步 | 做什么 | 工具 / 命令 | 产物 |
 |---|---|---|---|
-| 1 | 文案定稿，进代码作为唯一文本源（`name` 槽直接用 `nameZh`，无需新文案） | `src/characters.ts` 的 `voiceLine`、`src/core/guardians.ts` 的 `line` | 文本 + 哈希 |
+| 1 | 文案定稿，进代码作为唯一文本源（`name` 槽直接用 `nameZh`，无需新文案） | `src/characters.ts` 的 `voiceLine`、`src/core/progression/guardians.ts` 的 `line` | 文本 + 哈希 |
 | 2 | 每条角色出 1 条 3～5 s 音色母带，盲听挑一条 | 文生音频（内置） | `production/voice/raw/<id>-master.wav` |
 | 3 | 以母带为参考批量出 4 条台词（name/call/super/end） | 参考音频续写（内置，`@音频1`=母带） | `production/voice/raw/<id>-<kind>.wav` |
 | 4 | 机械校验 + 人工盲听 | `node scripts/voice/check-voice.mjs` | 校验报告 |
@@ -237,14 +237,14 @@
 
 | 文件 | 改动 |
 |---|---|
-| `src/characters.ts` / `src/core/guardians.ts` | 新增 `voiceLine`（报名词），沿用 `superZh` 作为大招语音文本 |
+| `src/characters.ts` / `src/core/progression/guardians.ts` | 新增 `voiceLine`（报名词），沿用 `superZh` 作为大招语音文本 |
 | `src/audio/char-voice.ts` / `char-voice.lite.ts` | 新模块，单通道播放与抢占 |
 | `src/assets/char-voice/*.mp3` | 发布资产，命名 `<id>-<kind>.mp3` |
 | `src/ui/screens/setup.ts`、`collection.ts`、`guardian-book.ts` | 点击从 `beast.ts` 切到 `char-voice.ts` 的 `name` 槽；`beast-voice/` 迁移后删除 |
 | `src/ui/battle/battle.ts` | 大招起手播 `super`；开场插播双方 `call`；同族撞声变速 |
 | `src/ui/screens/result.ts` | 结算 320 ms 后播胜者 `end` |
 | `src/ui/screens/parent.ts` | 「角色语音」开关 |
-| `src/core/guide.ts` | 指引加一句"点角色能听它说话" |
+| `src/core/guide/guide.ts` | 指引加一句"点角色能听它说话" |
 | `production/voice/`、`scripts/voice/` | 制作工作区、manifest、校验与编码脚本 |
 
 ## 验收与门禁

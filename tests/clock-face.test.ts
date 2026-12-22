@@ -9,7 +9,7 @@ import {
   clockMinuteAngle,
   formatClockTime,
   reverseClockFromAngles,
-} from '../src/core/clock';
+} from '../src/core/questions/clock';
 import type { ClockSpec } from '../src/core/types';
 
 /** 解析 base.css 中某主题块的变量值（默认 :root / academy / sunset）。 */

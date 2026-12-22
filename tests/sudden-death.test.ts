@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
+import { createBattle } from '../src/core/battle/engine';
 import { DEFAULT_CONFIG, type BattleConfig, type PlayerId, type WordEntry } from '../src/core/types';
 
 const WORDS: WordEntry[] = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']

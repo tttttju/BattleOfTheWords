@@ -1,10 +1,10 @@
 import type { MountFn } from '../../app';
 import { characterFor } from '../../characters';
-import { favoriteHeroFor } from '../../core/collection';
-import { syncLastGame } from '../../core/last-game';
-import { rosterNames } from '../../core/roster';
-import { loadRoster, saveRoster } from '../../core/storage';
-import { GUEST_NAME, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../../core/user';
+import { favoriteHeroFor } from '../../core/progression/collection';
+import { syncLastGame } from '../../core/battle/last-game';
+import { rosterNames } from '../../core/battle/roster';
+import { loadRoster, saveRoster } from '../../core/platform/storage';
+import { GUEST_NAME, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../../core/platform/user';
 import { h, onTap } from '../common/dom';
 import { academyCrestSvg, icon } from '../common/icons';
 import { portraitStyle } from '../common/portrait';

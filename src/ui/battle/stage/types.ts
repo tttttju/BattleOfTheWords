@@ -1,5 +1,5 @@
 import type { CharacterDef } from '../../../characters';
-import type { UnlockProfile } from '../../../core/unlocks';
+import type { UnlockProfile } from '../../../core/progression/unlocks';
 import type { PlayerId } from '../../../core/types';
 
 /** 八段统一动作名：2D 用姿态图切换，3D 用动画片段，事件名一致。 */

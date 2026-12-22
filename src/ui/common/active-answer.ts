@@ -1,4 +1,4 @@
-import { inputState, type ActiveTask } from '../../core/active-answer';
+import { inputState, type ActiveTask } from '../../core/battle/active-answer';
 import { h, onTap } from './dom';
 
 // 触屏切题时浏览器可能把焦点交回 body。只转发当前最上层练习的按键。

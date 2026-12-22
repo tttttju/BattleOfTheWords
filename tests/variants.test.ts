@@ -1,18 +1,18 @@
-import { reviewGroups } from '../src/core/review-groups';
+import { reviewGroups } from '../src/core/learning/review-groups';
 import { describe, expect, it } from 'vitest';
 import {
   buildPostBattleVariants,
   diagnoseErrorCause,
   generateMathVariant,
   recordVariantRepair,
-} from '../src/core/variants';
-import { applyAnswer, choiceKey, defaultMasteryStore, ensureProfile, wordKey } from '../src/core/mastery';
+} from '../src/core/learning/variants';
+import { applyAnswer, choiceKey, defaultMasteryStore, ensureProfile, wordKey } from '../src/core/learning/mastery';
 import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type ChoicePack } from '../src/core/types';
 import { MATH_PACK } from '../src/data/math';
 import { SCIENCE_LIFE_PACK } from '../src/data/science-packs';
 import { CLOCK_PACK, buildClockVariant } from '../src/data/clock-questions';
-import { formatClockTime } from '../src/core/clock';
-import { diagnoseClockCause } from '../src/core/variants';
+import { formatClockTime } from '../src/core/questions/clock';
+import { diagnoseClockCause } from '../src/core/learning/variants';
 
 function baseBattle(overrides: Partial<BattleParams> = {}): BattleParams {
   return {

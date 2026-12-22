@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CoopFxScheduler, type CoopFxTimer } from '../src/core/coop-fx';
+import { CoopFxScheduler, type CoopFxTimer } from '../src/core/battle/coop-fx';
 
 class FakeClock implements CoopFxTimer {
   private current = 0;

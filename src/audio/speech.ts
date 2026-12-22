@@ -2,7 +2,7 @@ import { playWordClip as playLocal } from './clip-player';
 /** 浏览器离线英文点读（基于 window.speechSynthesis，无联网依赖，不支持时静默降级）。 */
 
 import { playWordClip, wordClip } from './word-clips';
-import { track } from '../core/metrics';
+import { track } from '../core/analytics/metrics';
 
 let reportedAudio = false;
 let stopClip: (() => void) | undefined;

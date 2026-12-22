@@ -6,12 +6,12 @@ import type { MountFn } from '../../app';
 import { canSpeakChinese, speakEnglish, speakChinese, stopSpeaking } from '../../audio/speech';
 import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
-import * as C from '../../core/forest-camp';
-import type { CampLocationId, DeviceId, GoodsId, HintDecision, HouseId, PartId, ReasonId, ReplyAttempt, TransportResult } from '../../core/forest-camp';
+import * as C from '../../core/modes/forest-camp';
+import type { CampLocationId, DeviceId, GoodsId, HintDecision, HouseId, PartId, ReasonId, ReplyAttempt, TransportResult } from '../../core/modes/forest-camp';
 import campMapUrl from './forest-camp-map.svg';
 import { guideButton } from '../common/guide';
-import { getPlaytimeStatus, recordPlaytime } from '../../core/playtime';
-import { openRestLockModal } from '../common/playtime-modal';
+import { getPlaytimeStatus, recordPlaytime } from '../../core/learning/playtime';
+import { openRestLockModal } from '../modals/playtime-modal';
 
 const SVG_OPEN = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">';
 const ART: Record<string, string> = {

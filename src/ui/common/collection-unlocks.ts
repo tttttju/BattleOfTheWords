@@ -1,5 +1,5 @@
-import { COSTUMES, COSTUME_STEP, canWear } from '../../core/festival';
-import { GROWTH, growthStage } from '../../core/awakening';
+import { COSTUMES, COSTUME_STEP, canWear } from '../../core/progression/festival';
+import { GROWTH, growthStage } from '../../core/battle/awakening';
 import type { AppContext } from '../../app';
 import {
   DUP_SPARKS_WHEN_FULL,
@@ -7,7 +7,7 @@ import {
   buyUnlockItem,
   equipUnlockItem,
   getUnlockProfile,
-} from '../../core/unlocks';
+} from '../../core/progression/unlocks';
 import {
   ACHIEVEMENTS,
   HIT_EFFECTS,
@@ -22,7 +22,7 @@ import {
 } from '../../data/unlock-catalog';
 import { h, onTap } from './dom';
 import { petSvg } from './pet-art';
-import { openChestModal, showUnlockBanner } from './unlock-modals';
+import { openChestModal, showUnlockBanner } from '../modals/unlock-modals';
 
 const CAT_LABEL: Record<AchievementCategory, string> = {
   subject: '学科大师',

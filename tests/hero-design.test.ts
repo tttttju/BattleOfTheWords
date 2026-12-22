@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import design from '../docs/design/heroes/hero-design.md?raw';
 import { CHARACTERS, FREE_IDS } from '../src/characters';
-import { BOOK_ORDER } from '../src/core/guardians';
+import { BOOK_ORDER } from '../src/core/progression/guardians';
 import { FRAMES, portraitStyle } from '../src/ui/common/portrait';
 import { awakened } from '../src/ui/common/legend';
 

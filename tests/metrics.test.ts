@@ -8,8 +8,8 @@ import {
   summarize,
   track,
   type MetricEvent,
-} from '../src/core/metrics';
-import { saveRoster } from '../src/core/storage';
+} from '../src/core/analytics/metrics';
+import { saveRoster } from '../src/core/platform/storage';
 
 describe('本机匿名度量（F01）', () => {
   beforeEach(() => {

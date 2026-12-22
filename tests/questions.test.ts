@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QuestionDeck } from '../src/core/questions';
+import { QuestionDeck } from '../src/core/questions/questions';
 import { mulberry32 } from '../src/core/rng';
 import type { WordEntry } from '../src/core/types';
 

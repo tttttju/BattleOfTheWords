@@ -8,13 +8,13 @@
 
 | 数据 | 位置 | 记了什么 | 上限 | 导出入口 | 主要缺口 |
 |---|---|---|---|---|---|
-| 匿名度量 | [metrics.ts](../../../src/core/metrics.ts) `metrics.v1` | open/home/start/first-q/end/after/daily-stamp/backup | 600 条环形缓冲（约 1～2 周） | 家长中心「导出试玩数据」 | `end` 没有胜者、结束原因、英雄、时长档、每题秒数、AI 难度；没有中途退出位置 |
-| 对战战绩 | [history.ts](../../../src/core/history.ts) `matches.v1` | 词表、双方名字、胜者、用时、正确率 | **30 局** | 只能在弹窗里看 | 不含合作、巨龙和多学科题包；没有题型和配置 |
+| 匿名度量 | [metrics.ts](../../../src/core/analytics/metrics.ts) `metrics.v1` | open/home/start/first-q/end/after/daily-stamp/backup | 600 条环形缓冲（约 1～2 周） | 家长中心「导出试玩数据」 | `end` 没有胜者、结束原因、英雄、时长档、每题秒数、AI 难度；没有中途退出位置 |
+| 对战战绩 | [history.ts](../../../src/core/analytics/history.ts) `matches.v1` | 词表、双方名字、胜者、用时、正确率 | **30 局** | 只能在弹窗里看 | 不含合作、巨龙和多学科题包；没有题型和配置 |
 | 错词统计 | `missed.v1` | 英文错词的次数和局数 | 不限 | 只能在弹窗里看 | 不含选择题包；不知道误选了哪个干扰项 |
-| 掌握度 | [mastery.ts](../../../src/core/mastery.ts) `mastery.v1` | 每题档位、对错累计、每日聚合 `agg`、`sessions`、`calib` | 8 档案 / 1000 题 / 200 局 / 60 天 | 只在全量存档里 | 没有反应时，也没有单次作答明细 |
-| 教师试玩 | [trial.ts](../../../src/core/trial.ts) `trial.v1` | 4 局固定流程、出招次数、观察评级 | 只保留最近 1 组 | 「导出记录」 | 出招统计只在试玩模式里有 |
-| 护眼时长 | [playtime.ts](../../../src/core/playtime.ts) | 当日已用时长 | **只有今天** | 无 | 看不到历史趋势和触发限时的次数 |
-| 全量存档 | [backup.ts](../../../src/core/backup.ts) / [snapshots.ts](../../../src/core/snapshots.ts) | 白名单键原样打包 | 4.5MB | 「导出存档」 | 用于迁移，不适合分析，而且带名字 |
+| 掌握度 | [mastery.ts](../../../src/core/learning/mastery.ts) `mastery.v1` | 每题档位、对错累计、每日聚合 `agg`、`sessions`、`calib` | 8 档案 / 1000 题 / 200 局 / 60 天 | 只在全量存档里 | 没有反应时，也没有单次作答明细 |
+| 教师试玩 | [trial.ts](../../../src/core/modes/trial.ts) `trial.v1` | 4 局固定流程、出招次数、观察评级 | 只保留最近 1 组 | 「导出记录」 | 出招统计只在试玩模式里有 |
+| 护眼时长 | [playtime.ts](../../../src/core/learning/playtime.ts) | 当日已用时长 | **只有今天** | 无 | 看不到历史趋势和触发限时的次数 |
+| 全量存档 | [backup.ts](../../../src/core/platform/backup.ts) / [snapshots.ts](../../../src/core/platform/snapshots.ts) | 白名单键原样打包 | 4.5MB | 「导出存档」 | 用于迁移，不适合分析，而且带名字 |
 
 **结论**：现在的数据能回答「孩子回不回来玩」这类留存问题，回答不了「题目难不难、平衡好不好、哪一步卡住」这类改进问题。主要短板有三个：
 

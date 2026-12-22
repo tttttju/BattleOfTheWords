@@ -1,16 +1,16 @@
 import { bossArt } from '../common/legend';
 import { guideButton } from '../common/guide';
 import type { MountFn } from '../../app';
-import { ACADEMY_SIZE, FOREST_ACCURACY, FOREST, forestProgress, stageView, unlocked } from '../../core/forest';
+import { ACADEMY_SIZE, FOREST_ACCURACY, FOREST, forestProgress, stageView, unlocked } from '../../core/modes/forest';
 import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
 import campMapUrl from './forest-camp-map.svg';
-import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/forest-camp';
-import { getPlaytimeStatus } from '../../core/playtime';
-import { quickForestBattle } from '../../core/quick';
-import { openRestLockModal } from '../common/playtime-modal';
+import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/modes/forest-camp';
+import { getPlaytimeStatus } from '../../core/learning/playtime';
+import { quickForestBattle } from '../../core/battle/quick';
+import { openRestLockModal } from '../modals/playtime-modal';
 
 export const mountForest: MountFn = (root, ctx, params) => {
   ctx.audio.startBgm('lobby');

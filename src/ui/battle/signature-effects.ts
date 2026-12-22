@@ -1,8 +1,8 @@
-import { guardian } from '../../core/guardians';
+import { guardian } from '../../core/progression/guardians';
 import { simpleFx } from '../common/legend';
 // 画布使用 960 × 232 的逻辑坐标，P2 整层镜像；文字留在独立的 DOM 图层。
 import type { CharacterDef } from '../../characters';
-import { loadCharacterPreset } from '../../core/custom-character';
+import { loadCharacterPreset } from '../../core/progression/custom-character';
 import type { CharacterPresetId } from '../../data/character-presets';
 
 type Brush = CanvasRenderingContext2D;

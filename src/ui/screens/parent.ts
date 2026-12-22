@@ -1,25 +1,25 @@
-import { classroom } from '../../core/guardians';
+import { classroom } from '../../core/progression/guardians';
 import type { MountFn } from '../../app';
 import { IS_LITE_BUILD } from '../../audio/word-clips';
-import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/backup';
-import { readKey, writeKey } from '../../core/kv';
-import { autoSnapshotEnabled, formatSnapshotSize, listSnapshotMetas, maybeAutoSnapshot } from '../../core/snapshots';
+import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/platform/backup';
+import { readKey, writeKey } from '../../core/platform/kv';
+import { autoSnapshotEnabled, formatSnapshotSize, listSnapshotMetas, maybeAutoSnapshot } from '../../core/platform/snapshots';
 import {
   formatDateTime,
   openBackupExportModal,
   openBackupImportModal,
-} from '../common/backup-modals';
-import { openAnalysisExportModal, openTeacherCsvModal } from '../common/data-export-modals';
+} from '../modals/backup-modals';
+import { openAnalysisExportModal, openTeacherCsvModal } from '../modals/data-export-modals';
 import { h, onTap } from '../common/dom';
-import { openHistoryModal } from '../common/history-modal';
-import { openInsightsModal } from '../common/insights-modal';
+import { openHistoryModal } from '../modals/history-modal';
+import { openInsightsModal } from '../modals/insights-modal';
 import { icon, type IconName } from '../common/icons';
-import { openPlaytimeModal } from '../common/playtime-modal';
-import { openRenderModal } from '../common/render-modal';
-import { openShortcutsModal } from '../common/shortcuts-modal';
-import { openSnapshotsModal } from '../common/snapshot-modal';
-import { openSoundModal } from '../common/sound-modal';
-import { openWeeklyModal } from '../common/weekly-modal';
+import { openPlaytimeModal } from '../modals/playtime-modal';
+import { openRenderModal } from '../modals/render-modal';
+import { openShortcutsModal } from '../modals/shortcuts-modal';
+import { openSnapshotsModal } from '../modals/snapshot-modal';
+import { openSoundModal } from '../modals/sound-modal';
+import { openWeeklyModal } from '../modals/weekly-modal';
 
 const MOTION_KEY = 'wordarena.lobby-still';
 

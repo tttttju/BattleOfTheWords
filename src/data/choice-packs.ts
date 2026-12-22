@@ -1,5 +1,5 @@
 import type { ChoiceDifficulty, ChoicePack, ChoiceSubject } from '../core/types';
-import { getCustomChoicePack, loadCustomChoicePacks } from '../core/storage';
+import { getCustomChoicePack, loadCustomChoicePacks } from '../core/platform/storage';
 import { CHINESE_PACK } from './chinese';
 import { CHINESE_GRADE_PACKS, CHINESE_STUDY_GRADES, chineseStudyForPack } from './chinese-grade-packs';
 import { MATH_PACK } from './math';

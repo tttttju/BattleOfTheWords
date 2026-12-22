@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { MAX_LEVEL } from '../src/core/collection';
-import { nextPracticeLevel } from '../src/core/guide-practice';
-import { BOOK_ORDER, available } from '../src/core/guardians';
+import { MAX_LEVEL } from '../src/core/progression/collection';
+import { nextPracticeLevel } from '../src/core/guide/guide-practice';
+import { BOOK_ORDER, available } from '../src/core/progression/guardians';
 import { PALETTE } from '../src/ui/common/pixiu';
-import { BEAST_TALENTS, createTalent } from '../src/core/heroes';
+import { BEAST_TALENTS, createTalent } from '../src/core/battle/heroes';
 
 it('貔貅每级不同色，试穿满级后循环', () => {
   expect(new Set(PALETTE.map(p => p[1])).size).toBe(MAX_LEVEL);

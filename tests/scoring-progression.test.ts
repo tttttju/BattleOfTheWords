@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { awardGlory, POINTS, readGlory } from '../src/core/glory';
-import { removeKey } from '../src/core/kv';
-import { defaultMasteryStore, ensureProfile, MasterySession, wordKey } from '../src/core/mastery';
+import { awardGlory, POINTS, readGlory } from '../src/core/progression/glory';
+import { removeKey } from '../src/core/platform/kv';
+import { defaultMasteryStore, ensureProfile, MasterySession, wordKey } from '../src/core/learning/mastery';
 import {
   battlePackKey,
   computePeakTier,
@@ -18,15 +18,15 @@ import {
   isBattlePackGraduated,
   nextTierTarget,
   shouldSuggestNextTier,
-} from '../src/core/tier';
+} from '../src/core/learning/tier';
 import {
   getUnlockProfile,
   loadUnlockStore,
   saveUnlockStore,
   settleUnlocks,
   UNLOCKS_KEY,
-} from '../src/core/unlocks';
-import { MASTERY_KEY, saveMastery } from '../src/core/mastery';
+} from '../src/core/progression/unlocks';
+import { MASTERY_KEY, saveMastery } from '../src/core/learning/mastery';
 import { DEFAULT_CONFIG, type BattleParams, type BattleQuestion, type BattleSummary, type ChoicePack } from '../src/core/types';
 import { choicePackById, studyGradesFor } from '../src/data/choice-packs';
 
@@ -390,7 +390,7 @@ describe('阶梯积分与防刷激励（F10）', () => {
   });
 });
 
-import { writeKey } from '../src/core/kv';
+import { writeKey } from '../src/core/platform/kv';
 function writeOldUnlocks() {
   writeKey(UNLOCKS_KEY, JSON.stringify({
     v: 1,

@@ -16,9 +16,9 @@ import {
   setWarnBeforeMin,
   todayKey,
   unlockPlaytimeToday,
-} from '../src/core/playtime';
-import { createBattle } from '../src/core/engine';
-import { createCoopBattle } from '../src/core/coop';
+} from '../src/core/learning/playtime';
+import { createBattle } from '../src/core/battle/engine';
+import { createCoopBattle } from '../src/core/battle/coop';
 import { DEFAULT_CONFIG } from '../src/core/types';
 
 describe('亲子护眼游玩时长限制', () => {

@@ -13,7 +13,7 @@ import {
   createCoopChoiceBattle,
   normalizeCoopTargetHits,
   type CoopEvent,
-} from '../src/core/coop';
+} from '../src/core/battle/coop';
 import { COOP_MAX_HP, DEFAULT_CONFIG, type BattleConfig, type ChoiceEntry, type PlayerId } from '../src/core/types';
 
 const WORDS = [

@@ -1,4 +1,4 @@
-import { COSTUMES, PARTY_EVERY, SURPRISES } from '../../core/festival';
+import { COSTUMES, PARTY_EVERY, SURPRISES } from '../../core/progression/festival';
 import { h, onTap } from './dom';
 
 let suitSeq = 0;

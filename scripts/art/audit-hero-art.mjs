@@ -42,7 +42,7 @@ function readHeroIds(root) {
   const charsSrc = readFileSync(resolve(root, 'src/characters.ts'), 'utf8');
   const freeMatch = charsSrc.match(/export const FREE_IDS:[^=]*=\s*\[([\s\S]*?)\];/);
   const free = freeMatch ? Array.from(freeMatch[1].matchAll(/'([a-z0-9-]+)'/g), m => m[1]) : [];
-  const guardSrc = readFileSync(resolve(root, 'src/core/guardians.ts'), 'utf8');
+  const guardSrc = readFileSync(resolve(root, 'src/core/progression/guardians.ts'), 'utf8');
   const guard = Array.from(guardSrc.matchAll(/\{\s*id:\s*'([a-z0-9-]+)'/g), m => m[1]);
   return [...free, ...guard];
 }

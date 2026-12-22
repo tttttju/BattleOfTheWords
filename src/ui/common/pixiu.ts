@@ -1,4 +1,4 @@
-import { levelOf, shelfFor } from '../../core/collection';
+import { levelOf, shelfFor } from '../../core/progression/collection';
 
 export const PALETTE = [
   ['金黄',0xffc331], ['翡翠绿',0x15cb84], ['冰蓝',0x63dfff], ['紫晶',0xa364f2],

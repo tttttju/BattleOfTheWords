@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
-import { createAiPlayer } from '../src/core/ai';
-import { BEAST_TALENTS, HERO_TRAITS } from '../src/core/heroes';
+import { createBattle } from '../src/core/battle/engine';
+import { createAiPlayer } from '../src/core/battle/ai';
+import { BEAST_TALENTS, HERO_TRAITS } from '../src/core/battle/heroes';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, PLAYERS, type CharacterId } from '../src/core/types';
 

@@ -6,9 +6,9 @@ import {
   buildBackup,
   needsBackupReminder,
   validateBackup,
-} from '../src/core/backup';
-import { readKey, removeKey, writeKey } from '../src/core/kv';
-import { USER_KEY } from '../src/core/user';
+} from '../src/core/platform/backup';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
+import { USER_KEY } from '../src/core/platform/user';
 
 describe('档案备份与迁移（F03）', () => {
   const originalLs = (globalThis as any).localStorage;

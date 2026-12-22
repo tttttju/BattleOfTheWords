@@ -5,9 +5,9 @@ import {
   defaultMasteryStore,
   ensureProfile,
   type MasteryProfile,
-} from '../src/core/mastery';
+} from '../src/core/learning/mastery';
 import type { BattleQuestion } from '../src/core/types';
-import { startOfWeek, weeklyReport } from '../src/core/weekly';
+import { startOfWeek, weeklyReport } from '../src/core/learning/weekly';
 
 function wordQ(en: string, zh: string): BattleQuestion {
   return {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle } from '../src/core/engine';
-import { createCoopBattle } from '../src/core/coop';
-import { createAiPlayer, createCoopAiPlayer } from '../src/core/ai';
+import { createBattle } from '../src/core/battle/engine';
+import { createCoopBattle } from '../src/core/battle/coop';
+import { createAiPlayer, createCoopAiPlayer } from '../src/core/battle/ai';
 import { mulberry32 } from '../src/core/rng';
-import { HERO_TRAITS } from '../src/core/heroes';
+import { HERO_TRAITS } from '../src/core/battle/heroes';
 import { DEFAULT_CONFIG, type CharacterId, type PlayerId } from '../src/core/types';
 
 const words = ['one','two','three','four','five','six'].map((en,i) => ({en, zh: String(i)}));

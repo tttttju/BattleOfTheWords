@@ -1,4 +1,4 @@
-import { loadRoster, saveRoster } from '../../core/storage';
+import { loadRoster, saveRoster } from '../../core/platform/storage';
 import { h, onTap } from '../common/dom';
 
 export function rosterButton(label: string, action: () => void): HTMLButtonElement {

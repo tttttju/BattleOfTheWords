@@ -1,4 +1,4 @@
-import type { ColoringCard } from '../../core/coloring';
+import type { ColoringCard } from '../../core/progression/coloring';
 
 function loadArt(doc: Document, card: ColoringCard): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

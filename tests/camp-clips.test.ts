@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { campClip } from '../src/audio/camp-clips';
-import { EVIDENCE, HINTS, campLetter, createCampRun } from '../src/core/forest-camp';
+import { EVIDENCE, HINTS, campLetter, createCampRun } from '../src/core/modes/forest-camp';
 
 it('营地便条、五步提示和两条路线的回信都有离线音频', () => {
   expect(campClip(EVIDENCE.note.text)).toBeTruthy();

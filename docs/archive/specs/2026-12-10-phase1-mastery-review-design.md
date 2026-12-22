@@ -6,16 +6,16 @@
 
 | 现状 | 代码位置 | 后果 |
 | --- | --- | --- |
-| 出题按洗牌轮流，错题只在**本局内**隔 2 题重现 | `src/core/questions.ts` 的 `refill`、`reviewQueue`；`src/core/choice-questions.ts` | 第二天没有安排复习，遗忘发生在这里 |
-| 没有按玩家保存的答题记录，只有全局的错词次数 | `src/core/history.ts` | 不记得谁会哪个词，换一局又从零开始 |
-| 双方拿到同难度的题，答错还给对手回血 | `src/core/engine.ts` 的 `onWrong` | 较弱的一方容易连败 |
+| 出题按洗牌轮流，错题只在**本局内**隔 2 题重现 | `src/core/questions/questions.ts` 的 `refill`、`reviewQueue`；`src/core/questions/choice-questions.ts` | 第二天没有安排复习，遗忘发生在这里 |
+| 没有按玩家保存的答题记录，只有全局的错词次数 | `src/core/analytics/history.ts` | 不记得谁会哪个词，换一局又从零开始 |
+| 双方拿到同难度的题，答错还给对手回血 | `src/core/battle/engine.ts` 的 `onWrong` | 较弱的一方容易连败 |
 | 想复习只能手动把错词存成词表 | `src/ui/screens/result.ts` 的 `makeSave` | 家长和老师不会每天做这一步 |
 
 ## 二、掌握度档案
 
 ### 2.1 记什么
 
-新增 `src/core/mastery.ts`。每位玩家一份档案，按名字区分；名字为空时两边共用一份「未署名」档案。AI 操作的 P2 不记录。
+新增 `src/core/learning/mastery.ts`。每位玩家一份档案，按名字区分；名字为空时两边共用一份「未署名」档案。AI 操作的 P2 不记录。
 
 每道题一条记录，分五档（`box`，0～5）：
 
@@ -84,7 +84,7 @@ interface SessionLog {
 - 最多保留 8 位玩家，超出时删最久没练的一位。
 - 写入失败（浏览器容量已满）时，删掉已掌握条目再写一次；仍失败则本次只留在内存，不影响继续玩。
 
-`src/core/storage.ts`、`history.ts`、`playtime.ts` 各自有一份相同的读写小函数。本阶段新增 `src/core/kv.ts` 放这一份，新模块引用它，原有三处不动。
+`src/core/platform/storage.ts`、`history.ts`、`playtime.ts` 各自有一份相同的读写小函数。本阶段新增 `src/core/platform/kv.ts` 放这一份，新模块引用它，原有三处不动。
 
 ## 三、出题顺序
 
@@ -145,7 +145,7 @@ export interface ItemSelector {
 - `QuestionDeck` 另接收一个可选的干扰词列表，这些词只用来生成选项，不会被提问。
 - 不传这些参数时，行为除第三节第 2 层外与现在一致，现有 144 个测试不需要改动规则断言。
 
-公平出题的纯计算放在新文件 `src/core/selection.ts`：估计概率、计算水平差、挑题。两个牌堆只负责执行三层的顺序。
+公平出题的纯计算放在新文件 `src/core/questions/selection.ts`：估计概率、计算水平差、挑题。两个牌堆只负责执行三层的顺序。
 
 ## 五、对局中怎么登记
 
@@ -225,13 +225,13 @@ export interface ItemSelector {
 
 | 步骤 | 文件 | 内容 |
 | --- | --- | --- |
-| 1 | 新增 `src/core/kv.ts`、`src/core/mastery.ts`，新增 `tests/mastery.test.ts` | 读写档案、升降档、一局只算一次、上限与坏数据 |
-| 2 | 新增 `src/core/selection.ts`，新增 `tests/selection.test.ts` | 预计答对概率、水平差与目标值、挑题 |
-| 3 | `src/core/questions.ts`、`choice-questions.ts`、`engine.ts`、`coop.ts`，新增 `tests/fair-deck.test.ts` | 三层取题顺序、可选的 `ItemSelector` 和干扰词、四个工厂的新参数 |
+| 1 | 新增 `src/core/platform/kv.ts`、`src/core/learning/mastery.ts`，新增 `tests/mastery.test.ts` | 读写档案、升降档、一局只算一次、上限与坏数据 |
+| 2 | 新增 `src/core/questions/selection.ts`，新增 `tests/selection.test.ts` | 预计答对概率、水平差与目标值、挑题 |
+| 3 | `src/core/questions/questions.ts`、`choice-questions.ts`、`engine.ts`、`coop.ts`，新增 `tests/fair-deck.test.ts` | 三层取题顺序、可选的 `ItemSelector` 和干扰词、四个工厂的新参数 |
 | 4 | `src/ui/battle/battle.ts`，`src/core/types.ts`，`src/ui/screens/result.ts` | 作答登记、三个出口保存、结算页「新学 / 复习」一行 |
 | 5 | `src/core/types.ts`、`storage.ts`，`src/ui/screens/setup.ts`，`src/styles/screens.css`，`tests/storage.test.ts` | 「公平出题」开关并记住 |
 | 6 | 组装：新增 `src/ui/common/review.ts`；`battle.ts` 按设置生成两人的 `ItemSelector` | 把档案、公平出题和牌堆接起来 |
-| 7 | `src/ui/screens/home.ts`，`src/ui/common/history-modal.ts`，`src/styles/screens.css` | 「今日复习」按钮和复习局；战绩窗口「学习进度」页 |
+| 7 | `src/ui/screens/home.ts`，`src/ui/modals/history-modal.ts`，`src/styles/screens.css` | 「今日复习」按钮和复习局；战绩窗口「学习进度」页 |
 | 8 | `docs/guides/使用说明.md`、`README.md` | 补充玩法说明 |
 
 界面改动遵守现有规则：用 `onTap` 绑定；文字不小于 28px，按钮文字不小于 36px，可点区域不小于 90×90；弹性布局不用 `gap`，样式不嵌套。首页中间多了一个按钮，需要在 1920×1080 下确认不压到底部说明文字，也不挡住两侧角色。

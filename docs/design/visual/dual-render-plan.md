@@ -45,7 +45,7 @@ StageRenderer 接口（src/ui/battle/stage/types.ts）
 | 自定义角色 | 永远用玩家上传的图片作精灵贴片，与 3D 角色同台 |
 | 3D 资源尚未到位的角色 | 过渡期内用精灵贴片；P3 完成后不再存在这种情况 |
 
-入口：家长中心「画面风格」三选一；战斗暂停面板放「切换 2D / 3D」快捷键。切换入口与提示同步写入 `src/core/guide.ts` 及练习、测试，按钮文字 ≥ 36px、可点区域 ≥ 90×90，不依赖长按。
+入口：家长中心「画面风格」三选一；战斗暂停面板放「切换 2D / 3D」快捷键。切换入口与提示同步写入 `src/core/guide/guide.ts` 及练习、测试，按钮文字 ≥ 36px、可点区域 ≥ 90×90，不依赖长按。
 
 ## 四、3D 品质规格（Mac / M 系列 iPad 预算）
 
@@ -107,7 +107,7 @@ iPad 只走托管，macOS 离线版单独保留，因此构建产物分成三种
 | 精简版 | `npm run build:lite` | 2D、无离线发音，不含 3D | 约 13 MB |
 
 - 现状（2026-12-17）：`npm run build` 仍是离线单文件（同时产出 `dist/单词擂台.html` 与 `docs/index.html`，离线单文件内嵌模型 base64，当前 32 MB）；托管分文件走 `npm run build:hosted`，等托管部署切换后再决定是否把默认构建换成托管版。
-- 托管版已落地：`vite.config.ts` 的 `--mode hosted` 把 GLB 输出为 `models/<id>-<hash8>.glb` 并把地址清单写进 `#wa-model-urls`；`model-source.ts` 有内嵌块就解码、没有就按清单 `fetch`。`public/manifest.webmanifest`、`public/icons/icon-{180,192,512}.png`、`public/sw.js`（页面网络优先 + 断网兜底，带哈希的静态资源与模型缓存优先，Range 请求不缓存）；`src/core/pwa.ts` 只在页面带 manifest 且为 HTTPS/localhost 时注册 Service Worker，离线单文件不注册。
+- 托管版已落地：`vite.config.ts` 的 `--mode hosted` 把 GLB 输出为 `models/<id>-<hash8>.glb` 并把地址清单写进 `#wa-model-urls`；`model-source.ts` 有内嵌块就解码、没有就按清单 `fetch`。`public/manifest.webmanifest`、`public/icons/icon-{180,192,512}.png`、`public/sw.js`（页面网络优先 + 断网兜底，带哈希的静态资源与模型缓存优先，Range 请求不缓存）；`src/core/platform/pwa.ts` 只在页面带 manifest 且为 HTTPS/localhost 时注册 Service Worker，离线单文件不注册。
 - Three.js 与 Draco / KTX2 解码器作为 `devDependencies` 在构建期内联，`package.json` 的 `dependencies` 仍为零，只需把 `three` 加入 lint 白名单。
 - 离线单文件中 GLB 以 base64 写在 `<script type="text/plain">` 块中，不进 JS 源码，用到谁解码谁。
 - 托管版增加 `manifest.webmanifest` 与 Service Worker：首次访问后离线可玩、「添加到主屏幕」全屏横屏、音频在首次触摸时解锁。托管版需要 HTTPS（麦克风与 Service Worker 均要求）。
@@ -144,4 +144,4 @@ P2 不过关不开 P3 的批量支出；每完成 8 位发布一次。
 | `vite.config.ts`、`scripts/build/copy-single.mjs` | 托管版分文件（`build:hosted` → `dist-hosted/`）、离线版全内嵌（`build` → `dist/` + `docs/index.html`） |
 | `public/manifest.webmanifest`、`src/sw.ts` | PWA 与缓存 |
 | `scripts/check/lint-repo.mjs`、`scripts/check/check-models.mjs` | 依赖白名单；模型质量门禁接入 `build` |
-| `src/core/guide.ts`、`docs/guides/guide.md`、`README.md`、`docs/guides/部署说明.md` | 新手指引、三种产物说明、iPad 托管步骤 |
+| `src/core/guide/guide.ts`、`docs/guides/guide.md`、`README.md`、`docs/guides/部署说明.md` | 新手指引、三种产物说明、iPad 托管步骤 |
