@@ -5,6 +5,7 @@
   "description": "星火学院：面向小学全科、亲子与双人同屏对战闯关的离线学习游戏",
   "type": "module",
   "scripts": {
+    "start": "node scripts/build/play.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && node scripts/check/lint-repo.mjs && node scripts/check/check-models.mjs && vite build && node scripts/build/copy-single.mjs",
     "build:hosted": "tsc --noEmit && node scripts/check/lint-repo.mjs && node scripts/check/check-models.mjs && vite build --mode hosted",

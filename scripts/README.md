@@ -4,7 +4,7 @@
 
 | 目录 | 用途 |
 |---|---|
-| `build/` | 构建后处理与本机预览：`copy-single.mjs`、`serve-hosted.mjs` |
+| `build/` | 一键启动、构建后处理与本机预览：`play.mjs`（`npm start`）、`copy-single.mjs`、`serve-hosted.mjs` |
 | `check/` | 构建门禁与报表：仓库规范 `lint-repo.mjs`、模型 `check-models.mjs`、预算 `budget-report.mjs`、体积 `size-report.mjs`、进度图 `plan-progress.mjs` |
 | `verify/` | 发布门禁端到端回归 `e2e.mjs`（`npm run e2e`） |
 | `acceptance/` | 按[项目计划](../项目计划.md)任务编号命名的浏览器验收脚本（如 `v06.cjs` 对应 V06），`ui-verify.mjs` 统一运行 V/K 系列；需外部 Playwright，见各脚本头部 |

@@ -8,7 +8,7 @@
 
 ## 快速开始
 
-- **玩当前工作区的版本**。运行 `npm run build` 后，在本机用浏览器打开 `dist/星火学院.html`，无需启动服务器。
+- **一键启动（推荐）**。在新设备拉取仓库后运行 `npm start`（macOS/Linux 可双击或运行 `start.command`，Windows 双击 `start.bat`），会自动安装依赖、按需构建完整版并用浏览器打开 `dist/星火学院.html`；支持 `--lite`（精简版）、`--rebuild`（强制重打）、`--dev`（开发模式）、`--no-open`（不自动打开）。
 - **离线发给老师或家长**。运行 `npm run build` 后，把 `dist/星火学院.html` 拷到目标设备，用浏览器打开即可。脚本、样式、图片、3D 模型和内置发音均包含在 HTML 中。
 - **iPad / 在线托管**。运行 `npm run build:hosted`，把 `dist-hosted/` 整个目录放到 HTTPS 静态托管上；首次访问后会自动缓存，可「添加到主屏幕」全屏横屏并断网游玩。
 - **本机验收**。`npm run preview:hosted` 会服起 `dist-hosted/` 并打开带 `?debug=1&accept=1` 的页面：底部一行显示 FPS、最慢帧、三角面、像素比、双方动作与 GPU，并预置全部角色解锁（含唯一的 3D 角色团团）。两个参数只在本机预览服务生效，不进任何构建产物。
@@ -93,6 +93,7 @@ npm run dev
 开发地址为 <http://localhost:5188>。项目使用 Vite 5、TypeScript 和原生 DOM，战斗特效用 Canvas 绘制，常规音效和背景音乐由 Web Audio 合成。
 
 ```bash
+npm start           # 一键启动：自动装依赖、按需构建完整版并打开浏览器
 npm run lint        # 仓库静态规则检查
 npm run typecheck   # TypeScript 类型检查
 npm test            # Vitest 单元测试
