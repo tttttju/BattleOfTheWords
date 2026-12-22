@@ -1,6 +1,6 @@
 # 单词擂台 · 界面材质与视觉层级升级方案
 
-2026-12-19 · 设计提案。任务、排期与验收状态统一见[项目计划](../项目计划.md)。沿用[星火学院](star-academy.md)的世界观和[双渲染方案](dual-render-plan.md)的舞台边界。
+2026-12-19 · 设计提案。任务、排期与验收状态统一见[项目计划](../../../项目计划.md)。沿用[星火学院](../roadmap/star-academy.md)的世界观和[双渲染方案](dual-render-plan.md)的舞台边界。
 
 ## 1. 设计目标与范围
 
@@ -16,10 +16,10 @@
 
 | 画面 | 当前实现 | 改造要点 |
 |---|---|---|
-| 大厅主按钮 | [base.css](../src/styles/base.css) 的 .btn::after 覆盖上部 44%，.btn-primary 另有三段渐变、亮边、5px 底边和彩色投影 | 先去掉大面积反光，再比较边缘厚度，保留按压深度 |
-| 今日修炼 | [screens.css](../src/styles/screens.css) 的 .sc-home-today 叠加蓝紫渐变、3px 金边与蓝影，还继承按钮高光 | 保留推荐位置，用文字和小型标记传达进度 |
-| 对战血条 | [battle.css](../src/styles/battle.css) 的 .bt-health::after、白色起始渐变与 .bt-hp-stripes 重叠 | 去白带和密斜纹，保留长度、掉血残影与数字 |
-| 首次选人 | [user.css](../src/styles/user.css) 已有纸纹，但 .sc-user-crest 像另一枚可点击金色按钮 | 改用平面徽记和分隔线，让真实操作更突出 |
+| 大厅主按钮 | [base.css](../../../src/styles/base.css) 的 .btn::after 覆盖上部 44%，.btn-primary 另有三段渐变、亮边、5px 底边和彩色投影 | 先去掉大面积反光，再比较边缘厚度，保留按压深度 |
+| 今日修炼 | [screens.css](../../../src/styles/screens.css) 的 .sc-home-today 叠加蓝紫渐变、3px 金边与蓝影，还继承按钮高光 | 保留推荐位置，用文字和小型标记传达进度 |
+| 对战血条 | [battle.css](../../../src/styles/battle.css) 的 .bt-health::after、白色起始渐变与 .bt-hp-stripes 重叠 | 去白带和密斜纹，保留长度、掉血残影与数字 |
+| 首次选人 | [user.css](../../../src/styles/user.css) 已有纸纹，但 .sc-user-crest 像另一枚可点击金色按钮 | 改用平面徽记和分隔线，让真实操作更突出 |
 
 ## 2. 材质规范
 
@@ -81,7 +81,7 @@
 
 ### 3.1 大厅 · 以单人和双人开局为视觉中心
 
-对应 [home.ts](../src/ui/screens/home.ts) 和 [screens.css](../src/styles/screens.css)。
+对应 [home.ts](../../../src/ui/screens/home.ts) 和 [screens.css](../../../src/styles/screens.css)。
 
 | 区域 | 处理 | 现场判断 |
 |---|---|---|
@@ -96,7 +96,7 @@
 
 ### 3.2 对战 · 读题优先
 
-对应 [battle.ts](../src/ui/battle/battle.ts) 和 [battle.css](../src/styles/battle.css)。
+对应 [battle.ts](../../../src/ui/battle/battle.ts) 和 [battle.css](../../../src/styles/battle.css)。
 
 - **血量**。保留两侧镜像锚点、.bt-hp-trail 和低血量触发条件。去掉 .bt-health::after 白膜与 .bt-hp-stripes 密纹，填充使用角色色和一条暗下缘。数字下方加稳定深底，检查满血、半血、残血、零血时数字跨越填充边缘的可读性。
 - **状态**。编号、姓名、护盾、能量保留原语义。低血量时只强调对应血槽边界和警示符号，避免整屏闪烁。连击和计时仍可快速识别。P1、P2 或 AI 标签始终可见，即使角色同色也能区分。
@@ -106,7 +106,7 @@
 
 ### 3.3 玩家选择 · 学院名册
 
-对应 [user.ts](../src/ui/screens/user.ts) 和 [user.css](../src/styles/user.css)。
+对应 [user.ts](../../../src/ui/screens/user.ts) 和 [user.css](../../../src/styles/user.css)。
 
 保留“今天谁上场？”及现有流程。沿用 1400px 卡片和可滚动区域。标题左侧用平面学院印记，下方用一根细线分隔名单。用已有纸纹和留白表现书页，避免再画一套厚重书框。
 
@@ -114,7 +114,7 @@
 
 ### 3.4 设置、结算与弹窗
 
-[setup.ts](../src/ui/screens/setup.ts) 的选中项沿用同一套勾形和边线，底部只突出开始操作。核对主题切换、长题包名和多行设置。 [result.ts](../src/ui/screens/result.ts) 保留胜负、成长奖励与再战路径，奖章可使用局部金属亮边，整张成绩卡保持平静。检查平局、错题再练、奖励叠加时的焦点与遮挡。
+[setup.ts](../../../src/ui/screens/setup.ts) 的选中项沿用同一套勾形和边线，底部只突出开始操作。核对主题切换、长题包名和多行设置。 [result.ts](../../../src/ui/screens/result.ts) 保留胜负、成长奖励与再战路径，奖章可使用局部金属亮边，整张成绩卡保持平静。检查平局、错题再练、奖励叠加时的焦点与遮挡。
 
 共享弹窗按标题、正文、操作区组织。只强调当前确认动作，危险操作保留专用危险色和明确文字。检查家长验证、休息锁、收藏、引导遮罩和弹窗嵌套。若某页依赖原有高光定位元素，先隔离该页面再迁移。
 
@@ -127,7 +127,7 @@
 | V03 | battle.css 为主，必要时补充状态图标 | 读题、血量、左右同时反馈及渲染回退通过 | 将血条和题面拆为两个独立改动 |
 | V04 | user.css、设置、结算、共享弹窗及全量回归 | 对照截图、自动检查与人工记录齐全 | 按页面恢复局部规则，保留已验证的基础样式 |
 
-每个改动单独保留对照图和版本号。V01 通过后 V03 可先在局部验证，合并时复查 V02 的层叠影响。支持 Chrome 61，沿用现有 CSS 变量和 margin 间距，避免 CSS 嵌套、:has()、容器查询及 flex gap。若调整可见功能、入口、操作或提示，同步 [guide.ts](../src/core/guide.ts)、相关练习与测试，并按[指引规范](guide.md)复核。
+每个改动单独保留对照图和版本号。V01 通过后 V03 可先在局部验证，合并时复查 V02 的层叠影响。支持 Chrome 61，沿用现有 CSS 变量和 margin 间距，避免 CSS 嵌套、:has()、容器查询及 flex gap。若调整可见功能、入口、操作或提示，同步 [guide.ts](../../../src/core/guide.ts)、相关练习与测试，并按[指引规范](../../guides/guide.md)复核。
 
 ## 5. 验收方法
 

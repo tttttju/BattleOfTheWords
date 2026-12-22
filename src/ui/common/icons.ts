@@ -185,7 +185,7 @@ export function titleCrestSvg(): SVGSVGElement {
 }
 
 /**
- * 学院印记（V07 · docs/visual-craft.md §四）：从星盘冠冕提取四角星、短弧与打开
+ * 学院印记（V07 · docs/design/visual/visual-craft.md §四）：从星盘冠冕提取四角星、短弧与打开
  * 书页重组的原创 SVG。64 单位画布、约 3 单位笔画，currentColor 继承主题；
  * 32px 以下只保留星与书页。装饰图形不接收点击，读屏忽略。
  */

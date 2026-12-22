@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v04.cjs
-// V04（docs/visual-refinement.md §3.3 / §3.4）：验收名册、设置、结算与共享弹窗——
+// V04（docs/design/visual/visual-refinement.md §3.3 / §3.4）：验收名册、设置、结算与共享弹窗——
 // 平面学院印记、细线分隔、游客描边、选中项勾形边线、结算只突出再来一局、家长验证弹窗。
 const { chromium } = require('playwright-core')
 const fs = require('node:fs')
@@ -193,7 +193,7 @@ async function main() {
 
     const log = {
       task: 'V04',
-      plan: 'docs/visual-refinement.md',
+      plan: 'docs/design/visual/visual-refinement.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

@@ -232,7 +232,7 @@ export interface ItemSelector {
 | 5 | `src/core/types.ts`、`storage.ts`，`src/ui/screens/setup.ts`，`src/styles/screens.css`，`tests/storage.test.ts` | 「公平出题」开关并记住 |
 | 6 | 组装：新增 `src/ui/common/review.ts`；`battle.ts` 按设置生成两人的 `ItemSelector` | 把档案、公平出题和牌堆接起来 |
 | 7 | `src/ui/screens/home.ts`，`src/ui/common/history-modal.ts`，`src/styles/screens.css` | 「今日复习」按钮和复习局；战绩窗口「学习进度」页 |
-| 8 | `使用说明.md`、`README.md` | 补充玩法说明 |
+| 8 | `docs/guides/使用说明.md`、`README.md` | 补充玩法说明 |
 
 界面改动遵守现有规则：用 `onTap` 绑定；文字不小于 28px，按钮文字不小于 36px，可点区域不小于 90×90；弹性布局不用 `gap`，样式不嵌套。首页中间多了一个按钮，需要在 1920×1080 下确认不压到底部说明文字，也不挡住两侧角色。
 

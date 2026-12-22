@@ -1,6 +1,6 @@
 # 角色发音制作工作区
 
-方案见 [docs/character-voice.md](../docs/character-voice.md)。
+方案见 [docs/design/heroes/character-voice.md](../docs/design/heroes/character-voice.md)。
 
 运行时完全离线：本目录的母带与试听版都不打进游戏产物，只有 `scripts/voice/build-voice.mjs` 处理后的
 32 kbps / 22.05 kHz 单声道 mp3 会进入 `src/assets/char-voice/`。

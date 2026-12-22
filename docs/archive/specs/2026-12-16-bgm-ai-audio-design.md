@@ -1,6 +1,6 @@
 # 单词擂台 · AI 离线配乐与动态混音升级设计稿
 
-2026-12-16 · 设计稿 · 前提沿用 [star-academy.md](../../star-academy.md) 与 [AGENTS.md](../../../AGENTS.md)：**运行时纯离线单文件、零外部 API、兼容 Chrome 61、全部原创**。
+2026-12-16 · 设计稿 · 前提沿用 [star-academy.md](../../design/roadmap/star-academy.md) 与 [AGENTS.md](../../../AGENTS.md)：**运行时纯离线单文件、零外部 API、兼容 Chrome 61、全部原创**。
 
 核心思路：**开发期使用音乐/音效大模型离线生产高质量原创素材，经自动化管线裁剪无缝循环并轻量化编码后打进完整版；运行期采用「AI 成品底轨 + Web Audio 动态交互层」纯离线混音**，精简版（`build:lite`）自动回退到升级后的 Web Audio 合成引擎，保持 0 体积增长。
 

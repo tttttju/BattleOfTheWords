@@ -2,26 +2,26 @@
 
 2026-12-16 · 正式游戏使用离线 2D 精灵，团团 3D 样板可独立试用
 
-2026-12-17 起，渲染路线和是否批量制作以[双渲染模式方案](dual-render-plan.md)为准。本文第三、四、六节是决策前的比较，已被该方案取代。第一、二节和团团试验场的说明仍然有效。
+2026-12-17 起，渲染路线和是否批量制作以[双渲染模式方案](../visual/dual-render-plan.md)为准。本文第三、四、六节是决策前的比较，已被该方案取代。第一、二节和团团试验场的说明仍然有效。
 
 首轮使用[传说守护者](legend-heroes.md)中首位解锁的「团团」验证角色生产流程。积分、选人和战斗规则可以独立开发。是否批量制作 3D 角色，等样板在目标教学大屏上实测后决定。
 
 ## 一、当前角色是什么对象
 
-游戏中的立体感来自角色图片的造型、材质和光影。运行时，[角色定义](../src/characters.ts)是 TypeScript 的 `CharacterDef` 数据对象，记录角色 ID、名称、元素、颜色、大招与图片地址。[战斗界面](../src/ui/battle/battle.ts)用 DOM 容器和多个 `HTMLImageElement` 显示透明 WebP 精灵，切换姿态并配合 CSS 动画。[大招演出](../src/ui/battle/signature-effects.ts)使用 Canvas 绘制，普通攻击另有 SVG 弹道和命中特效。
+游戏中的立体感来自角色图片的造型、材质和光影。运行时，[角色定义](../../../src/characters.ts)是 TypeScript 的 `CharacterDef` 数据对象，记录角色 ID、名称、元素、颜色、大招与图片地址。[战斗界面](../../../src/ui/battle/battle.ts)用 DOM 容器和多个 `HTMLImageElement` 显示透明 WebP 精灵，切换姿态并配合 CSS 动画。[大招演出](../../../src/ui/battle/signature-effects.ts)使用 Canvas 绘制，普通攻击另有 SVG 弹道和命中特效。
 
 以「焰」为例，当前已有以下资源。
 
 | 资源 | 用途 |
 |---|---|
-| [blaze-idle.webp](../src/assets/chars/blaze-idle.webp) | 待机 |
-| [blaze-attack.webp](../src/assets/chars/blaze-attack.webp) | 出招 |
-| [blaze-hit.webp](../src/assets/chars/blaze-hit.webp) | 受击 |
-| [blaze-win.webp](../src/assets/chars/blaze-win.webp) | 胜利 |
-| [blaze-portrait.webp](../src/assets/chars/blaze-portrait.webp) | 头像 |
-| [legend/blaze.webp](../src/assets/legend/blaze.webp) | 觉醒战甲与大招特写 |
+| [blaze-idle.webp](../../../src/assets/chars/blaze-idle.webp) | 待机 |
+| [blaze-attack.webp](../../../src/assets/chars/blaze-attack.webp) | 出招 |
+| [blaze-hit.webp](../../../src/assets/chars/blaze-hit.webp) | 受击 |
+| [blaze-win.webp](../../../src/assets/chars/blaze-win.webp) | 胜利 |
+| [blaze-portrait.webp](../../../src/assets/chars/blaze-portrait.webp) | 头像 |
+| [legend/blaze.webp](../../../src/assets/legend/blaze.webp) | 觉醒战甲与大招特写 |
 
-十二位初始英雄和十六位传说守护者已有觉醒战甲，其他角色沿用原造型和公共特效。可查看[现有角色与场景图集](img/legend.png)。图片可以移动、旋转、缩放或切换，文件中没有三维网格、骨骼、蒙皮或可独立驱动的关节。要从背面观察角色、实时改变光照或单独控制手指，需要额外资产与渲染能力。
+十二位初始英雄和十六位传说守护者已有觉醒战甲，其他角色沿用原造型和公共特效。可查看[现有角色与场景图集](../../img/legend.png)。图片可以移动、旋转、缩放或切换，文件中没有三维网格、骨骼、蒙皮或可独立驱动的关节。要从背面观察角色、实时改变光照或单独控制手指，需要额外资产与渲染能力。
 
 ## 二、美术生成和程序开发如何分工
 
@@ -64,23 +64,23 @@
 
 团团是戴拳套的仓鼠，在 20 荣耀积分时永久解锁，大招为「无敌滚滚球」。样板只用于验证表现，正式接入时遵循[积分方案](legend-heroes.md)的公平性规则。
 
-打开[独立离线试验场](prototypes/tuantuan.html)，默认进入「特写」。点「左转」或「右转」每次转 45°。点「胜利」看团团眯眼笑、张开双臂跃起。点「低特效」可定格查看每个动作的关键姿势。
+打开[独立离线试验场](../../prototypes/tuantuan.html)，默认进入「特写」。点「左转」或「右转」每次转 45°。点「胜利」看团团眯眼笑、张开双臂跃起。点「低特效」可定格查看每个动作的关键姿势。
 
-![团团胜利时眯眼笑的特写](img/tuantuan-closeup.jpg)
+![团团胜利时眯眼笑的特写](../../img/tuantuan-closeup.jpg)
 
 点「三视图」对照正面、侧面和背面。点「双 3D」检查两侧出拳方向，或在「3D + 2D」中对照已有姿势图。
 
-![团团正侧背三视图](img/tuantuan-views.jpg)
+![团团正侧背三视图](../../img/tuantuan-views.jpg)
 
 点「觉醒」看金冠、胸甲、肩甲和披风展开。3D 战甲会保留到下一个动作，点「战甲」可直接切换普通和觉醒造型。
 
-![团团觉醒战甲的正面、侧面与背面](img/tuantuan-armor.jpg)
+![团团觉醒战甲的正面、侧面与背面](../../img/tuantuan-armor.jpg)
 
-- [第三版 GLB](prototypes/tuantuan.glb) 约 2.97 MiB，包含 65,180 个三角面、24 个关节、7 段动作及内嵌绒面颜色和法线贴图。头、颈与身体共用一张连续网格，脸颊渐变写入顶点颜色。笑眼、嘴巴与耳朵可以独立活动。战甲展开动画包含在 Awaken 片段中。
+- [第三版 GLB](../../prototypes/tuantuan.glb) 约 2.97 MiB，包含 65,180 个三角面、24 个关节、7 段动作及内嵌绒面颜色和法线贴图。头、颈与身体共用一张连续网格，脸颊渐变写入顶点颜色。笑眼、嘴巴与耳朵可以独立活动。战甲展开动画包含在 Awaken 片段中。
 - 离线页在模型表面程序化生成随骨骼运动的短绒，按视图调整密度。环境反光、光环、星屑、投影与战甲跨动作保留也由离线页控制。低特效关闭额外短绒和动态光效，保留模型自带贴图。
-- 可打开[第二版试验场](prototypes/tuantuan-v2.html)或下载[第二版 GLB](prototypes/tuantuan-v2.glb)对比。
+- 可打开[第二版试验场](../../prototypes/tuantuan-v2.html)或下载[第二版 GLB](../../prototypes/tuantuan-v2.glb)对比。
 
-[构建和验证说明](../prototypes/tuantuan/README.md)包含离线样板的重建方法。已在断网 Chrome 检查七段动作、双人同屏和模拟上下文丢失后的回退。样板未接入实战题板，未做 Blender 人工修形、关节穿插逐帧验收或目标教室硬件测试。
+[构建和验证说明](../../../prototypes/tuantuan/README.md)包含离线样板的重建方法。已在断网 Chrome 检查七段动作、双人同屏和模拟上下文丢失后的回退。样板未接入实战题板，未做 Blender 人工修形、关节穿插逐帧验收或目标教室硬件测试。
 
 ### 后续实战验收
 

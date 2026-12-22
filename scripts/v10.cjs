@@ -1,7 +1,7 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v10.cjs
 //       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
-// V10（docs/visual-craft.md §七）：跨屏无遮挡、主题与皮肤一致、新旧构建同存档一致、
+// V10（docs/design/visual/visual-craft.md §七）：跨屏无遮挡、主题与皮肤一致、新旧构建同存档一致、
 // 首页到首题 ≤5s、静止大厅与焦点环，证据存 _reports/v10。
 const { chromium } = require('playwright-core')
 const fs = require('node:fs')
@@ -231,7 +231,7 @@ async function main() {
 
     const log = {
       task: 'V10',
-      plan: 'docs/visual-craft.md',
+      plan: 'docs/design/visual/visual-craft.md',
       date: new Date().toISOString(),
       ...notes,
       browser: await browser.version(),

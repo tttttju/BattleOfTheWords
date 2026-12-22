@@ -13,7 +13,7 @@ node "$tools_dir/build.mjs"
 
 第三版从「特写」开始，可用「左转」和「右转」查看造型。[第二版离线页](../../docs/prototypes/tuantuan-v2.html)与[第二版 GLB](../../docs/prototypes/tuantuan-v2.glb)保留供对照。
 
-`sculpt.mjs` 生成主体曲面、耳廓和细节。`model.mjs` 建立骨骼、材质和动作。`viewer.mjs` 加载内嵌模型，调用 `fleece.mjs` 生成短绒、`effects.mjs` 绘制光效。`build.mjs` 负责打包。大招在 1.30 秒抵达命中位置，1.66 秒回位。低特效用关键姿势定格。试验场帧率仅用于同设备对照，详见[验收计划](../../docs/character-production.md)。
+`sculpt.mjs` 生成主体曲面、耳廓和细节。`model.mjs` 建立骨骼、材质和动作。`viewer.mjs` 加载内嵌模型，调用 `fleece.mjs` 生成短绒、`effects.mjs` 绘制光效。`build.mjs` 负责打包。大招在 1.30 秒抵达命中位置，1.66 秒回位。低特效用关键姿势定格。试验场帧率仅用于同设备对照，详见[验收计划](../../docs/design/heroes/character-production.md)。
 
 ## 检查动作与战甲
 

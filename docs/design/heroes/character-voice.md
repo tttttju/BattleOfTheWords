@@ -1,6 +1,6 @@
 # 单词擂台 · 角色发音方案
 
-[项目计划与验收进度](../项目计划.md) · [角色配置](../src/characters.ts) · [配音工作区](../voice-work/README.md) · [现有发音流水线](../scripts/pronunciation/README.md)
+[项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [配音工作区](../../../voice-work/README.md) · [现有发音流水线](../../../scripts/pronunciation/README.md)
 
 **一句话结论**　角色只念屏幕上已有的字：名字、招式名、一句性格报名词。全部用套餐内置的文生音频生成，离线内嵌，32 kbps 单声道 mp3，56 位全量约 1.0 MB；第一批先做 8 位常用角色，约 141 KB。2026-12-22 焰的音色母带经真人试听通过，音色方向定调。
 
@@ -16,14 +16,14 @@
 
 不做的四件：
 
-- 不读题。题面朗读已有专用通道（[speech.ts](../src/audio/speech.ts) 的听力避让），角色语音不碰它。
+- 不读题。题面朗读已有专用通道（[speech.ts](../../../src/audio/speech.ts) 的听力避让），角色语音不碰它。
 - 不做剧情配音、不做每回合口播、不做连击叫好。声音一多就是噪音。
 - 不引入联网 TTS、不接第三方音色库。坚持离线单文件。
 - 不让语音承载屏幕上没有的信息。听不见也能玩完全程。
 
 ## 四槽语音
 
-每位角色固定四槽，不再增加。时长上限由用途和现有演出预算倒推：大招演出命中点在 1300 ms、整段 1660 ms（[signature-effects.ts](../src/ui/battle/signature-effects.ts)），所以 super 必须在 1.15 s 内收住；认字用的 name 要能连点复读，压到 0.8 s。
+每位角色固定四槽，不再增加。时长上限由用途和现有演出预算倒推：大招演出命中点在 1300 ms、整段 1660 ms（[signature-effects.ts](../../../src/ui/battle/signature-effects.ts)），所以 super 必须在 1.15 s 内收住；认字用的 name 要能连点复读，压到 0.8 s。
 
 | 槽 | 键 | 内容 | 时长上限 | 触发位点 | 优先级 |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@
 
 | 项 | 取值 | 理由 |
 |---|---|---|
-| 容器 / 编码 | mp3 | 与 [word-clips.ts](../src/audio/word-clips.ts) 一致；短句的容器开销远小于 m4a（实测每文件差 4.9 KB） |
+| 容器 / 编码 | mp3 | 与 [word-clips.ts](../../../src/audio/word-clips.ts) 一致；短句的容器开销远小于 m4a（实测每文件差 4.9 KB） |
 | 采样 / 声道 / 码率 | 22.05 kHz / 单声道 / 32 kbps | 沿用 F00 的压缩口径 |
 | 响度 | 整体 −16 LUFS，峰值 ≤ −1 dBFS | 比 BGM（−18～−22 LUFS）高三档，3 米可辨 |
 | 处理 | 全干声，无混响；20 ms 淡入、60 ms 淡出；起音空白 ≤ 150 ms、收尾 ≤ 120 ms | 与打法节奏对齐，不留等待 |
@@ -161,7 +161,7 @@
 | 首领与恶魔 10 位（`name`+`super`） | 20 | ≈ 71 KB |
 | **合计上限** | **244** | **≈ 1.06 MB**（base64 内嵌后 ≈ 1.4 MB） |
 
-回血项：撤掉 [`src/assets/beast-voice`](../src/assets/beast-voice) 现有 8 条瑞兽名读音（153 KB，单条 15～23 KB），改由新管线出 8 条纯名字约 22 KB，净省 131 KB。完整版 19.0 MB → 约 20.3 MB，精简版不增加（见下）。
+回血项：撤掉 [`src/assets/beast-voice`](../../../src/assets/beast-voice) 现有 8 条瑞兽名读音（153 KB，单条 15～23 KB），改由新管线出 8 条纯名字约 22 KB，净省 131 KB。完整版 19.0 MB → 约 20.3 MB，精简版不增加（见下）。
 
 超预算时的取舍顺序：先砍 `end`（结算本来有号角和奖励带），再砍 `call`（开场纯装饰），再砍非首批角色的 `super`；**`name` 永不砍**——它是唯一有教学价值的一槽。
 
@@ -202,7 +202,7 @@
 
 **返工预期**：生成类资产按 30～50% 返工率排期（生僻字读错重生成、音色漂移重出母带、喊招情绪假燃重调指令），已计入 O02/O05 的人日。同一台词连修 3 次仍不过，降级处理：`name` 换同音引导重写指令，`call`/`end` 直接砍掉该条，不无限重试。
 
-**已验过的样例**（[voice-work/samples](../voice-work/samples)，32 kbps AAC 试听版）：
+**已验过的样例**（[voice-work/samples](../../../voice-work/samples)，32 kbps AAC 试听版）：
 
 | 样例 | 内容 | 时长 | 体积 | 听辨重点 / 结论 |
 |---|---|---|---|---|
@@ -222,10 +222,10 @@
 
 ## 运行时接入
 
-新增一个薄模块，和现有 [beast.ts](../src/audio/beast.ts) 同构，但补上抢占、避让和开关。
+新增一个薄模块，和现有 [beast.ts](../../../src/audio/beast.ts) 同构，但补上抢占、避让和开关。
 
 - **单通道**　`src/audio/char-voice.ts` 暴露 `speak(id, kind)`、`preload(ids)`、`stopAll()`。任何时刻只允许一条在播；`new Audio()` 池复用，一个实例一条，避免连点创建几十个节点（iPad 真机帧率敏感）。
-- **避让**　复用 [speech.ts](../src/audio/speech.ts) 的 `beginSpeechDuck()` 机制，`setBgmDuck(true, 'voice')`：BGM 到 25%、SFX 到 55%，250 ms 淡出、180 ms 淡入。只有语音预计超过 400 ms 才避让，短促的"赢啦"不闪避，否则音乐会一直抽气。
+- **避让**　复用 [speech.ts](../../../src/audio/speech.ts) 的 `beginSpeechDuck()` 机制，`setBgmDuck(true, 'voice')`：BGM 到 25%、SFX 到 55%，250 ms 淡出、180 ms 淡入。只有语音预计超过 400 ms 才避让，短促的"赢啦"不闪避，否则音乐会一直抽气。
 - **抢占**　`name` 同 id 在播 → 重头播（认字要能连点复读）；其余槽同 id 在播 → 忽略；跨槽 → 高优先级抢占并 60 ms 淡出旧的（super > name > call > end）。
 - **同族撞声**　对阵双方同族时，P2 侧 `playbackRate = 1.06`、`preservesPitch = false`；跟随玩家侧，换边后重算。
 - **静音与开关**　家长中心新增「角色语音」（默认开，与音效开关同屏）；`muted` 全关；`lowFx` 不关声音；护眼暂停、休息锁、偷看答案弹窗期间不播。

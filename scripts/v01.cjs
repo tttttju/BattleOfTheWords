@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v01.cjs
-// V01（docs/visual-refinement.md §4）：同一构建采集大厅基线，
+// V01（docs/design/visual/visual-refinement.md §4）：同一构建采集大厅基线，
 // 对照 原版 / A（主按钮试样）/ B（A + 今日修炼、标题、次入口试样）。
 // 试样 CSS 位于 src/styles/screens.css 末尾 v1a / v1b 块，验收后整块移除。
 const { chromium } = require('playwright-core')
@@ -116,7 +116,7 @@ async function main() {
     }
     const log = {
       task: 'V01',
-      plan: 'docs/visual-refinement.md',
+      plan: 'docs/design/visual/visual-refinement.md',
       date: new Date().toISOString(),
       sha,
       browser: await browser.version(),

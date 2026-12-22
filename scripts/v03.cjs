@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v03.cjs
-// V03（docs/visual-refinement.md §3.2）：验收血条与答题区——
+// V03（docs/design/visual/visual-refinement.md §3.2）：验收血条与答题区——
 // 去白膜密纹、实色填充 + 暗下缘、数字深底、题面实色、选项勾叉色边、
 // 满血/半血/残血/零血、长选项、听力布局、双人同答、2D 与 3D 回退。
 const { chromium } = require('playwright-core')
@@ -205,7 +205,7 @@ async function main() {
 
     const log = {
       task: 'V03',
-      plan: 'docs/visual-refinement.md',
+      plan: 'docs/design/visual/visual-refinement.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

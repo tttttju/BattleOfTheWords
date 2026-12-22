@@ -1,7 +1,7 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v07.cjs
 //       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
-// V07（docs/visual-craft.md §四）：学院图形与玩家名册——
+// V07（docs/design/visual/visual-craft.md §四）：学院图形与玩家名册——
 // 学院印记（星 + 弧 + 书页）、推荐/达标统一笔画标记、名册首字印记与勾形选中、
 // 英文副标对照样、VS 短弧刻线对照样、结算胜者徽章与合作双星。
 const { chromium } = require('playwright-core')
@@ -222,7 +222,7 @@ async function main() {
 
     const log = {
       task: 'V07',
-      plan: 'docs/visual-craft.md',
+      plan: 'docs/design/visual/visual-craft.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

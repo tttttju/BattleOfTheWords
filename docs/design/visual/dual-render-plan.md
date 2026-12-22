@@ -2,7 +2,7 @@
 
 2026-12-17 · 目标设备 Mac 与 M 系列 iPad · 全角色 3D 品质优先 · 2D 与 3D 并存可切换
 
-本文承接[角色生产与渲染方案](character-production.md)的路线 A 与 D，把「样板验证」推进为「双后端并行」。教室大屏与其他平板不在保证范围。
+本文承接[角色生产与渲染方案](../heroes/character-production.md)的路线 A 与 D，把「样板验证」推进为「双后端并行」。教室大屏与其他平板不在保证范围。
 
 ## 一、已拍板的前提
 
@@ -119,7 +119,7 @@ iPad 只走托管，macOS 离线版单独保留，因此构建产物分成三种
 |---|---|---|
 | P0 协议抽取 | 抽出 `SpriteStage`，定义事件接口，加 `renderMode` 与引导 | `lint / typecheck / test / build` 全过；2D 行为与现在逐帧一致（**2026-12-17 已完成**：新增 `src/ui/battle/stage/`，家长中心「画面风格」，`WEBGL_STAGE_READY=false`，3d/auto 暂落精灵舞台） |
 | P1 现有样板接入（**2026-12-17 已完成代码与 Mac 验证**） | 团团第三版 GLB 进实战上半屏（`WebGLStage` + `ThreeActor` + 短绒），像素比上限 2、连续 2 秒慢帧才降 0.25 的动态分辨率；断 WebGL 自动回 2D；托管版分文件 + manifest + Service Worker 搭好 | 已验证：M3 Mac 真 GPU（Chrome `--headless=new --use-angle=metal`）双 3D 全屏 3840×1220 下 60 FPS、ratio 2.00；混合/低特效/2D 冒烟通过；模拟 WebGL 上下文丢失自动回 2D；托管版本地 http 冒烟通过（SW 激活、断网重载可玩、断网 3D 60 FPS）。**未验证**：M 系列 iPad 真机帧率；旧样板 26 FPS 在真 GPU 未复现（软件渲染 SwiftShader 仅 4～6 FPS，低帧数主要来自无硬件加速环境） |
-| P2 品质样板（**2026-12-17 程序化部分已完成**） | 团团 v4：Blender 无头脚本把 29 材质合并为 4（颜色烘进顶点色）、减面 65,180→59,000、补齐第 8 段 `Ko`；`resample/prune/quantize/meshopt` 压缩（替代 Draco，离线单文件可内嵌解码器）；派生 2D 七姿态 1024px；T2 模板规格+参考脚本 `docs/model-templates.md`；`check-models` 门禁接入三种构建。**未做**：人工 Blender 修形、2K/KTX2 贴图（v3 源贴图即 256px 程序噪声） | 三方同屏对比 `docs/img/tuantuan-v4/compare.webp`（v4 与 v3 肉眼一致，2D 精灵 310px 放大偏糊）；GLB 3.12→**0.77 MB**、材质 29→4、59,000 面、24 关节、8 动作全过门禁；Mac M3 真 GPU 双 3D 全屏 3840×1220 60 FPS；**iPad 真机最慢帧仍待测** |
+| P2 品质样板（**2026-12-17 程序化部分已完成**） | 团团 v4：Blender 无头脚本把 29 材质合并为 4（颜色烘进顶点色）、减面 65,180→59,000、补齐第 8 段 `Ko`；`resample/prune/quantize/meshopt` 压缩（替代 Draco，离线单文件可内嵌解码器）；派生 2D 七姿态 1024px；T2 模板规格+参考脚本 `docs/design/heroes/model-templates.md`；`check-models` 门禁接入三种构建。**未做**：人工 Blender 修形、2K/KTX2 贴图（v3 源贴图即 256px 程序噪声） | 三方同屏对比 `docs/img/tuantuan-v4/compare.webp`（v4 与 v3 肉眼一致，2D 精灵 310px 放大偏糊）；GLB 3.12→**0.77 MB**、材质 29→4、59,000 面、24 关节、8 动作全过门禁；Mac M3 真 GPU 双 3D 全屏 3840×1220 60 FPS；**iPad 真机最慢帧仍待测** |
 | P3a 初始英雄 | 12 位，先建 T1、T2 模板 | 每位过 `check-models.mjs`；默认选人页全部 3D |
 | P3b 西游与山海 | 16 位，补建 T3～T6 模板 | 同上 |
 | P3c 传说守护者 | 16 位，套用模板 | 同上；托管版首屏不变、每局加载 < 2 秒 |
@@ -144,4 +144,4 @@ P2 不过关不开 P3 的批量支出；每完成 8 位发布一次。
 | `vite.config.ts`、`scripts/copy-single.mjs` | 托管版分文件（`build:hosted` → `dist-hosted/`）、离线版全内嵌（`build` → `dist/` + `docs/index.html`） |
 | `public/manifest.webmanifest`、`src/sw.ts` | PWA 与缓存 |
 | `scripts/lint-repo.mjs`、`scripts/check-models.mjs` | 依赖白名单；模型质量门禁接入 `build` |
-| `src/core/guide.ts`、`docs/guide.md`、`README.md`、`部署说明.md` | 新手指引、三种产物说明、iPad 托管步骤 |
+| `src/core/guide.ts`、`docs/guides/guide.md`、`README.md`、`docs/guides/部署说明.md` | 新手指引、三种产物说明、iPad 托管步骤 |

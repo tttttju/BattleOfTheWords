@@ -1,7 +1,7 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v09.cjs
 //       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
-// V09（docs/visual-craft.md §六）：结算页先讲清结果再展示奖励——
+// V09（docs/design/visual/visual-craft.md §六）：结算页先讲清结果再展示奖励——
 // 四区布局、首帧可读、进度条 300–750ms 到位、奖励带强调不压标题、
 // 再战唯一填充主键、挑战下一级星标描边、失败无胜利彩带、减少动态直接终态。
 const { chromium } = require('playwright-core')
@@ -313,7 +313,7 @@ async function main() {
 
     const log = {
       task: 'V09',
-      plan: 'docs/visual-craft.md',
+      plan: 'docs/design/visual/visual-craft.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

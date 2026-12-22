@@ -1,7 +1,7 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v08.cjs
 //       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
-// V08（docs/visual-craft.md §五）：设置页减轻阅读负担——
+// V08（docs/design/visual/visual-craft.md §五）：设置页减轻阅读负担——
 // 分组间距（同组 12px / 跨组 24px）、对阵预览独占一行、剩余时长信息标签化（含警告态）、
 // 开战唯一主色、多选已选标记、题包为空、数学/听力/家长锁（真实存档）与滚动可达。
 const { chromium } = require('playwright-core')
@@ -201,7 +201,7 @@ async function main() {
 
     const log = {
       task: 'V08',
-      plan: 'docs/visual-craft.md',
+      plan: 'docs/design/visual/visual-craft.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

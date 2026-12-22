@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v02.cjs
-// V02（docs/visual-refinement.md §4）：验收转正后的公共按钮与大厅样式——
+// V02（docs/design/visual/visual-refinement.md §4）：验收转正后的公共按钮与大厅样式——
 // 三主题、动态入口（可复习 / 完成）、按压、焦点、禁用与解锁皮肤抽查。
 const { chromium } = require('playwright-core')
 const fs = require('node:fs')
@@ -183,7 +183,7 @@ async function main() {
 
     const log = {
       task: 'V02',
-      plan: 'docs/visual-refinement.md',
+      plan: 'docs/design/visual/visual-refinement.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

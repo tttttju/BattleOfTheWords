@@ -1,7 +1,7 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v06.cjs
 //       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
-// V06（docs/visual-craft.md §三）：主按钮材质同构图打样——
+// V06（docs/design/visual/visual-craft.md §三）：主按钮材质同构图打样——
 // A 现版 / B 细边 / C 细边加纹理，三主题全图 + 原尺寸局部 + 960×540 远观图，
 // 并核对同构图（按钮包围盒一致）、按压、键盘焦点与试样生效。
 const { chromium } = require('playwright-core')
@@ -141,7 +141,7 @@ async function main() {
 
     const log = {
       task: 'V06',
-      plan: 'docs/visual-craft.md',
+      plan: 'docs/design/visual/visual-craft.md',
       date: new Date().toISOString(),
       buildFile: file,
       sha,

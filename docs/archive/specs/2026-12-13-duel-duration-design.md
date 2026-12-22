@@ -100,8 +100,8 @@
 | `src/core/last-game.ts` | 「再来一局」的血量白名单同步为新档位，否则旧设置下按钮会消失 |
 | `src/core/coop.ts`、`src/ui/screens/setup.ts` | 合作局开局时把 `maxHp` 固定为 2000（森林学院已经这样处理） |
 | `tests/engine.test.ts` 等依赖 2000 血的测试 | 显式传入血量或按新默认值更新断言；新增决胜时刻测试 |
-| `src/core/guide.ts`、`docs/guide.md` | 增加决胜时刻的说明，时间引用游戏配置 |
-| `README.md`、`使用说明.md`、`docs/teacher-trial.md`、`docs/a06-playtest.md` | 更新血量与时长描述；试玩记录单里的「2000 血」同步修改 |
+| `src/core/guide.ts`、`docs/guides/guide.md` | 增加决胜时刻的说明，时间引用游戏配置 |
+| `README.md`、`docs/guides/使用说明.md`、`docs/acceptance/teacher-trial.md`、`docs/acceptance/a06-playtest.md` | 更新血量与时长描述；试玩记录单里的「2000 血」同步修改 |
 
 ## 七、验收清单
 
