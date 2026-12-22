@@ -175,32 +175,45 @@ export function speakEnglish(text: string, muted = false): boolean {
     release();
     releasePointRead = undefined;
   };
-  if (clip) {
-    stopClip = playWordClip(clip, () => {
-      stopClip = undefined;
+  const speakSynth = (): boolean => {
+    try {
+      const g = window;
+      if (!g || !g.speechSynthesis || typeof g.speechSynthesis.speak !== 'function' || typeof g.SpeechSynthesisUtterance !== 'function') {
+        finish();
+        return false;
+      }
+      const synth = g.speechSynthesis as SpeechSynthesis;
+      const utter = new g.SpeechSynthesisUtterance(clean) as SpeechSynthesisUtterance;
+      utter.lang = 'en-US';
+      utter.rate = 0.92;
+      utter.onend = finish;
+      utter.onerror = finish;
+      if (typeof synth.getVoices === 'function') {
+        const voice = pickEnglishVoice(synth.getVoices() || []);
+        if (voice) utter.voice = voice;
+      }
+      duckTimer = window.setTimeout(finish, 6000);
+      synth.speak(utter);
+      return true;
+    } catch {
       finish();
+      return false;
+    }
+  };
+  if (clip) {
+    stopClip = playWordClip(clip, ok => {
+      if (my !== speakGen) return;
+      stopClip = undefined;
+      if (ok) {
+        finish();
+      } else {
+        // 托管版断网遇到未缓存 MP3 时，平滑回退到本机英文语音。
+        speakSynth();
+      }
     });
     return true;
   }
-  try {
-    const g = window;
-    const synth = g.speechSynthesis as SpeechSynthesis;
-    const utter = new g.SpeechSynthesisUtterance(clean) as SpeechSynthesisUtterance;
-    utter.lang = 'en-US';
-    utter.rate = 0.92;
-    utter.onend = finish;
-    utter.onerror = finish;
-    if (typeof synth.getVoices === 'function') {
-      const voice = pickEnglishVoice(synth.getVoices() || []);
-      if (voice) utter.voice = voice;
-    }
-    duckTimer = window.setTimeout(finish, 6000);
-    synth.speak(utter);
-    return true;
-  } catch {
-    finish();
-    return false;
-  }
+  return speakSynth();
 }
 
 export function stopSpeaking(): void {

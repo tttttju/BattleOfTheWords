@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Alias, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { resolveEdition } from './config/editions.mjs';
 
 const MODELS_DIR = resolve(__dirname, 'src/assets/models');
 
@@ -43,14 +44,15 @@ function glbList(): { id: string; buf: Uint8Array; hash: string }[] {
     });
 }
 
-// 托管版（--mode hosted）：GLB 按内容哈希单独输出到 models/，HTML 只写一份地址清单；
-// 同时挂上 manifest 与主屏幕图标，供 iPad「添加到主屏幕」与 Service Worker 使用。
-function glbModelsHosted(): Plugin {
-  const files = glbList().map((m) => ({ id: m.id, buf: m.buf, fileName: `models/${m.id}-${m.hash}.glb` }));
+// 托管版（--mode hosted）：挂上 manifest、主屏幕图标与社媒分享封面；开启 3D 时按内容哈希输出 GLB。
+function hostedAssets(include3d: boolean): Plugin {
+  const files = include3d
+    ? glbList().map((m) => ({ id: m.id, buf: m.buf, fileName: `models/${m.id}-${m.hash}.glb` }))
+    : [];
   const urls: Record<string, string> = {};
   for (const f of files) urls[f.id] = './' + f.fileName;
   return {
-    name: 'wa-glb-models-hosted',
+    name: 'wa-hosted-assets',
     apply: 'build',
     transformIndexHtml: {
       order: 'pre',
@@ -60,10 +62,13 @@ function glbModelsHosted(): Plugin {
           '<meta name="mobile-web-app-capable" content="yes" />',
           '<meta name="apple-mobile-web-app-capable" content="yes" />',
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+          '<meta property="og:image" content="./icons/share-cover.jpg" />',
           '<link rel="apple-touch-icon" href="./icons/icon-180.png" />',
           '<link rel="manifest" href="./manifest.webmanifest" />',
           files.length ? `<script type="application/json" id="wa-model-urls">${JSON.stringify(urls)}</script>` : '',
-        ].join('\n');
+        ]
+          .filter(Boolean)
+          .join('\n');
         return html.replace('</head>', tags + '\n</head>');
       },
     },
@@ -75,62 +80,93 @@ function glbModelsHosted(): Plugin {
 
 // 默认产物是一个自包含的单文件 HTML（脚本、样式、图片全内嵌），
 // 双击本地文件即可离线运行，也可以直接放到任意静态网站上。
-// --mode lite 构建精简版：不内嵌 mp3 发音，改用设备本机语音。
-// --mode hosted 构建托管版（dist-hosted/）：分文件输出 + manifest + Service Worker，用于 HTTPS 托管（iPad）。
+// --mode lite 构建精简版：不内嵌 mp3 发音、配乐与角色语音，改用设备本机语音。
+// --mode hosted 构建托管版（dist-hosted/）：分文件输出 + manifest + Service Worker，用于 HTTPS 托管（iPad / 社媒在线试玩）。
+// EDITION=core|social|family|classroom|full 控制编译期功能开关与资产裁剪。
 export default defineConfig(({ mode }) => {
   const lite = mode === 'lite';
   const hosted = mode === 'hosted';
+  const { id: edition, flags } = resolveEdition(process.env.EDITION);
+
+  const aliases: Alias[] = [];
+  if (lite) {
+    aliases.push(
+      { find: /^\.\/word-clips$/, replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts') },
+      { find: /^\.\.\/\.\.\/audio\/word-clips$/, replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts') },
+      { find: /^\.\/audio\/word-clips$/, replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts') },
+      { find: /^\.\/bgm-clips$/, replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts') },
+      { find: /^\.\.\/audio\/bgm-clips$/, replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts') },
+      { find: /^\.\/audio\/bgm-clips$/, replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts') },
+      { find: /^\.\/char-voice$/, replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts') },
+      { find: /^\.\.\/\.\.\/audio\/char-voice$/, replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts') },
+      { find: /^\.\/audio\/char-voice$/, replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts') },
+    );
+  }
+  if (!flags.coloring) {
+    aliases.push(
+      { find: /^\.\.\/\.\.\/data\/color-art$/, replacement: resolve(__dirname, 'src/data/color-art.stub.ts') },
+      { find: /^\.\/color-art$/, replacement: resolve(__dirname, 'src/data/color-art.stub.ts') },
+    );
+  }
+  if (!flags.camp) {
+    aliases.push(
+      { find: /^\.\.\/\.\.\/audio\/camp-clips$/, replacement: resolve(__dirname, 'src/audio/camp-clips.stub.ts') },
+      { find: /^\.\/camp-clips$/, replacement: resolve(__dirname, 'src/audio/camp-clips.stub.ts') },
+    );
+  }
+  if (!flags.stage3d) {
+    aliases.push(
+      { find: /^\.\/webgl-stage$/, replacement: resolve(__dirname, 'src/ui/battle/stage/webgl-stage.stub.ts') },
+      { find: /^\.\/model-source$/, replacement: resolve(__dirname, 'src/ui/battle/stage/model-source.stub.ts') },
+    );
+  }
+  if (!flags.rosterExtra) {
+    aliases.push(
+      { find: /^\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
+      { find: /^\.\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
+    );
+  }
+  if (!flags.expedition && !flags.rosterExtra) {
+    aliases.push(
+      { find: /^\.\.\/common\/legend$/, replacement: resolve(__dirname, 'src/ui/common/legend.stub.ts') },
+      { find: /^\.\/legend$/, replacement: resolve(__dirname, 'src/ui/common/legend.stub.ts') },
+    );
+  }
+
+  const defaultOutDir = hosted ? 'dist-hosted' : lite ? 'dist-lite' : 'dist';
+  const outDir = process.env.OUT_DIR || (edition === 'full' ? defaultOutDir : `dist-${edition}`);
+
+  const plugins: Plugin[] = hosted
+    ? [hostedAssets(flags.stage3d)]
+    : flags.stage3d
+      ? [glbModels(), viteSingleFile()]
+      : [viteSingleFile()];
+
   return {
     base: './',
-    plugins: hosted ? [glbModelsHosted()] : [glbModels(), viteSingleFile()],
-    resolve: lite
-      ? {
-          alias: [
-            {
-              find: /^\.\/word-clips$/,
-              replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
-            },
-            {
-              find: /^\.\.\/\.\.\/audio\/word-clips$/,
-              replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
-            },
-            {
-              find: /^\.\/audio\/word-clips$/,
-              replacement: resolve(__dirname, 'src/audio/word-clips.lite.ts'),
-            },
-            {
-              find: /^\.\/bgm-clips$/,
-              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
-            },
-            {
-              find: /^\.\.\/audio\/bgm-clips$/,
-              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
-            },
-            {
-              find: /^\.\/audio\/bgm-clips$/,
-              replacement: resolve(__dirname, 'src/audio/bgm-clips.lite.ts'),
-            },
-            {
-              find: /^\.\/char-voice$/,
-              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
-            },
-            {
-              find: /^\.\.\/\.\.\/audio\/char-voice$/,
-              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
-            },
-            {
-              find: /^\.\/audio\/char-voice$/,
-              replacement: resolve(__dirname, 'src/audio/char-voice.lite.ts'),
-            },
-          ],
-        }
-      : undefined,
+    define: {
+      __EDITION__: JSON.stringify(edition),
+      __FEAT_COOP__: JSON.stringify(flags.coop),
+      __FEAT_ADV_RULES__: JSON.stringify(flags.advRules),
+      __FEAT_EXPEDITION__: JSON.stringify(flags.expedition),
+      __FEAT_ROSTER_EXTRA__: JSON.stringify(flags.rosterExtra),
+      __FEAT_COLLECTION__: JSON.stringify(flags.collection),
+      __FEAT_COLORING__: JSON.stringify(flags.coloring),
+      __FEAT_CAMP__: JSON.stringify(flags.camp),
+      __FEAT_3D__: JSON.stringify(flags.stage3d),
+      __FEAT_TEACHER__: JSON.stringify(flags.teacherTools),
+    },
+    plugins,
+    resolve: aliases.length ? { alias: aliases } : undefined,
     build: {
       target: 'es2017',
       cssTarget: 'chrome61',
-      assetsInlineLimit: hosted ? 8192 : 100000000,
+      // 托管版不内联音频（1,156 条 MP3 均 ≤8KB，按需加载可将首屏 JS 从 ~4.4MB gzip 降至 ~0.5MB）。
+      assetsInlineLimit: hosted
+        ? (filePath: string) => (/\.(mp3|m4a|ogg|wav)$/i.test(filePath) ? false : undefined)
+        : 100000000,
       cssCodeSplit: false,
-      outDir: hosted ? 'dist-hosted' : lite ? 'dist-lite' : 'dist',
+      outDir,
       emptyOutDir: true,
     },
     server: { port: 5188, strictPort: true },

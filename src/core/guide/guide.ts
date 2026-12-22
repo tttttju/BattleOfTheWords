@@ -22,6 +22,7 @@ import { FOREST, FOREST_ACCURACY } from '../modes/forest';
 import { CAMP_LIMITS, CAMP_GAME } from '../modes/forest-camp';
 import { TRIAL_STEPS } from '../modes/trial';
 import { readKey, writeKey } from '../platform/kv';
+import { FEAT_ADV_RULES, FEAT_CAMP, FEAT_COLLECTION, FEAT_COOP, FEAT_EXPEDITION, FEAT_TEACHER } from '../platform/features';
 import { RENDER_MODES, RENDER_MODE_LABELS } from '../platform/render-mode';
 
 export interface GuideCard {
@@ -225,8 +226,18 @@ export function guideUpdates(): Topic[] {
 }
 
 const PARENT_GUIDE_SCREENS: ReadonlyArray<ScreenName> = ['parent', 'lists', 'packs', 'trial'];
+function topicEnabled(id: Topic): boolean {
+  if (id === 'story') return FEAT_CAMP && FEAT_EXPEDITION;
+  if (id === 'coop' || id === 'dragon') return FEAT_COOP;
+  if (id === 'advanced') return FEAT_ADV_RULES;
+  if (id === 'forest') return FEAT_EXPEDITION;
+  if (id === 'collection') return FEAT_COLLECTION;
+  if (id === 'teacher') return FEAT_TEACHER;
+  return true;
+}
 export function guideTopicsFor(screen: ScreenName): Topic[] {
-  return PARENT_GUIDE_SCREENS.indexOf(screen) >= 0 ? TOPICS.slice() : TOPICS.filter(id => id !== 'teacher');
+  const base = PARENT_GUIDE_SCREENS.indexOf(screen) >= 0 ? TOPICS.slice() : TOPICS.filter(id => id !== 'teacher');
+  return base.filter(topicEnabled);
 }
 export function guideUpdatesFor(screen: ScreenName): Topic[] {
   const allowed = guideTopicsFor(screen);

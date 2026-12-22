@@ -93,18 +93,21 @@ npm run dev
 开发地址为 <http://localhost:5188>。项目使用 Vite 5、TypeScript 和原生 DOM，战斗特效用 Canvas 绘制，常规音效和背景音乐由 Web Audio 合成。
 
 ```bash
-npm start           # 一键启动：自动装依赖、按需构建完整版并打开浏览器
-npm run lint        # 仓库静态规则检查
-npm run typecheck   # TypeScript 类型检查
-npm test            # Vitest 单元测试
-npm run build       # 类型检查并生成完整版单文件
-npm run build:lite  # 生成不含内置发音的精简版单文件
-npm run e2e         # 无头 Chromium 断网单文件端到端回归
+npm start            # 一键启动：自动装依赖、按需构建完整版并打开浏览器
+npm run lint         # 仓库静态规则检查
+npm run typecheck    # TypeScript 类型检查
+npm test             # Vitest 单元测试
+npm run build        # 类型检查并生成完整版单文件（EDITION=full）
+npm run build:lite   # 生成不含内置发音与配乐的精简版单文件
+npm run build:hosted # 生成全量托管版（分文件按需加载 + PWA 离线缓存）
+npm run build:social # 生成社媒首发托管版（dist-social/，首屏 gzip 约 0.42 MB）
+npm run build:core   # 生成 L0 底座轻享单文件版（dist-core/，约 11.4 MB）
+npm run e2e          # 无头 Chromium 三构建（full / lite / hosted）端到端回归
 npm run analyze -- exports/*.json  # 合并匿名分析包并生成离线报告
-npm run preview     # 本地预览构建成品
+npm run preview      # 本地预览构建成品
 ```
 
-`npm run build` 生成 `dist/index.html`，并复制到 `dist/星火学院.html`。在线版由「发布在线版」工作流手动构建，见[部署说明](docs/guides/部署说明.md)。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/星火学院-精简版.html`，约 26 MB；运行 `node scripts/check/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
+`npm run build` 生成 `dist/index.html`，并复制到 `dist/星火学院.html`（完整版约 64 MB，含 1,156 词发音与 285 张涂色画稿；`npm run build:lite` 约 54 MB；`npm run build:core` 约 11.4 MB）。在线版由「发布在线版」工作流手动构建分文件托管版（默认 `social` 预设，首屏 gzip 约 0.42 MB，按需加载图片与音频并支持 PWA 离线缓存），见[部署说明](docs/guides/部署说明.md)与版本开关定义 [config/editions.mjs](config/editions.mjs)。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放（窄屏手机竖屏自动展示横屏/平板引导）。
 
 ## 项目文档
 

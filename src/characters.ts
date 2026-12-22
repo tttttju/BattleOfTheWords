@@ -1,14 +1,21 @@
 import { GUARDIANS, type GuardianId } from './core/progression/guardians';
 import { tangSuit } from './core/progression/tang-growth';
 import { loadCustomCharacter } from './core/progression/custom-character';
+import { FEAT_ROSTER_EXTRA } from './core/platform/features';
+import { baseCharArtwork } from './data/char-art-base';
+import { extraCharArtwork } from './data/char-art-extra';
 import type { CharacterId, BuiltinCharacterId } from './core/types';
 
-const mainArtwork = import.meta.glob<string>('./assets/chars/*.webp', { eager: true, import: 'default' });
-const extraArtwork = import.meta.glob<string>('./assets/chars/presets/*.webp', { eager: true, import: 'default' });
+export const BASE_HERO_IDS: readonly BuiltinCharacterId[] = [
+  'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna',
+];
 
 function poses(id: BuiltinCharacterId | ReturnType<typeof tangSuit>) {
   const image = (state: string) =>
-    mainArtwork[`./assets/chars/${id}-${state}.webp`] || extraArtwork[`./assets/chars/presets/${id}-${state}.webp`];
+    baseCharArtwork[`../assets/chars/${id}-${state}.webp`]
+    || extraCharArtwork[`../assets/chars/${id}-${state}.webp`]
+    || extraCharArtwork[`../assets/chars/presets/${id}-${state}.webp`]
+    || '';
   return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
 }
 
@@ -280,7 +287,7 @@ export interface CharacterGroup {
   ids: BuiltinCharacterId[];
 }
 
-export const CHARACTER_GROUPS: readonly CharacterGroup[] = [
+const ALL_CHARACTER_GROUPS: readonly CharacterGroup[] = [
   {
     id: 'fantasy',
     label: '奇幻伙伴',
@@ -295,6 +302,10 @@ export const CHARACTER_GROUPS: readonly CharacterGroup[] = [
   { id: 'guardians', label: '传说守护者', ids: GUARDIANS.map(g => g.id) },
 ];
 
+export const CHARACTER_GROUPS: readonly CharacterGroup[] = FEAT_ROSTER_EXTRA
+  ? ALL_CHARACTER_GROUPS
+  : ALL_CHARACTER_GROUPS.slice(0, 1);
+
 export const FREE_IDS: BuiltinCharacterId[] = [
   'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze',
   'dune', 'ink', 'chime', 'luna', 'wukong', 'bajie', 'wujing', 'bailong',
@@ -305,6 +316,12 @@ export const FREE_IDS: BuiltinCharacterId[] = [
 export const CHARACTER_IDS = [...FREE_IDS, ...GUARDIANS.map(g => g.id)];
 
 export function characterFor(id: CharacterId, level = 1): CharacterDef {
+  if (!FEAT_ROSTER_EXTRA) {
+    if (id === 'pet-p2') return CHARACTERS.frost;
+    if (id === 'pet-p1') return CHARACTERS.blaze;
+    if (BASE_HERO_IDS.indexOf(id) < 0) return CHARACTERS.blaze;
+    return CHARACTERS[id];
+  }
   if (id !== 'pet-p1' && id !== 'pet-p2') return CHARACTERS[id];
   const custom = loadCustomCharacter(id);
   if (!custom) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];

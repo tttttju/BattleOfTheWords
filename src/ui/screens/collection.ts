@@ -1,4 +1,5 @@
 import { coloringCards } from '../../core/progression/coloring';
+import { FEAT_COLORING } from '../../core/platform/features';
 import { coloringButton } from './coloring';
 import { portraitStyle } from '../common/portrait';
 import { simpleFx } from '../common/legend';
@@ -243,7 +244,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
         'cl-deploy' + (isDeployed && unlockedForSeat ? ' is-done' : unlockedForSeat ? ' is-on' : ''),
       ) as HTMLButtonElement;
       if (isDeployed && unlockedForSeat) deployBtn.disabled = true;
-      const book = coloringButton(room, key, hero, xp);
+      const book = FEAT_COLORING ? coloringButton(room, key, hero, xp) : null;
       stand.appendChild(h('div', { class: 'cl-stand-actions' + (book ? ' with-book' : '') }, toggle, book?.entry, deployBtn));
       if (showCards && book) {
         showCards = false;
@@ -347,7 +348,9 @@ export function resultCollection(root: HTMLElement, ctx: AppContext, battle: Bat
     }
     const recent = gain.unlocks[gain.unlocks.length - 1];
     const reward = recent && characterFor(battle.chars[side]).tangCat ? TANG_REWARDS[recent.id] : recent?.kind;
-    const count = coloringCards(battle.chars[side]).filter(card => card.level > gain.before && card.level <= gain.level).length;
+    const count = FEAT_COLORING
+      ? coloringCards(battle.chars[side]).filter(card => card.level > gain.before && card.level <= gain.level).length
+      : 0;
     const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side,undefined,count > 0), 'cl-result');
     btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : count ? '涂色卡 +' + count : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : reward ? '解锁' + reward
       : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));

@@ -13,10 +13,13 @@ import { recordDailyOpen } from './core/learning/daily-summary';
 import { ensureInstall } from './core/analytics/install';
 import { IS_LITE_BUILD } from './audio/word-clips';
 import { reportError, setErrorReporter } from './core/platform/error-report';
+import { FEAT_CAMP, FEAT_EXPEDITION, FEAT_TEACHER } from './core/platform/features';
+import { shouldShowPortraitGuard } from './core/platform/portrait-guard';
 import { maybeAutoSnapshot } from './core/platform/snapshots';
 import { loadCurrentUser } from './core/platform/user';
 import { createAudio } from './audio/audio';
 import { setSpeechDuckHandler } from './audio/speech';
+import { onTap } from './ui/common/dom';
 import { mountHome } from './ui/screens/home';
 import { mountSetup } from './ui/screens/setup';
 import { mountLists } from './ui/screens/lists';
@@ -44,9 +47,9 @@ export type MountFn = (root: HTMLElement, ctx: AppContext, params: any) => (() =
 
 const SCREENS: Record<ScreenName, MountFn> = {
   daily: mountDaily,
-  forest: mountForest,
-  trial: mountTrial,
-  camp: mountForestCamp,
+  forest: FEAT_EXPEDITION ? mountForest : mountHome,
+  trial: FEAT_TEACHER ? mountTrial : mountHome,
+  camp: FEAT_CAMP ? mountForestCamp : FEAT_EXPEDITION ? mountForest : mountHome,
   home: mountHome,
   setup: mountSetup,
   lists: mountLists,
@@ -139,13 +142,84 @@ export function startApp(host: HTMLElement): AppContext {
   const stage = document.createElement('div');
   stage.id = 'stage';
   viewport.appendChild(stage);
+
+  // 手机竖屏温和引导（挂在 #stage 之外，不随 1920×1080 缩放变形；横屏与大屏永不显示）
+  let portraitDismissed = false;
+  const portraitGuard = document.createElement('div');
+  portraitGuard.className = 'wa-portrait-guard';
+  portraitGuard.setAttribute('role', 'dialog');
+  portraitGuard.setAttribute('aria-modal', 'true');
+  portraitGuard.setAttribute('aria-label', '横屏游玩提示');
+  portraitGuard.hidden = true;
+  const pgCard = document.createElement('div');
+  pgCard.className = 'wa-portrait-card';
+  const pgBadge = document.createElement('div');
+  pgBadge.className = 'wa-portrait-badge';
+  pgBadge.textContent = '横屏体验最佳';
+  const pgTitle = document.createElement('h2');
+  pgTitle.className = 'wa-portrait-title';
+  pgTitle.textContent = '请横屏游玩，或用平板 / 电脑';
+  const pgDesc = document.createElement('p');
+  pgDesc.className = 'wa-portrait-desc';
+  pgDesc.textContent = '星火学院为亲子同屏横屏设计，手机竖屏画面会很小。若微信或小红书内无法旋转，可点右上角用系统浏览器打开，或把链接发到 iPad / 电脑。';
+  const pgStatus = document.createElement('div');
+  pgStatus.className = 'wa-portrait-status';
+  pgStatus.setAttribute('aria-live', 'polite');
+  const pgCopy = document.createElement('button');
+  pgCopy.type = 'button';
+  pgCopy.className = 'wa-portrait-btn wa-portrait-btn-primary';
+  pgCopy.textContent = '复制链接发到平板 / 电脑';
+  const pgSkip = document.createElement('button');
+  pgSkip.type = 'button';
+  pgSkip.className = 'wa-portrait-btn wa-portrait-btn-ghost';
+  pgSkip.textContent = '先竖屏预览';
+  const copyShareUrl = () => {
+    const url = window.location.href;
+    const ok = () => { pgStatus.textContent = '已复制链接，可发到 iPad 或电脑打开'; };
+    const fail = () => { pgStatus.textContent = '请点右上角菜单复制当前链接'; };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).then(ok, fail);
+      return;
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = document.execCommand('copy');
+      ta.remove();
+      if (copied) ok();
+      else fail();
+    } catch {
+      fail();
+    }
+  };
+  onTap(pgCopy, copyShareUrl);
+  onTap(pgSkip, () => {
+    portraitDismissed = true;
+    portraitGuard.hidden = true;
+  });
+  pgCard.appendChild(pgBadge);
+  pgCard.appendChild(pgTitle);
+  pgCard.appendChild(pgDesc);
+  pgCard.appendChild(pgCopy);
+  pgCard.appendChild(pgSkip);
+  pgCard.appendChild(pgStatus);
+  portraitGuard.appendChild(pgCard);
+  viewport.appendChild(portraitGuard);
+
   host.appendChild(viewport);
 
   const fit = () => {
     const s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
     stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+    portraitGuard.hidden = !shouldShowPortraitGuard(window.innerWidth, window.innerHeight, portraitDismissed);
   };
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
   fit();
 
   // 防误触：长按菜单、双指缩放、拖拽图片、选中文字（输入框除外）

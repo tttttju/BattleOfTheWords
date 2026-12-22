@@ -3,6 +3,7 @@ import { speakName } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
 import { appearanceLevel, profileKey } from '../../core/progression/collection';
 import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/progression/guardians';
+import { FEAT_ADV_RULES, FEAT_COOP, FEAT_ROSTER_EXTRA } from '../../core/platform/features';
 import { getUnlockProfile } from '../../core/progression/unlocks';
 import { heroBook } from '../common/guardian-book';
 import { guideFor } from '../../core/guide/guide';
@@ -173,16 +174,16 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   let p1Char: CharacterId = settings.chars.p1;
   let p2Char: CharacterId = settings.chars.p2;
   const requestedMode = request?.mode ?? (request?.coop ? 'coop' : undefined);
-  const wantsCoop = requestedMode === 'coop' || requestedMode === 'dragon';
-  let playMode: PlayMode = stage || wantsCoop || (!requestedMode && settings.playMode === 'coop') ? 'coop' : 'duel';
+  const wantsCoop = FEAT_COOP && (requestedMode === 'coop' || requestedMode === 'dragon');
+  let playMode: PlayMode = FEAT_COOP && (stage || wantsCoop || (!requestedMode && settings.playMode === 'coop')) ? 'coop' : 'duel';
   let fairPlay = settings.fairPlay !== false;
-  let dragon = stage ? stage.kind === 'dragon' : requestedMode ? requestedMode === 'dragon' : playMode === 'coop' && Boolean(settings.dragonMode);
+  let dragon = FEAT_COOP && (stage ? stage.kind === 'dragon' : requestedMode ? requestedMode === 'dragon' : playMode === 'coop' && Boolean(settings.dragonMode));
   let dragonLength = settings.dragonMode ?? 'short';
   const junior = () => subject === 'english'
     ? selected.some(list => /^builtin-english-grade-[12](?:-|$)/.test(list.id))
     : /-grade-[12]$/.test(studyForPack(currentPack(subject).id)?.grade.pack.id || '');
-  const advanced = () => playMode === 'duel' && advancedRules && !junior();
-  let advancedRules = settings.advancedRules === true;
+  const advanced = () => FEAT_ADV_RULES && playMode === 'duel' && advancedRules && !junior();
+  let advancedRules = FEAT_ADV_RULES && settings.advancedRules === true;
   let coopTargetHits = normalizeCoopTargetHits(settings.coopTargetHits ?? COOP_TARGET_HITS_DEFAULT);
   let savedDuelTime: number | null = null; // 切去合作时记住对战的时限偏好
   if ((stage || wantsCoop) && settings.playMode !== 'coop') {
@@ -813,6 +814,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     const slotId: CustomCharacterId = player === 'p1' ? 'pet-p1' : 'pet-p2';
     const customBtn = h('button', {
       class: 'sc-time-toggle sc-custom-btn', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
+      hidden: !FEAT_ROSTER_EXTRA,
     });
     const render = () => {
       const group = CHARACTER_GROUPS.find(g => g.id === activeGroup) || CHARACTER_GROUPS[0];
@@ -904,7 +906,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     fairToggle.className = 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : '');
     fairToggle.textContent = fairPlay ? '公平出题：开' : '公平出题：关';
     advancedToggle.disabled = junior();
-    advancedToggle.hidden = playMode === 'coop';
+    advancedToggle.hidden = !FEAT_ADV_RULES || playMode === 'coop';
     advancedToggle.className = 'sc-time-toggle sc-fair-toggle sc-advanced' + (advanced() ? ' on' : '');
     advancedToggle.textContent = junior() ? '低年级 · 经典' : advancedRules ? '进阶规则：开' : '进阶规则：关';
     if (syncRulesSummary) syncRulesSummary();
@@ -1000,7 +1002,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     persist();
     syncPlayModeUi();
   };
-  const playModeRow = h('div', { class: 'sc-sec sc-sec-playmode' },
+  const playModeRow = h('div', { class: 'sc-sec sc-sec-playmode', hidden: !FEAT_COOP && !stage },
     h('div', { class: 'sc-sec-title cn-strong' }, '玩法'),
     stage
       ? h('div', { class: 'fr-setup-row' },

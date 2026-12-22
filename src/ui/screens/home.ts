@@ -15,6 +15,7 @@ import {
   recordUnlockLogin,
 } from '../../core/progression/unlocks';
 import type { ThemeId } from '../../core/types';
+import { FEAT_ADV_RULES, FEAT_CAMP, FEAT_COLLECTION, FEAT_COOP, FEAT_EXPEDITION } from '../../core/platform/features';
 import { loadCurrentUser, userLabel } from '../../core/platform/user';
 import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
@@ -401,20 +402,22 @@ export const mountHome: MountFn = (root, ctx) => {
       actions: {
         duel: { label: '直接开打', run: () => guarded(() => ctx.go('battle', quickBattle(ctx.settings, 2))) },
         setup: { label: '去选题', run: () => setup() },
-        advanced: { label: '去设规则', run: () => setup('duel') },
-        coop: { label: '去合作', run: () => setup('coop') },
-        dragon: { label: '挑战巨龙', run: () => setup('dragon') },
-        forest: { label: '去远征', run: () => ctx.go('forest') },
-        story: { label: '去探索', run: () => guarded(() => ctx.go('forest', { story: true })) },
+        ...(FEAT_ADV_RULES ? { advanced: { label: '去设规则', run: () => setup('duel') } } : {}),
+        ...(FEAT_COOP ? {
+          coop: { label: '去合作', run: () => setup('coop') },
+          dragon: { label: '挑战巨龙', run: () => setup('dragon') },
+        } : {}),
+        ...(FEAT_EXPEDITION ? { forest: { label: '去远征', run: () => ctx.go('forest') } } : {}),
+        ...(FEAT_CAMP && FEAT_EXPEDITION ? { story: { label: '去探索', run: () => guarded(() => ctx.go('forest', { story: true })) } } : {}),
         daily: { label: '去修炼', run: daily },
         clock: { label: '去选题', run: () => setup('duel') },
-        collection: { label: '去收藏室', run: collection },
+        ...(FEAT_COLLECTION ? { collection: { label: '去收藏室', run: collection } } : {}),
         teacher: { label: '家长中心', run: openParent },
         review: { label: '看战绩', run: () => { closeModal = openHistoryModal(root, ctx); } },
       },
     }),
   );
-  root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, questBtn, playtimeBtn, muteBtn, fsBtn, parentBtn));
+  root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, FEAT_COLLECTION ? questBtn : null, playtimeBtn, muteBtn, fsBtn, parentBtn));
   if (loginInfo.gain.newPets.length) {
     const pn = PETS.find(p => p.id === loginInfo.gain.newPets[0])?.name || '新星灵';
     showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);
@@ -454,7 +457,16 @@ export const mountHome: MountFn = (root, ctx) => {
         { class: 'sc-home-actions' },
         todayBtn,
         h('div', { class: 'sc-home-quick-row' }, soloBtn, duoBtn),
-        h('div', { class: 'sc-home-sub-row' }, duelSetupBtn, reviewBtn, dailyBtn, forestBtn, coopBtn, roomBtn),
+        h(
+          'div',
+          { class: 'sc-home-sub-row' },
+          duelSetupBtn,
+          reviewBtn,
+          dailyBtn,
+          FEAT_EXPEDITION ? forestBtn : null,
+          FEAT_COOP ? coopBtn : null,
+          FEAT_COLLECTION ? roomBtn : null,
+        ),
       ),
     ),
   );

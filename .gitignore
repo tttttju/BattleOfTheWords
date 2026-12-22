@@ -1,7 +1,5 @@
 # 构建产物（在线版由 .github/workflows/pages.yml 发布）
-dist/
-dist-lite/
-dist-hosted/
+dist*/
 docs/index.html
 
 node_modules/

@@ -184,6 +184,87 @@ select {
   background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
 }
 
+/* 手机竖屏温和引导（位于 #stage 之外，不随舞台等比缩小） */
+.wa-portrait-guard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(7, 12, 31, 0.86);
+  color: var(--text);
+  font-family: var(--font-cn);
+}
+.wa-portrait-guard[hidden] {
+  display: none;
+}
+.wa-portrait-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px 20px 20px;
+  border-radius: 18px;
+  background: var(--panel-solid);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+.wa-portrait-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.wa-portrait-title {
+  margin: 12px 0 10px;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--text);
+}
+.wa-portrait-desc {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-dim);
+  text-align: left;
+}
+.wa-portrait-btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--font-cn);
+  cursor: pointer;
+}
+.wa-portrait-btn-primary {
+  border: 2px solid var(--action-edge);
+  background: var(--action-face);
+  color: var(--action-ink);
+}
+.wa-portrait-btn-ghost {
+  margin-top: 10px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+.wa-portrait-status {
+  min-height: 20px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--gold);
+}
+
 /* 三世界柔化背景层 */
 .bg-stripes {
   background: linear-gradient(var(--veil), var(--veil)), var(--world) center / cover no-repeat;

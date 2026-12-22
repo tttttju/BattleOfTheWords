@@ -1,4 +1,5 @@
 import type { CharacterDef } from '../../../characters';
+import { FEAT_3D } from '../../../core/platform/features';
 import type { PlayerId, RenderMode } from '../../../core/types';
 import { SpriteStage, type StageSchedule } from './sprite-stage';
 import { WebGLStage } from './webgl-stage';
@@ -21,8 +22,8 @@ export function webgl2Available(): boolean {
   }
 }
 
-/** P1 起 3D 舞台可用：有 3D 模型的角色走 WebGL，其余角色仍用精灵，同一场对局可并存。 */
-export const WEBGL_STAGE_READY = true;
+/** P1 起 3D 舞台可用（受编译开关 FEAT_3D 控制）：有 3D 模型的角色走 WebGL，其余角色仍用精灵，同一场对局可并存。 */
+export const WEBGL_STAGE_READY = FEAT_3D;
 
 export interface StageCaps {
   webgl2: boolean;
@@ -47,7 +48,7 @@ export interface StageOptions {
 
 export function createStage(opts: StageOptions): StageRenderer {
   const kind = resolveStageKind(opts.mode, opts.caps || { webgl2: webgl2Available(), webglStage: WEBGL_STAGE_READY });
-  if (kind === 'webgl') {
+  if (FEAT_3D && kind === 'webgl') {
     try {
       return new WebGLStage({ mode: opts.mode, chars: opts.chars, star: opts.star, schedule: opts.schedule, lowFx: opts.lowFx });
     } catch {

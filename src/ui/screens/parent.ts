@@ -1,4 +1,5 @@
 import { classroom } from '../../core/progression/guardians';
+import { FEAT_3D, FEAT_TEACHER } from '../../core/platform/features';
 import type { MountFn } from '../../app';
 import { IS_LITE_BUILD } from '../../audio/word-clips';
 import { checkPersisted, lastBackupAt, requestPersist, type PersistState } from '../../core/platform/backup';
@@ -124,7 +125,9 @@ export const mountParent: MountFn = (root, ctx) => {
   const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '这是精简版，发音使用本机语音') : undefined;
   const gControl = makeGroup('管时间与声音', liteNote);
   gControl.add('护眼限时', 'clock', () => replaceModal(openPlaytimeModal(root, ctx, undefined, true)));
-  gControl.add('画面风格', 'sparkle', () => replaceModal(openRenderModal(root, ctx)));
+  if (FEAT_3D) {
+    gControl.add('画面风格', 'sparkle', () => replaceModal(openRenderModal(root, ctx)));
+  }
   gControl.add('音效设置', 'music', () => replaceModal(openSoundModal(root, ctx)));
   gControl.add('对战快捷键', 'keyboard', () => replaceModal(openShortcutsModal(root, ctx)));
   const motionBtn = gControl.add(
@@ -188,7 +191,9 @@ export const mountParent: MountFn = (root, ctx) => {
   syncBackupMeta();
   const gExport = makeGroup('数据导出');
   gExport.add('匿名分析包', 'sparkle', () => replaceModal(openAnalysisExportModal(root, ctx)), true);
-  gExport.add('教师成绩表', 'book', () => replaceModal(openTeacherCsvModal(root, ctx)));
+  if (FEAT_TEACHER) {
+    gExport.add('教师成绩表', 'book', () => replaceModal(openTeacherCsvModal(root, ctx)));
+  }
   gExport.add('全量存档', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)));
 
   const gBackup = makeGroup('档案导入与恢复', backupMeta);
@@ -200,18 +205,22 @@ export const mountParent: MountFn = (root, ctx) => {
     })),
   );
 
-  // 5. 教师工具（收在最后）
-  const gTeacher = makeGroup('其他（教师工具）');
-  const classroomLabel = () => classroom.open ? '结束临时解锁' : '临时解锁全部英雄';
-  const toggle = gTeacher.add(classroomLabel(), 'sparkle', () => {
-    classroom.open = !classroom.open;
-    toggle.querySelector('span')!.textContent = classroomLabel();
-    showToast(classroom.open ? '临时开放全部英雄！刷新后关闭，积分照常记' : '已恢复个人解锁');
-  });
-  gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
+  const bodyCards: HTMLElement[] = [gLearn.card, gProgress.card, gControl.card, gExport.card, gBackup.card];
+  // 5. 教师工具（收在最后，受 FEAT_TEACHER 控制）
+  if (FEAT_TEACHER) {
+    const gTeacher = makeGroup('其他（教师工具）');
+    const classroomLabel = () => classroom.open ? '结束临时解锁' : '临时解锁全部英雄';
+    const toggle = gTeacher.add(classroomLabel(), 'sparkle', () => {
+      classroom.open = !classroom.open;
+      toggle.querySelector('span')!.textContent = classroomLabel();
+      showToast(classroom.open ? '临时开放全部英雄！刷新后关闭，积分照常记' : '已恢复个人解锁');
+    });
+    gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
+    bodyCards.push(gTeacher.card);
+  }
 
   root.appendChild(header);
-  root.appendChild(h('div', { class: 'sc-parent-body' }, gLearn.card, gProgress.card, gControl.card, gExport.card, gBackup.card, gTeacher.card));
+  root.appendChild(h('div', { class: 'sc-parent-body' }, ...bodyCards));
   root.appendChild(toast);
 
   // 家长打开时补一次自动存档；内容没变、5 分钟内重复进入都不会真的写入。

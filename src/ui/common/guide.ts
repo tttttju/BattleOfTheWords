@@ -302,7 +302,7 @@ function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppC
 interface GuideOptions {
   topic?: () => Topic;
   level?: number;
-  actions?: Record<Topic, { label: string; run: () => void }>;
+  actions?: Partial<Record<Topic, { label: string; run: () => void }>>;
 }
 
 export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenName, options: GuideOptions = {}) {

@@ -9,6 +9,15 @@ on:
         description: 要发布的分支、标签或提交（试用期间填冻结包版本）
         required: true
         default: main
+      edition:
+        description: 构建版本预设（社媒首发推荐 social；家庭全功能选 family；研发全量选 full）
+        type: choice
+        required: true
+        default: social
+        options:
+          - social
+          - family
+          - full
 
 permissions:
   contents: read
@@ -31,12 +40,17 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: 构建托管版（${{ inputs.edition }}）
+        env:
+          EDITION: ${{ inputs.edition }}
+          OUT_DIR: dist-hosted
+        run: npm run build:hosted
       - name: 准备站点
         run: |
           mkdir -p _site
-          cp dist/index.html _site/index.html
-          sha256sum _site/index.html
+          cp -r dist-hosted/. _site/
+          ls -lh _site/index.html _site/assets/index-*.js _site/assets/style-*.css
+          sha256sum _site/index.html _site/assets/index-*.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

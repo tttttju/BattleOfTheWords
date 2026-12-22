@@ -1,5 +1,5 @@
 /* 星火学院托管版 Service Worker：页面网络优先、断网用缓存兜底；带哈希的脚本、图片与模型缓存优先。 */
-const CACHE = 'word-arena-hosted-v1';
+const CACHE = 'word-arena-hosted-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

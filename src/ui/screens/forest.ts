@@ -8,6 +8,7 @@ import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
 import campMapUrl from './forest-camp-map.svg';
 import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/modes/forest-camp';
+import { FEAT_CAMP } from '../../core/platform/features';
 import { getPlaytimeStatus } from '../../core/learning/playtime';
 import { quickForestBattle } from '../../core/battle/quick';
 import { openRestLockModal } from '../modals/playtime-modal';
@@ -19,7 +20,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
   const next = progress.findIndex(row => !row[0]);
   let level = unlocked(params?.level, progress) ? Number(params.level) : next === -1 ? FOREST.length - 1 : next;
   let solo = Boolean(params?.solo);
-  let storyOpen = Boolean(params?.story);
+  let storyOpen = FEAT_CAMP && Boolean(params?.story);
   let storyConfirm = false;
   const storyLayer = h('div', { class: 'fr-story-layer', hidden: true });
   const back = h('button', { class: 'btn', type: 'button' }, icon('arrowLeft'), '回大厅');
@@ -54,7 +55,9 @@ export const mountForest: MountFn = (root, ctx, params) => {
     onTap(b, () => { ctx.audio.play('tap'); fn(); });
     return b;
   };
-  const storyBtn = actionBtn('探索故事', 'fr-story-open', () => { storyOpen = true; storyConfirm = false; renderStory(); });
+  const storyBtn = FEAT_CAMP
+    ? actionBtn('探索故事', 'fr-story-open', () => { storyOpen = true; storyConfirm = false; renderStory(); })
+    : null;
   onTap(back, () => { ctx.audio.play('tap'); ctx.go('home'); });
   function closeStory(): void {
     storyOpen = false;
@@ -79,7 +82,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
     launch();
   }
   function renderStory(): void {
-    if (!storyOpen) return;
+    if (!FEAT_CAMP || !storyOpen) return;
     storyLayer.hidden = false;
     storyLayer.textContent = '';
     const loaded = loadCampRun();
