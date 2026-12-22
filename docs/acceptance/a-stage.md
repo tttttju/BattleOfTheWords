@@ -11,7 +11,7 @@
 - 版本 7d0004f 的 docs/index.html，SHA-256 为 60196b5e0074ba7e864da678858a735e5ea1043991af2a1cfced1485e09d31fe。
 - 本机 Intel Core i7-14700HX、Linux、Playwright 1.62.0，无头 Chromium 151.0.7922.34，独立离线浏览器上下文，1280×720，缩放因子 1。游戏内部舞台 1920×1080。
 - 双人经典局，星夜场景，公平出题开，进阶规则关，P1 焰、P2 霜，英语「动物」16 词，英译中，2000 血，每题 10 秒。演示参数 demo=show&seed=20261202 控制模拟答题节奏和正误选择，题序仍随机。本次首题为 pig / cow，实际题序见录像。
-- 使用安装了 Playwright 及其 Chromium、FFmpeg 的环境，在 word-arena 下运行 `node scripts/a01.cjs`。可通过 NODE_PATH 指向外部 node_modules，无需修改游戏依赖。复测前先归档旧结果，脚本会覆盖 _reports/a01 下同名文件。
+- 使用安装了 Playwright 及其 Chromium、FFmpeg 的环境，在 word-arena 下运行 `node scripts/acceptance/a01.cjs`。可通过 NODE_PATH 指向外部 node_modules，无需修改游戏依赖。复测前先归档旧结果，脚本会覆盖 _reports/a01 下同名文件。
 - 视频为无声浏览器录屏，按仓库规则仅保存在本机。录制会占用渲染资源。帧率采用首题出现至结算页可见期间的 requestAnimationFrame 回调数除以秒数，包含演出和转场。不能据此推断大屏硬件性能、双大招瞬时帧率或触控响应。
 
 ### 真人补测
@@ -82,7 +82,7 @@ Chromium，1920×1080，模拟触屏。下图从上到下为长文本布局夹�
 
 ### 回归记录
 
-在安装外部 Playwright 和 Chromium 的环境中，从 word-arena 运行 `node scripts/a03.cjs`。使用离线构建、1280×720 视口、模拟双点触控。脚本读取动物词表，两侧连续同时答对三轮，随后用 W 和 P 释放大招，再由焰答题至结算，点击再来一局。原始截图保存在 _reports/a03。
+在安装外部 Playwright 和 Chromium 的环境中，从 word-arena 运行 `node scripts/acceptance/a03.cjs`。使用离线构建、1280×720 视口、模拟双点触控。脚本读取动物词表，两侧连续同时答对三轮，随后用 W 和 P 释放大招，再由焰答题至结算，点击再来一局。原始截图保存在 _reports/a03。
 
 - 已验证双方出招被受击打断，满能量与双大招后均恢复待机，胜负时无残留动作或大招按钮，再战能进入首题。
 - lint、typecheck、213 项测试、build 通过。未在真实教室大屏验证动作流畅度。反向选角和霜获胜未纳入本次自动化用例。
@@ -99,7 +99,7 @@ Chromium，1920×1080，模拟触屏。下图从上到下为长文本布局夹�
 
 ### 验收
 
-从 word-arena 运行 `node scripts/a03.cjs`，需外部 Playwright、Chromium 和 FFmpeg。复用 A03 对战脚本，新增 A04 检查。无声录像保存在本机 `_reports/a04/feedback.webm`，图中两张大图取自另一轮同配置测试。
+从 word-arena 运行 `node scripts/acceptance/a03.cjs`，需外部 Playwright、Chromium 和 FFmpeg。复用 A03 对战脚本，新增 A04 检查。无声录像保存在本机 `_reports/a04/feedback.webm`，图中两张大图取自另一轮同配置测试。
 
 - 离线 Chromium，1280×720，双点触控模拟。检查首轮连续画面，依次可见按键变绿、出招、命中、回位及下一题。25fps 录像只能观察顺序，50ms 为样式设定值。
 - 录制时连续三轮从按下至首个检测到 P1 选项可用的动画帧为 665、666、671ms。引擎反馈间隔仍为 650ms。两侧题板位置每帧一致，同时检测到两个光点，血条余量与实时值最终一致。
@@ -126,8 +126,8 @@ Chromium，1920×1080，模拟触屏。下图从上到下为长文本布局夹�
 从 word-arena 运行以下命令，需外部 Playwright、Chromium 和 FFmpeg。脚本扩展自 A03、A04，当前录屏和截图写入本机 _reports/a05，反向选角写入其 reverse 子目录。
 
 ~~~bash
-node scripts/a03.cjs
-node scripts/a03.cjs --reverse
+node scripts/acceptance/a03.cjs
+node scripts/acceptance/a03.cjs --reverse
 ~~~
 
 离线 Chromium，1280×720，动物词表，2000 血，每题 10 秒。两轮均用双点触控模拟连续答对三轮，再按 W 和 P。两张特写同时出现、标题无重叠。继续由 P1 答题，直到 P2 护盾触发并保留 1 血，P2 此时发动 400 点反击。
@@ -183,8 +183,8 @@ lint、typecheck、213 项测试及 build 通过。两轮均由 P1 获胜，未�
 在 word-arena 下依次运行以下命令，需 Git、外部 Playwright、Chromium 和 FFmpeg。原始 JSON、截图、无声录像保存在本机 _reports/a06。复跑会覆盖同名结果。
 
 ~~~bash
-node scripts/a06.cjs
-node scripts/a06-layout.cjs
+node scripts/acceptance/a06.cjs
+node scripts/acceptance/a06-layout.cjs
 ~~~
 
 工程检查通过 lint、typecheck、213 项测试及单文件构建。现场对照使用 [匿名记录单](a06-playtest.md)，按版本汇总后再完成 A01、A02 和 A06 的现场验收。

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 通过 Google Lyria API（Gemini API v1beta 或 Vertex AI）按 audio-work/manifest.json 批量生成配乐原始母带。
+// 通过 Google Lyria API（Gemini API v1beta 或 Vertex AI）按 production/audio/manifest.json 批量生成配乐原始母带。
 // 零第三方依赖，仅使用 Node 20+ 内置 fetch。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const WORK_DIR = path.join(REPO_ROOT, 'audio-work');
+const WORK_DIR = path.join(REPO_ROOT, 'production/audio');
 const RAW_DIR = path.join(WORK_DIR, 'raw');
 
 const DEFAULT_NEGATIVE = 'vocals, singing, lyrics, speech, harsh distortion, scary horror, abrupt ending';

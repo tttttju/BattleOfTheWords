@@ -12,7 +12,7 @@ interface FleeceAttributes {
 }
 
 /**
- * 短绒移植自 prototypes/tuantuan/fleece.mjs（团团样板）：
+ * 短绒移植自 production/prototypes/tuantuan/fleece.mjs（团团样板）：
  * 按三角面面积采样，生成带顶点色与蒙皮权重的三棱绒毛，随机打乱三角形顺序，
  * 这样同一个顶点缓冲可以用 setDrawRange 调不同密度（双人 0.44、单人更密）。
  */

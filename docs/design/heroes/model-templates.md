@@ -55,10 +55,10 @@ v4 把 v3 的 29 个纯色/毛绒材质合并成 4 个，颜色全部烘进顶�
 | `Gloss` | 0 / 0.22 | 无 | 眼睛高光、鼻头等光滑非金属 |
 | `Matte` | 0 / 0.82 | 无 | 其余哑光纯色部件 |
 
-- 颜色烘焙：`COLOR_0 = 旧顶点色 × 旧 baseColorFactor`；新材质 `baseColorFactor` 留白。`scripts/check-models.mjs` 会校验每个图元都带 `COLOR_0`。
+- 颜色烘焙：`COLOR_0 = 旧顶点色 × 旧 baseColorFactor`；新材质 `baseColorFactor` 留白。`scripts/check/check-models.mjs` 会校验每个图元都带 `COLOR_0`。
 - 贴图上限 2K、同模型 ≤ 6 张。当前团团的两张程序噪声贴图是 v3 原样的 256×256（PNG 244 KB）；升级 2K 需要美术源贴图与 KTX2/Basis 转码器，见第六节待办。
 
-## 四、预算与门禁（`scripts/check-models.mjs`，已接入 `build` / `build:hosted` / `build:lite`）
+## 四、预算与门禁（`scripts/check/check-models.mjs`，已接入 `build` / `build:hosted` / `build:lite`）
 
 | 项 | 门禁 |
 |---|---|
@@ -75,7 +75,7 @@ v4 把 v3 的 29 个纯色/毛绒材质合并成 4 个，颜色全部烘进顶�
 
 ## 五、制作流水线（可复制到新角色）
 
-1. **建模与绑定**：Blender 里按上表骨架建 24 关节；或从 `docs/prototypes/tuantuan-v3.glb` 复制骨架后改网格。顶点组权重写满、颜色属性名 `Color`。
+1. **建模与绑定**：Blender 里按上表骨架建 24 关节；或从 `production/prototypes/tuantuan/output/tuantuan-v3.glb` 复制骨架后改网格。顶点组权重写满、颜色属性名 `Color`。
 2. **合材质**：照抄 `scripts/models/build-tuantuan-v4.py` 的分组规则（`Plush / Armor / Gloss / Matte`）与顶点色烘焙、减面（`ratio` 自动算到 ≤ 59,000 面）。
 3. **动作**：六段共享动作从模板/上一角色复制；`Ultimate`、`Awaken` 单独做；`Ko` 按上表关键帧。新动作放进独立 NLA 轨道，按 `NLA_TRACKS` 导出。
 4. **导出后处理**：脚本末尾会把战甲节点静止缩放设成 0.001，并删掉除 `Awaken` 外所有动作里的战甲缩放轨道（与 v3 语义一致，避免动作把已隐藏的战甲重新露出来）。
@@ -89,8 +89,8 @@ v4 把 v3 的 29 个纯色/毛绒材质合并成 4 个，颜色全部烘进顶�
 
 已交付：
 - 本规格文档（骨架、材质槽、八段动作、预算、门禁、流水线）；
-- 可运行参考实现：`scripts/models/build-tuantuan-v4.py`（Blender 5.2 无头）、`scripts/models/compress-models.mjs`、`scripts/check-models.mjs`；
-- v3 样板备份 `docs/prototypes/tuantuan-v3.glb`，v4 资产 `src/assets/models/tuantuan.glb`；
+- 可运行参考实现：`scripts/models/build-tuantuan-v4.py`（Blender 5.2 无头）、`scripts/models/compress-models.mjs`、`scripts/check/check-models.mjs`；
+- v3 样板备份 `production/prototypes/tuantuan/output/tuantuan-v3.glb`，v4 资产 `src/assets/models/tuantuan.glb`；
 - 三方同屏对比与派生 2D 姿态图：`docs/img/tuantuan-v4/`。
 
 待补（需要美术/真机，程序无法替代）：

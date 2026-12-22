@@ -1,6 +1,6 @@
 # 单词擂台 · 角色发音方案
 
-[项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [配音工作区](../../../voice-work/README.md) · [现有发音流水线](../../../scripts/pronunciation/README.md)
+[项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [配音工作区](../../../production/voice/README.md) · [现有发音流水线](../../../scripts/pronunciation/README.md)
 
 **一句话结论**　角色只念屏幕上已有的字：名字、招式名、一句性格报名词。全部用套餐内置的文生音频生成，离线内嵌，32 kbps 单声道 mp3，56 位全量约 1.0 MB；第一批先做 8 位常用角色，约 141 KB。2026-12-22 焰的音色母带经真人试听通过，音色方向定调。
 
@@ -172,11 +172,11 @@
 | 步 | 做什么 | 工具 / 命令 | 产物 |
 |---|---|---|---|
 | 1 | 文案定稿，进代码作为唯一文本源（`name` 槽直接用 `nameZh`，无需新文案） | `src/characters.ts` 的 `voiceLine`、`src/core/guardians.ts` 的 `line` | 文本 + 哈希 |
-| 2 | 每条角色出 1 条 3～5 s 音色母带，盲听挑一条 | 文生音频（内置） | `voice-work/raw/<id>-master.wav` |
-| 3 | 以母带为参考批量出 4 条台词（name/call/super/end） | 参考音频续写（内置，`@音频1`=母带） | `voice-work/raw/<id>-<kind>.wav` |
+| 2 | 每条角色出 1 条 3～5 s 音色母带，盲听挑一条 | 文生音频（内置） | `production/voice/raw/<id>-master.wav` |
+| 3 | 以母带为参考批量出 4 条台词（name/call/super/end） | 参考音频续写（内置，`@音频1`=母带） | `production/voice/raw/<id>-<kind>.wav` |
 | 4 | 机械校验 + 人工盲听 | `node scripts/voice/check-voice.mjs` | 校验报告 |
-| 5 | 归一化与编码入库 | `npm run voice:build`（ffmpeg，参数同 `pronunciation-work/reencode.mjs`；**ffmpeg 本机未装，O03 硬前置**） | `src/assets/char-voice/*.mp3` |
-| 6 | 记档 | 写入 `voice-work/manifest.json` | prompt、模型、日期、哈希、校听结论 |
+| 5 | 归一化与编码入库 | `npm run voice:build`（ffmpeg，参数同 `production/pronunciation/reencode.mjs`；**ffmpeg 本机未装，O03 硬前置**） | `src/assets/char-voice/*.mp3` |
+| 6 | 记档 | 写入 `production/voice/manifest.json` | prompt、模型、日期、哈希、校听结论 |
 
 音色卡五要素（缺一条，同族的角色就会听起来一样）：**年龄、性别、音色质感、气息与语速、情绪**。
 
@@ -202,7 +202,7 @@
 
 **返工预期**：生成类资产按 30～50% 返工率排期（生僻字读错重生成、音色漂移重出母带、喊招情绪假燃重调指令），已计入 O02/O05 的人日。同一台词连修 3 次仍不过，降级处理：`name` 换同音引导重写指令，`call`/`end` 直接砍掉该条，不无限重试。
 
-**已验过的样例**（[voice-work/samples](../../../voice-work/samples)，32 kbps AAC 试听版）：
+**已验过的样例**（[production/voice/samples](../../../production/voice/samples)，32 kbps AAC 试听版）：
 
 | 样例 | 内容 | 时长 | 体积 | 听辨重点 / 结论 |
 |---|---|---|---|---|
@@ -245,7 +245,7 @@
 | `src/ui/screens/result.ts` | 结算 320 ms 后播胜者 `end` |
 | `src/ui/screens/parent.ts` | 「角色语音」开关 |
 | `src/core/guide.ts` | 指引加一句"点角色能听它说话" |
-| `voice-work/`、`scripts/voice/` | 制作工作区、manifest、校验与编码脚本 |
+| `production/voice/`、`scripts/voice/` | 制作工作区、manifest、校验与编码脚本 |
 
 ## 验收与门禁
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lintRepo, lintSyntheticFixture } from '../scripts/lint-repo.mjs';
+import { lintRepo, lintSyntheticFixture } from '../scripts/check/lint-repo.mjs';
 
 describe('仓库可执行规则检查（替代文档铁律）', () => {
   it('当前仓库全部静态规则零违规（零新增依赖 / ES2017 / Chrome 61 CSS / onTap / UTF-8 / 原创性 / 文档预算）', () => {

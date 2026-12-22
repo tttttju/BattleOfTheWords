@@ -14,6 +14,6 @@ _tasks/
 *.mp4
 *.webm
 拆解与规划.md
-pronunciation-work/html-size.json
-voice-work/raw/
+production/pronunciation/html-size.json
+production/voice/raw/
 .DS_Store

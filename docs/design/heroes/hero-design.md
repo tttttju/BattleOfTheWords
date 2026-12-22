@@ -90,7 +90,7 @@
 
 ### 六张母样
 
-在项目根目录运行 `node scripts/hero-review.mjs`，打开 `_reports/hero-review/index.html`。离线对照页直接读取角色配置和游戏取景参数，可按系列看原头像、取景、四种动作和觉醒，切换三色背景、尺寸、镜像与剪影。页面独立构建，不进入游戏包。旧浏览器不支持 CSS object-view-box 时保留原图，请用支持该属性的浏览器评审取景。
+在项目根目录运行 `node scripts/art/hero-review.mjs`，打开 `_reports/hero-review/index.html`。离线对照页直接读取角色配置和游戏取景参数，可按系列看原头像、取景、四种动作和觉醒，切换三色背景、尺寸、镜像与剪影。页面独立构建，不进入游戏包。旧浏览器不支持 CSS object-view-box 时保留原图，请用支持该属性的浏览器评审取景。
 
 |样板|保留什么|检查什么|
 |---|---|---|
@@ -118,7 +118,7 @@
 
 1. 在 [角色卡目录](../../../src/core/coloring.ts) 添加同 ID 的主题及双语词。问候和绝招名称取自角色表。预设共用同一套画稿，用户上传的照片不生成卡片。
 2. 在 [涂色卡目录](../../../src/assets/coloring/) 放入 `ID-3.webp`、`ID-5.webp`、`ID-10.webp`、`ID-15.webp`、`ID-20.webp`。等级取自 [收藏配置](../../../src/core/collection.ts) 的 COLOR_LEVELS。离线构建自动收录，按玩家与英雄熟练度解锁。
-3. 运行 npm run lint 检查缺图、文件头与重复内容。类型检查和 [全角色测试](../../../tests/coloring.test.ts) 核对目录、标题、词汇和资源映射。构建后用外部 playwright-core 运行 `node scripts/coloring.cjs dist/index.html` 做离线回归。另在收藏室逐一核对新角色五张图与标题、招式及配色参考。
+3. 运行 npm run lint 检查缺图、文件头与重复内容。类型检查和 [全角色测试](../../../tests/coloring.test.ts) 核对目录、标题、词汇和资源映射。构建后用外部 playwright-core 运行 `node scripts/acceptance/coloring.cjs dist/index.html` 做离线回归。另在收藏室逐一核对新角色五张图与标题、招式及配色参考。
 
 ### 每组交付检查
 

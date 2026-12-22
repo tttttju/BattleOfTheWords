@@ -21,7 +21,7 @@
 
 **不做**：云同步、远程统计、账号、付费；新英雄、新首领、新特效；教室淘汰赛；教师工具新功能（只修缺陷）。
 
-**所有任务都要遵守的约束**（来自 `word-arena/AGENTS.md` 和 `scripts/lint-repo.mjs`）：
+**所有任务都要遵守的约束**（来自 `word-arena/AGENTS.md` 和 `scripts/check/lint-repo.mjs`）：
 - 零运行时依赖；ES2017 和 Chrome 61 兼容，CSS 不用 flex `gap`，不用嵌套写法。
 - UI 事件用 `onTap`；可点区域 ≥ 90×90；按钮文字 ≥ 36px；不依赖悬停或长按。
 - 简体中文，文案短，像游戏不像说明书。
@@ -52,7 +52,7 @@ flowchart LR
 
 | 任务 | 文件 | 说明 |
 |---|---|---|
-| 体积报表 | 新增 `scripts/size-report.mjs` | 统计 `dist/index.html` 中各类内联资源（mp3、webp、js、css）的体积，输出到 `pronunciation-work/html-size.json`（已有这个文件，沿用格式） |
+| 体积报表 | 新增 `scripts/check/size-report.mjs` | 统计 `dist/index.html` 中各类内联资源（mp3、webp、js、css）的体积，输出到 `production/pronunciation/html-size.json`（已有这个文件，沿用格式） |
 | 发音重编码 | 新增 `scripts/pronunciation/reencode.mjs` | 调用本机 ffmpeg：`-ac 1 -ar 22050 -b:a 32k -map_metadata -1`，原地覆盖 `src/assets/voice/**`，每个文件打印前后大小。一次性执行，提交产物 |
 | 听感抽检 | — | 随机抽 20 个词，含长词、爆破音、/θ/ 音，人工确认清晰 |
 | 修文档 | `README.md` | 删除或改正失效的 `升级规划.md` 链接，在 README 里记录新的构建大小 |
@@ -253,7 +253,7 @@ export async function requestPersist(): Promise<'granted' | 'denied' | 'unsuppor
 ## M7 · 工程地基（贯穿进行，约 3 人日）
 
 - 动到哪个文件就顺手拆哪个：M2 拆 `home.ts`，把 `setup.ts` 中的快速开局逻辑抽到 `core/quick.ts`；M4 期间从 `battle.ts` 抽出“结算与记录”部分。
-- **自动化回归**：把 `scripts/a01.cjs`、`a06.cjs` 等 Playwright 脚本整理成 `npm run e2e`（Playwright 已在本机，不加入 package.json，避免违反依赖白名单）。主路径覆盖：首页、快速开局、答题、放大招、结算、再战、家长中心、存档和读档，并检查断网直接打开单文件。
+- **自动化回归**：把 `scripts/acceptance/a01.cjs`、`a06.cjs` 等 Playwright 脚本整理成 `npm run e2e`（Playwright 已在本机，不加入 package.json，避免违反依赖白名单）。主路径覆盖：首页、快速开局、答题、放大招、结算、再战、家长中心、存档和读档，并检查断网直接打开单文件。
 - `项目计划.md` 的“F · 家庭版”任务段：M0～M7 每项完成后打勾并附上证据链接，沿用原有的维护方式。
 
 ---

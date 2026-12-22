@@ -30,7 +30,7 @@
 1. 先改游戏的真实配置。题型和玩法名称放在 [modes.ts](../../src/core/modes.ts)。指引直接读取战斗参数、英雄天赋、巨龙阶段、森林关卡、试玩顺序、复习门槛、每日目标和掌握档位。
 2. 同步维护 [guide.ts](../../src/core/guide.ts) 中的章节。每篇写清玩家从哪里进、怎么做、结果是什么。新增界面要在 `SCREEN_GUIDE` 选定对应章节，新增玩法要补齐名称和章节映射。新增章节还要在 [home.ts](../../src/ui/screens/home.ts) 提供跳转按钮。类型检查会报告缺失的映射。仅凭配置无法推导的新操作、按钮改名和例外条件需开发者同步编写。
 3. 操作变化时检查 [互动练习](../../src/core/guide-practice.ts) 和 [指引界面](../../src/ui/common/guide.ts)。练习复用正式对战、合作或掌握度规则，独立创建局面或临时档案。布局按 1920×1080 设计，目录超过九篇自动分页，图例可点按翻页。
-4. 补充 [规则回归](../../tests/guide.test.ts) 与 [离线浏览器检查](../../scripts/guide.py)。运行 `npm run lint`、`npm run typecheck`、`npm test` 和 `npm run build`。再用装有 Playwright 的 Python 运行 `python3 scripts/guide.py`，可用 `CHROMIUM_PATH` 指定 Chromium。截图保存在 `_reports/guide`。确认练习、更新提醒、跳转、关闭和暂停恢复都可用。
+4. 补充 [规则回归](../../tests/guide.test.ts) 与 [离线浏览器检查](../../scripts/acceptance/guide.py)。运行 `npm run lint`、`npm run typecheck`、`npm test` 和 `npm run build`。再用装有 Playwright 的 Python 运行 `python3 scripts/acceptance/guide.py`，可用 `CHROMIUM_PATH` 指定 Chromium。截图保存在 `_reports/guide`。确认练习、更新提醒、跳转、关闭和暂停恢复都可用。
 
 ## 更新提醒
 
@@ -80,4 +80,4 @@
 
 家长从「手记 → 学习观察」按步骤查看用时、点读、看图、首次提交与提示。用时不计暂停、手记和后台。照读、指路、代答、代操作可多选，选择「未介入」会清除其他标记。没有标记保留「未观察」。重玩后可查同一玩家最近三次历史。旧进度没有采集过的次数默认为零，不能据此判断独立完成。试玩时另记孩子的原话和卡住的原因。
 
-离线回归使用已安装的 playwright-core 和 Chromium。构建后运行 `node scripts/camp-e2e.cjs` 走键盘小船路线，再运行 `node scripts/camp-e2e.cjs lowFx` 走低特效触控吊篮路线。可用环境变量 PLAYWRIGHT_CORE 和 CHROME 指定本机路径。
+离线回归使用已安装的 playwright-core 和 Chromium。构建后运行 `node scripts/acceptance/camp-e2e.cjs` 走键盘小船路线，再运行 `node scripts/acceptance/camp-e2e.cjs lowFx` 走低特效触控吊篮路线。可用环境变量 PLAYWRIGHT_CORE 和 CHROME 指定本机路径。

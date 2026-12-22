@@ -69,7 +69,7 @@ describe('3D 模型清单与 GLB 资产（P1）', () => {
   });
 
   it('模型门禁：check-models 对现有模型全部通过', async () => {
-    const { checkGlb } = (await import('../scripts/check-models.mjs')) as {
+    const { checkGlb } = (await import('../scripts/check/check-models.mjs')) as {
       checkGlb: (file: string) => { errors: string[] };
     };
     for (const charId of Object.keys(MODEL_BY_CHAR)) {

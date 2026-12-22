@@ -72,7 +72,7 @@ StageRenderer 接口（src/ui/battle/stage/types.ts）
 3. **修形与拓扑**　Blender 套用对应骨架模板重拓扑到预算内，整理 UV，重点检查短四肢、大拳套、耳、尾的穿插。
 4. **材质**　Substance 或 Blender 绘制，输出底色、法线、粗糙度。
 5. **绑定与动作**　套用模板骨架与共享动作，只单独制作 `ultimate` 与 `awaken`；觉醒战甲作为可分离网格，供装扮挂点复用。
-6. **导出与压缩**　GLB → `gltf-transform`（resample、prune、dedup、quantize、meshopt）→ `scripts/check-models.mjs` 把关（已实现，见 `scripts/models/compress-models.mjs`；改用 meshopt 是为了单文件离线版能内嵌解码器）。
+6. **导出与压缩**　GLB → `gltf-transform`（resample、prune、dedup、quantize、meshopt）→ `scripts/check/check-models.mjs` 把关（已实现，见 `scripts/models/compress-models.mjs`；改用 meshopt 是为了单文件离线版能内嵌解码器）。
 7. **派生 2D**　用同一光照从模型渲染 1024px 高的姿态图，再按现有插画风格轻修。现有精灵多为 310～620px，舞台角色框 370×438 CSS px 在 iPad 上实际需要 ≥ 900px，这一步同时解决模糊。
 8. **自定义角色**　不做 3D，保留现有上传流程；3D 舞台上以带光照的精灵贴片显示。
 
@@ -141,7 +141,7 @@ P2 不过关不开 P3 的批量支出；每完成 8 位发布一次。
 | `src/core/types.ts`、`src/app.ts` | `Settings.renderMode`、默认值、降级提示、首次触摸解锁音频 |
 | `src/ui/screens/parent.ts`、暂停面板 | 「画面风格」入口与战斗内切换 |
 | `src/data/models.ts`、`src/assets/models/` | 角色到 GLB、动作名、锚点、缩放、骨架模板的清单 |
-| `vite.config.ts`、`scripts/copy-single.mjs` | 托管版分文件（`build:hosted` → `dist-hosted/`）、离线版全内嵌（`build` → `dist/` + `docs/index.html`） |
+| `vite.config.ts`、`scripts/build/copy-single.mjs` | 托管版分文件（`build:hosted` → `dist-hosted/`）、离线版全内嵌（`build` → `dist/` + `docs/index.html`） |
 | `public/manifest.webmanifest`、`src/sw.ts` | PWA 与缓存 |
-| `scripts/lint-repo.mjs`、`scripts/check-models.mjs` | 依赖白名单；模型质量门禁接入 `build` |
+| `scripts/check/lint-repo.mjs`、`scripts/check/check-models.mjs` | 依赖白名单；模型质量门禁接入 `build` |
 | `src/core/guide.ts`、`docs/guides/guide.md`、`README.md`、`docs/guides/部署说明.md` | 新手指引、三种产物说明、iPad 托管步骤 |

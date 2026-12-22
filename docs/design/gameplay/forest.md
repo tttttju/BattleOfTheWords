@@ -45,5 +45,5 @@
 2026-12-12 在断网 Chromium 中通过五关，重新加载单文件后地图显示 15 / 15 星，首关可重新选题。
 
 - [规则测试](../../../tests/forest.test.ts)覆盖自建数学题通关、连续解锁、损坏存档、分局补星、80% 边界、连对中断、宝箱最后一题及双人共享题数。
-- [浏览器回归](../../../scripts/forest.py)在临时 Chromium 档案中断网打开单文件。第一关检查暂停退出，第二关改用自建数学题包，第三关切回英语并点重击，最后重载页面检查地图，再返回第一关。
-- 先用 `npm run build` 生成离线文件，再用安装了 Playwright 的 Python 运行 `python3 scripts/forest.py`。可用 `CHROMIUM_PATH` 指定浏览器，截图写入 `_reports/forest`。脚本输入无法评估真实课堂难度或儿童再玩意愿。
+- [浏览器回归](../../../scripts/acceptance/forest.py)在临时 Chromium 档案中断网打开单文件。第一关检查暂停退出，第二关改用自建数学题包，第三关切回英语并点重击，最后重载页面检查地图，再返回第一关。
+- 先用 `npm run build` 生成离线文件，再用安装了 Playwright 的 Python 运行 `python3 scripts/acceptance/forest.py`。可用 `CHROMIUM_PATH` 指定浏览器，截图写入 `_reports/forest`。脚本输入无法评估真实课堂难度或儿童再玩意愿。

@@ -47,7 +47,7 @@
 ## 验证与现场记录
 
 - [规则测试](../../../tests/stage-b.test.ts) 覆盖被动、重复按键、暂停、守护优先级、AI 决策、支援、恰好用完题目、题数不足和终局重复提交。
-- [浏览器脚本](../../../scripts/b-stage.cjs) 使用本地 Playwright 和 Chromium，断网运行单文件。执行 npm run build 后运行 node scripts/b-stage.cjs，可通过 CHROMIUM_PATH 指定浏览器。截图保存在 _reports/b-stage。
+- [浏览器脚本](../../../scripts/acceptance/b-stage.cjs) 使用本地 Playwright 和 Chromium，断网运行单文件。执行 npm run build 后运行 node scripts/acceptance/b-stage.cjs，可通过 CHROMIUM_PATH 指定浏览器。截图保存在 _reports/b-stage。
 - 已运行 lint、typecheck、test、build。33 个测试文件，230 项通过。
 
 ### B05 现场试玩记录单

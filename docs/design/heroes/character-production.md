@@ -64,7 +64,7 @@
 
 团团是戴拳套的仓鼠，在 20 荣耀积分时永久解锁，大招为「无敌滚滚球」。样板只用于验证表现，正式接入时遵循[积分方案](legend-heroes.md)的公平性规则。
 
-打开[独立离线试验场](../../prototypes/tuantuan.html)，默认进入「特写」。点「左转」或「右转」每次转 45°。点「胜利」看团团眯眼笑、张开双臂跃起。点「低特效」可定格查看每个动作的关键姿势。
+打开[独立离线试验场](../../../production/prototypes/tuantuan/output/tuantuan.html)，默认进入「特写」。点「左转」或「右转」每次转 45°。点「胜利」看团团眯眼笑、张开双臂跃起。点「低特效」可定格查看每个动作的关键姿势。
 
 ![团团胜利时眯眼笑的特写](../../img/tuantuan-closeup.jpg)
 
@@ -76,11 +76,11 @@
 
 ![团团觉醒战甲的正面、侧面与背面](../../img/tuantuan-armor.jpg)
 
-- [第三版 GLB](../../prototypes/tuantuan.glb) 约 2.97 MiB，包含 65,180 个三角面、24 个关节、7 段动作及内嵌绒面颜色和法线贴图。头、颈与身体共用一张连续网格，脸颊渐变写入顶点颜色。笑眼、嘴巴与耳朵可以独立活动。战甲展开动画包含在 Awaken 片段中。
+- [第三版 GLB](../../../production/prototypes/tuantuan/output/tuantuan.glb) 约 2.97 MiB，包含 65,180 个三角面、24 个关节、7 段动作及内嵌绒面颜色和法线贴图。头、颈与身体共用一张连续网格，脸颊渐变写入顶点颜色。笑眼、嘴巴与耳朵可以独立活动。战甲展开动画包含在 Awaken 片段中。
 - 离线页在模型表面程序化生成随骨骼运动的短绒，按视图调整密度。环境反光、光环、星屑、投影与战甲跨动作保留也由离线页控制。低特效关闭额外短绒和动态光效，保留模型自带贴图。
-- 可打开[第二版试验场](../../prototypes/tuantuan-v2.html)或下载[第二版 GLB](../../prototypes/tuantuan-v2.glb)对比。
+- 可打开[第二版试验场](../../../production/prototypes/tuantuan/output/tuantuan-v2.html)或下载[第二版 GLB](../../../production/prototypes/tuantuan/output/tuantuan-v2.glb)对比。
 
-[构建和验证说明](../../../prototypes/tuantuan/README.md)包含离线样板的重建方法。已在断网 Chrome 检查七段动作、双人同屏和模拟上下文丢失后的回退。样板未接入实战题板，未做 Blender 人工修形、关节穿插逐帧验收或目标教室硬件测试。
+[构建和验证说明](../../../production/prototypes/tuantuan/README.md)包含离线样板的重建方法。已在断网 Chrome 检查七段动作、双人同屏和模拟上下文丢失后的回退。样板未接入实战题板，未做 Blender 人工修形、关节穿插逐帧验收或目标教室硬件测试。
 
 ### 后续实战验收
 

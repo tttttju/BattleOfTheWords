@@ -33,5 +33,5 @@
 ## 可复现验证
 
 - [规则回归](../../tests/teacher-trial.test.ts) 检查换边编号、重复结算、跨组隔离、损坏的数据和再玩快照。
-- [离线浏览器回归](../../scripts/teacher-trial.py) 使用临时浏览器档案，启动前构建单文件。使用 Python Playwright 运行 `python3 scripts/teacher-trial.py`，必要时用 `CHROMIUM_PATH` 指定本机 Chromium。截图输出到 `_reports/teacher`。
+- [离线浏览器回归](../../scripts/acceptance/teacher-trial.py) 使用临时浏览器档案，启动前构建单文件。使用 Python Playwright 运行 `python3 scripts/acceptance/teacher-trial.py`，必要时用 `CHROMIUM_PATH` 指定本机 Chromium。截图输出到 `_reports/teacher`。
 - 浏览器测试的选项和出招均为脚本输入。B05 仍需真实玩家说明选角和技能决策。A06 的新旧版本对照请另用[现场记录单](a06-playtest.md)，两种观察分别记录。

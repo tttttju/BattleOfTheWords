@@ -71,7 +71,7 @@
 ## 传说守护者与 3D 样板
 
 - [传说降临 · 英雄召唤与积分解锁](docs/design/heroes/legend-heroes.md)涵盖 16 位新英雄、荣耀积分、个人段位和课堂体验。
-- [角色生产与渲染方案](docs/design/heroes/character-production.md)说明现有 2D 素材、不同模型的分工，以及[团团离线 3D 样板](docs/prototypes/tuantuan.html)的使用方法。
+- [角色生产与渲染方案](docs/design/heroes/character-production.md)说明现有 2D 素材、不同模型的分工，以及[团团离线 3D 样板](production/prototypes/tuantuan/output/tuantuan.html)的使用方法。
 
 ## 阶梯积分与防刷
 
@@ -103,7 +103,7 @@ npm run analyze -- exports/*.json  # 合并匿名分析包并生成离线报告
 npm run preview     # 本地预览构建成品
 ```
 
-`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html`。在线版由「发布在线版」工作流手动构建，见[部署说明](docs/guides/部署说明.md)。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 26 MB；运行 `node scripts/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
+`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html`。在线版由「发布在线版」工作流手动构建，见[部署说明](docs/guides/部署说明.md)。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 26 MB；运行 `node scripts/check/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
 
 ## 项目文档
 

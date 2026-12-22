@@ -21,7 +21,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph 开发期离线生产 audio-work
+  subgraph 开发期离线生产 production/audio
     AI["音乐/音效大模型<br/>（Lyria / ElevenLabs / ACE-Step 等）"] --> RAW["原始母带 .wav/.mp3"]
     RAW --> PIPE["scripts/audio/build-bgm.mjs<br/>拍点裁切 + 40ms 无缝淡化 + loudnorm + 48kbps"]
     PIPE --> ASSETS["src/assets/bgm/*.mp3"]
@@ -81,9 +81,9 @@ flowchart LR
 
 ## 五、离线后处理管线与运行时动态控制
 
-### 5.1 离线音频管线（复用 `pronunciation-work/` 模式）
+### 5.1 离线音频管线（复用 `production/pronunciation/` 模式）
 
-- **工作目录**：`audio-work/`（存原始母带、Prompt 清单 `manifest.json`、体积报表 `bgm-size.json`，不打进最终产物）。
+- **工作目录**：`production/audio/`（存原始母带、Prompt 清单 `manifest.json`、体积报表 `bgm-size.json`，不打进最终产物）。
 - **批处理脚本**：`scripts/audio/build-bgm.mjs`（调用本机 `ffmpeg`）：
   1. 按 `manifest.json` 中配置的精确起止时间（对齐 16/32 小节拍点）裁切；
   2. 首尾施加 **40ms 等功率交叉淡化（crossfade loop）**，消除循环接缝爆音；
@@ -124,5 +124,5 @@ flowchart LR
 | 期 | 内容 | 验收标准 | 估时 |
 |---|---|---|---|
 | **M1 · 架构与合成兜底** | 多场景 `BgmScene`、Crossfade、大招避让、决胜提速、`bgm-clips` 完整/精简隔离、Web Audio 16 小节升级 | 断网打开精简版与完整版，各场景音乐切换平滑、听力朗读正常压低音量、`lint/typecheck/test/e2e` 全通过 | 1～1.5 天 |
-| **M2 · AI 生成与管线** | 建 `audio-work/` 与 `scripts/audio/build-bgm.mjs`，用大模型生成并筛选 4 首 BGM + 2 段结算乐句接入完整版 | 无缝循环无爆音、响度一致不盖人声、完整版增量 ≤ 1.2 MB、精简版增量 0 KB | 0.5～1 天 |
+| **M2 · AI 生成与管线** | 建 `production/audio/` 与 `scripts/audio/build-bgm.mjs`，用大模型生成并筛选 4 首 BGM + 2 段结算乐句接入完整版 | 无缝循环无爆音、响度一致不盖人声、完整版增量 ≤ 1.2 MB、精简版增量 0 KB | 0.5～1 天 |
 | **M3 · 高光音效升级（可选）** | 用 AI 音效模型替换大招、召唤、宝箱、护盾、KO、答对星火等 6～8 个音效 | 单文件总增量 ≤ 200 KB，老设备无解码卡顿 | 0.5 天 |

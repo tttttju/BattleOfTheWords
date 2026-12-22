@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..', '..');
-const workDir = path.resolve(repoRoot, 'pronunciation-work');
+const workDir = path.resolve(repoRoot, 'production/pronunciation');
 const baselineFile = path.join(workDir, 'paths-baseline.json');
 const htmlRecord = path.join(workDir, 'html-size.json');
 

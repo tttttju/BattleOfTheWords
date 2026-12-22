@@ -4,7 +4,7 @@ import { setSpeechDuckHandler, speakEnglish, stopSpeaking } from '../src/audio/s
 import { SYNTH_LOOP_STEPS, SYNTH_SCENE_BPM } from '../src/audio/bgm-tracks';
 import { HAS_BUNDLED_BGM, BGM_CLIPS } from '../src/audio/bgm-clips';
 import { buildFfmpegArgs, resolveOutputFormat, validateManifest } from '../scripts/audio/build-bgm.mjs';
-import manifest from '../audio-work/manifest.json';
+import manifest from '../production/audio/manifest.json';
 
 describe('AI 离线配乐与动态混音（高品质升级）', () => {
   it('无浏览器音频时五场景/强度/短乐句/低特效接口安全无副作用', () => {
@@ -36,7 +36,7 @@ describe('AI 离线配乐与动态混音（高品质升级）', () => {
     expect(typeof HAS_BUNDLED_BGM).toBe('boolean');
   });
 
-  it('audio-work/manifest.json 校验通过，默认产出 44.1kHz 立体声 128k M4A 与余韵回卷循环参数', () => {
+  it('production/audio/manifest.json 校验通过，默认产出 44.1kHz 立体声 128k M4A 与余韵回卷循环参数', () => {
     const res = validateManifest(manifest);
     expect(res.errors).toEqual([]);
     expect(manifest.tracks).toHaveLength(8);
