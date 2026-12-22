@@ -3,10 +3,10 @@
 <rect width="100%" height="100%" fill="#f5f8fc"/>
 <rect width="100%" height="146" fill="#102b43"/>
 <text x="40" y="56" font-size="32" fill="white" text-anchor="start">星火学院   /   项目进度</text>
-<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  64     ·     未勾选  47     ·     共  111  项</text>
-<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">57.7%</text>
+<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  65     ·     未勾选  47     ·     共  112  项</text>
+<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">58.0%</text>
 <rect x="40" y="168" width="18" height="18" rx="4" fill="#088675"/>
-<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 64</text>
+<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 65</text>
 <rect x="233" y="168" width="18" height="18" rx="4" fill="#f4a526"/>
 <text x="259" y="184" font-size="20" fill="#18354b" text-anchor="start">待验收 16</text>
 <rect x="426" y="168" width="18" height="18" rx="4" fill="#4478d4"/>
@@ -41,8 +41,8 @@
 <text x="40" y="366" font-size="21" fill="#08786b" text-anchor="start">D</text>
 <text x="88" y="366" font-size="21" fill="#18354b" text-anchor="start">体验与交付</text>
 <rect x="386" y="345" width="429" height="28" rx="4" fill="#088675"/>
-<text x="601" y="366" font-size="17" fill="white" text-anchor="middle">2</text>
-<text x="954" y="366" font-size="21" fill="#18354b" text-anchor="end">2 / 2</text>
+<text x="601" y="366" font-size="17" fill="white" text-anchor="middle">3</text>
+<text x="954" y="366" font-size="21" fill="#18354b" text-anchor="end">3 / 3</text>
 <text x="40" y="412" font-size="21" fill="#08786b" text-anchor="start">E</text>
 <text x="88" y="412" font-size="21" fill="#18354b" text-anchor="start">教室功能</text>
 <rect x="386" y="391" width="429" height="28" rx="4" fill="#bac6d4"/>

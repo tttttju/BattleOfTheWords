@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "defaults": {
+    "format": "m4a",
+    "loopMode": "crossfade",
+    "fadeMs": 200,
+    "sampleRate": 44100,
+    "bitrate": "128k",
+    "channels": 2,
+    "truePeak": -1.5,
+    "lra": 7
+  },
+  "note": "大厅与对战各 2 首 AI 扩展配乐：2026-12-22 用户盲听后确认「都留」，4 首全部转为正式内置可选曲目（内部 ID 与文件名保持不变）。",
+  "tracks": [
+    {
+      "slot": "bgm-track-lobby-alt-a",
+      "id": "lobby-alt-a",
+      "kind": "scene",
+      "scene": "lobby",
+      "bpm": 108,
+      "targetLufs": -22,
+      "start": 44.2,
+      "end": 76.4,
+      "source": "素材/bgm-candidates/bgm-track-lobby-alt-a.m4a",
+      "sourceUrl": "https://aka.doubaocdn.com/s/bRirZPzrTC",
+      "label": "轻快校园曲"
+    },
+    {
+      "slot": "bgm-track-lobby-alt-b",
+      "id": "lobby-alt-b",
+      "kind": "scene",
+      "scene": "lobby",
+      "bpm": 82,
+      "targetLufs": -22,
+      "start": 72,
+      "end": 104.2,
+      "source": "素材/bgm-candidates/bgm-track-lobby-alt-b.m4a",
+      "sourceUrl": "https://aka.doubaocdn.com/s/6jLasdjWPA",
+      "label": "星夜八音盒曲"
+    },
+    {
+      "slot": "bgm-track-battle-alt-a",
+      "id": "battle-alt-a",
+      "kind": "scene",
+      "scene": "battle",
+      "bpm": 124,
+      "targetLufs": -18,
+      "start": 8,
+      "end": 40.2,
+      "source": "素材/bgm-candidates/bgm-track-battle-alt-a.m4a",
+      "sourceUrl": "https://aka.doubaocdn.com/s/AIDJ28GQR6",
+      "label": "铜管律动曲"
+    },
+    {
+      "slot": "bgm-track-battle-alt-b",
+      "id": "battle-alt-b",
+      "kind": "scene",
+      "scene": "battle",
+      "bpm": 136,
+      "targetLufs": -18,
+      "start": 56,
+      "end": 88.2,
+      "source": "素材/bgm-candidates/bgm-track-battle-alt-b.m4a",
+      "sourceUrl": "https://aka.doubaocdn.com/s/VbP9RZFIwh",
+      "label": "复古街机曲"
+    }
+  ]
+}

@@ -29,7 +29,10 @@ export type BgmScene = 'lobby' | 'battle' | 'boss' | 'study' | 'explore';
 
 export type StingerName = 'win' | 'lose';
 
-export type AudioSlot = SfxName | 'bgm';
+export type BgmCustomSlot = `bgm-scene-${BgmScene}`;
+export type BgmTrackId = BgmScene | 'lobby-alt-a' | 'lobby-alt-b' | 'battle-alt-a' | 'battle-alt-b';
+export type AudioSlot = SfxName | 'bgm' | BgmCustomSlot;
+export type BgmTrackMap = Partial<Record<BgmScene, BgmTrackId>>;
 
 export type AudioSourceKind = 'custom' | 'bundled' | 'synth';
 
@@ -39,6 +42,10 @@ export interface IAudio {
   play(name: SfxName, streak?: number): void;
   /** 场景背景音乐：传入场景时平滑切换（400ms Crossfade），不传时沿用当前/默认场景。可重复调用，不会叠两份。 */
   startBgm(scene?: BgmScene): void;
+  /** 当前音乐场景（弹窗试听结束后恢复进入弹窗前的场景）。 */
+  getBgmScene(): BgmScene;
+  /** 按场景设置内置曲目映射（目标场景 → 选用的内置场景曲），自映射/空值表示默认曲目。 */
+  setBgmTracks(map?: BgmTrackMap): void;
   stopBgm(): void;
   /** 静音：同时影响音效和音乐。 */
   setMuted(muted: boolean): void;

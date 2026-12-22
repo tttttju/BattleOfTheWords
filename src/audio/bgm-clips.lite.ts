@@ -5,7 +5,8 @@ export interface BgmClipSet {
   scenes: Partial<Record<BgmScene, string>>;
   variants: Partial<Record<BgmScene, string>>;
   stingers: Partial<Record<StingerName, string>>;
+  tracks: Record<string, string>;
 }
 
-export const BGM_CLIPS: BgmClipSet = { scenes: {}, variants: {}, stingers: {} };
+export const BGM_CLIPS: BgmClipSet = { scenes: {}, variants: {}, stingers: {}, tracks: {} };
 export const HAS_BUNDLED_BGM = false;

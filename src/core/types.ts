@@ -421,6 +421,7 @@ export interface Settings {
   names: Record<PlayerId, string>;
   muted: boolean;
   bgm: boolean; // 背景音乐开关
+  bgmTracks?: import('../audio/types').BgmTrackMap; // 各场景选用的内置曲目（目标场景 → 内置场景曲），自定义上传优先
   charVoice: boolean; // 角色语音开关（家长中心，默认开，docs/character-voice.md）
   /** 自定义对战快捷键（缺省时使用 DEFAULT_SHORTCUTS） */
   shortcuts?: import('./platform/shortcuts').ShortcutConfig;

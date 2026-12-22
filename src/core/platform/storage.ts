@@ -4,6 +4,7 @@ import { ENGLISH_GRADE_LISTS } from '../../data/english-grades';
 import { SAMPLE_LISTS } from '../../data/samples';
 import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from '../battle/coop';
 import { isDefaultShortcuts, normalizeShortcuts } from './shortcuts';
+import { normalizeBgmTracks } from '../../audio/bgm-options';
 import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ClockMeta, type ChoicePack, type Settings, type WordList } from '../types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
@@ -246,6 +247,8 @@ export function parseSettings(raw: string | null): Settings {
     if (typeof p.advancedRules === 'boolean') d.advancedRules = p.advancedRules;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
+    const tracks = normalizeBgmTracks(p.bgmTracks);
+    if (Object.keys(tracks).length) d.bgmTracks = tracks;
     if (typeof p.charVoice === 'boolean') d.charVoice = p.charVoice;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
     if (Array.isArray(p.selectedListIds)) {

@@ -249,6 +249,7 @@ export function startApp(host: HTMLElement): AppContext {
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
+  audio.setBgmTracks(settings.bgmTracks);
   audio.setLowFx(Boolean(settings.lowFx));
   setSpeechDuckHandler((ducked) => audio.setBgmDuck(ducked, 'speech'));
   if (settings.soundStyle) audio.setStyle(settings.soundStyle);
@@ -335,6 +336,7 @@ export function startApp(host: HTMLElement): AppContext {
       if (patch.charVoice === false) stopCharVoice();
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
+      if (patch.bgmTracks !== undefined) audio.setBgmTracks(settings.bgmTracks);
       if (patch.lowFx !== undefined) audio.setLowFx(Boolean(settings.lowFx));
       if (patch.soundStyle !== undefined) audio.setStyle(patch.soundStyle);
     },
