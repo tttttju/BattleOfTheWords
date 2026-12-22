@@ -19,7 +19,7 @@ import { GUARD_HP, GUARD_MS, HERO_TRAITS, trait } from './heroes';
 import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_SMASH_HITS } from './coop';
 import { createDragon, DRAGON_STAGES } from './dragon';
 import { FOREST, FOREST_ACCURACY } from './forest';
-import { CAMP_LIMITS } from './forest-camp';
+import { CAMP_LIMITS, CAMP_GAME } from './forest-camp';
 import { TRIAL_STEPS } from './trial';
 import { readKey, writeKey } from './kv';
 import { RENDER_MODES, RENDER_MODE_LABELS } from './render-mode';
@@ -108,9 +108,9 @@ export const LESSONS = {
   story: {
     name: '探索故事', title: '找线索、换零件，再把货装好',
     steps: [
-      '大厅点「星火远征」→「探索故事」→「去找营地」。读便条、看灯号、换件试灯，把三件货送到湖心营地。',
-      `小船最多 ${CAMP_LIMITS.boatKg} 千克，索篮每篮 ${CAMP_LIMITS.basketKg} 千克；送去 ${CAMP_LIMITS.basketOutMin} 分钟、回 ${CAMP_LIMITS.basketBackMin} 分钟，雾门开 ${CAMP_LIMITS.gateMin} 分钟。点货物再点船只放下，点已装货物能拿回，试跑不扣进度。`,
-      '回大厅再进有「继续探索」「重新开始」，重开保留营地回信；卡住点「想一想」，护眼到时先休息。',
+      '大厅点「星火远征」→「探索故事」→「去找营地」。先去邮筒读信，再去观景台点灯号牌。点「听」听英语，点「看图」数圆点。选白塔右边灯号相同的小屋，点「发信」。',
+      `修理棚每次换一件，点「试一试」。灯没亮也能选一件装盒。小船最多 ${CAMP_LIMITS.boatSlots} 格，吊篮每篮 ${CAMP_LIMITS.basketSlots} 格，两篮同时出发。点货物再点船舱或吊篮放下，空手点已装货物能拿回，试跑不扣进度。`,
+      `新委托后翻到回信背面，试送 ${CAMP_GAME.parcel} 格整包，再点票放金币。选玩可退出。「继续探索」接着玩，「重新开始」保留营地回信。「找物件」列出可点目标，喇叭可重听，手记里看「学习观察」。卡住点「想一想」，护眼到时休息。`,
     ], cards: [],
   },
   review: {

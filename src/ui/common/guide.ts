@@ -1,3 +1,4 @@
+import { SIGNAL_WORDS } from '../../core/forest-camp';
 import { awakened, bossArt } from './legend';
 import { AWAKEN } from '../../core/awakening';
 import { FUSION_HITS } from '../../core/coop';
@@ -133,32 +134,48 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
       wrap.appendChild(h('div', { class: 'gd-story-row' },
         button('再读便条', () => {
           game.rereadNote();
-          feedback = '便条说：白塔东边，认准芽的小队的灯号。';
+          feedback = '便条说：白塔右边，认准芽的小队的灯号。';
           ctx.audio.play('tap');
           draw();
         }, 'btn-primary')));
+    } else if (st.step === 'signal') {
+      wrap.appendChild(h('div', { class: 'gd-story-row' },
+        button('看图', () => {
+          feedback = SIGNAL_WORDS.map((word, i) => word + ' ' + '●'.repeat(i + 1)).join('　');
+          draw();
+        }),
+        [1, 2, 3].map(count => button('●'.repeat(count), () => {
+          feedback = game.matchSignal(count) ? 'two 就是两个圆点！' : '数一数，找两个圆点。';
+          draw();
+        }))));
     } else if (st.step === 'swap') {
       wrap.appendChild(h('div', { class: 'gd-story-lamp' }, '检修灯：' + (st.lampLit ? '亮了！' : '灭')));
       wrap.appendChild(h('div', { class: 'gd-story-row' },
-        button('换上好电芯', () => {
+        button('换上好电池', () => {
           game.swapBattery();
-          feedback = '旧电芯换成好电芯，检修灯亮了。';
+          feedback = '换了电池，灯还是灭的。';
           ctx.audio.play('correct');
           draw();
         }, 'btn-primary')));
+    } else if (st.step === 'pack') {
+      wrap.appendChild(h('div', { class: 'gd-story-row' },
+        (['battery', 'bulb'] as const).map(part => button(part === 'battery' ? '装好电池' : '装好灯泡', () => {
+          feedback = game.packPart(part) ? '旧电池配好灯泡，灯亮了！' : '电池换过了。再想想另一个零件。';
+          draw();
+        }))));
     } else if (st.step === 'load') {
       wrap.appendChild(h('div', { class: 'gd-story-lamp' }, '检修灯：亮了！'));
       const row = h('div', { class: 'gd-story-row' });
       STORY_PRACTICE_GOODS.forEach((good) => {
         if (st.table.indexOf(good.id) < 0) return;
-        row.appendChild(button(good.name + ' ' + good.kg + ' 千克', () => {
+        row.appendChild(button(good.name + ' ' + good.slots + ' 格', () => {
           game.selectGood(good.id);
           feedback = game.state().selected === good.id ? '点一下小船，把它装上。' : '再点一次就取消选择。';
           ctx.audio.play('tap');
           draw();
         }, st.selected === good.id ? 'btn-primary' : ''));
       });
-      row.appendChild(button('小船 已装 ' + st.totalKg + ' 千克', () => {
+      row.appendChild(button('小船 已装 ' + st.totalSlots + ' 格', () => {
         if (!st.selected) {
           feedback = '先点一件货物，再点小船。';
           ctx.audio.play('tap');
@@ -168,7 +185,7 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
         const id = st.selected;
         game.loadSelected();
         const g = STORY_PRACTICE_GOODS.filter((x) => x.id === id)[0];
-        feedback = '把' + g.name + '装上小船，共 ' + game.state().totalKg + ' 千克。';
+        feedback = '把' + g.name + '装上小船，共 ' + game.state().totalSlots + ' 格。';
         ctx.audio.play('tap');
         draw();
       }, st.selected ? 'btn-primary' : ''));
@@ -177,7 +194,7 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
         const loadedRow = h('div', { class: 'gd-story-row' });
         st.loaded.forEach((id) => {
           const g = STORY_PRACTICE_GOODS.filter((x) => x.id === id)[0];
-          loadedRow.appendChild(button('拿回：' + g.name + '（' + g.kg + ' 千克）', () => {
+          loadedRow.appendChild(button('拿回：' + g.name + '（' + g.slots + ' 格）', () => {
             game.recallGood(id);
             feedback = '把' + g.name + '拿回桌上，船上的货变少了。';
             ctx.audio.play('tap');
@@ -197,6 +214,9 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
       wrap.appendChild(h('div', { class: 'gd-story-finish' },
         icon('check', 86),
         h('strong', null, st.result),
+        st.ticket ? h('strong', null, '拿到一张篮票！') : button('练习买篮票 · 放 1 枚（已放 ' + st.coins + '）', () => {
+          game.practiceTicket(); draw();
+        }),
         button('再练一次', () => storyPractice(box, ctx), 'btn-primary')));
     }
     if (st.step !== 'done') wrap.appendChild(h('div', { class: 'gd-story-feedback', 'aria-live': 'polite' }, feedback));

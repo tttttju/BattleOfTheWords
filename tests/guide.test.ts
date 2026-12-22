@@ -104,41 +104,54 @@ describe('新手指引同步', () => {
     expect(text).toContain('重新开始');
     expect(text).toContain('营地回信');
     expect(text).toContain('想一想');
+    expect(text).toContain('学习观察');
+    expect(text).toContain('找物件');
     expect(text).toContain('护眼');
-    expect(text).toContain(CAMP_LIMITS.boatKg + ' 千克');
-    expect(text).toContain(CAMP_LIMITS.basketKg + ' 千克');
-    expect(text).toContain(CAMP_LIMITS.gateMin + ' 分钟');
+    expect(text).toContain(CAMP_LIMITS.boatSlots + ' 格');
+    expect(text).toContain(CAMP_LIMITS.basketSlots + ' 格');
+    expect(text).toContain('两篮同时出发');
     expect(text).toContain('试跑');
   });
 
-  it('探索故事练习用 1 千克和 2 千克两个包独立演练五步', () => {
-    expect(STORY_PRACTICE_GOODS.map((g) => g.kg)).toEqual([1, 2]);
+  it('探索故事练习用 1 格和 2 格两个包独立演练七步', () => {
+    expect(STORY_PRACTICE_GOODS.map((g) => g.slots)).toEqual([1, 2]);
     const game = createStoryPractice();
-    expect(game.state()).toMatchObject({ step: 'mailbox', noteOpen: false, totalKg: 0, canTrial: false });
+    expect(game.state()).toMatchObject({ step: 'mailbox', noteOpen: false, totalSlots: 0, canTrial: false });
     expect(game.openMailbox()).toBe(true);
     expect(game.openMailbox()).toBe(false);
     expect(game.state().step).toBe('reread');
     expect(game.rereadNote()).toBe(true);
+    expect(game.state().step).toBe('signal');
+    expect(game.matchSignal(3)).toBe(false);
+    expect(game.swapBattery()).toBe(false);
+    expect(game.matchSignal(2)).toBe(true);
     expect(game.state()).toMatchObject({ step: 'swap', reads: 1, lampLit: false });
     expect(game.swapBattery()).toBe(true);
+    expect(game.state()).toMatchObject({ step: 'pack', lampLit: false });
+    expect(game.packPart('battery')).toBe(false);
+    expect(game.packPart('bulb')).toBe(true);
     expect(game.state()).toMatchObject({ step: 'load', lampLit: true });
     expect(game.selectGood('small')).toBe(true);
     expect(game.loadSelected()).toBe(true);
     expect(game.selectGood('big')).toBe(true);
     expect(game.loadSelected()).toBe(true);
-    expect(game.state()).toMatchObject({ totalKg: 3, recalled: false, canTrial: false });
+    expect(game.state()).toMatchObject({ totalSlots: 3, recalled: false, canTrial: false });
     expect(game.trialRun().ok).toBe(false);
     expect(game.recallGood('big')).toBe(true);
-    expect(game.state()).toMatchObject({ totalKg: 1, recalled: true, canTrial: false });
+    expect(game.state()).toMatchObject({ totalSlots: 1, recalled: true, canTrial: false });
     expect(game.state().goal).toContain('再把拿回的包装上');
     expect(game.selectGood('big')).toBe(true);
     expect(game.loadSelected()).toBe(true);
     const trial = game.trialRun();
     expect(trial.ok).toBe(true);
-    expect(trial.message).toContain('1＋2＝3 千克');
-    expect(trial.message).toContain(CAMP_LIMITS.boatKg + ' 千克');
+    expect(trial.message).toContain('1＋2＝3 格');
+    expect(trial.message).toContain(CAMP_LIMITS.boatSlots + ' 格');
     expect(game.state().step).toBe('done');
     expect(game.recallGood('small')).toBe(false);
+    expect(game.state().ticket).toBe(false);
+    for (let i = 0; i < 3; i++) expect(game.practiceTicket()).toBe(true);
+    expect(game.state().ticket).toBe(true);
+    expect(game.practiceTicket()).toBe(false);
   });
 
   it('启动选人和切换入口写进开局指引', () => {
