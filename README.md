@@ -8,7 +8,7 @@
 
 ## 快速开始
 
-- **玩当前工作区的版本**。在本机用浏览器打开 [docs/index.html](docs/index.html)，无需启动服务器。
+- **玩当前工作区的版本**。运行 `npm run build` 后，在本机用浏览器打开 `dist/单词擂台.html`，无需启动服务器。
 - **离线发给老师或家长**。运行 `npm run build` 后，把 `dist/单词擂台.html` 拷到目标设备，用浏览器打开即可。脚本、样式、图片、3D 模型和内置发音均包含在 HTML 中。
 - **iPad / 在线托管**。运行 `npm run build:hosted`，把 `dist-hosted/` 整个目录放到 HTTPS 静态托管上；首次访问后会自动缓存，可「添加到主屏幕」全屏横屏并断网游玩。
 - **本机验收**。`npm run preview:hosted` 会服起 `dist-hosted/` 并打开带 `?debug=1&accept=1` 的页面：底部一行显示 FPS、最慢帧、三角面、像素比、双方动作与 GPU，并预置全部角色解锁（含唯一的 3D 角色团团）。两个参数只在本机预览服务生效，不进任何构建产物。
@@ -103,7 +103,7 @@ npm run analyze -- exports/*.json  # 合并匿名分析包并生成离线报告
 npm run preview     # 本地预览构建成品
 ```
 
-`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html` 和 `docs/index.html`。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 26 MB；运行 `node scripts/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
+`npm run build` 生成 `dist/index.html`，并复制到 `dist/单词擂台.html`。在线版由「发布在线版」工作流手动构建，见[部署说明](部署说明.md)。每份成品都是自包含的 HTML（完整版约 32 MB；运行 `npm run build:lite` 可额外生成不内嵌发音的 `dist/单词擂台-精简版.html`，约 26 MB；运行 `node scripts/size-report.mjs` 可刷新体积报表；体积不设上限，打开速度由 `npm run e2e` 把关）。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放。
 
 ## 项目文档
 

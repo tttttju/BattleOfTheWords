@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v06.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
 // V06（docs/visual-craft.md §三）：主按钮材质同构图打样——
 // A 现版 / B 细边 / C 细边加纹理，三主题全图 + 原尺寸局部 + 960×540 远观图，
 // 并核对同构图（按钮包围盒一致）、按压、键盘焦点与试样生效。
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v06'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html'
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const shaFull = createHash('sha256').update(buildBuf).digest('hex')

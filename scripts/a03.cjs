@@ -32,7 +32,7 @@ async function run() {
         return osc
       }
     })
-    await page.goto(pathToFileURL(resolve('docs/index.html')).href)
+    await page.goto(pathToFileURL(resolve('dist/单词擂台.html')).href)
     for(const name of ['开始对战','开战']) await page.getByRole('button',{name}).first().tap()
     const shot = name=>page.screenshot({path:output+'/'+name+'.jpg',quality:90})
     const both = selector=>page.waitForFunction(s=>document.querySelectorAll(s).length===2,selector)

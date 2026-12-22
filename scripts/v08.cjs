@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v08.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
 // V08（docs/visual-craft.md §五）：设置页减轻阅读负担——
 // 分组间距（同组 12px / 跨组 24px）、对阵预览独占一行、剩余时长信息标签化（含警告态）、
 // 开战唯一主色、多选已选标记、题包为空、数学/听力/家长锁（真实存档）与滚动可达。
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v08'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html'
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const shaFull = createHash('sha256').update(buildBuf).digest('hex')

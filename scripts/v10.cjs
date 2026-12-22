@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v10.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
 // V10（docs/visual-craft.md §七）：跨屏无遮挡、主题与皮肤一致、新旧构建同存档一致、
 // 首页到首题 ≤5s、静止大厅与焦点环，证据存 _reports/v10。
 const { chromium } = require('playwright-core')
@@ -11,7 +11,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v10'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html'
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const oldFile = process.env.OLD_BUILD || '_reports/old-build.html'

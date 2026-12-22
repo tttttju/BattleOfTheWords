@@ -11,7 +11,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v03'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html' // 可指向任意待测构建产物
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html' // 可指向任意待测构建产物
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const shaFull = createHash('sha256').update(buildBuf).digest('hex')

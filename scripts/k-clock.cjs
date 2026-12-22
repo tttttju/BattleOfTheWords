@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/v03.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/k-clock.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
 // K 段（认识钟表 T04）验收：三主题 × 三档真实开局、双人同答（键盘 + 触控）、
 // 双钟面经过时间、低特效、3D 回退、结算错题清单与变式复习弹窗；断言钟面不被题板裁切、选项不遮钟面。
 const { chromium } = require('playwright-core')
@@ -21,7 +21,7 @@ const chromePath = CANDIDATE_CHROME.find(p => fs.existsSync(p))
 
 const dir = '_reports/k-clock'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html'
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const buildBytes = buildBuf.length

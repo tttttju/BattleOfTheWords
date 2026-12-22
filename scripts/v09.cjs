@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/v09.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 docs/index.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
 // V09（docs/visual-craft.md §六）：结算页先讲清结果再展示奖励——
 // 四区布局、首帧可读、进度条 300–750ms 到位、奖励带强调不压标题、
 // 再战唯一填充主键、挑战下一级星标描边、失败无胜利彩带、减少动态直接终态。
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v09'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'docs/index.html'
+const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const shaFull = createHash('sha256').update(buildBuf).digest('hex')
