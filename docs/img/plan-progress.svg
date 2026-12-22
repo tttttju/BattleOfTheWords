@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1042" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-<title>单词擂台 · 任务完成进度</title>
+<title>星火学院 · 任务完成进度</title>
 <rect width="100%" height="100%" fill="#f5f8fc"/>
 <rect width="100%" height="146" fill="#102b43"/>
-<text x="40" y="56" font-size="32" fill="white" text-anchor="start">单词擂台   /   项目进度</text>
+<text x="40" y="56" font-size="32" fill="white" text-anchor="start">星火学院   /   项目进度</text>
 <text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  64     ·     未勾选  47     ·     共  111  项</text>
 <text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">57.7%</text>
 <rect x="40" y="168" width="18" height="18" rx="4" fill="#088675"/>

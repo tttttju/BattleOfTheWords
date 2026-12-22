@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const TARGETS = ['dist/index.html', 'dist/单词擂台.html'];
+const TARGETS = ['dist/index.html', 'dist/星火学院.html'];
 
 function analyzeHtml(html) {
   const buckets = {

@@ -229,8 +229,8 @@ export async function buildTeacherCsv(now = Date.now(), days = 0): Promise<Teach
   const { nameByPid, pids } = knownNames(now);
   const built = buildTeacherCsvData({ now, days, matches, mastery, nameByPid, pids });
   const date = dateLabel(now);
-  const filename = `单词擂台-教师成绩表-${date}.csv`;
-  const zipFilename = `单词擂台-教师成绩表-${date}.zip`;
+  const filename = `星火学院-教师成绩表-${date}.csv`;
+  const zipFilename = `星火学院-教师成绩表-${date}.zip`;
   const entries = [{ name: '成绩汇总.csv', data: built.csv }];
   for (let i = 0; i < built.byPack.length; i++) {
     entries.push({ name: safePackName(built.byPack[i].pack, i), data: built.byPack[i].csv });

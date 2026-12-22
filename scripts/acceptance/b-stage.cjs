@@ -17,7 +17,7 @@ async function run(browser, mode) {
     config:{maxHp:2000,timePerQuestion:0,mode:'en2zh',boostMultiplier:1,boostQuestions:0}
   })))
   const shot = name => page.screenshot({path:dir+'/'+mode+'-'+name+'.jpg',quality:90})
-  await page.goto(pathToFileURL('dist/单词擂台.html').href)
+  await page.goto(pathToFileURL('dist/星火学院.html').href)
   await page.getByRole('button',{name:'开始对战'}).first().waitFor()
   await page.waitForTimeout(650)
   await page.getByRole('button',{name:'开始对战'}).first().tap()

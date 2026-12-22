@@ -1,4 +1,4 @@
-# 单词擂台 · 角色发音方案
+# 星火学院 · 角色发音方案
 
 [项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [配音工作区](../../../production/voice/README.md) · [现有发音流水线](../../../scripts/pronunciation/README.md)
 

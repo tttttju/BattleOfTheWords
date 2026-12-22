@@ -1,7 +1,7 @@
 {
-  "name": "单词擂台",
-  "short_name": "单词擂台",
-  "description": "双人单词对战游戏，支持英语、数学、语文、科学。",
+  "name": "星火学院",
+  "short_name": "星火学院",
+  "description": "面向小学全科的亲子与双人同屏离线学习游戏，支持英语、数学、语文、科学。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

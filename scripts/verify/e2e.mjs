@@ -1,4 +1,4 @@
-// 单词擂台端到端发布门禁回归（F08 / N03）：零第三方依赖，使用 Node 原生 CDP 驱动无头 Chromium。
+// 星火学院端到端发布门禁回归（F08 / N03）：零第三方依赖，使用 Node 原生 CDP 驱动无头 Chromium。
 // 覆盖完整版（full）、精简版（lite）、托管版（hosted）三条构建路径；缺任一构建产物或任一检查失败均判发布门禁不通过。
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -101,8 +101,8 @@ export function findChromium(opts = {}) {
 }
 
 export function checkBuildArtifacts(rootDir = resolve('.'), exists = existsSync) {
-  const fullHtml = resolve(rootDir, 'dist', '单词擂台.html');
-  const liteHtml = resolve(rootDir, 'dist', '单词擂台-精简版.html');
+  const fullHtml = resolve(rootDir, 'dist', '星火学院.html');
+  const liteHtml = resolve(rootDir, 'dist', '星火学院-精简版.html');
   const hostedDir = resolve(rootDir, 'dist-hosted');
   const hostedIndex = resolve(hostedDir, 'index.html');
   const hostedManifest = resolve(hostedDir, 'manifest.webmanifest');
@@ -112,12 +112,12 @@ export function checkBuildArtifacts(rootDir = resolve('.'), exists = existsSync)
     full: {
       ok: exists(fullHtml),
       path: fullHtml,
-      missing: exists(fullHtml) ? [] : ['dist/单词擂台.html（请先运行 npm run build）'],
+      missing: exists(fullHtml) ? [] : ['dist/星火学院.html（请先运行 npm run build）'],
     },
     lite: {
       ok: exists(liteHtml),
       path: liteHtml,
-      missing: exists(liteHtml) ? [] : ['dist/单词擂台-精简版.html（请先运行 npm run build:lite）'],
+      missing: exists(liteHtml) ? [] : ['dist/星火学院-精简版.html（请先运行 npm run build:lite）'],
     },
     hosted: {
       ok: exists(hostedIndex) && exists(hostedManifest) && exists(hostedSw),
@@ -413,7 +413,7 @@ async function runFullBuild(chromePath, fullHtml) {
       offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
     });
 
-    console.log('[full 1/5] 断网打开 dist/单词擂台.html，选择游客进入首页 ...');
+    console.log('[full 1/5] 断网打开 dist/星火学院.html，选择游客进入首页 ...');
     const tBoot = Date.now();
     await cdp.send('Page.navigate', { url: pathToFileURL(fullHtml).href });
     await waitFor(cdp, "Boolean(document.querySelector('.sc-user-guest'))", 10000, '启动选人页');
@@ -616,7 +616,7 @@ async function runLiteBuild(chromePath, liteHtml) {
     await cdp.send('Network.emulateNetworkConditions', {
       offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
     });
-    console.log('[lite 1/2] 断网打开 dist/单词擂台-精简版.html，选择游客进入首页 ...');
+    console.log('[lite 1/2] 断网打开 dist/星火学院-精简版.html，选择游客进入首页 ...');
     const tBoot = Date.now();
     await cdp.send('Page.navigate', { url: pathToFileURL(liteHtml).href });
     await waitFor(cdp, "Boolean(document.querySelector('.sc-user-guest'))", 10000, '精简版启动选人页');

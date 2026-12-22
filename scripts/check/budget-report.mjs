@@ -30,8 +30,8 @@ function walkFiles(dir) {
 }
 
 export function collectBuildMetrics(rootDir = REPO_ROOT) {
-  const fullPath = resolve(rootDir, 'dist', '单词擂台.html');
-  const litePath = resolve(rootDir, 'dist', '单词擂台-精简版.html');
+  const fullPath = resolve(rootDir, 'dist', '星火学院.html');
+  const litePath = resolve(rootDir, 'dist', '星火学院-精简版.html');
   const hostedDir = resolve(rootDir, 'dist-hosted');
   const hostedIndex = resolve(hostedDir, 'index.html');
 
@@ -97,9 +97,9 @@ export function collectBuildMetrics(rootDir = REPO_ROOT) {
 
 export function evaluateBudget(metrics, limits = DEFAULT_BUDGETS) {
   const violations = [];
-  if (!metrics.full.exists) violations.push('缺少完整版产物 dist/单词擂台.html');
+  if (!metrics.full.exists) violations.push('缺少完整版产物 dist/星火学院.html');
 
-  if (!metrics.lite.exists) violations.push('缺少精简版产物 dist/单词擂台-精简版.html');
+  if (!metrics.lite.exists) violations.push('缺少精简版产物 dist/星火学院-精简版.html');
   else if (metrics.full.exists && metrics.lite.bytes >= metrics.full.bytes) {
     violations.push(`精简版体积 (${metrics.lite.bytes}) 未小于完整版 (${metrics.full.bytes})`);
   }

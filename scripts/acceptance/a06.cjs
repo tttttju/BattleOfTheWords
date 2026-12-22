@@ -16,7 +16,7 @@ const words=Object.fromEntries([...animals.matchAll(/\['([^']+)', '([^']+)'\]/g)
 const size={width:1280,height:720}
 async function measure(browser,version,round){
   const name=version+round
-  const file=version==='old'?dir+'/old.html':'dist/单词擂台.html'
+  const file=version==='old'?dir+'/old.html':'dist/星火学院.html'
   const page=await browser.newPage({viewport:size,recordVideo:{dir,size},hasTouch:true,offline:true})
   page.setDefaultTimeout(9500)
   const client=await page.context().newCDPSession(page)

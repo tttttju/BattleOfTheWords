@@ -11,7 +11,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v01'
 fs.mkdirSync(dir, { recursive: true })
-const file = 'dist/单词擂台.html'
+const file = 'dist/星火学院.html'
 const sha = createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 12)
 const viewport = { width: 1920, height: 1080 }
 const themes = ['night', 'academy', 'sunset']

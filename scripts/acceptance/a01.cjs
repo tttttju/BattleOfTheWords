@@ -11,7 +11,7 @@ async function run() {
     const page = await browser.newPage({viewport:size,recordVideo:{dir,size},offline:true})
     const settings = {chars:{p1:'blaze',p2:'frost'},names:{p1:'',p2:''},lastListId:'builtin-animals',muted:false,bgm:true,config:{maxHp:2000,timePerQuestion:10,mode:'en2zh'}}
     await page.addInitScript(s=>localStorage.setItem('wordarena.settings.v1',JSON.stringify(s)),settings)
-    const file = resolve('dist/单词擂台.html')
+    const file = resolve('dist/星火学院.html')
     await page.goto(pathToFileURL(file).href+'#home?demo=show&seed=20261202')
     const click = text=>page.getByRole('button',{name:text}).first().click({timeout:4000})
     await page.waitForTimeout(1000)

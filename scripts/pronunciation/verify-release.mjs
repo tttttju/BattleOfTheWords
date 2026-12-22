@@ -27,7 +27,7 @@ const AUDIO_DIRS = [
 ];
 
 // 单文件游戏的产物（vite 输出与 copy-single.mjs 生成的分发拷贝）。
-const HTML_FILES = ['dist/index.html', 'dist/单词擂台.html'];
+const HTML_FILES = ['dist/index.html', 'dist/星火学院.html'];
 
 function argValue(flag, fallback) {
   const idx = process.argv.indexOf(flag);

@@ -1051,7 +1051,7 @@ function mdTable(headers, rows) {
 
 export function renderMarkdown(report) {
   const lines = [];
-  lines.push('# 单词擂台 · 离线分析报告');
+  lines.push('# 星火学院 · 离线分析报告');
   lines.push('');
   lines.push(`合并包 ${report.meta.packages} 份（跳过重复 ${report.meta.skippedDuplicates} 份）｜装机 ${report.meta.installs} 台｜事件 ${report.meta.events} 条｜对局明细 ${report.meta.matches} 局${report.meta.trialMatches ? '（另有试玩 ' + report.meta.trialMatches + ' 局未计入）' : ''}`);
   lines.push('');
@@ -1233,7 +1233,7 @@ export function renderHtml(report) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>单词擂台 · 离线分析报告</title>
+<title>星火学院 · 离线分析报告</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:28px;background:#0c1222;color:#eef3ff;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -1253,7 +1253,7 @@ th{color:#aab8d4;font-weight:600}
 </style>
 </head>
 <body>
-<h1>单词擂台 · 离线分析报告</h1>
+<h1>星火学院 · 离线分析报告</h1>
 <div class="meta">合并包 ${meta.packages} 份（跳过重复 ${meta.skippedDuplicates} 份）｜装机 ${meta.installs} 台｜事件 ${meta.events} 条｜对局明细 ${meta.matches} 局${meta.trialMatches ? '（另有试玩 ' + meta.trialMatches + ' 局未计入）' : ''}</div>
 <section class="callout"><h2>本期最该改的 5 件事</h2>${actionsHtml}</section>
 <div class="grid">

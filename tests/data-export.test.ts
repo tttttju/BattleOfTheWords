@@ -117,7 +117,7 @@ describe('游戏数据记录与导出（F09）', () => {
     }, 1_700_000_006_000);
 
     const result = await exportAnalysisPackage({ days: 0, now: 1_700_000_010_000, build: 'full' });
-    expect(result.filename).toMatch(/^单词擂台-分析-[a-z0-9]{8}-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(result.filename).toMatch(/^星火学院-分析-[a-z0-9]{8}-\d{4}-\d{2}-\d{2}\.json$/);
     expect(result.json).not.toContain('小明');
     expect(result.json).not.toContain('小红');
     expect(result.json).not.toContain('豆豆');

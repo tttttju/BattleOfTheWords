@@ -34,13 +34,13 @@ for (const row of rows) {
 }
 const height = 260 + rows.length * 46;
 const svg = [`<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="${height}" font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-<title>单词擂台 · 任务完成进度</title>
+<title>星火学院 · 任务完成进度</title>
 <rect width="100%" height="100%" fill="#f5f8fc"/>
 <rect width="100%" height="146" fill="#102b43"/>`];
 function label(x, y, content, size = 21, color = '#18354b', anchor = 'start') {
   svg.push(`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}">${String(content).replaceAll('&','&amp;').replaceAll('<','&lt;')}</text>`);
 }
-label(40, 56, '单词擂台   /   项目进度', 32, 'white');
+label(40, 56, '星火学院   /   项目进度', 32, 'white');
 label(40, 108, `已勾选  ${done}     ·     未勾选  ${total-done}     ·     共  ${total}  项`, 24, '#cbe5f4');
 label(954, 100, (100*done/total).toFixed(1)+'%', 68, '#65e0c3', 'end');
 states.forEach(([name, color], i) => {

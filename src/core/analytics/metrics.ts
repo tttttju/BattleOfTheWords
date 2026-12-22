@@ -593,7 +593,7 @@ function pct(rate: number | null, num: number, den: number): string {
 
 export function formatSummaryText(s: MetricSummary): string {
   const lines = [
-    '【单词擂台 · 本机匿名试玩汇总】',
+    '【星火学院 · 本机匿名试玩汇总】',
     `开局耗时中位数：${s.startSecMedian !== null ? s.startSecMedian + ' 秒（' + s.startSamples + ' 局）' : '—（暂无）'}`,
     `首局完成率：${pct(s.firstSessionCompletionRate, s.firstSessionCompletionNum, s.firstSessionCompletionDen)}`,
     `首局后主动再战：${pct(s.firstSessionRematchRate, s.firstSessionRematchNum, s.firstSessionRematchDen)}`,

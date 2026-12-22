@@ -12,7 +12,7 @@ function loadArt(doc: Document, card: ColoringCard): Promise<HTMLImageElement> {
 
 const signature = '小画家 ____________　　 日期 ____________';
 const heading = (card: ColoringCard) => card.heroName + ' · ' + card.title;
-const series = (card: ColoringCard) => '单词擂台   /   英雄涂色册   /   ' + card.level + ' 级';
+const series = (card: ColoringCard) => '星火学院   /   英雄涂色册   /   ' + card.level + ' 级';
 
 export async function saveCard(card: ColoringCard, words: boolean): Promise<void> {
   const img = await loadArt(document, card);

@@ -1,4 +1,4 @@
-# 单词擂台 · 家庭版 10 倍升级执行方案
+# 星火学院 · 家庭版 10 倍升级执行方案
 
 2026-12-14 建档 · 前提：**家庭亲子 · 坚持离线 · 暂不收费** · 任务勾选与证据记在 [项目计划.md · F 家庭版](../../../项目计划.md#f--家庭版2026-12-14-起优先)
 
@@ -174,7 +174,7 @@ export function applyBackup(file: BackupFile): { written: number; failed: string
 export async function requestPersist(): Promise<'granted' | 'denied' | 'unsupported'>;
 ```
 
-- **导出**：生成 Blob 下载文件，文件名 `单词擂台-存档-20261214.json`。如果下载失败（部分 iOS 下直接打开的 file:// 页面），改为在弹窗里显示文本，提供「全选复制」。
+- **导出**：生成 Blob 下载文件，文件名 `星火学院-存档-20261214.json`。如果下载失败（部分 iOS 下直接打开的 file:// 页面），改为在弹窗里显示文本，提供「全选复制」。
 - **导入**：选择文件，或粘贴文本。先校验：`app`、`kind`、`v` 要匹配；键必须在白名单里；每个值都要能 JSON 解析，`settings` 还要过 `parseSettings`。界面先提示「会覆盖这台设备上的进度」，并提供「先存一份当前档案」按钮。确认后写入并刷新页面。
 - **防清理**：首次完成一局后调用 `navigator.storage.persist()`（先检测是否支持），家长中心显示「已防清理 / 可能被浏览器清理」。
 - **提醒**：如果有学习进度，且距离上次备份超过 14 天，家长按钮上显示小红点。
@@ -230,7 +230,7 @@ export async function requestPersist(): Promise<'granted' | 'denied' | 'unsuppor
 ## M5 · 精简版构建（1～2 人日）
 
 - 新增脚本 `npm run build:lite`：用 `vite --mode lite` 构建，通过 `resolve.alias` 把 `src/audio/word-clips.ts` 换成一个空的 `word-clips.lite.ts`，不内嵌任何 mp3，改走现有的本机英语语音兜底。
-- `copy-single.mjs` 额外输出 `dist/单词擂台-精简版.html`。`docs/index.html` 继续用完整版。
+- `copy-single.mjs` 额外输出 `dist/星火学院-精简版.html`。`docs/index.html` 继续用完整版。
 - 精简版在设置里显示一行提示：「这是精简版，发音使用本机语音」。
 - 角色图用 PIL 按 q=75 重新压缩并对比画质，只采纳体积减少 ≥ 25% 且看不出差别的文件。
 

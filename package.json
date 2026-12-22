@@ -2,7 +2,7 @@
   "name": "word-arena",
   "private": true,
   "version": "0.1.0",
-  "description": "单词擂台：教室触控大屏上的双人单词对战游戏",
+  "description": "星火学院：面向小学全科、亲子与双人同屏对战闯关的离线学习游戏",
   "type": "module",
   "scripts": {
     "dev": "vite",

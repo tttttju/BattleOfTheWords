@@ -213,8 +213,8 @@ export async function exportAnalysisPackage(opts: {
   const json = JSON.stringify(full);
   const slimJson = JSON.stringify(slim);
   const date = dateLabel(now);
-  const filename = `单词擂台-分析-${install.id}-${date}.json`;
-  const slimFilename = `单词擂台-分析-${install.id}-${date}-精简.json`;
+  const filename = `星火学院-分析-${install.id}-${date}.json`;
+  const slimFilename = `星火学院-分析-${install.id}-${date}-精简.json`;
   return {
     filename,
     slimFilename,

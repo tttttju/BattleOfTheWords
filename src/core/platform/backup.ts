@@ -101,7 +101,7 @@ export function validateBackup(raw: string): BackupValidation {
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.app !== 'word-arena' || obj.kind !== 'backup' || obj.v !== 1) {
-    return { ok: false, reason: '不是单词擂台支持的存档版本' };
+    return { ok: false, reason: '不是星火学院支持的存档版本' };
   }
   if (typeof obj.exportedAt !== 'number' || !Number.isFinite(obj.exportedAt)) {
     return { ok: false, reason: '缺少有效的导出时间' };
@@ -242,5 +242,5 @@ export function backupFileName(now = Date.now()): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
-  return `单词擂台-存档-${y}${m}${day}.json`;
+  return `星火学院-存档-${y}${m}${day}.json`;
 }

@@ -1,6 +1,6 @@
 // 在 word-arena 运行，需外部 playwright-core 与 Chromium（环境同 scripts/acceptance/a06.cjs）。
 // 用法：NODE_PATH=<playwright-core 所在 node_modules> node scripts/acceptance/v07.cjs
-//       BUILD_FILE=<构建产物> 可选，默认 dist/单词擂台.html
+//       BUILD_FILE=<构建产物> 可选，默认 dist/星火学院.html
 // V07（docs/design/visual/visual-craft.md §四）：学院图形与玩家名册——
 // 学院印记（星 + 弧 + 书页）、推荐/达标统一笔画标记、名册首字印记与勾形选中、
 // 英文副标对照样、VS 短弧刻线对照样、结算胜者徽章与合作双星。
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict')
 
 const dir = '_reports/v07'
 fs.mkdirSync(dir, { recursive: true })
-const file = process.env.BUILD_FILE || 'dist/单词擂台.html'
+const file = process.env.BUILD_FILE || 'dist/星火学院.html'
 const buildBuf = fs.readFileSync(file)
 const sha = createHash('sha256').update(buildBuf).digest('hex').slice(0, 12)
 const shaFull = createHash('sha256').update(buildBuf).digest('hex')

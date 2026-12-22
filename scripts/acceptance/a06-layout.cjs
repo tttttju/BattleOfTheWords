@@ -11,7 +11,7 @@ async function run(){
         chars:{p1:'blaze',p2:'frost'},lastListId:'builtin-animals',
         config:{maxHp:2000,timePerQuestion:10,mode:'listen'}
       })))
-      await p.goto(pathToFileURL(version==='old'?'_reports/a06/old.html':'dist/单词擂台.html').href)
+      await p.goto(pathToFileURL(version==='old'?'_reports/a06/old.html':'dist/星火学院.html').href)
       for(const name of ['开始对战','开战'])await p.getByRole('button',{name}).first().click({timeout:5000})
       await p.waitForTimeout(7200)
       const metrics=await p.evaluate(()=>{

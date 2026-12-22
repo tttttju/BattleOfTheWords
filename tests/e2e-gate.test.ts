@@ -35,7 +35,7 @@ describe('E2E 发布门禁与 macOS 浏览器发现（N03）', () => {
   });
 
   it('缺失精简版或托管版产物时明确报告缺失，门禁绝不绿色通过', () => {
-    const res = checkBuildArtifacts('/repo', (p) => p.endsWith('单词擂台.html'));
+    const res = checkBuildArtifacts('/repo', (p) => p.endsWith('星火学院.html'));
     expect(res.full.ok).toBe(true);
     expect(res.lite.ok).toBe(false);
     expect(res.lite.missing[0]).toContain('build:lite');

@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
         const mode = process.argv[2];
         if (mode)
             await p.addInitScript(k => localStorage.setItem('wordarena.settings.v1', JSON.stringify({ [k]: true })), mode);
-        await p.goto(require('node:url').pathToFileURL('dist/单词擂台.html').href);
+        await p.goto(require('node:url').pathToFileURL('dist/星火学院.html').href);
         await p.getByText("游客", { exact: true }).first().click();
         await p.waitForTimeout(400);
         const click = async (k) => { const el = p.locator('[data-focus="' + k + '"]'); if (mode)

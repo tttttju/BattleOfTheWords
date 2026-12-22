@@ -439,14 +439,14 @@ export const mountHome: MountFn = (root, ctx) => {
       h(
         'div',
         { class: 'sc-logo-zh' },
-        h('span', { class: 'sc-logo-shadow' }, '单词擂台'),
-        h('span', { class: 'sc-logo-fill' }, '单词擂台'),
+        h('span', { class: 'sc-logo-shadow' }, '星火学院'),
+        h('span', { class: 'sc-logo-fill' }, '星火学院'),
       ),
       h(
         'div',
         { class: 'sc-logo-en display' },
         h('span', { class: 'sc-slash' }, '✦'),
-        'WORD ARENA',
+        'SPARK ACADEMY',
         h('span', { class: 'sc-slash' }, '✦'),
       ),
       h(
