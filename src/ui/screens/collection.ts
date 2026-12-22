@@ -14,7 +14,7 @@ import {
   MAX_LEVEL, REWARDS, TROPHIES, XP_PER_LEVEL, levelOf, profileKey, profileKeys,
   profileName, setOriginal, shelfFor, type CollectionResult, type Earned, type Reward,
 } from '../../core/progression/collection';
-import { loadCustomCharacter } from '../../core/progression/custom-character';
+import { loadCustomCharacter, visibleCustomSlots } from '../../core/progression/custom-character';
 import { syncLastGame } from '../../core/battle/last-game';
 import { loadMastery } from '../../core/learning/mastery';
 import { loadRoster } from '../../core/platform/storage';
@@ -49,17 +49,23 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
   if (root.querySelector('.cl-room')) return;
   ctx.audio.startBgm('study');
   let deployedChanged = false;
-  const ids: CharacterId[] = [...CHARACTER_IDS];
-  if (loadCustomCharacter('pet-p1')) ids.push('pet-p1');
-  if (loadCustomCharacter('pet-p2')) ids.push('pet-p2');
-  const groups: { label: string; ids: CharacterId[] }[] = CHARACTER_GROUPS.filter(g => g.id !== 'guardians');
-  for (let i = 0; i < GUARDIANS.length; i += 4) {
-    groups.push({ label: GUARDIANS[i].series, ids: GUARDIANS.slice(i,i+4).map(g => g.id) });
-  }
-  const custom = ids.slice(CHARACTER_IDS.length);
-  if (custom.length) groups.push({ label: '自定义', ids: custom });
   const seats = { p1: profileKey(pair,'p1'), p2: profileKey(pair,'p2') };
+  const baseGroups: { label: string; ids: CharacterId[] }[] = CHARACTER_GROUPS.filter(g => g.id !== 'guardians')
+    .map(g => ({ label: g.label, ids: [...g.ids] }));
+  for (let i = 0; i < GUARDIANS.length; i += 4) {
+    baseGroups.push({ label: GUARDIANS[i].series, ids: GUARDIANS.slice(i,i+4).map(g => g.id) });
+  }
+  let ids: CharacterId[] = [];
+  let groups: { label: string; ids: CharacterId[] }[] = [];
+  function buildGroups(viewKey: string) {
+    const shelf = shelfFor(viewKey);
+    const custom = visibleCustomSlots(viewKey, seats, id => Boolean(loadCustomCharacter(id)), Object.keys(shelf.heroes));
+    ids = [...CHARACTER_IDS, ...custom];
+    groups = baseGroups.map(g => ({ label: g.label, ids: [...g.ids] }));
+    if (custom.length) groups.push({ label: '自定义', ids: custom });
+  }
   let key = seats[side];
+  buildGroups(key);
   let hero = pair.chars[side];
   if (!ids.includes(hero)) hero = 'blaze';
   let group = groups.findIndex(g => g.ids.includes(hero));
@@ -81,6 +87,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
 
   function choose(player: string) {
     key = player;
+    buildGroups(key);
     if (player === seats.p1 || player === seats.p2) {
       const selected = pair.chars[player === seats.p1 ? 'p1' : 'p2'];
       if (ids.includes(selected)) hero = selected;
@@ -89,6 +96,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       hero = ids.reduce((best,id) => (shelf.heroes[id]?.xp ?? 0) > (shelf.heroes[best]?.xp ?? 0) ? id : best, 'blaze' as CharacterId);
     }
     group = groups.findIndex(g => g.ids.includes(hero));
+    if (group < 0) { hero = 'blaze'; group = groups.findIndex(g => g.ids.includes(hero)); }
     preview = undefined;
     cup = undefined;
     render();
@@ -178,6 +186,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       if (id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
       b.appendChild(h('span', null, c.nameZh));
       b.appendChild(h('b', null, String(levelOf(shelf.heroes[id]?.xp ?? 0))));
+      if (id === 'pet-p1' || id === 'pet-p2') {
+        b.appendChild(h('i', { class: 'cl-hero-slot' }, id === 'pet-p1' ? 'P1' : 'P2'));
+        b.title = (id === 'pet-p1' ? 'P1' : 'P2') + ' 自定义角色';
+      }
       return b;
     })));
 

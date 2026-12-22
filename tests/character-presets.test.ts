@@ -1,6 +1,6 @@
 import { characterFor } from '../src/characters';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadCharacterPreset, loadCustomCharacter, loadUploadedCharacter, saveCustomCharacter, selectCharacterPreset } from '../src/core/progression/custom-character';
+import { loadCharacterPreset, loadCustomCharacter, loadUploadedCharacter, saveCustomCharacter, selectCharacterPreset, visibleCustomSlots } from '../src/core/progression/custom-character';
 import type { CustomCharacter } from '../src/core/progression/custom-character';
 
 const upload: CustomCharacter = { name: '自己画的龙', base: 'blaze', image: 'data:image/png;base64,AA==' };
@@ -78,6 +78,21 @@ describe('角色预设', () => {
     expect(loadCustomCharacter('pet-p2')?.name).toBe('墨');
     selectCharacterPreset('pet-p2', null);
     expect(loadCustomCharacter('pet-p2')).toBeNull();
+  });
+
+  it('收藏室只显示当前玩家自己的自定义位，不串用别人的槽位等级', () => {
+    const seats = { p1: 'n:豆豆', p2: 'n:朵朵' };
+    const all = () => true;
+    // 各自座位：豆豆只看到 P1 位，朵朵只看到 P2 位
+    expect(visibleCustomSlots('n:豆豆', seats, all, [])).toEqual(['pet-p1']);
+    expect(visibleCustomSlots('n:朵朵', seats, all, [])).toEqual(['pet-p2']);
+    // 自己用过的另一个自定义位仍保留
+    expect(visibleCustomSlots('n:豆豆', seats, all, ['pet-p1', 'pet-p2'])).toEqual(['pet-p1', 'pet-p2']);
+    // 座位档案按 p1 / p2 对应
+    expect(visibleCustomSlots('p1', { p1: 'p1', p2: 'p2' }, all, [])).toEqual(['pet-p1']);
+    expect(visibleCustomSlots('p2', { p1: 'p1', p2: 'p2' }, all, [])).toEqual(['pet-p2']);
+    // 未配置该自定义位则不显示
+    expect(visibleCustomSlots('n:豆豆', seats, id => id === 'pet-p2', [])).toEqual([]);
   });
 
   it('支持音与月两套新定格木偶预设及各自招式名', () => {

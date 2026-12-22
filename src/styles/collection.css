@@ -47,6 +47,10 @@
   border-radius: 15px; color: #ffe7a8; background: #071b39de;
 }
 .cl-hero span { max-width: 152px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-hero .cl-hero-slot {
+  position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 26px; line-height: 1;
+  padding: 7px 10px; border-radius: 12px; color: #cfe9ff; background: #071b39de; border: 1px solid #6fa6d9;
+}
 .cl-stand { text-align: center; position: relative; padding: 0 34px; }
 .cl-label { height: 90px; font-size: 56px; line-height: 90px; white-space: nowrap; text-shadow: 0 4px 10px #07142a; }
 .cl-label span { font-size: 36px; color: #ffe497; margin-left: 22px; vertical-align: 6px; }

@@ -1,5 +1,5 @@
 import { CHARACTER_PRESETS, LEGACY_PRESETS, type CharacterPreset, type CharacterPresetId } from '../../data/character-presets';
-import type { BuiltinCharacterId, CustomCharacterId } from '../types';
+import type { BuiltinCharacterId, CustomCharacterId, PlayerId } from '../types';
 
 export interface CustomCharacter {
   name: string;
@@ -61,4 +61,25 @@ export function loadUploadedCharacter(id: CustomCharacterId): CustomCharacter | 
 export function saveCustomCharacter(id: CustomCharacterId, custom: CustomCharacter): void {
   localStorage.setItem('wordarena.' + id, JSON.stringify(custom));
   selectCharacterPreset(id, null);
+}
+
+/**
+ * 收藏室「自定义」组里该查看对象应看到的自定义位：
+ * 自己座位对应的自定义位、座位档案本身，或自己用过的自定义位；别人的自定义位不显示（避免套用错档案等级）。
+ */
+export function visibleCustomSlots(
+  viewKey: string,
+  seats: Record<PlayerId, string>,
+  isConfigured: (id: CustomCharacterId) => boolean,
+  usedIds: readonly string[],
+): CustomCharacterId[] {
+  const slots: CustomCharacterId[] = ['pet-p1', 'pet-p2'];
+  const out: CustomCharacterId[] = [];
+  for (let i = 0; i < slots.length; i++) {
+    const id = slots[i];
+    if (!isConfigured(id)) continue;
+    const owner = id === 'pet-p1' ? seats.p1 : seats.p2;
+    if (viewKey === owner || viewKey === id || usedIds.indexOf(id) >= 0) out.push(id);
+  }
+  return out;
 }
