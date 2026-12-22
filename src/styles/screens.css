@@ -71,6 +71,85 @@
   background: var(--gold-soft);
   box-shadow: none;
 }
+.sc-world-trigger {
+  padding: 0 24px;
+}
+.sc-world-more {
+  margin-left: 14px;
+  font-size: 28px;
+  font-weight: 700;
+  opacity: 0.86;
+  white-space: nowrap;
+}
+.sc-world-backdrop {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 29;
+  background: transparent;
+}
+.sc-world-backdrop[hidden] {
+  display: none;
+}
+.sc-world-popover {
+  position: absolute;
+  top: 146px;
+  left: 36px;
+  z-index: 30;
+  width: 616px;
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--panel-solid);
+  border: 2px solid var(--line-strong);
+  box-shadow: 0 18px 42px var(--shadow-elev);
+}
+.sc-world-popover[hidden] {
+  display: none;
+}
+.sc-world-pop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 0 6px;
+}
+.sc-world-pop-title {
+  font-family: var(--font-cn);
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--text);
+}
+.sc-world-pop-count {
+  font-family: var(--font-cn);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.sc-world-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-gap: 12px;
+}
+.sc-world-opt {
+  width: 100%;
+  min-height: 90px;
+  padding: 0 20px;
+  justify-content: flex-start;
+  font-size: 36px;
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  color: var(--text);
+}
+.sc-world-opt + .sc-world-opt {
+  margin-left: 0;
+}
+.sc-world-opt .sc-world-opt-check {
+  margin-left: auto;
+  margin-right: 0;
+}
 
 /* 右上：功能工具坞 */
 .sc-home-tools {

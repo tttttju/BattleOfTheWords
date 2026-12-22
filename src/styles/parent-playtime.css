@@ -700,6 +700,8 @@
   top: 18px;
   transform: translateX(-50%);
   z-index: 6;
+  box-sizing: border-box;
+  margin-right: 0;
   min-height: 90px;
   min-width: 220px;
   max-width: 420px;
@@ -708,7 +710,12 @@
   border-radius: 22px;
   white-space: nowrap;
   overflow: hidden;
+}
+.sc-home-pick-text {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sc-home-pick svg {
   margin-right: 10px;
@@ -807,6 +814,9 @@
   align-items: center;
   justify-content: center;
   margin: 0 18px;
+}
+.sc-home-quick .ui-icon {
+  margin-right: 0;
 }
 .sc-home-quick-title {
   display: block;

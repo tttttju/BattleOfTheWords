@@ -308,6 +308,15 @@ select {
   flex-shrink: 0;
   vertical-align: middle;
   pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.5px rgba(8, 12, 28, 0.22));
+}
+.academy .ui-icon,
+.scroll .ui-icon {
+  filter: drop-shadow(0 1px 1px rgba(18, 42, 36, 0.14));
+}
+html.low-fx .ui-icon {
+  filter: none;
 }
 .btn .ui-icon {
   margin-right: 0.34em;
@@ -794,6 +803,11 @@ html.low-fx .ul-chest-box.is-ready {
   background: rgba(255, 215, 100, 0.2) !important;
   border-color: rgba(255, 215, 100, 0.65) !important;
   color: #fff2be !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ul-head-sparks .ui-icon {
+  margin-right: 8px;
 }
 .ul-stand-pet {
   position: absolute;
@@ -870,6 +884,15 @@ html.low-fx .ul-chest-box.is-ready {
   display: block;
   font-size: 28px;
   color: #fff;
+}
+.ul-card-info strong .ui-icon {
+  margin-right: 8px;
+  vertical-align: -0.14em;
+  color: #ffe082;
+}
+.ul-card:not(.is-owned) .ul-card-info strong .ui-icon {
+  opacity: 0.42;
+  color: currentColor;
 }
 .ul-card-info small {
   display: block;

@@ -748,7 +748,7 @@ function nextTierButton(ctx: AppContext, battle: BattleParams, signals: readonly
   const btn = h(
     'button',
     { class: 'btn sc-next-tier', type: 'button', title: '挑战下一级 · ' + target.name },
-    icon('sparkle', 34),
+    icon('levelUp', 34),
     h('span', { class: 'sc-next-tier-text' }, '下一级 · ' + target.name),
   ) as HTMLButtonElement;
   onTap(btn, () => {

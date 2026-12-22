@@ -112,27 +112,27 @@ export const mountParent: MountFn = (root, ctx) => {
   // 1. 学什么
   const gLearn = makeGroup('学什么');
   gLearn.add('完整开局设置', 'swords', () => ctx.go('setup'), true);
-  gLearn.add('词表管理', 'book', () => ctx.go('lists'));
-  gLearn.add('题库管理', 'book', () => ctx.go('packs'));
+  gLearn.add('词表管理', 'wordBook', () => ctx.go('lists'));
+  gLearn.add('题库管理', 'quizDeck', () => ctx.go('packs'));
 
   // 2. 看进度
   const gProgress = makeGroup('看进度');
-  gProgress.add('本周战报', 'moonStar', () => replaceModal(openWeeklyModal(root, ctx)), true);
+  gProgress.add('本周战报', 'weeklyReport', () => replaceModal(openWeeklyModal(root, ctx)), true);
   gProgress.add('战绩与进度', 'trophy', () => replaceModal(openHistoryModal(root, ctx)));
-  gProgress.add('血量曲线与难度榜', 'moonStar', () => replaceModal(openInsightsModal(root, ctx)));
+  gProgress.add('血量曲线与难度榜', 'chartTrend', () => replaceModal(openInsightsModal(root, ctx)));
 
   // 3. 管时间与声音
   const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '这是精简版，发音使用本机语音') : undefined;
   const gControl = makeGroup('管时间与声音', liteNote);
   gControl.add('护眼限时', 'clock', () => replaceModal(openPlaytimeModal(root, ctx, undefined, true)));
   if (FEAT_3D) {
-    gControl.add('画面风格', 'sparkle', () => replaceModal(openRenderModal(root, ctx)));
+    gControl.add('画面风格', 'cube3d', () => replaceModal(openRenderModal(root, ctx)));
   }
   gControl.add('音效设置', 'music', () => replaceModal(openSoundModal(root, ctx)));
   gControl.add('对战快捷键', 'keyboard', () => replaceModal(openShortcutsModal(root, ctx)));
   const motionBtn = gControl.add(
     readKey(MOTION_KEY) === '1' ? '开启大厅动效' : '关闭大厅动效',
-    'sparkle',
+    'motion',
     () => {
       const nextStill = readKey(MOTION_KEY) !== '1';
       writeKey(MOTION_KEY, nextStill ? '1' : '0');
@@ -143,7 +143,7 @@ export const mountParent: MountFn = (root, ctx) => {
   );
   const lowFxBtn = gControl.add(
     ctx.settings.lowFx ? '关闭低特效模式' : '开启低特效模式',
-    'shield',
+    'ecoLeaf',
     () => {
       const nextLow = !ctx.settings.lowFx;
       ctx.updateSettings({ lowFx: nextLow });
@@ -155,7 +155,7 @@ export const mountParent: MountFn = (root, ctx) => {
 
   const charVoiceBtn = gControl.add(
     ctx.settings.charVoice ? '关闭角色语音' : '开启角色语音',
-    'music',
+    'voiceSpeak',
     () => {
       const next = !ctx.settings.charVoice;
       ctx.updateSettings({ charVoice: next });
@@ -190,15 +190,15 @@ export const mountParent: MountFn = (root, ctx) => {
   };
   syncBackupMeta();
   const gExport = makeGroup('数据导出');
-  gExport.add('匿名分析包', 'sparkle', () => replaceModal(openAnalysisExportModal(root, ctx)), true);
+  gExport.add('匿名分析包', 'packageExport', () => replaceModal(openAnalysisExportModal(root, ctx)), true);
   if (FEAT_TEACHER) {
-    gExport.add('教师成绩表', 'book', () => replaceModal(openTeacherCsvModal(root, ctx)));
+    gExport.add('教师成绩表', 'tableCsv', () => replaceModal(openTeacherCsvModal(root, ctx)));
   }
-  gExport.add('全量存档', 'book', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)));
+  gExport.add('全量存档', 'saveArchive', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)));
 
   const gBackup = makeGroup('档案导入与恢复', backupMeta);
-  gBackup.add('从文件导入', 'replay', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
-  gBackup.add('自动存档与恢复', 'clock', () =>
+  gBackup.add('从文件导入', 'upload', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
+  gBackup.add('自动存档与恢复', 'historyRestore', () =>
     replaceModal(openSnapshotsModal(root, ctx, () => {
       void syncSnapMeta();
       syncBackupMeta();
@@ -210,12 +210,12 @@ export const mountParent: MountFn = (root, ctx) => {
   if (FEAT_TEACHER) {
     const gTeacher = makeGroup('其他（教师工具）');
     const classroomLabel = () => classroom.open ? '结束临时解锁' : '临时解锁全部英雄';
-    const toggle = gTeacher.add(classroomLabel(), 'sparkle', () => {
+    const toggle = gTeacher.add(classroomLabel(), 'unlockKey', () => {
       classroom.open = !classroom.open;
       toggle.querySelector('span')!.textContent = classroomLabel();
       showToast(classroom.open ? '临时开放全部英雄！刷新后关闭，积分照常记' : '已恢复个人解锁');
     });
-    gTeacher.add('双人试玩', 'userPick', () => ctx.go('trial'));
+    gTeacher.add('双人试玩', 'usersDuo', () => ctx.go('trial'));
     bodyCards.push(gTeacher.card);
   }
 

@@ -64,7 +64,7 @@ export function openTextExportModal(
 ): () => void {
   const mask = h('div', { class: 'modal-mask sc-parent-mask', role: 'dialog', 'aria-modal': 'true' });
   const ta = h('textarea', { class: 'sc-parent-textarea', readonly: 'true' }, jsonText) as HTMLTextAreaElement;
-  const dlBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('book', 32), '下载文件');
+  const dlBtn = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载文件');
   const copyBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
   const closeBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '关闭');
   const status = h('div', { class: 'sc-parent-modal-msg dim' }, summaryLine);

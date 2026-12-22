@@ -1,142 +1,487 @@
-// 24 × 24 定制双层线性/微填充 SVG 图标；纯离线内联，沿用 currentColor。
+// 32 × 32 精工星盘双层徽章 SVG 图标库；纯离线内联，沿用 currentColor，禁用 <defs>/url(#id)。
+// 四层矢量语法：1) 体积底填(.16~.24) 2) 焦面强调(.34~.48) 3) 主结构描边(2.15) 4) 内刻微饰与星芒点睛。
 const NS = 'http://www.w3.org/2000/svg';
 
-type ShapeDef =
-  | { tag: 'path'; d: string; fill?: string; opacity?: string; sw?: string }
-  | { tag: 'circle'; cx: string; cy: string; r: string; fill?: string; opacity?: string }
-  | { tag: 'rect'; x: string; y: string; width: string; height: string; rx?: string; fill?: string; opacity?: string };
-
-const ICONS: Record<string, ShapeDef[]> = {
-  moonStar: [
-    { tag: 'path', d: 'M19 15.5A8 8 0 0 1 8.5 5a8 8 0 1 0 10.5 10.5Z', fill: 'currentColor', opacity: '.2' },
-    { tag: 'path', d: 'M19 15.5A8 8 0 0 1 8.5 5a8 8 0 1 0 10.5 10.5Z' },
-    { tag: 'path', d: 'M17.5 3.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z', fill: 'currentColor', sw: '1.5' },
-  ],
-  sun: [
-    { tag: 'circle', cx: '12', cy: '12', r: '4.6', fill: 'currentColor', opacity: '.24' },
-    { tag: 'circle', cx: '12', cy: '12', r: '4.6' },
-    { tag: 'path', d: 'M12 2.5v2.2m0 14.6v2.2M2.5 12h2.2m14.6 0h2.2M5.3 5.3l1.6 1.6m10.2 10.2 1.6 1.6M5.3 18.7l1.6-1.6m10.2-10.2 1.6-1.6', opacity: '.85' },
-  ],
-  sunsetCloud: [
-    { tag: 'path', d: 'M7.5 15a4.5 4.5 0 1 1 9 0', fill: 'currentColor', opacity: '.24' },
-    { tag: 'path', d: 'M7.5 15a4.5 4.5 0 1 1 9 0' },
-    { tag: 'path', d: 'M3 16h18M5.5 20h13' },
-    { tag: 'path', d: 'M12 3.5v2.8M5 8.5l2 1.7m12-1.7-2 1.7', opacity: '.82' },
-  ],
-  trophy: [
-    { tag: 'path', d: 'M7 3.5h10v5.5a5 5 0 0 1-10 0Z', fill: 'currentColor', opacity: '.2' },
-    { tag: 'path', d: 'M7 3.5h10v5.5a5 5 0 0 1-10 0ZM12 14v6m-4.5.5h9' },
-    { tag: 'path', d: 'M7 5.5H3.5V7a4.5 4.5 0 0 0 4.5 4.5M17 5.5h3.5V7A4.5 4.5 0 0 1 16 11.5', opacity: '.8' },
-  ],
-  music: [
-    { tag: 'path', d: 'M9 17.5V5.5l11-2v12' },
-    { tag: 'circle', cx: '6.5', cy: '18', r: '2.5', fill: 'currentColor', opacity: '.28' },
-    { tag: 'circle', cx: '6.5', cy: '18', r: '2.5' },
-    { tag: 'circle', cx: '17.5', cy: '16', r: '2.5', fill: 'currentColor', opacity: '.28' },
-    { tag: 'circle', cx: '17.5', cy: '16', r: '2.5' },
-  ],
-  volumeOn: [
-    { tag: 'path', d: 'M3.5 9.5h4l5-4.8v14.6l-5-4.8h-4Z', fill: 'currentColor', opacity: '.22' },
-    { tag: 'path', d: 'M3.5 9.5h4l5-4.8v14.6l-5-4.8h-4Z' },
-    { tag: 'path', d: 'M16 8.5a5 5 0 0 1 0 7m2.8-9.8a8.8 8.8 0 0 1 0 12.6', opacity: '.85' },
-  ],
-  volumeOff: [
-    { tag: 'path', d: 'M3.5 9.5h4l5-4.8v14.6l-5-4.8h-4Z', fill: 'currentColor', opacity: '.18' },
-    { tag: 'path', d: 'M3.5 9.5h4l5-4.8v14.6l-5-4.8h-4Z' },
-    { tag: 'path', d: 'M16 9.5l5 5m0-5-5 5', opacity: '.9' },
-  ],
-  fullscreen: [
-    { tag: 'path', d: 'M3.5 9V3.5H9m6 0h5.5V9m0 6v5.5H15m-6 0H3.5V15' },
-  ],
-  arrowLeft: [
-    { tag: 'path', d: 'M10.5 5.5 4 12l6.5 6.5M4.5 12H20' },
-  ],
-  swords: [
-    { tag: 'path', d: 'M4 4l4 1 11.5 11.5-2.5 2.5L5.5 7.5Z', fill: 'currentColor', opacity: '.2' },
-    { tag: 'path', d: 'M4 4l4 1 11.5 11.5-2.5 2.5L5.5 7.5Zm10.5 16.5 5-5M15 9l2.5-4L20 4l-1 2.5-4 2.5M4 20l5.5-5.5m-4.5-1 5.5 5.5' },
-  ],
-  book: [
-    { tag: 'path', d: 'M12 6.5C8.5 3.8 4.8 3.6 2.5 4.8v14c2.3-1.2 6-1 9.5 1.7 3.5-2.7 7.2-2.9 9.5-1.7v-14c-2.3-1.2-6-1-9.5 1.7Z', fill: 'currentColor', opacity: '.18' },
-    { tag: 'path', d: 'M12 6.5C8.5 3.8 4.8 3.6 2.5 4.8v14c2.3-1.2 6-1 9.5 1.7 3.5-2.7 7.2-2.9 9.5-1.7v-14c-2.3-1.2-6-1-9.5 1.7Zm0 0v14' },
-  ],
-  userPick: [
-    { tag: 'circle', cx: '9.5', cy: '7.5', r: '3.8', fill: 'currentColor', opacity: '.2' },
-    { tag: 'circle', cx: '9.5', cy: '7.5', r: '3.8' },
-    { tag: 'path', d: 'M2.5 19.5c.8-4.3 4.3-6.2 8.5-5.8' },
-    { tag: 'path', d: 'M15 16.5l2.2 2.2 4.8-5', opacity: '.9' },
-  ],
-  dice: [
-    { tag: 'rect', x: '3.5', y: '3.5', width: '17', height: '17', rx: '3.5', fill: 'currentColor', opacity: '.16' },
-    { tag: 'rect', x: '3.5', y: '3.5', width: '17', height: '17', rx: '3.5' },
-    { tag: 'circle', cx: '8.5', cy: '8.5', r: '1.1', fill: 'currentColor' },
-    { tag: 'circle', cx: '12', cy: '12', r: '1.1', fill: 'currentColor' },
-    { tag: 'circle', cx: '15.5', cy: '15.5', r: '1.1', fill: 'currentColor' },
-  ],
-  plus: [
-    { tag: 'path', d: 'M12 4.5v15M4.5 12h15' },
-  ],
-  check: [
-    { tag: 'path', d: 'M4.5 12.5l5 5L19.5 6.5', sw: '2.6' },
-  ],
-  cross: [
-    { tag: 'path', d: 'M6 6l12 12M6 18 18 6', sw: '2.5' },
-  ],
-  replay: [
-    { tag: 'path', d: 'M4.5 10.5a7.8 7.8 0 1 1 1.4 7.2' },
-    { tag: 'path', d: 'M4.5 4.8v5.7h5.7' },
-  ],
-  pause: [
-    { tag: 'rect', x: '6', y: '5', width: '4', height: '14', rx: '1.5', fill: 'currentColor', opacity: '.28' },
-    { tag: 'rect', x: '6', y: '5', width: '4', height: '14', rx: '1.5' },
-    { tag: 'rect', x: '14', y: '5', width: '4', height: '14', rx: '1.5', fill: 'currentColor', opacity: '.28' },
-    { tag: 'rect', x: '14', y: '5', width: '4', height: '14', rx: '1.5' },
-  ],
-  clock: [
-    { tag: 'circle', cx: '12', cy: '12.5', r: '8', fill: 'currentColor', opacity: '.2' },
-    { tag: 'circle', cx: '12', cy: '12.5', r: '8' },
-    { tag: 'path', d: 'M12 8v4.8l3.2 2M9 2.8h6', opacity: '.9' },
-  ],
-  shield: [
-    { tag: 'path', d: 'M12 2.5l7.5 3v5.8c0 5-3.2 8.4-7.5 10.2-4.3-1.8-7.5-5.2-7.5-10.2V5.5Z', fill: 'currentColor', opacity: '.28' },
-    { tag: 'path', d: 'M12 2.5l7.5 3v5.8c0 5-3.2 8.4-7.5 10.2-4.3-1.8-7.5-5.2-7.5-10.2V5.5Z' },
-    { tag: 'path', d: 'M9 12l2.2 2.2L15.5 9.8', opacity: '.92' },
-  ],
-  bolt: [
-    { tag: 'path', d: 'M13.5 2.5 5 13.5h6.5l-1 8 8.5-11h-6.5Z', fill: 'currentColor', opacity: '.3' },
-    { tag: 'path', d: 'M13.5 2.5 5 13.5h6.5l-1 8 8.5-11h-6.5Z' },
-  ],
-  crown: [
-    { tag: 'path', d: 'M3.5 17.5 5 7.5l4.5 4 2.5-5.5 2.5 5.5 4.5-4 1.5 10Z', fill: 'currentColor', opacity: '.28' },
-    { tag: 'path', d: 'M3.5 17.5 5 7.5l4.5 4 2.5-5.5 2.5 5.5 4.5-4 1.5 10Zm1.5 3h14' },
-  ],
-  sparkle: [
-    { tag: 'path', d: 'M12 2.5l2.2 7.3L21.5 12l-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2Z', fill: 'currentColor', opacity: '.28' },
-    { tag: 'path', d: 'M12 2.5l2.2 7.3L21.5 12l-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2Z' },
-  ],
-  keyboard: [
-    { tag: 'rect', x: '2.5', y: '5.5', width: '19', height: '13', rx: '2.5', fill: 'currentColor', opacity: '.18' },
-    { tag: 'rect', x: '2.5', y: '5.5', width: '19', height: '13', rx: '2.5' },
-    { tag: 'path', d: 'M6 9.5h1.5m2.5 0h1.5m2.5 0h1.5m2.5 0h1M6 13h1.5m2.5 0h1.5m2.5 0h1.5m2.5 0h1M8 16h8' },
-  ],
+type CommonAttr = {
+  fill?: string;
+  stroke?: string;
+  opacity?: string;
+  sw?: string;
+  transform?: string;
 };
 
-export type IconName =
-  | 'moonStar' | 'sun' | 'sunsetCloud' | 'trophy' | 'music'
-  | 'volumeOn' | 'volumeOff' | 'fullscreen' | 'arrowLeft'
-  | 'swords' | 'book' | 'userPick' | 'dice' | 'plus'
-  | 'check' | 'cross' | 'replay' | 'pause' | 'shield'
-  | 'bolt' | 'crown' | 'sparkle' | 'keyboard' | 'speaker' | 'clock';
+type ShapeDef =
+  | ({ tag: 'path'; d: string } & CommonAttr)
+  | ({ tag: 'circle'; cx: string; cy: string; r: string } & CommonAttr)
+  | ({ tag: 'ellipse'; cx: string; cy: string; rx: string; ry: string } & CommonAttr)
+  | ({ tag: 'rect'; x: string; y: string; width: string; height: string; rx?: string; ry?: string } & CommonAttr)
+  | ({ tag: 'line'; x1: string; y1: string; x2: string; y2: string } & CommonAttr)
+  | ({ tag: 'polygon'; points: string } & CommonAttr);
+
+const BASE_ICONS = {
+  /* ==================== 既有 24 枚核心图标（32×32 精工重绘） ==================== */
+  moonStar: [
+    { tag: 'path', d: 'M24.2 19.8A10.2 10.2 0 0 1 11.4 7a10.2 10.2 0 1 0 12.8 12.8Z', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M13 21.8a7.4 7.4 0 0 1-3.2-9.6A7.6 7.6 0 0 0 17 22.8c-1.4.1-2.8-.2-4-1Z', fill: 'currentColor', stroke: 'none', opacity: '.3' },
+    { tag: 'path', d: 'M24.2 19.8A10.2 10.2 0 0 1 11.4 7a10.2 10.2 0 1 0 12.8 12.8Z' },
+    { tag: 'path', d: 'M22.5 5l1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1Z', fill: 'currentColor', stroke: 'none', opacity: '.94' },
+    { tag: 'circle', cx: '27.6', cy: '14.5', r: '1.1', fill: 'currentColor', stroke: 'none', opacity: '.72' },
+    { tag: 'circle', cx: '16.8', cy: '5.6', r: '.9', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+  ],
+  sun: [
+    { tag: 'circle', cx: '16', cy: '16', r: '8.6', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'circle', cx: '16', cy: '16', r: '5.4', fill: 'currentColor', stroke: 'none', opacity: '.36' },
+    { tag: 'circle', cx: '16', cy: '16', r: '5.6' },
+    { tag: 'path', d: 'M16 3.2v3.6M16 25.2v3.6M3.2 16h3.6M25.2 16h3.6', sw: '2.2' },
+    { tag: 'path', d: 'M7 7l2.2 2.2M22.8 22.8L25 25M7 25l2.2-2.2M22.8 9.2L25 7', sw: '1.7', opacity: '.82' },
+    { tag: 'circle', cx: '14.2', cy: '14.2', r: '1.2', fill: 'currentColor', stroke: 'none', opacity: '.55' },
+  ],
+  sunsetCloud: [
+    { tag: 'path', d: 'M9 20a7 7 0 0 1 14 0Z', fill: 'currentColor', stroke: 'none', opacity: '.28' },
+    { tag: 'path', d: 'M11.6 20a4.4 4.4 0 0 1 8.8 0Z', fill: 'currentColor', stroke: 'none', opacity: '.36' },
+    { tag: 'path', d: 'M9 20a7 7 0 0 1 14 0' },
+    { tag: 'path', d: 'M4 20.5h24' },
+    { tag: 'path', d: 'M7.5 24.5h17M11.5 28h9', sw: '1.7', opacity: '.72' },
+    { tag: 'path', d: 'M16 4.8v3.4M6.6 10.2l2.6 2.2M25.4 10.2l-2.6 2.2', sw: '1.7', opacity: '.84' },
+    { tag: 'path', d: 'M20.5 16.5h4.2a2.6 2.6 0 0 0-2.6-2.5 2.9 2.9 0 0 0-2.4 1.2', sw: '1.5', opacity: '.88' },
+  ],
+  trophy: [
+    { tag: 'path', d: 'M9.5 5h13v8a6.5 6.5 0 0 1-13 0Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M9.5 5h13v3.5h-13Z', fill: 'currentColor', stroke: 'none', opacity: '.36' },
+    { tag: 'rect', x: '10', y: '25', width: '12', height: '3.2', rx: '1.4', fill: 'currentColor', stroke: 'none', opacity: '.32' },
+    { tag: 'path', d: 'M9.5 5h13v8a6.5 6.5 0 0 1-13 0ZM16 19.5v5.2M10 28.2h12M12.2 25h7.6' },
+    { tag: 'path', d: 'M9.5 7.5H5.2v2.4a5.2 5.2 0 0 0 4.8 5.2M22.5 7.5h4.3v2.4a5.2 5.2 0 0 1-4.8 5.2', sw: '1.8', opacity: '.85' },
+    { tag: 'path', d: 'M16 9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z', fill: 'currentColor', stroke: 'none', opacity: '.88' },
+  ],
+  music: [
+    { tag: 'path', d: 'M12.5 8.5l13-3v4.2l-13 3Z', fill: 'currentColor', stroke: 'none', opacity: '.36' },
+    { tag: 'ellipse', cx: '8.8', cy: '23.8', rx: '3.8', ry: '2.9', fill: 'currentColor', stroke: 'none', opacity: '.34', transform: 'rotate(-16 8.8 23.8)' },
+    { tag: 'ellipse', cx: '21.8', cy: '20.8', rx: '3.8', ry: '2.9', fill: 'currentColor', stroke: 'none', opacity: '.34', transform: 'rotate(-16 21.8 20.8)' },
+    { tag: 'path', d: 'M12.5 23.2V8.2l13-3v15' },
+    { tag: 'line', x1: '12.5', y1: '12.4', x2: '25.5', y2: '9.4', sw: '1.6', opacity: '.86' },
+    { tag: 'ellipse', cx: '8.8', cy: '23.8', rx: '3.8', ry: '2.9', transform: 'rotate(-16 8.8 23.8)' },
+    { tag: 'ellipse', cx: '21.8', cy: '20.8', rx: '3.8', ry: '2.9', transform: 'rotate(-16 21.8 20.8)' },
+    { tag: 'circle', cx: '27.4', cy: '11.4', r: '1.1', fill: 'currentColor', stroke: 'none', opacity: '.72' },
+  ],
+  volumeOn: [
+    { tag: 'path', d: 'M4.5 12.2h5.2l6.8-6.4v20.4l-6.8-6.4H4.5Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M4.5 12.2h5.2v7.6H4.5Z', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'path', d: 'M4.5 12.2h5.2l6.8-6.4v20.4l-6.8-6.4H4.5Z' },
+    { tag: 'path', d: 'M20.6 11.4a6.4 6.4 0 0 1 0 9.2', sw: '2.1', opacity: '.92' },
+    { tag: 'path', d: 'M24.2 7.8a11.4 11.4 0 0 1 0 16.4', sw: '1.8', opacity: '.78' },
+    { tag: 'line', x1: '9.7', y1: '12.2', x2: '9.7', y2: '19.8', sw: '1.5', opacity: '.62' },
+  ],
+  volumeOff: [
+    { tag: 'path', d: 'M4.5 12.2h5.2l6.8-6.4v20.4l-6.8-6.4H4.5Z', fill: 'currentColor', stroke: 'none', opacity: '.16' },
+    { tag: 'path', d: 'M4.5 12.2h5.2l6.8-6.4v20.4l-6.8-6.4H4.5Z' },
+    { tag: 'path', d: 'M20.5 12.4l7.2 7.2M27.7 12.4l-7.2 7.2', sw: '2.35' },
+    { tag: 'line', x1: '9.7', y1: '12.2', x2: '9.7', y2: '19.8', sw: '1.4', opacity: '.55' },
+  ],
+  fullscreen: [
+    { tag: 'rect', x: '8.5', y: '8.5', width: '15', height: '15', rx: '2.5', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'path', d: 'M4.8 11.6V4.8h6.8M20.4 4.8h6.8v6.8M27.2 20.4v6.8h-6.8M11.6 27.2H4.8v-6.8' },
+    { tag: 'path', d: 'M5.6 5.6l5 5M26.4 5.6l-5 5M26.4 26.4l-5-5M5.6 26.4l5-5', sw: '1.5', opacity: '.72' },
+    { tag: 'circle', cx: '16', cy: '16', r: '1.3', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+  ],
+  arrowLeft: [
+    { tag: 'path', d: 'M13.6 7.4L5 16l8.6 8.6', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M13.6 7.4L5 16l8.6 8.6M5.8 16H27', sw: '2.4' },
+    { tag: 'path', d: 'M22 12.5L18.5 16l3.5 3.5', sw: '1.4', opacity: '.42' },
+  ],
+  swords: [
+    { tag: 'polygon', points: '5.2,5.2 10,6.4 21.6,18 18,21.6 6.4,10', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'polygon', points: '26.8,5.2 22,6.4 10.4,18 14,21.6 25.6,10', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M5.2 5.2l4.8 1.2 11.8 11.8M5.2 5.2l1.2 4.8 11.8 11.8' },
+    { tag: 'path', d: 'M26.8 5.2l-4.8 1.2L10.2 18.2M26.8 5.2l-1.2 4.8L13.8 21.8' },
+    { tag: 'path', d: 'M16.2 24.4l8.2-8.2M22.4 22.4l3.8 3.8M15.8 24.4l-8.2-8.2M9.6 22.4l-3.8 3.8', sw: '2.15' },
+    { tag: 'circle', cx: '5.2', cy: '26.8', r: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.9' },
+    { tag: 'circle', cx: '26.8', cy: '26.8', r: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.9' },
+  ],
+  book: [
+    { tag: 'path', d: 'M16 9.4C11.6 6 6.8 5.8 3.8 7.6v17c3-1.8 7.8-1.6 12.2 1.8 4.4-3.4 9.2-3.6 12.2-1.8v-17C25.2 5.8 20.4 6 16 9.4Z', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M16 9.4C11.6 6 6.8 5.8 3.8 7.6v17c3-1.8 7.8-1.6 12.2 1.8Z', fill: 'currentColor', stroke: 'none', opacity: '.12' },
+    { tag: 'path', d: 'M16 9.4C11.6 6 6.8 5.8 3.8 7.6v17c3-1.8 7.8-1.6 12.2 1.8 4.4-3.4 9.2-3.6 12.2-1.8v-17C25.2 5.8 20.4 6 16 9.4ZM16 9.4v17' },
+    { tag: 'path', d: 'M7.6 12.4c2.1-.6 3.9-.3 5.2.6M7.6 16.8c2.1-.6 3.9-.3 5.2.6M19.2 13c1.3-.9 3.1-1.2 5.2-.6M19.2 17.4c1.3-.9 3.1-1.2 5.2-.6', sw: '1.4', opacity: '.72' },
+    { tag: 'path', d: 'M21.4 6.8v7l1.9-1.3 1.9 1.3V7.2', fill: 'currentColor', stroke: 'none', opacity: '.44' },
+  ],
+  userPick: [
+    { tag: 'circle', cx: '12.6', cy: '10.6', r: '4.8', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M4.2 25.4c1.1-5.2 4.8-7.8 9.2-7.8 2.2 0 4.2.7 5.7 2', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'circle', cx: '12.6', cy: '10.6', r: '4.8' },
+    { tag: 'path', d: 'M4.2 25.4c1.1-5.2 4.8-7.8 9.2-7.8 1.5 0 2.9.3 4.2.9' },
+    { tag: 'path', d: 'M19.5 18.8h8.2l-2.3-2.3M27.7 23.6h-8.2l2.3 2.3', sw: '1.9', opacity: '.94' },
+  ],
+  dice: [
+    { tag: 'rect', x: '4.8', y: '4.8', width: '22.4', height: '22.4', rx: '5.2', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M10 4.8h12a5.2 5.2 0 0 1 5.2 5.2v2.4L4.8 16.4V10A5.2 5.2 0 0 1 10 4.8Z', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'rect', x: '4.8', y: '4.8', width: '22.4', height: '22.4', rx: '5.2' },
+    { tag: 'circle', cx: '10.6', cy: '10.6', r: '1.7', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '21.4', cy: '10.6', r: '1.7', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '16', cy: '16', r: '1.8', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '10.6', cy: '21.4', r: '1.7', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '21.4', cy: '21.4', r: '1.7', fill: 'currentColor', stroke: 'none' },
+  ],
+  plus: [
+    { tag: 'circle', cx: '16', cy: '16', r: '11.4', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'circle', cx: '16', cy: '16', r: '11.4', sw: '1.6', opacity: '.62' },
+    { tag: 'path', d: 'M16 9.2v13.6M9.2 16h13.6', sw: '2.55' },
+  ],
+  check: [
+    { tag: 'circle', cx: '16', cy: '16', r: '11.6', fill: 'currentColor', stroke: 'none', opacity: '.16' },
+    { tag: 'path', d: 'M7.4 16.6l6 6L24.8 9.8', sw: '3' },
+  ],
+  cross: [
+    { tag: 'circle', cx: '16', cy: '16', r: '11.2', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'path', d: 'M9 9l14 14M23 9L9 23', sw: '2.9' },
+  ],
+  replay: [
+    { tag: 'circle', cx: '16', cy: '16', r: '10.4', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'path', d: 'M6.4 13.8a10 10 0 1 1 1.6 8.4', sw: '2.25' },
+    { tag: 'path', d: 'M6.4 6.6v7.2h7.2', sw: '2.25' },
+    { tag: 'circle', cx: '16', cy: '16', r: '2.2', fill: 'currentColor', stroke: 'none', opacity: '.72' },
+  ],
+  pause: [
+    { tag: 'rect', x: '7.4', y: '6.2', width: '6.2', height: '19.6', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.28' },
+    { tag: 'rect', x: '18.4', y: '6.2', width: '6.2', height: '19.6', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.28' },
+    { tag: 'rect', x: '7.4', y: '6.2', width: '6.2', height: '19.6', rx: '2.8' },
+    { tag: 'rect', x: '18.4', y: '6.2', width: '6.2', height: '19.6', rx: '2.8' },
+    { tag: 'line', x1: '10.5', y1: '10.5', x2: '10.5', y2: '21.5', sw: '1.3', opacity: '.48' },
+    { tag: 'line', x1: '21.5', y1: '10.5', x2: '21.5', y2: '21.5', sw: '1.3', opacity: '.48' },
+  ],
+  clock: [
+    { tag: 'circle', cx: '16', cy: '17.2', r: '10.4', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M16 17.2V9.8a7.4 7.4 0 0 1 6.4 3.7Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'circle', cx: '16', cy: '17.2', r: '10.4' },
+    { tag: 'path', d: 'M12.2 3.8h7.6M16 3.8v3', sw: '2.1' },
+    { tag: 'path', d: 'M16 11.4v6l4.2 2.6', sw: '2.25' },
+    { tag: 'circle', cx: '16', cy: '17.2', r: '1.3', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '16', cy: '9.4', r: '.8', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+    { tag: 'circle', cx: '23.8', cy: '17.2', r: '.8', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+    { tag: 'circle', cx: '16', cy: '25', r: '.8', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+    { tag: 'circle', cx: '8.2', cy: '17.2', r: '.8', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+  ],
+  shield: [
+    { tag: 'path', d: 'M16 3.6l10 3.8v7.6c0 6.6-4.2 11.2-10 13.6-5.8-2.4-10-7-10-13.6V7.4Z', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M16 3.6l10 3.8v7.6c0 6.6-4.2 11.2-10 13.6Z', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M16 3.6l10 3.8v7.6c0 6.6-4.2 11.2-10 13.6-5.8-2.4-10-7-10-13.6V7.4Z' },
+    { tag: 'path', d: 'M11.6 15.8l3.1 3.1 6-6.2', sw: '2.25' },
+    { tag: 'path', d: 'M16 6.8l7.2 2.7', sw: '1.35', opacity: '.48' },
+  ],
+  bolt: [
+    { tag: 'polygon', points: '18.6,3.4 6.6,17.8 14.8,17.8 13.2,28.6 25.4,14.2 17.2,14.2', fill: 'currentColor', stroke: 'none', opacity: '.28' },
+    { tag: 'polygon', points: '17.2,8.4 10.6,16.4 15.8,16.4 14.8,23.2 21.4,15.2 16.2,15.2', fill: 'currentColor', stroke: 'none', opacity: '.32' },
+    { tag: 'polygon', points: '18.6,3.4 6.6,17.8 14.8,17.8 13.2,28.6 25.4,14.2 17.2,14.2' },
+    { tag: 'path', d: 'M24 5.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6Z', fill: 'currentColor', stroke: 'none', opacity: '.82' },
+    { tag: 'circle', cx: '7.4', cy: '25.2', r: '1.1', fill: 'currentColor', stroke: 'none', opacity: '.66' },
+  ],
+  crown: [
+    { tag: 'path', d: 'M4.8 22.8L6.6 10l6.2 5.4L16 7.8l3.2 7.6L25.4 10l1.8 12.8Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'rect', x: '6', y: '23', width: '20', height: '3.6', rx: '1.4', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'path', d: 'M4.8 22.8L6.6 10l6.2 5.4L16 7.8l3.2 7.6L25.4 10l1.8 12.8ZM6.2 26.6h19.6' },
+    { tag: 'circle', cx: '16', cy: '6.2', r: '1.5', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '6.2', cy: '8.6', r: '1.2', fill: 'currentColor', stroke: 'none', opacity: '.86' },
+    { tag: 'circle', cx: '25.8', cy: '8.6', r: '1.2', fill: 'currentColor', stroke: 'none', opacity: '.86' },
+    { tag: 'circle', cx: '16', cy: '19.4', r: '1.5', fill: 'currentColor', stroke: 'none', opacity: '.8' },
+  ],
+  sparkle: [
+    { tag: 'path', d: 'M16 3.2l3 9.8 9.8 3-9.8 3-3 9.8-3-9.8-9.8-3 9.8-3Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M16 9.8l1.7 4.5 4.5 1.7-4.5 1.7L16 22.2l-1.7-4.5L9.8 16l4.5-1.7Z', fill: 'currentColor', stroke: 'none', opacity: '.44' },
+    { tag: 'path', d: 'M16 3.2l3 9.8 9.8 3-9.8 3-3 9.8-3-9.8-9.8-3 9.8-3Z' },
+    { tag: 'circle', cx: '25.2', cy: '6.8', r: '1.3', fill: 'currentColor', stroke: 'none', opacity: '.85' },
+    { tag: 'circle', cx: '6.8', cy: '25', r: '1', fill: 'currentColor', stroke: 'none', opacity: '.72' },
+  ],
+  keyboard: [
+    { tag: 'rect', x: '3.2', y: '8', width: '25.6', height: '16', rx: '3.4', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'rect', x: '3.2', y: '8', width: '25.6', height: '16', rx: '3.4' },
+    { tag: 'rect', x: '10.6', y: '18.6', width: '10.8', height: '2.4', rx: '1', fill: 'currentColor', stroke: 'none', opacity: '.52' },
+    { tag: 'path', d: 'M7.4 12.6h2.2M12.2 12.6h2.2M17 12.6h2.2M21.8 12.6h2.6M7.4 16h2.2M12.2 16h2.2M17 16h2.2M21.8 16h2.6', sw: '1.85', opacity: '.9' },
+  ],
+
+  /* ==================== 新增 35 枚高自解释功能/主题/装扮图标 ==================== */
+  soloDuel: [
+    { tag: 'path', d: 'M16 4l3.2 4.2V20h-6.4V8.2Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M16 4v16', sw: '1.35', opacity: '.5' },
+    { tag: 'path', d: 'M16 4l3.2 4.2V20h-6.4V8.2Z' },
+    { tag: 'path', d: 'M10.2 20h11.6M16 20v6.2', sw: '2.25' },
+    { tag: 'circle', cx: '16', cy: '27.4', r: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.9' },
+    { tag: 'path', d: 'M7.2 8.2l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1Z', fill: 'currentColor', stroke: 'none', opacity: '.88' },
+    { tag: 'circle', cx: '24.8', cy: '11.4', r: '1.2', fill: 'currentColor', stroke: 'none', opacity: '.68' },
+  ],
+  chest: [
+    { tag: 'path', d: 'M4.4 13.8a5.4 5.4 0 0 1 5.4-5.4h12.4a5.4 5.4 0 0 1 5.4 5.4v10.6a2.4 2.4 0 0 1-2.4 2.4H6.8a2.4 2.4 0 0 1-2.4-2.4Z', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M4.4 13.8a5.4 5.4 0 0 1 5.4-5.4h12.4a5.4 5.4 0 0 1 5.4 5.4v1.8H4.4Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'rect', x: '13.2', y: '14', width: '5.6', height: '6.2', rx: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.44' },
+    { tag: 'path', d: 'M4.4 13.8a5.4 5.4 0 0 1 5.4-5.4h12.4a5.4 5.4 0 0 1 5.4 5.4v10.6a2.4 2.4 0 0 1-2.4 2.4H6.8a2.4 2.4 0 0 1-2.4-2.4Z' },
+    { tag: 'path', d: 'M4.4 15.6h23.2M10.2 8.4v18.4M21.8 8.4v18.4', sw: '1.7', opacity: '.78' },
+    { tag: 'rect', x: '13.2', y: '14', width: '5.6', height: '6.2', rx: '1.6', sw: '1.8' },
+    { tag: 'path', d: 'M16 3l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7Z', fill: 'currentColor', stroke: 'none', opacity: '.88' },
+  ],
+  compass: [
+    { tag: 'circle', cx: '16', cy: '16', r: '11.4', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'polygon', points: '21.6,10.4 17.8,17.8 14.2,14.2', fill: 'currentColor', stroke: 'none', opacity: '.46' },
+    { tag: 'circle', cx: '16', cy: '16', r: '11.4' },
+    { tag: 'polygon', points: '21.6,10.4 17.8,17.8 10.4,21.6 14.2,14.2', sw: '1.85' },
+    { tag: 'circle', cx: '16', cy: '16', r: '1.4', fill: 'currentColor', stroke: 'none' },
+    { tag: 'path', d: 'M16 4.6v2.2M16 25.2v2.2M4.6 16h2.2M25.2 16h2.2', sw: '1.5', opacity: '.74' },
+  ],
+  coopHands: [
+    { tag: 'circle', cx: '11.6', cy: '16', r: '7.4', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'circle', cx: '20.4', cy: '16', r: '7.4', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M16 9.8a7.4 7.4 0 0 1 0 12.4 7.4 7.4 0 0 1 0-12.4Z', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'circle', cx: '11.6', cy: '16', r: '7.4' },
+    { tag: 'circle', cx: '20.4', cy: '16', r: '7.4' },
+    { tag: 'path', d: 'M16 12.2l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1Z', fill: 'currentColor', stroke: 'none', opacity: '.94' },
+  ],
+  parentLock: [
+    { tag: 'path', d: 'M16 3.6l10 3.8v7.6c0 6.6-4.2 11.2-10 13.6-5.8-2.4-10-7-10-13.6V7.4Z', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'rect', x: '11.4', y: '14.6', width: '9.2', height: '7.8', rx: '2', fill: 'currentColor', stroke: 'none', opacity: '.42' },
+    { tag: 'path', d: 'M16 3.6l10 3.8v7.6c0 6.6-4.2 11.2-10 13.6-5.8-2.4-10-7-10-13.6V7.4Z' },
+    { tag: 'path', d: 'M13.2 14.6v-2.2a2.8 2.8 0 0 1 5.6 0v2.2', sw: '1.85' },
+    { tag: 'rect', x: '11.4', y: '14.6', width: '9.2', height: '7.8', rx: '2', sw: '1.8' },
+    { tag: 'circle', cx: '16', cy: '18.2', r: '1.2', fill: 'currentColor', stroke: 'none' },
+  ],
+  dailyFlame: [
+    { tag: 'path', d: 'M17 3.8c.4 3.4-1.2 5.4-1.2 5.4-.4-1.6-1.8-2.8-1.8-2.8-2.8 2.6-4.2 5.8-4.2 8.6a6.2 6.2 0 1 0 12.4 0c0-4.4-2.2-8.2-5.2-11.2Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M16 11.8c1.4 1.8 2.6 3.2 2.6 5a2.6 2.6 0 1 1-5.2 0c0-1.8 1.2-3.2 2.6-5Z', fill: 'currentColor', stroke: 'none', opacity: '.44' },
+    { tag: 'path', d: 'M17 3.8c.4 3.4-1.2 5.4-1.2 5.4-.4-1.6-1.8-2.8-1.8-2.8-2.8 2.6-4.2 5.8-4.2 8.6a6.2 6.2 0 1 0 12.4 0c0-4.4-2.2-8.2-5.2-11.2Z' },
+    { tag: 'path', d: 'M6 22.8c3 2.8 6.4 4.2 10 4.2s7-1.4 10-4.2', sw: '1.75', opacity: '.82' },
+    { tag: 'circle', cx: '6', cy: '22.8', r: '1.5', fill: 'currentColor', stroke: 'none', opacity: '.86' },
+    { tag: 'circle', cx: '16', cy: '27', r: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.94' },
+    { tag: 'circle', cx: '26', cy: '22.8', r: '1.5', fill: 'currentColor', stroke: 'none', opacity: '.86' },
+  ],
+  reviewLoop: [
+    { tag: 'rect', x: '12', y: '11.2', width: '8', height: '9.6', rx: '1.8', fill: 'currentColor', stroke: 'none', opacity: '.26' },
+    { tag: 'path', d: 'M5.6 14.2a10.6 10.6 0 0 1 18.6-5.2M26.4 17.8a10.6 10.6 0 0 1-18.6 5.2', sw: '2' },
+    { tag: 'path', d: 'M24.8 4.8v4.6h-4.6M7.2 27.2v-4.6h4.6', sw: '1.9' },
+    { tag: 'rect', x: '12', y: '11.2', width: '8', height: '9.6', rx: '1.8', sw: '1.7' },
+    { tag: 'path', d: 'M14.2 14.6h3.6M14.2 17.6h2.6', sw: '1.4', opacity: '.84' },
+  ],
+  sliders: [
+    { tag: 'circle', cx: '11.4', cy: '9.4', r: '3.2', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'circle', cx: '21.2', cy: '16', r: '3.2', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'circle', cx: '13.4', cy: '22.6', r: '3.2', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'path', d: 'M4.8 9.4h3.4M14.6 9.4h12.6M4.8 16H18M24.4 16h2.8M4.8 22.6h5.4M16.6 22.6h10.6', sw: '2' },
+    { tag: 'circle', cx: '11.4', cy: '9.4', r: '3.2' },
+    { tag: 'circle', cx: '21.2', cy: '16', r: '3.2' },
+    { tag: 'circle', cx: '13.4', cy: '22.6', r: '3.2' },
+  ],
+  guestUser: [
+    { tag: 'circle', cx: '13.4', cy: '10.8', r: '4.6', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M5.2 25.4c1.1-5 4.4-7.6 8.6-7.6 1.8 0 3.4.5 4.8 1.4', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'circle', cx: '13.4', cy: '10.8', r: '4.6' },
+    { tag: 'path', d: 'M5.2 25.4c1.1-5 4.4-7.6 8.6-7.6 1.8 0 3.4.5 4.8 1.4' },
+    { tag: 'path', d: 'M20.2 22.4h6.8M24.4 19.6l2.8 2.8-2.8 2.8', sw: '2' },
+  ],
+  medal: [
+    { tag: 'circle', cx: '16', cy: '12.6', r: '7.8', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M11.6 19.4L9.2 28.4l6.8-3.4 6.8 3.4-2.4-9Z', fill: 'currentColor', stroke: 'none', opacity: '.32' },
+    { tag: 'circle', cx: '16', cy: '12.6', r: '7.8' },
+    { tag: 'path', d: 'M11.6 19.4L9.2 28.4l6.8-3.4 6.8 3.4-2.4-9' },
+    { tag: 'path', d: 'M16 8.2l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1Z', fill: 'currentColor', stroke: 'none', opacity: '.92' },
+  ],
+  levelUp: [
+    { tag: 'polygon', points: '16,4.8 24.4,13.6 19.6,13.6 19.6,22.8 12.4,22.8 12.4,13.6 7.6,13.6', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M16 4.8l8.4 8.8h-4.8v9.2h-7.2v-9.2H7.6Z' },
+    { tag: 'path', d: 'M10 26.8h12', sw: '2.1', opacity: '.82' },
+    { tag: 'path', d: 'M24.8 4.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z', fill: 'currentColor', stroke: 'none', opacity: '.88' },
+  ],
+  wordBook: [
+    { tag: 'rect', x: '6', y: '4.4', width: '20', height: '23.2', rx: '3.2', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M6 7.6a3.2 3.2 0 0 1 3.2-3.2h1.6v23.2H9.2A3.2 3.2 0 0 1 6 24.4Z', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'rect', x: '6', y: '4.4', width: '20', height: '23.2', rx: '3.2' },
+    { tag: 'line', x1: '10.8', y1: '4.4', x2: '10.8', y2: '27.6', sw: '1.6', opacity: '.72' },
+    { tag: 'path', d: 'M15 20.6l3.4-9.8 3.4 9.8M16.2 17.6h4.4', sw: '2' },
+  ],
+  quizDeck: [
+    { tag: 'rect', x: '9.2', y: '4.6', width: '17.6', height: '20', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.14' },
+    { tag: 'rect', x: '5.2', y: '8', width: '17.6', height: '19.4', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M9.8 6.4V5.8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-1.2', sw: '1.7', opacity: '.74' },
+    { tag: 'rect', x: '5.2', y: '8', width: '17.6', height: '19.4', rx: '2.8' },
+    { tag: 'path', d: 'M9.2 14.4l2 2 3.6-3.8M17.2 14.8h2M9.2 21.4h9.6', sw: '1.8' },
+  ],
+  weeklyReport: [
+    { tag: 'rect', x: '4.8', y: '7', width: '22.4', height: '20.4', rx: '3.2', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M4.8 10.2A3.2 3.2 0 0 1 8 7h16a3.2 3.2 0 0 1 3.2 3.2v3H4.8Z', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'rect', x: '4.8', y: '7', width: '22.4', height: '20.4', rx: '3.2' },
+    { tag: 'path', d: 'M4.8 13.2h22.4M10.8 4.4v5.2M21.2 4.4v5.2', sw: '2' },
+    { tag: 'rect', x: '9.4', y: '19.6', width: '2.8', height: '4.2', rx: '.8', fill: 'currentColor', stroke: 'none', opacity: '.82' },
+    { tag: 'rect', x: '14.6', y: '16.6', width: '2.8', height: '7.2', rx: '.8', fill: 'currentColor', stroke: 'none', opacity: '.92' },
+    { tag: 'rect', x: '19.8', y: '18.2', width: '2.8', height: '5.6', rx: '.8', fill: 'currentColor', stroke: 'none', opacity: '.86' },
+  ],
+  chartTrend: [
+    { tag: 'polygon', points: '6.4,24.4 6.4,19.8 12.6,14.6 18.2,17.8 25.4,9.2 25.4,24.4', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M5.2 6v20.4h21.6', sw: '2' },
+    { tag: 'path', d: 'M8.2 19.6l4.6-4.8 5.4 3 7.2-8.6', sw: '2.25' },
+    { tag: 'path', d: 'M21 9.2h4.4v4.4', sw: '2' },
+    { tag: 'circle', cx: '12.8', cy: '14.8', r: '1.6', fill: 'currentColor', stroke: 'none' },
+    { tag: 'circle', cx: '18.2', cy: '17.8', r: '1.6', fill: 'currentColor', stroke: 'none' },
+  ],
+  cube3d: [
+    { tag: 'polygon', points: '16,4 27,10.2 16,16.4 5,10.2', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'polygon', points: '5,10.2 16,16.4 16,28 5,21.8', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'polygon', points: '27,10.2 16,16.4 16,28 27,21.8', fill: 'currentColor', stroke: 'none', opacity: '.12' },
+    { tag: 'polygon', points: '16,4 27,10.2 27,21.8 16,28 5,21.8 5,10.2' },
+    { tag: 'path', d: 'M5 10.2l11 6.2 11-6.2M16 16.4V28', sw: '1.9' },
+  ],
+  motion: [
+    { tag: 'ellipse', cx: '16', cy: '16', rx: '12.4', ry: '5.8', fill: 'currentColor', stroke: 'none', opacity: '.14', transform: 'rotate(-28 16 16)' },
+    { tag: 'ellipse', cx: '16', cy: '16', rx: '12.4', ry: '5.8', sw: '1.8', opacity: '.82', transform: 'rotate(-28 16 16)' },
+    { tag: 'ellipse', cx: '16', cy: '16', rx: '12.4', ry: '5.8', sw: '1.8', opacity: '.82', transform: 'rotate(28 16 16)' },
+    { tag: 'path', d: 'M16 10.6l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4Z', fill: 'currentColor', stroke: 'none', opacity: '.94' },
+    { tag: 'circle', cx: '26.2', cy: '10.6', r: '1.5', fill: 'currentColor', stroke: 'none' },
+  ],
+  ecoLeaf: [
+    { tag: 'path', d: 'M25.6 6.2C14.8 5.8 7 11.4 6.6 22.8c10.6.4 18.8-5.4 19-16.6Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M25.6 6.2C14.8 5.8 7 11.4 6.6 22.8c6-7 11.6-12 19-16.6Z', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M25.6 6.2C14.8 5.8 7 11.4 6.6 22.8c10.6.4 18.8-5.4 19-16.6Z' },
+    { tag: 'path', d: 'M5.2 26.8C9 21 14 16.4 20.6 12', sw: '1.9' },
+    { tag: 'path', d: 'M8.4 6.2l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7Z', fill: 'currentColor', stroke: 'none', opacity: '.78' },
+  ],
+  voiceSpeak: [
+    { tag: 'path', d: 'M6 7h20a2.8 2.8 0 0 1 2.8 2.8v10.6A2.8 2.8 0 0 1 26 23.2H13.4l-5.6 4.4v-4.4H6a2.8 2.8 0 0 1-2.8-2.8V9.8A2.8 2.8 0 0 1 6 7Z', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M6 7h20a2.8 2.8 0 0 1 2.8 2.8v10.6A2.8 2.8 0 0 1 26 23.2H13.4l-5.6 4.4v-4.4H6a2.8 2.8 0 0 1-2.8-2.8V9.8A2.8 2.8 0 0 1 6 7Z' },
+    { tag: 'path', d: 'M10.4 13.4v3.4M14.4 11v8.2M18.4 12.6v5M22.4 14v2.2', sw: '2.1', opacity: '.92' },
+  ],
+  packageExport: [
+    { tag: 'rect', x: '4.4', y: '11.2', width: '18.2', height: '16', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'path', d: 'M4.4 14A2.8 2.8 0 0 1 7.2 11.2h12.6a2.8 2.8 0 0 1 2.8 2.8v2H4.4Z', fill: 'currentColor', stroke: 'none', opacity: '.32' },
+    { tag: 'path', d: 'M22.6 15.8v8.6a2.8 2.8 0 0 1-2.8 2.8H7.2a2.8 2.8 0 0 1-2.8-2.8V14a2.8 2.8 0 0 1 2.8-2.8h7.4' },
+    { tag: 'path', d: 'M4.4 16h12M9.2 21.4h6.4', sw: '1.65', opacity: '.82' },
+    { tag: 'path', d: 'M19.8 12.2l7.6-7.6M22.2 4.6h5.2v5.2', sw: '2.2' },
+  ],
+  tableCsv: [
+    { tag: 'rect', x: '4.4', y: '6.4', width: '23.2', height: '19.2', rx: '2.8', fill: 'currentColor', stroke: 'none', opacity: '.16' },
+    { tag: 'path', d: 'M4.4 9.2A2.8 2.8 0 0 1 7.2 6.4h17.6a2.8 2.8 0 0 1 2.8 2.8v3.6H4.4Z', fill: 'currentColor', stroke: 'none', opacity: '.38' },
+    { tag: 'rect', x: '4.4', y: '6.4', width: '23.2', height: '19.2', rx: '2.8' },
+    { tag: 'path', d: 'M4.4 12.8h23.2M4.4 19.2h23.2M12.2 6.4v19.2M19.8 12.8v12.8', sw: '1.7', opacity: '.86' },
+  ],
+  saveArchive: [
+    { tag: 'path', d: 'M5.6 5.2h16.6l4.6 4.6v15a2.4 2.4 0 0 1-2.4 2.4H7.6a2.4 2.4 0 0 1-2.4-2.4V7.6a2.4 2.4 0 0 1 2.4-2.4Z', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'rect', x: '9.8', y: '5.2', width: '10.6', height: '6.4', rx: '1.2', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'path', d: 'M5.2 7.6a2.4 2.4 0 0 1 2.4-2.4h14.6l4.6 4.6v15a2.4 2.4 0 0 1-2.4 2.4H7.6a2.4 2.4 0 0 1-2.4-2.4Z' },
+    { tag: 'path', d: 'M10 5.2v6.2h10.2V5.6', sw: '1.6' },
+    { tag: 'rect', x: '9.6', y: '17.2', width: '12.8', height: '10', rx: '1.6', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'rect', x: '9.6', y: '17.2', width: '12.8', height: '10', rx: '1.6', sw: '1.75' },
+  ],
+  download: [
+    { tag: 'path', d: 'M16 4.8v14.8M9.8 13.6L16 19.8l6.2-6.2', sw: '2.35' },
+    { tag: 'path', d: 'M5.2 21.8v2.6a2.8 2.8 0 0 0 2.8 2.8h16a2.8 2.8 0 0 0 2.8-2.8v-2.6Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M5.2 20.6v3.6a2.8 2.8 0 0 0 2.8 2.8h16a2.8 2.8 0 0 0 2.8-2.8v-3.6' },
+  ],
+  upload: [
+    { tag: 'path', d: 'M16 19.8V5M9.8 11.2L16 5l6.2 6.2', sw: '2.35' },
+    { tag: 'path', d: 'M5.2 21.8v2.6a2.8 2.8 0 0 0 2.8 2.8h16a2.8 2.8 0 0 0 2.8-2.8v-2.6Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M5.2 20.6v3.6a2.8 2.8 0 0 0 2.8 2.8h16a2.8 2.8 0 0 0 2.8-2.8v-3.6' },
+  ],
+  historyRestore: [
+    { tag: 'circle', cx: '16.6', cy: '16', r: '9.8', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'path', d: 'M7 13.2a10 10 0 1 1 .8 7.8', sw: '2.15' },
+    { tag: 'path', d: 'M6.6 6.8v6.6h6.6', sw: '2.15' },
+    { tag: 'path', d: 'M16.6 10.6V16l4 2.6', sw: '2.1' },
+    { tag: 'circle', cx: '16.6', cy: '16', r: '1.2', fill: 'currentColor', stroke: 'none' },
+  ],
+  unlockKey: [
+    { tag: 'circle', cx: '11', cy: '19.8', r: '6', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'circle', cx: '11', cy: '19.8', r: '2.2', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'circle', cx: '11', cy: '19.8', r: '6' },
+    { tag: 'path', d: 'M15.4 15.4L26.2 4.6M21.8 9l3.6 3.6M18.6 12.2l2.8 2.8', sw: '2.25' },
+  ],
+  usersDuo: [
+    { tag: 'circle', cx: '11.4', cy: '11', r: '4.4', fill: 'currentColor', stroke: 'none', opacity: '.26' },
+    { tag: 'path', d: 'M4 25.4c1-4.8 4-7.2 7.4-7.2s6.4 2.4 7.4 7.2Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'circle', cx: '21.6', cy: '12.6', r: '3.5', fill: 'currentColor', stroke: 'none', opacity: '.16' },
+    { tag: 'circle', cx: '11.4', cy: '11', r: '4.4' },
+    { tag: 'path', d: 'M4 25.4c1-4.8 4-7.2 7.4-7.2s6.4 2.4 7.4 7.2' },
+    { tag: 'circle', cx: '21.6', cy: '12.6', r: '3.5', sw: '1.9', opacity: '.88' },
+    { tag: 'path', d: 'M20.6 18.8c3.6 0 6.2 2.2 7.2 6.4', sw: '1.9', opacity: '.88' },
+  ],
+
+  /* ==================== 4 枚限定主题专属图标 ==================== */
+  snowflake: [
+    { tag: 'circle', cx: '16', cy: '16', r: '5.4', fill: 'currentColor', stroke: 'none', opacity: '.2' },
+    { tag: 'polygon', points: '16,11.6 19.8,13.8 19.8,18.2 16,20.4 12.2,18.2 12.2,13.8', fill: 'currentColor', stroke: 'none', opacity: '.32' },
+    { tag: 'path', d: 'M16 4v24M5.6 10l20.8 12M26.4 10L5.6 22', sw: '2' },
+    { tag: 'path', d: 'M13.2 6.8L16 9l2.8-2.2M13.2 25.2L16 23l2.8 2.2M6.8 13.8l3.2-.6-.2-3.2M25.2 18.2l-3.2.6.2 3.2M6.8 18.2l3.2.6-.2 3.2M25.2 13.8l-3.2-.6.2-3.2', sw: '1.55', opacity: '.88' },
+  ],
+  wave: [
+    { tag: 'path', d: 'M3.6 19.6c3.2 0 4.4-4.8 7.8-4.8s4.6 4.8 8 4.8 4.8-4.8 9-4.8v11H3.6Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M3.6 14.8c3.6 0 5-5.2 8.8-5.2s5 5.2 8.8 5.2c2.8 0 4.8-2 7.2-4.2', sw: '2.2' },
+    { tag: 'path', d: 'M3.6 21.8c3.6 0 5-5.2 8.8-5.2s5 5.2 8.8 5.2c2.8 0 4.8-2 7.2-4.2', sw: '2.05', opacity: '.88' },
+    { tag: 'circle', cx: '22', cy: '7.4', r: '1.4', fill: 'currentColor', stroke: 'none', opacity: '.78' },
+    { tag: 'circle', cx: '26.6', cy: '6.2', r: '1', fill: 'currentColor', stroke: 'none', opacity: '.62' },
+  ],
+  scroll: [
+    { tag: 'rect', x: '7.6', y: '8.2', width: '16.8', height: '15.6', rx: '1.8', fill: 'currentColor', stroke: 'none', opacity: '.18' },
+    { tag: 'rect', x: '4.4', y: '5.4', width: '4.4', height: '21.2', rx: '2.2', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'rect', x: '23.2', y: '5.4', width: '4.4', height: '21.2', rx: '2.2', fill: 'currentColor', stroke: 'none', opacity: '.34' },
+    { tag: 'rect', x: '4.4', y: '5.4', width: '4.4', height: '21.2', rx: '2.2', sw: '1.9' },
+    { tag: 'rect', x: '23.2', y: '5.4', width: '4.4', height: '21.2', rx: '2.2', sw: '1.9' },
+    { tag: 'path', d: 'M8.8 8.2h14.4M8.8 23.8h14.4', sw: '2' },
+    { tag: 'path', d: 'M13 12.2v7.6M16 12.2v5.4M19 12.2v7.6', sw: '1.6', opacity: '.82' },
+  ],
+  planet: [
+    { tag: 'circle', cx: '16', cy: '16', r: '7.4', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M10.4 18.6a6.4 6.4 0 0 0 11.4 0Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'circle', cx: '16', cy: '16', r: '7.4' },
+    { tag: 'ellipse', cx: '16', cy: '16', rx: '13', ry: '4.4', sw: '1.95', transform: 'rotate(-20 16 16)' },
+    { tag: 'circle', cx: '25.8', cy: '6.8', r: '1.5', fill: 'currentColor', stroke: 'none', opacity: '.9' },
+    { tag: 'circle', cx: '6.8', cy: '24.8', r: '1', fill: 'currentColor', stroke: 'none', opacity: '.66' },
+  ],
+
+  /* ==================== 4 枚英雄装扮工坊专属图标 ==================== */
+  costumeDino: [
+    { tag: 'path', d: 'M7 22.8c0-6.2 3.2-11.2 9.4-11.6l1.4-4 2.8 2.2 2.4-2.4 1.2 4.6c1.6 1.4 2.4 3.4 2.4 5.8 0 3.2-2.2 5.4-5.8 5.4H12.2v3.6H7Z', fill: 'currentColor', stroke: 'none', opacity: '.22' },
+    { tag: 'path', d: 'M7 22.8c0-6.2 3.2-11.2 9.4-11.6l1.4-4 2.8 2.2 2.4-2.4 1.2 4.6c1.6 1.4 2.4 3.4 2.4 5.8 0 3.2-2.2 5.4-5.8 5.4H12.2v3.6H7Z' },
+    { tag: 'path', d: 'M10.4 17.6h3.2M10.4 20.6h2', sw: '1.4', opacity: '.58' },
+    { tag: 'circle', cx: '21.2', cy: '15.8', r: '1.5', fill: 'currentColor', stroke: 'none' },
+  ],
+  costumePirate: [
+    { tag: 'path', d: 'M4.2 22.6c4.2-6.2 7.8-13.2 11.8-13.2s7.6 7 11.8 13.2c-4.2 2.2-8 3-11.8 3s-7.6-.8-11.8-3Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M4.2 22.6c4.2-6.2 7.8-13.2 11.8-13.2s7.6 7 11.8 13.2c-4.2 2.2-8 3-11.8 3s-7.6-.8-11.8-3Z' },
+    { tag: 'path', d: 'M16 14.8l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1Z', fill: 'currentColor', stroke: 'none', opacity: '.92' },
+    { tag: 'path', d: 'M5.6 22.4c3.4-1.8 7-2.6 10.4-2.6s7 .8 10.4 2.6', sw: '1.4', opacity: '.58' },
+  ],
+  costumeWings: [
+    { tag: 'path', d: 'M16 18.6c-2.6-6.2-7-10.2-12.4-10.8-.2 7 3.4 13.8 10.2 15.8Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M16 18.6c2.6-6.2 7-10.2 12.4-10.8.2 7-3.4 13.8-10.2 15.8Z', fill: 'currentColor', stroke: 'none', opacity: '.24' },
+    { tag: 'path', d: 'M16 18.6c-2.6-6.2-7-10.2-12.4-10.8-.2 7 3.4 13.8 10.2 15.8M16 18.6c2.6-6.2 7-10.2 12.4-10.8.2 7-3.4 13.8-10.2 15.8' },
+    { tag: 'path', d: 'M7.4 12.8c2.6 1.2 4.8 3 6.2 5.4M24.6 12.8c-2.6 1.2-4.8 3-6.2 5.4', sw: '1.5', opacity: '.82' },
+    { tag: 'circle', cx: '16', cy: '21.8', r: '1.8', fill: 'currentColor', stroke: 'none', opacity: '.9' },
+  ],
+  costumePanda: [
+    { tag: 'circle', cx: '8.2', cy: '9.6', r: '3.6', fill: 'currentColor', stroke: 'none', opacity: '.42' },
+    { tag: 'circle', cx: '23.8', cy: '9.6', r: '3.6', fill: 'currentColor', stroke: 'none', opacity: '.42' },
+    { tag: 'circle', cx: '16', cy: '17.6', r: '9.6', fill: 'currentColor', stroke: 'none', opacity: '.16' },
+    { tag: 'circle', cx: '8.2', cy: '9.6', r: '3.6' },
+    { tag: 'circle', cx: '23.8', cy: '9.6', r: '3.6' },
+    { tag: 'circle', cx: '16', cy: '17.6', r: '9.6' },
+    { tag: 'ellipse', cx: '12.2', cy: '16.6', rx: '2.2', ry: '2.6', fill: 'currentColor', stroke: 'none', opacity: '.66', transform: 'rotate(-15 12.2 16.6)' },
+    { tag: 'ellipse', cx: '19.8', cy: '16.6', rx: '2.2', ry: '2.6', fill: 'currentColor', stroke: 'none', opacity: '.66', transform: 'rotate(15 19.8 16.6)' },
+    { tag: 'path', d: 'M14.2 21.4c.6.8 1.2 1.1 1.8 1.1s1.2-.3 1.8-1.1', sw: '1.7' },
+    { tag: 'circle', cx: '16', cy: '19.6', r: '1.1', fill: 'currentColor', stroke: 'none' },
+  ],
+} satisfies Record<string, ShapeDef[]>;
+
+const ICONS: Record<string, ShapeDef[]> = BASE_ICONS;
+
+export type IconName = keyof typeof BASE_ICONS | 'speaker';
+
+export const ICON_NAMES: readonly IconName[] = [
+  ...(Object.keys(BASE_ICONS) as (keyof typeof BASE_ICONS)[]),
+  'speaker',
+];
 
 export function icon(name: IconName, size = 30): SVGSVGElement {
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('viewBox', '0 0 32 32');
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', 'ui-icon');
+  svg.setAttribute('data-icon', name);
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2.1');
+  svg.setAttribute('stroke-width', '2.15');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
 
@@ -146,20 +491,35 @@ export function icon(name: IconName, size = 30): SVGSVGElement {
     const el = document.createElementNS(NS, def.tag);
     if (def.tag === 'path') {
       el.setAttribute('d', def.d);
-      if (def.sw) el.setAttribute('stroke-width', def.sw);
     } else if (def.tag === 'circle') {
       el.setAttribute('cx', def.cx);
       el.setAttribute('cy', def.cy);
       el.setAttribute('r', def.r);
-    } else {
+    } else if (def.tag === 'ellipse') {
+      el.setAttribute('cx', def.cx);
+      el.setAttribute('cy', def.cy);
+      el.setAttribute('rx', def.rx);
+      el.setAttribute('ry', def.ry);
+    } else if (def.tag === 'rect') {
       el.setAttribute('x', def.x);
       el.setAttribute('y', def.y);
       el.setAttribute('width', def.width);
       el.setAttribute('height', def.height);
       if (def.rx) el.setAttribute('rx', def.rx);
+      if (def.ry) el.setAttribute('ry', def.ry);
+    } else if (def.tag === 'line') {
+      el.setAttribute('x1', def.x1);
+      el.setAttribute('y1', def.y1);
+      el.setAttribute('x2', def.x2);
+      el.setAttribute('y2', def.y2);
+    } else {
+      el.setAttribute('points', def.points);
     }
+    if (def.sw) el.setAttribute('stroke-width', def.sw);
     if (def.fill) el.setAttribute('fill', def.fill);
+    if (def.stroke) el.setAttribute('stroke', def.stroke);
     if (def.opacity) el.setAttribute('opacity', def.opacity);
+    if (def.transform) el.setAttribute('transform', def.transform);
     svg.appendChild(el);
   }
   return svg;
@@ -174,13 +534,16 @@ export function titleCrestSvg(): SVGSVGElement {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', 'sc-title-crest');
   svg.innerHTML =
-    '<path d="M40 34 C130 12, 200 10, 232 24 M480 34 C390 12, 320 10, 288 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".62"/>' +
-    '<path d="M105 34 C165 20, 208 20, 236 28 M415 34 C355 20, 312 20, 284 28" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".38"/>' +
-    '<circle cx="40" cy="34" r="3" fill="currentColor" opacity=".7"/>' +
-    '<circle cx="480" cy="34" r="3" fill="currentColor" opacity=".7"/>' +
-    '<path d="M260 4 L265 18 L279 23 L265 28 L260 42 L255 28 L241 23 L255 18 Z" fill="currentColor" opacity=".95"/>' +
-    '<circle cx="212" cy="23" r="2.6" fill="currentColor" opacity=".7"/>' +
-    '<circle cx="308" cy="23" r="2.6" fill="currentColor" opacity=".7"/>';
+    '<path d="M40 34 C130 12, 200 10, 232 24 M480 34 C390 12, 320 10, 288 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".64"/>' +
+    '<path d="M105 34 C165 20, 208 20, 236 28 M415 34 C355 20, 312 20, 284 28" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".4"/>' +
+    '<circle cx="40" cy="34" r="3" fill="currentColor" opacity=".76"/>' +
+    '<circle cx="480" cy="34" r="3" fill="currentColor" opacity=".76"/>' +
+    '<circle cx="174" cy="24" r="1.8" fill="currentColor" opacity=".56"/>' +
+    '<circle cx="346" cy="24" r="1.8" fill="currentColor" opacity=".56"/>' +
+    '<circle cx="212" cy="23" r="2.8" fill="currentColor" opacity=".76"/>' +
+    '<circle cx="308" cy="23" r="2.8" fill="currentColor" opacity=".76"/>' +
+    '<path d="M260 3 L265.4 17.6 L280 23 L265.4 28.4 L260 43 L254.6 28.4 L240 23 L254.6 17.6 Z" fill="currentColor" opacity=".95"/>' +
+    '<path d="M260 11 L263.2 19.8 L272 23 L263.2 26.2 L260 35 L256.8 26.2 L248 23 L256.8 19.8 Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".32"/>';
   return svg;
 }
 

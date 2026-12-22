@@ -180,6 +180,7 @@ html.low-fx .look-fx, html.low-fx .look-royal-halo, html.low-fx .look-fx-royal-c
 .cl-rewards .cl-tabs .cl-btn { min-height: 64px; margin: 2px; padding: 0 2px; font-size: 26px; white-space: nowrap; }
 .cl-badges { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-gap: 14px; }
 .cl-badges .cl-btn { height: 124px; flex-direction: column; }
+.cl-badges .cl-btn .ui-icon { margin-right: 0; margin-bottom: 8px; }
 .cl-badges svg { margin-bottom: 7px; color: #ffcb59; }
 .cl-badges .is-on svg { color: #753b13; }
 .cl-empty { text-align: center; padding: 120px 40px; font-size: 36px; line-height: 1.6; }

@@ -144,10 +144,11 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     });
     head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
     const prof = getUnlockProfile(key);
-    const chestQuick = button(`✦ ${prof.sparks} · 宝箱 ${prof.chests}`, () => {
+    const chestQuick = button(`${prof.sparks} · 宝箱 ${prof.chests}`, () => {
       ctx.audio.play('tap');
       openChestModal(root, ctx, key, render);
     }, 'ul-head-sparks' + (prof.chests > 0 ? ' is-on' : ''));
+    chestQuick.insertBefore(icon('chest', 26), chestQuick.firstChild);
     const keys = Array.from(new Set([seats.p1, seats.p2, key]));
     head.appendChild(h('div', { class: 'cl-users' }, keys.map(k =>
       button(profileName(k), () => choose(k), k === key ? 'is-on' : '')), button('更多玩家', profiles), chestQuick));
@@ -303,11 +304,11 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       } else if (honorSub === 'badges') {
         rewards.appendChild(h('div', { class: 'cl-badges' }, shelf.badges.map(item => {
           const badge = button(item.title, () => inspect(item.title, item.cheer, item), cup?.name === item.title ? 'is-on' : '');
-          badge.insertBefore(icon('sparkle', 52), badge.firstChild);
+          badge.insertBefore(icon('medal', 52), badge.firstChild);
           return badge;
         })));
         if (!shelf.badges.length) {
-          rewards.appendChild(h('div', { class: 'cl-empty' }, icon('sparkle', 104),
+          rewards.appendChild(h('div', { class: 'cl-empty' }, icon('medal', 104),
             '打一局双人对战，答对至少一题，把结算称号收进来！'));
         }
       } else {

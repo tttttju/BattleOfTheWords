@@ -21,8 +21,19 @@ import {
   type StickerGroup,
 } from '../../data/unlock-catalog';
 import { h, onTap } from './dom';
+import { icon, type IconName } from './icons';
 import { petSvg } from './pet-art';
 import { openChestModal, showUnlockBanner } from '../modals/unlock-modals';
+
+const COSTUME_ICONS: readonly IconName[] = [
+  'costumeDino',
+  'planet',
+  'costumePirate',
+  'sparkle',
+  'crown',
+  'costumeWings',
+  'costumePanda',
+];
 
 const CAT_LABEL: Record<AchievementCategory, string> = {
   subject: '学科大师',
@@ -107,15 +118,18 @@ export function renderWorkshopTab(
 
   wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '英雄装扮 · 累计答对 ' + prof.counters.totalCorrect + ' 题'));
   const wardrobe = h('div', { class: 'ft-wardrobe' });
-  COSTUMES.forEach(([name, icon], i) => {
+  COSTUMES.forEach(([name], i) => {
     const worn = prof.equipped.costume === i;
     const open = canWear(i, prof.counters.totalCorrect);
     const label = open ? (worn ? '脱下' : '穿上') : '还差' + (i * COSTUME_STEP - prof.counters.totalCorrect) + '题';
-    wardrobe.appendChild(makeBtn(icon + ' ' + name + ' · ' + label, () => {
+    const btn = makeBtn('', () => {
       equipUnlockItem(key, 'costume', worn ? undefined : String(i));
       ctx.audio.play('tap');
       rerender();
-    }, worn ? 'ft-worn' : '', !open));
+    }, worn ? 'ft-worn' : '', !open);
+    btn.appendChild(icon(COSTUME_ICONS[i] || 'sparkle', 30));
+    btn.appendChild(h('span', { class: 'ft-costume-text' }, h('strong', null, name), h('small', null, label)));
+    wardrobe.appendChild(btn);
   });
   wrap.appendChild(wardrobe);
 
@@ -271,7 +285,7 @@ export function renderAchievementsTab(container: HTMLElement, key: string): void
         h(
           'div',
           { class: 'ul-card' + (earned ? ' is-owned' : '') },
-          h('div', { class: 'ul-card-info' }, h('strong', null, (earned ? '★ ' : '○ ') + a.name), h('small', null, a.goal)),
+          h('div', { class: 'ul-card-info' }, h('strong', null, icon(earned ? 'medal' : 'sparkle', 24), a.name), h('small', null, a.goal)),
           h('span', { class: 'ul-reward-tag' }, `+${a.sparks}星火` + (a.chest ? ' +宝箱' : '')),
         ),
       );

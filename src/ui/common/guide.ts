@@ -104,7 +104,7 @@ function starPractice(box: HTMLElement, ctx: AppContext) {
       button('再练一次', () => starPractice(box, ctx))));
   }));
   box.textContent = '';
-  box.appendChild(h('div', { class: 'gd-meter' }, icon('moonStar', 96), h('strong', null, '这颗星火变暗了')));
+  box.appendChild(h('div', { class: 'gd-meter' }, icon('dailyFlame', 96), h('strong', null, '这颗星火变暗了')));
   box.appendChild(h('div', { class: 'gd-word display' }, q.prompt));
   box.appendChild(h('div', { class: 'gd-answers' }, options));
   box.appendChild(hint);

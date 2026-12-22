@@ -276,7 +276,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       onTap(star, () => { selected = key; ctx.audio.play('tap'); map(); });
       field.appendChild(star);
     });
-    if (!current) field.appendChild(h('div', { class: 'dy-welcome' }, icon('moonStar', 110),
+    if (!current) field.appendChild(h('div', { class: 'dy-welcome' }, icon('dailyFlame', 110),
       h('strong', null, '第一颗星，等你来点亮'), '每练一道新题，星图就多一颗星'));
     chart.appendChild(field);
     chart.appendChild(h('div', { class: 'dy-legend' }, h('span', null, '☆ 待纠正'),

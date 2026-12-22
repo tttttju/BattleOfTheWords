@@ -53,40 +53,171 @@ export const mountHome: MountFn = (root, ctx) => {
   const timers: number[] = [];
   let closeModal: (() => void) | null = null;
 
-  /* 左上角：基础三世界 + 已解锁的学科限定主题 */
+  /* 左上角：基础三世界（≤3 直接横排；解锁限定主题后收起为单按钮 + 主题浮层，避免遮挡工具坞） */
   const worldSwitch = h('div', { class: 'sc-world-switch', role: 'group', 'aria-label': '切换场景主题' });
-  const worldBtns: { id: ThemeId; btn: HTMLButtonElement }[] = [];
-  const availableWorlds: { id: ThemeId; label: string; symbol: IconName }[] = WORLDS.slice();
+  const worldBtns: { id: ThemeId; btn: HTMLButtonElement; check?: SVGSVGElement }[] = [];
+  const availableWorlds: { id: ThemeId; label: string; fullName: string; symbol: IconName }[] = WORLDS.map(w => ({
+    id: w.id,
+    label: w.label,
+    fullName: w.label,
+    symbol: w.symbol,
+  }));
+  const unlockThemeIcons: Record<string, IconName> = {
+    aurora: 'snowflake',
+    abyss: 'wave',
+    scroll: 'scroll',
+    cosmos: 'planet',
+  };
   for (let i = 0; i < UNLOCK_THEMES.length; i++) {
     const ut = UNLOCK_THEMES[i];
     if (p1Unlock.themes.includes(ut.id)) {
-      availableWorlds.push({ id: ut.id, label: ut.name.slice(0, 2), symbol: 'sparkle' });
+      availableWorlds.push({
+        id: ut.id,
+        label: ut.name.slice(0, 2),
+        fullName: ut.name,
+        symbol: unlockThemeIcons[ut.id] || 'sparkle',
+      });
     }
   }
+  const useWorldPopover = availableWorlds.length > 3;
+  let worldTrigger: HTMLButtonElement | null = null;
+  let worldBackdrop: HTMLElement | null = null;
+  let worldPopover: HTMLElement | null = null;
+  let onWorldKey: ((e: KeyboardEvent) => void) | null = null;
+
+  const findWorld = (id: ThemeId) => {
+    for (let i = 0; i < availableWorlds.length; i++) {
+      if (availableWorlds[i].id === id) return availableWorlds[i];
+    }
+    return availableWorlds[0];
+  };
+
+  const closeWorldPopover = (restoreFocus = false) => {
+    if (!worldPopover || worldPopover.hidden) return;
+    worldPopover.hidden = true;
+    if (worldBackdrop) worldBackdrop.hidden = true;
+    if (worldTrigger) {
+      worldTrigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) worldTrigger.focus();
+    }
+  };
+
+  const openWorldPopover = () => {
+    if (!worldPopover || !worldBackdrop || !worldTrigger) return;
+    worldPopover.hidden = false;
+    worldBackdrop.hidden = false;
+    worldTrigger.setAttribute('aria-expanded', 'true');
+  };
+
   const syncWorlds = () => {
     const cur = ctx.settings.theme || 'night';
     for (let i = 0; i < worldBtns.length; i++) {
-      const active = worldBtns[i].id === cur;
-      worldBtns[i].btn.classList.toggle('on', active);
-      worldBtns[i].btn.setAttribute('aria-pressed', String(active));
+      const entry = worldBtns[i];
+      const active = entry.id === cur;
+      entry.btn.classList.toggle('on', active);
+      entry.btn.setAttribute('aria-pressed', String(active));
+      if (entry.check) {
+        entry.check.style.display = active ? '' : 'none';
+      }
+    }
+    if (worldTrigger) {
+      const activeWorld = findWorld(cur);
+      worldTrigger.textContent = '';
+      worldTrigger.appendChild(icon(activeWorld.symbol, 28));
+      worldTrigger.appendChild(h('span', null, activeWorld.label));
+      worldTrigger.appendChild(h('small', { class: 'sc-world-more' }, '换主题 ▾'));
+      worldTrigger.title = '当前主题：' + activeWorld.fullName + '（点按切换）';
     }
   };
-  for (let i = 0; i < availableWorlds.length; i++) {
-    const w = availableWorlds[i];
-    const btn = h(
+
+  if (!useWorldPopover) {
+    for (let i = 0; i < availableWorlds.length; i++) {
+      const w = availableWorlds[i];
+      const btn = h(
+        'button',
+        { class: 'sc-world-btn', type: 'button', title: '切换到' + w.label + '主题' },
+        icon(w.symbol, 26),
+        h('span', null, w.label),
+      ) as HTMLButtonElement;
+      onTap(btn, () => {
+        if ((ctx.settings.theme || 'night') === w.id) return;
+        ctx.audio.play('tap');
+        ctx.updateSettings({ theme: w.id });
+        syncWorlds();
+      });
+      worldBtns.push({ id: w.id, btn });
+      worldSwitch.appendChild(btn);
+    }
+  } else {
+    worldSwitch.classList.add('has-more');
+    worldTrigger = h(
       'button',
-      { class: 'sc-world-btn', type: 'button', title: '切换到' + w.label + '主题' },
-      icon(w.symbol, 26),
-      h('span', null, w.label),
+      {
+        class: 'sc-world-btn on sc-world-trigger',
+        type: 'button',
+        'aria-haspopup': 'true',
+        'aria-expanded': 'false',
+      },
     ) as HTMLButtonElement;
-    onTap(btn, () => {
-      if ((ctx.settings.theme || 'night') === w.id) return;
+    worldSwitch.appendChild(worldTrigger);
+
+    worldBackdrop = h('div', { class: 'sc-world-backdrop', hidden: true });
+    const grid = h('div', { class: 'sc-world-pop-grid' });
+    for (let i = 0; i < availableWorlds.length; i++) {
+      const w = availableWorlds[i];
+      const checkIcon = icon('check', 26);
+      checkIcon.setAttribute('class', 'ui-icon sc-world-opt-check');
+      const opt = h(
+        'button',
+        { class: 'sc-world-btn sc-world-opt', type: 'button', title: '切换到' + w.fullName + '主题' },
+        icon(w.symbol, 30),
+        h('span', null, w.fullName),
+        checkIcon,
+      ) as HTMLButtonElement;
+      onTap(opt, () => {
+        ctx.audio.play('tap');
+        if ((ctx.settings.theme || 'night') !== w.id) {
+          ctx.updateSettings({ theme: w.id });
+          syncWorlds();
+        }
+        closeWorldPopover(true);
+      });
+      worldBtns.push({ id: w.id, btn: opt, check: checkIcon });
+      grid.appendChild(opt);
+    }
+    worldPopover = h(
+      'div',
+      {
+        class: 'sc-world-popover',
+        role: 'dialog',
+        'aria-label': '选择场景主题',
+        hidden: true,
+      },
+      h(
+        'div',
+        { class: 'sc-world-pop-head' },
+        h('span', { class: 'sc-world-pop-title' }, '场景主题'),
+        h('span', { class: 'sc-world-pop-count' }, '已解锁 ' + availableWorlds.length + ' 套'),
+      ),
+      grid,
+    );
+
+    onTap(worldTrigger, () => {
       ctx.audio.play('tap');
-      ctx.updateSettings({ theme: w.id });
-      syncWorlds();
+      if (worldPopover && worldPopover.hidden) openWorldPopover();
+      else closeWorldPopover(false);
     });
-    worldBtns.push({ id: w.id, btn });
-    worldSwitch.appendChild(btn);
+    onTap(worldBackdrop, () => {
+      ctx.audio.play('tap');
+      closeWorldPopover(false);
+    });
+    onWorldKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && worldPopover && !worldPopover.hidden) {
+        e.preventDefault();
+        closeWorldPopover(true);
+      }
+    };
+    document.addEventListener('keydown', onWorldKey);
   }
   syncWorlds();
 
@@ -126,7 +257,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const parentBtn = h(
     'button',
     { class: 'btn sc-theme sc-parent-entry', type: 'button', title: '家长中心' },
-    icon('userPick', 28),
+    icon('parentLock', 28),
     '家长',
     remindDot,
   );
@@ -155,7 +286,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const questBtn = h(
     'button',
     { class: 'btn sc-theme ul-quest-entry', type: 'button', title: '每日任务与星火宝箱' },
-    icon('sparkle', 28),
+    icon('chest', 28),
     '宝箱',
     questBadge,
   );
@@ -208,7 +339,7 @@ export const mountHome: MountFn = (root, ctx) => {
       type: 'button',
       'data-stage': todayPlan.stage,
     },
-    icon('moonStar', 40),
+    icon('dailyFlame', 40),
     h(
       'span',
       { class: 'sc-home-today-copy' },
@@ -239,7 +370,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const soloBtn = h(
     'button',
     { class: 'btn btn-primary sc-home-quick sc-home-solo', type: 'button' },
-    icon('sparkle', 46),
+    icon('soloDuel', 46),
     h('span', { class: 'sc-home-quick-title' }, '一个人打'),
     h('small', { class: 'sc-home-quick-sub' }, '和 AI 搭档练'),
   );
@@ -267,11 +398,13 @@ export const mountHome: MountFn = (root, ctx) => {
   if (reviewInfo.due.length >= REVIEW_MIN) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = false;
-    reviewBtn.textContent = '今日复习 · ' + reviewInfo.due.length;
+    reviewBtn.appendChild(icon('reviewLoop', 34));
+    reviewBtn.appendChild(document.createTextNode('今日复习 · ' + reviewInfo.due.length));
   } else if (reviewInfo.done && reviewInfo.due.length === 0) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = true;
-    reviewBtn.textContent = '今日复习 · 完成';
+    reviewBtn.appendChild(icon('check', 34));
+    reviewBtn.appendChild(document.createTextNode('今日复习 · 完成'));
   } else {
     reviewBtn.hidden = true;
   }
@@ -283,14 +416,14 @@ export const mountHome: MountFn = (root, ctx) => {
   });
 
   const daily = () => ctx.go('daily');
-  const dailyBtn = h('button', { class: 'btn sc-home-sub-btn dy-open', type: 'button' }, icon('moonStar', 34), '每日修炼');
+  const dailyBtn = h('button', { class: 'btn sc-home-sub-btn dy-open', type: 'button' }, icon('dailyFlame', 34), '每日修炼');
   onTap(dailyBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'daily' });
     daily();
   });
 
-  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('sparkle', 34), '星火远征');
+  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('compass', 34), '星火远征');
   onTap(forestBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'forest' });
@@ -301,9 +434,9 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.audio.play('tap');
     guarded(() => ctx.go('setup', { mode }));
   };
-  const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('shield', 34), '双人合作');
+  const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('coopHands', 34), '双人合作');
   onTap(coopBtn, () => { track({ e: 'entry', btn: 'coop' }); setup('coop'); });
-  const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('book', 34), '选题·选角色');
+  const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('sliders', 34), '选题·选角色');
   onTap(duelSetupBtn, () => { track({ e: 'entry', btn: 'duel-setup' }); setup('duel'); });
 
   const collection = () => openCollection(root, ctx, ctx.settings, 'p1', () => ctx.go('home'));
@@ -340,7 +473,7 @@ export const mountHome: MountFn = (root, ctx) => {
       pickBtn.textContent = '';
       pickBtn.appendChild(icon('userPick', 28));
       const label = side === 'p1' ? (n || currentUser) : (n || '选伙伴');
-      pickBtn.appendChild(document.createTextNode((side === 'p1' ? 'P1 · ' : 'P2 · ') + label));
+      pickBtn.appendChild(h('span', { class: 'sc-home-pick-text' }, (side === 'p1' ? 'P1 · ' : 'P2 · ') + label));
     };
     syncPick();
     onTap(pickBtn, (e) => {
@@ -398,6 +531,10 @@ export const mountHome: MountFn = (root, ctx) => {
   }
   root.appendChild(sky);
   root.appendChild(worldSwitch);
+  if (worldBackdrop && worldPopover) {
+    root.appendChild(worldBackdrop);
+    root.appendChild(worldPopover);
+  }
   root.appendChild(
     guideButton(root, ctx, 'home', {
       actions: {
@@ -474,6 +611,11 @@ export const mountHome: MountFn = (root, ctx) => {
   root.appendChild(h('div', { class: 'sc-home-note' }, '一点开打 · 亲子同屏 · 纯离线'));
 
   return () => {
+    if (onWorldKey) {
+      document.removeEventListener('keydown', onWorldKey);
+      onWorldKey = null;
+    }
+    closeWorldPopover(false);
     for (let i = 0; i < timers.length; i++) window.clearTimeout(timers[i]);
     if (closeModal) {
       closeModal();

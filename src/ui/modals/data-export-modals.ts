@@ -37,7 +37,7 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
   const dayRow = h('div', { class: 'sc-parent-modal-actions' });
   const chips: HTMLButtonElement[] = [];
 
-  const dlFull = h('button', { class: 'btn btn-primary', type: 'button' }, icon('book', 32), '下载文件');
+  const dlFull = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载文件');
   const dlSlim = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载精简版');
   const copyBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
   const closeBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '关闭');
@@ -207,7 +207,7 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
   const renderReady = (csv: string, filename: string, rows: number, names: string[], zipFilename: string, zipBytes: Uint8Array) => {
     modal.innerHTML = '';
     const status = h('div', { class: 'sc-parent-modal-msg dim' }, `共 ${rows} 行数据，涉及 ${names.length} 位玩家。文件含真实姓名，请妥善保管。`);
-    const dl = h('button', { class: 'btn btn-primary', type: 'button' }, icon('book', 32), '下载 CSV');
+    const dl = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载 CSV');
     const dlZip = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载 ZIP（多表合一）');
     const copy = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
     const back = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');

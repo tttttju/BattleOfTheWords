@@ -100,7 +100,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
   const guestBtn = h(
     'button',
     { class: 'btn sc-user-guest' + (current && current.guest ? ' is-current' : ''), type: 'button' },
-    icon('sparkle', 38),
+    icon('guestUser', 38),
     GUEST_NAME,
   );
   onTap(guestBtn, () => {
