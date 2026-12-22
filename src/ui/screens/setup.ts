@@ -1,5 +1,5 @@
 import { portraitStyle } from '../common/portrait';
-import { speakName } from '../../audio/beast';
+import { speakName } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
 import { appearanceLevel, profileKey } from '../../core/progression/collection';
 import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/progression/guardians';
@@ -831,7 +831,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
             hero.series.slice(0,2), h('br'), hero.series.slice(2));
           if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
           onTap(b, () => {
-            speakName(hero.id, ctx.settings.muted);
+            speakName(hero.id, ctx.settings.muted || ctx.settings.charVoice === false);
             heroBook(root, ctx, key, GUARDIANS.indexOf(hero), id => {
               set(id);
               persist();

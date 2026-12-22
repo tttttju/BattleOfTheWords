@@ -1,5 +1,5 @@
 import { portraitStyle } from '../common/portrait';
-import { speakName, stopName } from '../../audio/beast';
+import { speakName, stopAll } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel, PALETTE } from './pixiu';
 import type { AppContext } from '../../app';
 import { characterFor, FREE_IDS } from '../../characters';
@@ -40,7 +40,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       if (g.id === 'pixiu') paintPixiu(pic, level);
     };
     showPose(ch.idle);
-    if ('pinyin' in g) onTap(pic, () => speakName(g.id, ctx.settings.muted));
+    if ('pinyin' in g) onTap(pic, () => speakName(g.id, ctx.settings.muted || ctx.settings.charVoice === false));
     const stage = h('div', { class: 'gg-stage' }, pic);
     const controls = h('div', { class: 'gg-row' });
     const panel = h('div', { class: 'gg-panel' });
@@ -48,12 +48,12 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(h('div', { class: 'gg-row' },
       h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
       h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀'),
-      button('返回', () => { stopName(); book.remove(); })));
+      button('返回', () => { stopAll(); book.remove(); })));
     panel.appendChild(h('div', { class: 'gg-row' }, Array.from({length: GUARDIANS.length / 4}, (_,i) =>
-      button(GUARDIANS[i*4].series, () => { stopName(); browse(i*4); }, i === group ? 'gg-on' : ''))));
+      button(GUARDIANS[i*4].series, () => { stopAll(); browse(i*4); }, i === group ? 'gg-on' : ''))));
     panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {
       const locked = !available(hero.id, score);
-      const b = button('', () => { speakName(hero.id, ctx.settings.muted); browse(group*4+i); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
+      const b = button('', () => { speakName(hero.id, ctx.settings.muted || ctx.settings.charVoice === false); browse(group*4+i); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
       b.appendChild(h('img', { src: characterFor(hero.id).portrait, style: portraitStyle(hero.id), alt: '', class: locked ? 'gg-shadow' : '' }));
       if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!, pixiuLevel(key));
       b.appendChild(h('span', null, hero.name, 'pinyin' in hero ? h('small', null, hero.pinyin) : null, h('small', null, locked ?
@@ -66,7 +66,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(controls);
     let armor = false;
     function cast() {
-      stopName();
+      stopAll();
       const canvas = h('canvas');
       stage.textContent = '';
       stage.appendChild(canvas);
@@ -86,7 +86,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       requestAnimationFrame(frame);
     }
     function practice() {
-      stopName();
+      stopAll();
       const game = createPractice('duel');
       function draw() {
         controls.textContent = '';
@@ -127,7 +127,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     }
     controls.appendChild(tryIt);
     if (select && canUse) controls.appendChild(button(score >= g.score ? '选我出战' : '课堂体验',
-      () => { stopName(); book.remove(); select(g.id); }, 'gg-on'));
+      () => { stopAll(); book.remove(); select(g.id); }, 'gg-on'));
   }
   browse(start);
 }

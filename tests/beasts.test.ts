@@ -13,12 +13,12 @@ it('貔貅每级不同色，试穿满级后循环', () => {
 });
 
 it('每页四位同系列，八位瑞兽均有独立的内嵌音频与进阶天赋', () => {
-  const clips = import.meta.glob<string>('../src/assets/beast-voice/*.mp3',{eager:true,import:'default'});
+  const clips = import.meta.glob<string>('../src/assets/char-voice/*.mp3',{eager:true,import:'default'});
   for (let i=0; i<BOOK_ORDER.length; i+=4) {
     expect(new Set(BOOK_ORDER.slice(i,i+4).map(g => g.series)).size).toBe(1);
   }
   for (const g of BOOK_ORDER) if ('pinyin' in g) {
-    expect(clips['../src/assets/beast-voice/'+g.id+'.mp3']).toBeTruthy();
+    expect(clips['../src/assets/char-voice/'+g.id+'-name.mp3']).toBeTruthy();
     expect(createTalent(g.id).hero).toBe(BEAST_TALENTS[g.id]);
   }
 });

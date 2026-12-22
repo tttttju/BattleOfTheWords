@@ -90,6 +90,7 @@ function defaultSettings(): Settings {
     renderMode: 'auto',
     ai: null,
     muted: false,
+    charVoice: true,
     bgm: true,
   };
 }
@@ -245,6 +246,7 @@ export function parseSettings(raw: string | null): Settings {
     if (typeof p.advancedRules === 'boolean') d.advancedRules = p.advancedRules;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
+    if (typeof p.charVoice === 'boolean') d.charVoice = p.charVoice;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
     if (Array.isArray(p.selectedListIds)) {
       d.selectedListIds = p.selectedListIds.filter((id: unknown) => typeof id === 'string');

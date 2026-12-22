@@ -2,7 +2,7 @@ import { coloringCards } from '../../core/progression/coloring';
 import { coloringButton } from './coloring';
 import { portraitStyle } from '../common/portrait';
 import { simpleFx } from '../common/legend';
-import { speakName, stopName } from '../../audio/beast';
+import { speakName, stopAll } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel, PALETTE } from '../common/pixiu';
 import { heroBook } from '../common/guardian-book';
 import { BOOK_ORDER as GUARDIANS, available, progress } from '../../core/progression/guardians';
@@ -127,7 +127,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const earned = cup?.earned;
     head.textContent = '';
     const close = button('返回', () => {
-      stopName();
+      stopAll();
       room.remove();
       behind.forEach(el => el.removeAttribute('inert'));
       ctx.audio.startBgm('lobby');
@@ -169,7 +169,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       const c = characterFor(id, owned && !owned.original ? levelOf(owned.xp) : 1);
       const locked = !available(id, prof.glory.total);
       const b = button('', () => {
-        speakName(id,ctx.settings.muted);
+        speakName(id, ctx.settings.muted || ctx.settings.charVoice === false);
         if (locked) heroBook(root,ctx,key,GUARDIANS.findIndex(g => g.id === id));
         else select(id);
       }, 'cl-hero' + (hero === id ? ' is-on' : ''));

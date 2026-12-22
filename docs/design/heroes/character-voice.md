@@ -222,7 +222,7 @@
 
 ## 运行时接入
 
-新增一个薄模块，和现有 [beast.ts](../../../src/audio/beast.ts) 同构，但补上抢占、避让和开关。
+新增一个薄模块，和现有 `beast.ts`（O03 已迁入 [char-voice.ts](../../../src/audio/char-voice.ts)）同构，但补上抢占、避让和开关。
 
 - **单通道**　`src/audio/char-voice.ts` 暴露 `speak(id, kind)`、`preload(ids)`、`stopAll()`。任何时刻只允许一条在播；`new Audio()` 池复用，一个实例一条，避免连点创建几十个节点（iPad 真机帧率敏感）。
 - **避让**　复用 [speech.ts](../../../src/audio/speech.ts) 的 `beginSpeechDuck()` 机制，`setBgmDuck(true, 'voice')`：BGM 到 25%、SFX 到 55%，250 ms 淡出、180 ms 淡入。只有语音预计超过 400 ms 才避让，短促的"赢啦"不闪避，否则音乐会一直抽气。

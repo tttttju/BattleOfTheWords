@@ -23,7 +23,9 @@
     "budget:check": "node scripts/check/budget-report.mjs",
     "audio:gen": "node scripts/audio/generate-lyria.mjs",
     "audio:build": "node scripts/audio/build-bgm.mjs",
-    "audio:check": "node scripts/audio/build-bgm.mjs --check"
+    "audio:check": "node scripts/audio/build-bgm.mjs --check",
+    "voice:build": "node scripts/voice/build-voice.mjs",
+    "voice:check": "node scripts/voice/check-voice.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
