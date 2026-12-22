@@ -93,6 +93,7 @@ StageRenderer 接口（src/ui/battle/stage/types.ts）
 | T0 首领 | 9 位首领与恶魔 | idle / attack / hit / ko / intro | 全部 |
 
 - T1 可直接用 Mixamo 兼容骨架，其余模板在 Blender 内各做一次。
+- 公共动作库（Mixamo、ActorCore 等）可用于六段通用动作，重定向到模板骨架后按项目比例与体型微调；`ultimate` 与 `awaken` 两段仍单独制作，保持原创（2026-12-22 确认，公共动作库按用户决定不视为破坏原创约束）。
 - 新角色先归模板，再出粗模；模板不适配时先改模板，不为单个角色另起骨架。
 - 每完成 8 位发布一次，2D 贴片兜底保证任意时刻游戏可玩。
 
