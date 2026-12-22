@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Alias, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -71,6 +71,21 @@ function hostedAssets(include3d: boolean): Plugin {
           .join('\n');
         return html.replace('</head>', tags + '\n</head>');
       },
+    },
+    // 首次加载时入口资源请求早于 SW 注册。把构建后的哈希文件名直接写入安装清单。
+    writeBundle({ dir }, bundle) {
+      if (!dir) throw new Error('托管版缺少输出目录');
+      const assets = Object.keys(bundle).filter(name => /\.(js|css)$/.test(name)).sort();
+      if (!assets.some(name => name.endsWith('.js')) || !assets.some(name => name.endsWith('.css'))) {
+        throw new Error('托管版离线清单缺少脚本或样式');
+      }
+      const worker = readFileSync(resolve(__dirname, 'public/sw.js'), 'utf8');
+      const revision = createHash('sha256')
+        .update(readFileSync(resolve(dir, 'index.html')))
+        .update(readFileSync(resolve(dir, 'manifest.webmanifest')))
+        .update(worker).update(JSON.stringify(assets)).digest('hex').slice(0, 16);
+      writeFileSync(resolve(dir, 'sw.js'),
+        `const REVISION = '${revision}';\nconst ASSETS = ${JSON.stringify(assets)};\n` + worker);
     },
     generateBundle() {
       for (const f of files) this.emitFile({ type: 'asset', fileName: f.fileName, source: f.buf });

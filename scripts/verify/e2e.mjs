@@ -694,20 +694,17 @@ async function runHostedBuild(chromePath, hostedDir) {
 
       await tapSelector(cdp, '.sc-user-guest');
       await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '托管版首页');
-      // 触发一次在线重载，让当前页面由已激活的 Service Worker 接管控制权并缓存资源
-      await cdp.send('Page.reload', { ignoreCache: false });
-      await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, 'SW 接管后首页');
-      const controlled = await cdp.eval("Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)");
-      assert.equal(controlled, true, '重载后页面未被 Service Worker 接管');
+      await waitFor(cdp, "Boolean(navigator.serviceWorker.controller)", 10000, '首次加载后 SW 接管');
       checks.push('sw-controlled-page');
 
-      console.log('[hosted 2/3] 切换断网模式重载托管版，验证 PWA 离线恢复 ...');
+      console.log('[hosted 2/3] 首次进入后清空普通缓存，断网验证 PWA 离线恢复 ...');
+      await cdp.send('Network.clearBrowserCache');
       await cdp.send('Network.emulateNetworkConditions', {
         offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
       });
       const tBoot = Date.now();
-      await cdp.send('Page.reload', { ignoreCache: false });
-      await waitFor(cdp, "Boolean(document.querySelector('.sc-home-solo'))", 10000, '断网重载托管版首页');
+      await cdp.send('Page.navigate', { url: url + '?offline-check=1' });
+      await waitFor(cdp, "location.search === '?offline-check=1' && Boolean(document.querySelector('.sc-home-solo'))", 10000, '断网重开托管版首页');
       const bootMs = Date.now() - tBoot;
       console.log(`             托管版断网打开到首页 ${bootMs}ms`);
       checks.push('offline-reload-ok');
