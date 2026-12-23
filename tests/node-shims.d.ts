@@ -22,3 +22,27 @@ declare module 'node:url' {
 declare module '*/check-models.mjs' {
   export function checkGlb(file: string): { errors: string[]; stats: unknown };
 }
+declare module '*/voice-gate.mjs' {
+  export const SLOT_KINDS: string[];
+  export const EXPECTED_OPTIONAL_COUNT: number;
+  export function normalizeVoiceText(text: string): string;
+  export function hashVoiceText(text: string): string;
+  export function hashFileSha256(filePath: string): string;
+  export function readCodeVoiceData(root: string): {
+    codeRoster: Record<string, { name: string; call: string; super: string }>;
+    codeTextBySlot: Record<string, string>;
+    familyIds: string[];
+  };
+  export function readSourcesMap(root: string): Record<string, string>;
+  export function verifyVoiceReleaseGate(root: string): { problems: string[]; slotCount: number; roleCount: number };
+  export function evaluateManifestGate(input: {
+    expectedIds: string[];
+    familyIds: string[];
+    codeTextBySlot: Record<string, string>;
+    sources: Record<string, string>;
+    manifest: { samples: Record<string, unknown>[] };
+    mp3Files: string[];
+    fileHashes: Record<string, string>;
+    beastVoiceDirExists: boolean;
+  }): string[];
+}

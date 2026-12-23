@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { verifyVoiceReleaseGate } from './voice-gate.mjs';
 
 const FFMPEG_BIN = 'ffmpeg';
 const FFPROBE_BIN = 'ffprobe';
@@ -40,6 +41,15 @@ function peak(file) {
 }
 
 async function main() {
+  // 文本哈希与清单完整性门禁（先跑纯文件/哈希校验，任一不符立即失败，不进入耗时的逐条转码探测）。
+  const gate = verifyVoiceReleaseGate(process.cwd());
+  if (gate.problems.length) {
+    console.error('❌ 文本哈希与清单完整性门禁未通过：');
+    for (const p of gate.problems) console.error('  - ' + p);
+    process.exit(1);
+  }
+  console.log(`✅ 文本哈希与清单门禁通过（${gate.roleCount} 位可选角色四槽 = ${gate.slotCount} 槽，音文哈希与成品哈希一致、无孤儿、无 beast-voice 残档）`);
+
   if (!existsSync(OUT)) throw new Error('缺少 ' + OUT);
   const files = readdirSync(OUT).filter(f => f.endsWith('.mp3')).sort();
   if (!files.length) throw new Error('char-voice 目录为空');

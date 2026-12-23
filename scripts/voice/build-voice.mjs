@@ -221,6 +221,32 @@ const SOURCES = {
   'vermilion-call': 'raw/vermilion-call-release.wav',
   'vermilion-super': 'raw/vermilion-super-release.wav',
   'vermilion-end': 'raw/vermilion-end-release.wav',
+
+  // 传说神兽补尾 2 位 + 深海奇兵 4 位（O05 批次 2026-12-23）
+  'basalt-name': 'raw/basalt-name-release.wav',
+  'basalt-call': 'raw/basalt-call-release.wav',
+  'basalt-super': 'raw/basalt-super-release.wav',
+  'basalt-end': 'raw/basalt-end-release.wav',
+  'emperor-name': 'raw/emperor-name-release.wav',
+  'emperor-call': 'raw/emperor-call-release.wav',
+  'emperor-super': 'raw/emperor-super-release.wav',
+  'emperor-end': 'raw/emperor-end-release.wav',
+  'otter-name': 'raw/otter-name-release.wav',
+  'otter-call': 'raw/otter-call-release.wav',
+  'otter-super': 'raw/otter-super-release.wav',
+  'otter-end': 'raw/otter-end-release.wav',
+  'pearl-name': 'raw/pearl-name-release.wav',
+  'pearl-call': 'raw/pearl-call-release.wav',
+  'pearl-super': 'raw/pearl-super-release.wav',
+  'pearl-end': 'raw/pearl-end-release.wav',
+  'penguin-name': 'raw/penguin-name-release.wav',
+  'penguin-call': 'raw/penguin-call-release.wav',
+  'penguin-super': 'raw/penguin-super-release.wav',
+  'penguin-end': 'raw/penguin-end-release.wav',
+  'crab-name': 'raw/crab-name-release.wav',
+  'crab-call': 'raw/crab-call-release.wav',
+  'crab-super': 'raw/crab-super-release.wav',
+  'crab-end': 'raw/crab-end-release.wav',
 };
 
 

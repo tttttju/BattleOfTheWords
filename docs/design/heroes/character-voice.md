@@ -161,7 +161,7 @@
 | 首领与恶魔 10 位（`name`+`super`） | 20 | ≈ 71 KB |
 | **合计上限** | **244** | **≈ 1.06 MB**（base64 内嵌后 ≈ 1.4 MB） |
 
-回血项：撤掉 [`src/assets/beast-voice`](../../../src/assets/beast-voice) 现有 8 条瑞兽名读音（153 KB，单条 15～23 KB），改由新管线出 8 条纯名字约 22 KB，净省 131 KB。完整版 19.0 MB → 约 20.3 MB，精简版不增加（见下）。
+回血项：撤掉原 `src/assets/beast-voice` 现有 8 条瑞兽名读音（153 KB，单条 15～23 KB），改由新管线出 8 条纯名字约 22 KB，净省 131 KB（O05 迁移完成后这 8 个旧 mp3 残档与目录已删除，代码零引用）。完整版 19.0 MB → 约 20.3 MB，精简版不增加（见下）。
 
 超预算时的取舍顺序：先砍 `end`（结算本来有号角和奖励带），再砍 `call`（开场纯装饰），再砍非首批角色的 `super`；**`name` 永不砍**——它是唯一有教学价值的一槽。
 
@@ -253,8 +253,8 @@
 |---|---|
 | `tests/char-voice.test.ts` | 抢占顺序、`name` 连点重播、其余槽同 id 忽略、同族变速跟随玩家侧、muted 静默、缺文件不抛错、lite 空实现 |
 | `scripts/voice/check-voice.mjs` | 单声道 / 22.05 kHz / 32 kbps / 分槽时长（name ≤0.8 s、call ≤1.8 s、super ≤1.15 s、end ≤1.6 s）/ 峰值 ≤ −1 dBFS / 起音 ≤ 150 ms / 无全静音（复用 `check-audio.mjs` 口径） |
-| 文本哈希 | `nameZh`、`voiceLine` 与 `superZh` 变更而未重录即失败 |
-| 清单完整性 | 已启用角色四槽齐备（首领两槽）；`char-voice/` 无孤儿文件；`beast-voice/` 迁移后不留残档 |
+| 文本哈希 | `nameZh`、`voiceLine` 与 `superZh` 变更而未重录即失败（O05 已落地：`voice-gate.mjs` 去标点归一 sha256 `codeHash` 与成品 `mp3Sha256` 写入 `production/voice/manifest.json`，由 `npm run voice:check` 强制执行；`end` 哈希绑定 manifest 实际朗读文本） |
+| 清单完整性 | 已启用角色四槽齐备（首领两槽）；`char-voice/` 无孤儿文件；`beast-voice/` 迁移后不留残档（O05 已落地于 `npm run voice:check`：56 位可选角色四槽 224 槽与 `CHAR_VOICE_FAMILY`、`SOURCES`、mp3 目录四方核对，`beast-voice` 目录已删除；首领与恶魔 10 位两槽待 B04 后录制） |
 | `npm run budget:check` | 记录三构建增量，音频新增 ≤ 1.1 MB |
 | `npm run e2e` | 选人点击后 `<audio>` 拿到正确 src；大招期间 voice 避让生效 |
 | 亲子真机（并入 F04） | 五条：会不会跟着念、嫌不嫌吵、双人同时放会不会抢、静音平板下是否照样能玩、**留一组关语音对照局**（对比再战率与回访，验证语音对北极星的贡献，不能只收"喜不喜欢"） |

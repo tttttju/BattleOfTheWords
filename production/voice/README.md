@@ -11,7 +11,7 @@
 |---|---|---|
 | `raw/` | 文生音频一次直出的 WAV 母带（44.1 kHz 立体声） | 否，本地保留 |
 | `samples/` | 32 kbps AAC 试听版，用于盲听定调 | 是，仅作参考 |
-| `manifest.json` | 每条样音的指令、文本、时长、体积、听辨重点 | 是 |
+| `manifest.json` | 样音与正式四槽清单：指令、文本、母带、`release`、`buildSource`、`codeHash`（去标点文本哈希）、`mp3Sha256`（成品哈希） | 是 |
 
 ## 槽位
 
@@ -32,7 +32,7 @@
 4. `node scripts/voice/check-voice.mjs` 做机械校验，再按方案做人工盲听（名字条 100%，其余抽 20%）。
 5. `npm run voice:build` 归一化并编码入 `src/assets/char-voice/`（需要 `ffmpeg`，参数同
    [production/pronunciation/reencode.mjs](../../scripts/pronunciation/reencode.mjs)：`-ac 1 -ar 22050 -b:a 32k -map_metadata -1`）。
-6. 回填 `manifest.json`：指令、模型、日期、文本哈希、校听结论。
+6. 回填 `manifest.json`：指令、模型、日期、校听结论，并在试听通过后用 `node scripts/voice/refresh-voice-hashes.mjs` 同步 `codeHash` / `mp3Sha256` 等门禁字段。
 
 > 生成指令里的负面约束固定写死：不要背景音乐，不要混响，不要念标题，不要拖长音，不要加笑声。
 > 生僻字读音先按方案里的注音表写进指令，仍读错就换同音引导重生成，不改字幕迁就语音。
@@ -43,3 +43,13 @@
 所以 `samples/` 用 `afconvert -f m4af -d aac@22050 -b 32000 -c 1` 出 32 kbps AAC 试听版。
 体积不能直接对照发布版：`afconvert` 的 m4a 每个文件多约 4.9 KB 容器开销，1 s 短句会翻倍；
 预算一律按 mp3 的 4.2 KB/s 估算。
+
+## 文本哈希与清单门禁（O05 已收口）
+
+`npm run voice:check` 先运行 `scripts/voice/voice-gate.mjs` 做文本哈希与清单完整性门禁，通过后再逐条做机械校验：
+
+1. **名单与清单一致**：`src/characters.ts`（含 `guardians.ts`）的 56 位可选角色四槽共 224 槽，必须与 `CHAR_VOICE_FAMILY`、`build-voice.mjs` 的 `SOURCES`、`src/assets/char-voice/*.mp3` 以及 `manifest.json` 四槽条目一一对应——无缺失、无重复、无孤儿 mp3；旧目录 `src/assets/beast-voice` 不得残存。
+2. **文本哈希（防改了文案没重录）**：`name`/`call`/`super` 的 `codeHash` 必须与代码 `nameZh`/`voiceLine`/`superZh`（guardians 对应 `name`/`voice`/`move`）及 manifest `text` 的去标点归一 sha256 一致。句末 `！`/`。` 差异不误报，字词增删改立即报「文案已改未重录」。`end` 无代码字段，其 `codeHash` 绑定 manifest 记录的实际朗读文本。
+3. **成品哈希绑定**：`mp3Sha256` 必须与磁盘上 `src/assets/char-voice/<id>-<kind>.mp3` 实际字节一致，`release` 与 `buildSource` 与 `SOURCES` 对齐；重编码或替换 mp3 未同步 manifest 即失败。
+
+**重录后的同步顺序**：替换源 WAV 并确认 manifest 条目的 `text` 等于实际录音文本后，依次执行 `npm run voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（自带防误刷保护：若 `text` 与代码字词不一致会拒绝写哈希）→ `npm run voice:check` 与内部 ASR 自检 → 用户试听验收。未获用户验收的条目不得标为验收通过。

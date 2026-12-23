@@ -98,6 +98,16 @@
       "date": "2026-12-23",
       "item": "O05 幻兽骑士4位+青龙/朱雀验收通过（累计 50/56 位）",
       "verdict": "星梦、苍牙、赤虎、翡翠、青龙、朱雀 6 位 24 槽（含 6 条新拟 end 文案）用户回「通过」，四槽定稿；累计 50/56 位可选角色四槽验收通过。"
+    },
+    {
+      "date": "2026-12-23",
+      "item": "O05 最后 6 位可选角色四槽生成完成（56/56 可选角色均已制作，待末批人工验收）",
+      "verdict": "玄武、星耀龙皇、贝贝、小珍珠、冰羽、蟹船长 6 位专属母带+同源四槽共 24 条入库（otter-super 鼻音同化通过微缝修复、crab-super 重出修复、basalt-call 经 F0 与三连 ASR 确认二声 yí）。全库 224 条 voice:check 零豁免全过，lint/typecheck/npm test/build 全过，待用户人工验收末批。"
+    },
+    {
+      "date": "2026-12-23",
+      "item": "O05 最后 6 位可选角色验收通过 + O05 文本哈希与清单门禁收口（56/56 可选角色四槽全部通过）",
+      "verdict": "玄武、星耀龙皇、贝贝、小珍珠、冰羽、蟹船长 6 位 24 槽用户回「通过」，56/56 位可选角色四槽共 224 条全部完成并经用户人工试听验收通过；check-voice.mjs 接入 voice-gate.mjs 文本哈希与清单完整性门禁（224/224 零豁免机械校验通过、codeHash 与 mp3Sha256 全绑定、SOURCES 一致、无孤儿 mp3、beast-voice 残档已清理）；首领与恶魔 10 位按用户拍板保持原方案 name+super 两槽，待 B04 合作演出定稿后再录。"
     }
   ],
   "negativePrompt": "不要背景音乐，不要混响，不要念标题，不要拖长音，不要加笑声",
@@ -125,7 +135,11 @@
       "file": "samples/blaze-super-32k.m4a",
       "seconds": 0.804,
       "bytes": 8026,
-      "listen": "与母带是否同一人、能否在 1.15s 内收住"
+      "listen": "与母带是否同一人、能否在 1.15s 内收住",
+      "release": "src/assets/char-voice/blaze-super.mp3",
+      "buildSource": "samples/blaze-super-32k.m4a",
+      "codeHash": "ae1237b5718d8fff3ce4ba5034fb23291d95a5b5d7e5d251204be7840d9c280c",
+      "mp3Sha256": "58be0bc0b7a75726d2c48c18b8009ada72c6e291e4f670de847433424cb19488"
     },
     {
       "id": "blaze",
@@ -138,7 +152,11 @@
       "file": "samples/blaze-end-32k.m4a",
       "seconds": 0.36,
       "bytes": 5611,
-      "listen": "情绪够不够、是否过短"
+      "listen": "情绪够不够、是否过短",
+      "release": "src/assets/char-voice/blaze-end.mp3",
+      "buildSource": "samples/blaze-end-32k.m4a",
+      "codeHash": "24d538b3de115b3b1b3952a004df1dc9f428f7ab0c6e615aff6871c6d880026b",
+      "mp3Sha256": "c4fba377c9972dfa2aa97bcd76a5ce7ed1f52d99ece3a55e815ef6770dd9809f"
     },
     {
       "id": "frost",
@@ -150,7 +168,11 @@
       "file": "samples/frost-super-32k.m4a",
       "seconds": 1.069,
       "bytes": 9248,
-      "listen": "清冷是否成立、会不会显得没感情"
+      "listen": "清冷是否成立、会不会显得没感情",
+      "release": "src/assets/char-voice/frost-super.mp3",
+      "buildSource": "samples/frost-super-32k.m4a",
+      "codeHash": "fe3230eda7fe9f2950c748e840f91c21f86bfb88c92616b9a8364baf51435a51",
+      "mp3Sha256": "c623b5b00421e4f9cc4d1f44bd249958bdb475c4a2017e626ed37893da07ea97"
     },
     {
       "id": "pixiu",
@@ -163,7 +185,11 @@
       "file": "samples/pixiu-name-32k.m4a",
       "seconds": 1.819,
       "bytes": 12438,
-      "listen": "兽声质感、pí xiū 是否读对"
+      "listen": "兽声质感、pí xiū 是否读对",
+      "release": "src/assets/char-voice/pixiu-call.mp3",
+      "buildSource": "samples/pixiu-name-32k.m4a",
+      "codeHash": "7e6d63e052aa17aeaad251c59a051dc339539bd3457f588a0f65560843ae6d78",
+      "mp3Sha256": "42011660c8de822d9a98adc7216948a9cbb5b0df74cd1b9e068ed541ec263418"
     },
     {
       "id": "xiezhi",
@@ -180,7 +206,10 @@
       "ref": "https://aka.doubaocdn.com/s/IQVRENA3Fj",
       "release": "src/assets/char-voice/xiezhi-call.mp3",
       "rawSeconds": 1.655,
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/xiezhi-call-release.wav",
+      "codeHash": "2a91219a096ec54581c367fa6898401ca0e5ecc5e852c696f15ae6889e4f23a4",
+      "mp3Sha256": "be6c048738f2b2bc4324f277584a011b1484dca54203fcfce12f86ef6a799cfe"
     },
     {
       "id": "tuantuan",
@@ -195,7 +224,10 @@
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
       "ref": "https://aka.doubaocdn.com/s/YCzPCfPZj5",
       "release": "src/assets/char-voice/tuantuan-call.mp3",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tuantuan-call-release.wav",
+      "codeHash": "ae63a89e84bca20b66cdbe4fdc1f305ec4b2300101ff2f5445648c743ee98712",
+      "mp3Sha256": "92e7847f5bb2488069ded7821936ec966926d986539eb4caf05539f35d9ca322"
     },
     {
       "id": "blaze",
@@ -208,7 +240,11 @@
       "file": "samples/blaze-nameonly-32k.m4a",
       "seconds": 0.399,
       "bytes": 6706,
-      "listen": "≤0.8s 达标；连点复读是否干脆"
+      "listen": "≤0.8s 达标；连点复读是否干脆",
+      "release": "src/assets/char-voice/blaze-name.mp3",
+      "buildSource": "samples/blaze-nameonly-32k.m4a",
+      "codeHash": "eaca259f84b26d93ecf1a3e1248574d59721f856e2a397bbedf2ff0a8ec41d7f",
+      "mp3Sha256": "e4f30de9411ec414c4c46152959282c4b63d72700faa5698973e7378ede2f278"
     },
     {
       "id": "pixiu",
@@ -222,7 +258,11 @@
       "file": "samples/pixiu-nameonly-32k.m4a",
       "seconds": 0.68,
       "bytes": 7118,
-      "listen": "≤0.8s 达标；两个字是否清晰拉开、pí xiū 是否读对"
+      "listen": "≤0.8s 达标；两个字是否清晰拉开、pí xiū 是否读对",
+      "release": "src/assets/char-voice/pixiu-name.mp3",
+      "buildSource": "samples/pixiu-nameonly-32k.m4a",
+      "codeHash": "e06b00c60dbc05d9da297c8a47c03b61d6ebe74d1c0dacd0e46754fc367d8f4d",
+      "mp3Sha256": "8d5ae6f9651cf9688b65094bffedf7f3cd3d177aacff8b9ab9626cd6a898d620"
     },
     {
       "id": "frost",
@@ -319,7 +359,11 @@
       "file": "samples/blaze-call-32k.m4a",
       "seconds": 1.135,
       "bytes": 9512,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/blaze-call.mp3",
+      "buildSource": "raw/blaze-call.wav",
+      "codeHash": "4b109d0214743a987a63a17c3887121fb9641c976794e19e1b24b32639bf567d",
+      "mp3Sha256": "61d39b77b48555dc07bcfc01edd7153cf819c0e3fc370bd4fd7ce4bd94d07197"
     },
     {
       "id": "frost",
@@ -332,7 +376,11 @@
       "file": "samples/frost-name-32k.m4a",
       "seconds": 0.44,
       "bytes": 6190,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/frost-name.mp3",
+      "buildSource": "raw/frost-name.wav",
+      "codeHash": "16eda9b1c18fca00318abddb447a3e1a578a4ac24ecf56f320a0a84318f4e18e",
+      "mp3Sha256": "8dee9d3449b8e8a8c8b0acfc061672b86e3b6f5d67800b16651989a91c644423"
     },
     {
       "id": "frost",
@@ -345,7 +393,11 @@
       "file": "samples/frost-call-32k.m4a",
       "seconds": 1.417,
       "bytes": 10546,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/frost-call.mp3",
+      "buildSource": "raw/frost-call.wav",
+      "codeHash": "09b3b4487077eba9b32560efdb1161e8775d73996b89d2f6885cb620c3e5d02a",
+      "mp3Sha256": "2926c2036e434206cb591cb357d62a58a25367135500389c702f1d373d452f2e"
     },
     {
       "id": "frost",
@@ -359,7 +411,11 @@
       "file": "samples/frost-end-32k.m4a",
       "seconds": 1.477,
       "bytes": 11170,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/frost-end.mp3",
+      "buildSource": "raw/frost-end.wav",
+      "codeHash": "e907426674155bf21cfa2a08892cddc37e948ed48c5cc299ac1a06c32d9008e7",
+      "mp3Sha256": "d1e4ddf948bb1dee253b2961f799a82d3f4fc7253353f5e869e4c1fb407cf45a"
     },
     {
       "id": "titan",
@@ -372,7 +428,11 @@
       "file": "samples/titan-name-32k.m4a",
       "seconds": 0.39,
       "bytes": 5842,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/titan-name.mp3",
+      "buildSource": "raw/titan-name.wav",
+      "codeHash": "fbd902626ab0ec85dba2c713c8f595af0fbbcd106cb4a5e65d9289cc5b37182e",
+      "mp3Sha256": "fbb1a7aec4fead6654d231c9cfb8564521e7f3bf6c3094ede0f7fbb32e75141a"
     },
     {
       "id": "titan",
@@ -387,7 +447,11 @@
       "seconds": 1.664,
       "bytes": 7122,
       "listen": "≤1.8s 达标；性格是否成立",
-      "rawSeconds": 1.663
+      "rawSeconds": 1.663,
+      "release": "src/assets/char-voice/titan-call.mp3",
+      "buildSource": "raw/titan-call-release.wav",
+      "codeHash": "ef5228e9107a4d6677d1bb9933674de7cec1bec82bffbfb5d7cec62067a112c0",
+      "mp3Sha256": "6f8aee264b061bcd4f68afc0366e8eff00586e5d944d5e250341df041175476d"
     },
     {
       "id": "titan",
@@ -402,7 +466,11 @@
       "seconds": 1.073,
       "bytes": 4824,
       "listen": "≤1.15s 达标；情绪是否到位",
-      "rawSeconds": 1.072
+      "rawSeconds": 1.072,
+      "release": "src/assets/char-voice/titan-super.mp3",
+      "buildSource": "raw/titan-super-release.wav",
+      "codeHash": "86f424b0551e162a3e367778b6a800f9624f8b0a1dd4bb4987fbf3dd38a3f6e7",
+      "mp3Sha256": "079ecc729ff0c0df59a005ac3c5af1f41771d76eab20ec74594b08f0af68aa75"
     },
     {
       "id": "titan",
@@ -416,7 +484,11 @@
       "file": "samples/titan-end-32k.m4a",
       "seconds": 1.552,
       "bytes": 10978,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/titan-end.mp3",
+      "buildSource": "raw/titan-end.wav",
+      "codeHash": "65def49d3b9422ffb8047aa28207a5e0f7b21405c186a9da3956399c236fcc13",
+      "mp3Sha256": "d997c94bb23c7eab8e27cb32d68069f23d7e6c74b6564194012bdd70c1b6daf1"
     },
     {
       "id": "sprout",
@@ -429,7 +501,11 @@
       "file": "samples/sprout-name-32k.m4a",
       "seconds": 0.504,
       "bytes": 6630,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/sprout-name.mp3",
+      "buildSource": "raw/sprout-name.wav",
+      "codeHash": "753f4549ad065405c1877bf337c7bc897ed266a9bd1afd23fcfb52f9ded3f7f6",
+      "mp3Sha256": "1856e0268d509b027556b376d6a2d4968d20fa4c8beb3121c9d440fc222ea521"
     },
     {
       "id": "sprout",
@@ -442,7 +518,11 @@
       "file": "samples/sprout-call-32k.m4a",
       "seconds": 1.029,
       "bytes": 9147,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/sprout-call.mp3",
+      "buildSource": "raw/sprout-call.wav",
+      "codeHash": "b7942d5131e2a2b54a7372aa311e588f8fff9cc2975dc375dbfe7a377c57b3e6",
+      "mp3Sha256": "183915d4a72fecade00a85b7a6d5020baa0691928c5395dac2447b882c8a1922"
     },
     {
       "id": "sprout",
@@ -455,7 +535,11 @@
       "file": "samples/sprout-super-32k.m4a",
       "seconds": 0.534,
       "bytes": 6578,
-      "listen": "≤1.15s 达标；情绪是否到位"
+      "listen": "≤1.15s 达标；情绪是否到位",
+      "release": "src/assets/char-voice/sprout-super.mp3",
+      "buildSource": "raw/sprout-super.wav",
+      "codeHash": "ce0689638c234cc1918d575a2661b073cd672f92c1822391b4cfc0867fc1f4fe",
+      "mp3Sha256": "bd0f60e05efcd5999e0157a0c148a62e1c0ba6650975f25e22640351af452b2c"
     },
     {
       "id": "sprout",
@@ -469,7 +553,11 @@
       "file": "samples/sprout-end-32k.m4a",
       "seconds": 0.8,
       "bytes": 7781,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/sprout-end.mp3",
+      "buildSource": "raw/sprout-end.wav",
+      "codeHash": "b6603812f8ca3f9f0e6755c2c89c4f40bc451153e57ed912296c4adcf7431a9e",
+      "mp3Sha256": "309251fc250de62a18b1764985fdeb37fe02c9ff68aabd9dcbd26b997073f56b"
     },
     {
       "id": "ink",
@@ -482,7 +570,11 @@
       "file": "samples/ink-name-32k.m4a",
       "seconds": 0.525,
       "bytes": 6612,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/ink-name.mp3",
+      "buildSource": "raw/ink-name.wav",
+      "codeHash": "fe4786177622ed63c28e70766cedf8c61e77e7c56698a8086d1593e5c13972b7",
+      "mp3Sha256": "250bbd18dca6527db007a3588ed40fd314b2e8c146ac9a4ce23a727960317cdf"
     },
     {
       "id": "ink",
@@ -496,7 +588,11 @@
       "file": "samples/ink-call-v3-32k.m4a",
       "seconds": 1.688,
       "bytes": 11905,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/ink-call.mp3",
+      "buildSource": "raw/ink-call-v3.wav",
+      "codeHash": "4c45b7769901e58102e67773de91c28b60a7e223fe5716adf00c74723e67e2c9",
+      "mp3Sha256": "cc4d45eafc4bf80ea3fded8eed4211de277414416a8326109a13b9ce1b7bb653"
     },
     {
       "id": "ink",
@@ -510,7 +606,11 @@
       "file": "samples/ink-super-v5-32k.m4a",
       "seconds": 1.08,
       "bytes": 8380,
-      "listen": "≤1.15s 达标；情绪是否到位"
+      "listen": "≤1.15s 达标；情绪是否到位",
+      "release": "src/assets/char-voice/ink-super.mp3",
+      "buildSource": "raw/ink-super-v5.wav",
+      "codeHash": "40e553dfc0c16c4a6787d3d699e1c5109670f6c0e6cf50323115f3deccb15e6a",
+      "mp3Sha256": "31dc19dad5aa923bb442b6f883f7581dd767e81ddbd453c1d9678772d37f02fc"
     },
     {
       "id": "ink",
@@ -524,7 +624,11 @@
       "file": "samples/ink-end-32k.m4a",
       "seconds": 0.88,
       "bytes": 7592,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/ink-end.mp3",
+      "buildSource": "raw/ink-end.wav",
+      "codeHash": "c36b756067fddb54816deafe06c842d9bc2c246689b991040b482cc69afdcca0",
+      "mp3Sha256": "f87167ae2638d8930974026b3cc2633976761081d85c4df43a5969ac42ad5f97"
     },
     {
       "id": "pixiu",
@@ -538,7 +642,11 @@
       "file": "samples/pixiu-super-32k.m4a",
       "seconds": 1.08,
       "bytes": 8449,
-      "listen": "≤1.15s 达标；情绪是否到位"
+      "listen": "≤1.15s 达标；情绪是否到位",
+      "release": "src/assets/char-voice/pixiu-super.mp3",
+      "buildSource": "raw/pixiu-super.wav",
+      "codeHash": "c126535930f1a7f67878738367a8a4a7899d995c43c385f6324dd42a7483c62b",
+      "mp3Sha256": "08acb559bbe3ddf92801520cce7c01abdfed5a98fcf339cd61d114a3a4d078e8"
     },
     {
       "id": "pixiu",
@@ -553,7 +661,11 @@
       "file": "samples/pixiu-end-32k.m4a",
       "seconds": 0.661,
       "bytes": 6855,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/pixiu-end.mp3",
+      "buildSource": "raw/pixiu-end.wav",
+      "codeHash": "0a9a74d278fd67f94560b26964ea7539155fad05e49745acb0b93f2c888e9716",
+      "mp3Sha256": "71207535b047e989c242e649bf921c4bdf640d6afea4d309ec9d7cb0b567ab82"
     },
     {
       "id": "nova",
@@ -566,7 +678,11 @@
       "file": "samples/nova-name-32k.m4a",
       "seconds": 0.499,
       "bytes": 6389,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/nova-name.mp3",
+      "buildSource": "raw/nova-name.wav",
+      "codeHash": "83e9c51b3d7ade97d596df3f0fc32e87f3830d63bd4de2a8d2cc889d75180ba5",
+      "mp3Sha256": "c512d9bc0215ed28cdd4abf2e2833f40022eaa3c71d495735ef837ef34cead93"
     },
     {
       "id": "nova",
@@ -579,7 +695,11 @@
       "file": "samples/nova-call-32k.m4a",
       "seconds": 1.168,
       "bytes": 9066,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/nova-call.mp3",
+      "buildSource": "raw/nova-call.wav",
+      "codeHash": "4f027fcf1ec987c1518e59e6ec9445406491960b3e29b634341cb084863a988a",
+      "mp3Sha256": "cce4052e10f1bcdf8a8a79f9fa603e31b2df8df79bca46bf3f5ef234ab098fc0"
     },
     {
       "id": "nova",
@@ -592,7 +712,11 @@
       "file": "samples/nova-super-32k.m4a",
       "seconds": 0.484,
       "bytes": 6297,
-      "listen": "≤1.15s 达标；情绪是否到位"
+      "listen": "≤1.15s 达标；情绪是否到位",
+      "release": "src/assets/char-voice/nova-super.mp3",
+      "buildSource": "raw/nova-super.wav",
+      "codeHash": "01b5ce0ce27ca0173f52441d70edd92dcec811a94913c8ca863b21807677c333",
+      "mp3Sha256": "05f618c48b0738ebc432a4025c3c47feee39fbfb48680ec048017ae2f5795234"
     },
     {
       "id": "nova",
@@ -606,7 +730,11 @@
       "file": "samples/nova-end-32k.m4a",
       "seconds": 1.452,
       "bytes": 10777,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/nova-end.mp3",
+      "buildSource": "raw/nova-end.wav",
+      "codeHash": "80f9093582af696960eb0a6236bd0affd79946aec20cb4d8bef18538d8f05f28",
+      "mp3Sha256": "2ba731943479ef0393757abdf0f8f0bcaf6af65af2d769f3487304c2e594388b"
     },
     {
       "id": "zero",
@@ -619,7 +747,11 @@
       "file": "samples/zero-name-32k.m4a",
       "seconds": 0.517,
       "bytes": 6437,
-      "listen": "≤0.8s 达标；与母带是否同一人"
+      "listen": "≤0.8s 达标；与母带是否同一人",
+      "release": "src/assets/char-voice/zero-name.mp3",
+      "buildSource": "raw/zero-name.wav",
+      "codeHash": "e382e96e5b8186e4a4bb71aacfc6ffe2301aa06c2fbc235f6a22affaaacfd710",
+      "mp3Sha256": "ca38fabef650f84a7f73ff83dfb2b51cb20e471574450e4189035c294d58ff4d"
     },
     {
       "id": "zero",
@@ -632,7 +764,11 @@
       "file": "samples/zero-call-32k.m4a",
       "seconds": 1.058,
       "bytes": 9399,
-      "listen": "≤1.8s 达标；性格是否成立"
+      "listen": "≤1.8s 达标；性格是否成立",
+      "release": "src/assets/char-voice/zero-call.mp3",
+      "buildSource": "raw/zero-call.wav",
+      "codeHash": "007fdfd9c51ec8065e7bb19a796b25b489a48644cdf280f227e5dd932c66ea25",
+      "mp3Sha256": "c44ee53e5407b669d979a004e20297c71945c93c5750f86fd3db3ebc52020d3a"
     },
     {
       "id": "zero",
@@ -645,7 +781,11 @@
       "file": "samples/zero-super-32k.m4a",
       "seconds": 1.08,
       "bytes": 8368,
-      "listen": "≤1.15s 达标；情绪是否到位"
+      "listen": "≤1.15s 达标；情绪是否到位",
+      "release": "src/assets/char-voice/zero-super.mp3",
+      "buildSource": "raw/zero-super.wav",
+      "codeHash": "c3833095caf31e283c7eb59b4e24da9304ef2c1e96c09593d88ba0dbbe79f20f",
+      "mp3Sha256": "cfea8b0bde9b4e3ed2efbdf28dea7a2db4a0d3963cd63b479f04c934631b18d1"
     },
     {
       "id": "zero",
@@ -659,7 +799,11 @@
       "file": "samples/zero-end-32k.m4a",
       "seconds": 0.722,
       "bytes": 7478,
-      "listen": "≤1.6s 达标；情绪回报是否成立"
+      "listen": "≤1.6s 达标；情绪回报是否成立",
+      "release": "src/assets/char-voice/zero-end.mp3",
+      "buildSource": "raw/zero-end.wav",
+      "codeHash": "324225eef1d76994dc69ab730f3ef92102ab2a827831625253554b86237bbfe6",
+      "mp3Sha256": "b509ac78a40c2358df70331cc1f381ffc5e29b5c0222ca5a56d95cdc8b5510bf"
     },
     {
       "id": "volt",
@@ -688,7 +832,10 @@
       "rawSeconds": 0.399,
       "bytes": 2002,
       "listen": "四槽同一母带续写；name 单字清晰度、super 四字不吞字、end 文案偏好",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/volt-name.wav",
+      "codeHash": "5de1b913e76a90059b4b868b7fc5217cbdbe83f6aa422b80bb6d173421ad85df",
+      "mp3Sha256": "2b87711963f496492c39e98bc311d044bc15b15617b39db7655f416e377db719"
     },
     {
       "id": "volt",
@@ -704,7 +851,10 @@
       "rawSeconds": 1.108,
       "bytes": 4824,
       "listen": "四槽同一母带续写；name 单字清晰度、super 四字不吞字、end 文案偏好",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/volt-call-v2.wav",
+      "codeHash": "006c2ea2f700e51c5ce0d32158e2f01fea6ed1aa612267c9e9421a586de1ee32",
+      "mp3Sha256": "8ca426bbe71f7cbcd94f76fc03b58115562861e11617ad19622788199dae8e90"
     },
     {
       "id": "volt",
@@ -720,7 +870,10 @@
       "rawSeconds": 1.035,
       "bytes": 4615,
       "listen": "四槽同一母带续写；name 单字清晰度、super 四字不吞字、end 文案偏好",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/volt-super-fix1-at.wav",
+      "codeHash": "1b44f621bb28d7c4fd6fd1df4b8fb163e743d382a6595666669f11010cf2f359",
+      "mp3Sha256": "efb947f03e6075e578b32bca9870ee4180f118a0bdc2fedcf9f32510c85f10bb"
     },
     {
       "id": "volt",
@@ -736,7 +889,10 @@
       "rawSeconds": 1.522,
       "bytes": 6495,
       "listen": "四槽同一母带续写；name 单字清晰度、super 四字不吞字、end 文案偏好",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/volt-end-fix1.wav",
+      "codeHash": "948acd0ebcc58e0f370f280b8d259d28019930be6f4a629efd3b07906a0fd6f6",
+      "mp3Sha256": "97a63c702095646ba2e6a0a657735eb2ea1a90df227fa1f0822e1e7f5bd11e31"
     },
     {
       "id": "tide",
@@ -764,7 +920,10 @@
       "rawSeconds": 0.65,
       "bytes": 3047,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/tide-name-fix1.wav",
+      "codeHash": "0ca1910adf824ac7c406c4d812d604beb3288f0fdcb876bf8580c3bf9b11833c",
+      "mp3Sha256": "e4d18921a989ad3ad49625aeaa2655850085e5111545746bc986299ce46a54a8"
     },
     {
       "id": "tide",
@@ -780,7 +939,10 @@
       "rawSeconds": 1.674,
       "bytes": 7122,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/tide-call-tight.wav",
+      "codeHash": "18d0e3776f0d702df9e34cff1b65e988ba9559f3291678700d794ff3887e4c8c",
+      "mp3Sha256": "87eaa3eaf3d2f68656fd88bac73b4595599a3b07bb220ff5903e330455c6391c"
     },
     {
       "id": "tide",
@@ -796,7 +958,10 @@
       "rawSeconds": 1.028,
       "bytes": 4615,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/tide-super-fix1-at.wav",
+      "codeHash": "1eaea6beb929c489d4b7942e3fea2b699b7b40eae2b081a467f0d81e0528f19a",
+      "mp3Sha256": "61cecf32ba8d510adb7c23e02845e914195cbe9ab6197e604705a7a936f75755"
     },
     {
       "id": "tide",
@@ -812,7 +977,10 @@
       "rawSeconds": 1.442,
       "bytes": 6182,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/tide-end-fix1.wav",
+      "codeHash": "8482fe8b7558b4ea503abecb3bb4b59a0c4ea43befd9c246171e21f7200f7cec",
+      "mp3Sha256": "bedb4f341d4723827c9d7bd1708158c44eb37b8f01ff0f902fdb3391733f6287"
     },
     {
       "id": "breeze",
@@ -840,7 +1008,10 @@
       "rawSeconds": 0.334,
       "bytes": 1689,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/breeze-name.wav",
+      "codeHash": "be65bd5518aedced9763ef098bca00376ef4606cd1b3ac47b342d1f603471dc7",
+      "mp3Sha256": "ee6c7106b148c8c03a8317bae090cb33ec8cf60aca418c275aa472b9d23e239a"
     },
     {
       "id": "breeze",
@@ -856,7 +1027,10 @@
       "rawSeconds": 1.446,
       "bytes": 5973,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/breeze-call-tight.wav",
+      "codeHash": "8959a26298094862fb23dc8d9122b37cca814a64d04c6d778b05781bb88cb314",
+      "mp3Sha256": "c697655c209a488641d11420b5cc24857ddd95ae47d9ee9db31808ffc035a94a"
     },
     {
       "id": "breeze",
@@ -872,7 +1046,10 @@
       "rawSeconds": 1.018,
       "bytes": 4510,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/breeze-super-fix1-at.wav",
+      "codeHash": "63f1afd41fd03b99137347867ebd497c5208e6f2b8f47c8da14015da36c2c334",
+      "mp3Sha256": "7f085e52d0f0285ce0fc0a4f3d7ac556c6699f014842470a730f0f8c516ad786"
     },
     {
       "id": "breeze",
@@ -888,7 +1065,10 @@
       "rawSeconds": 1.123,
       "bytes": 4928,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/breeze-end.wav",
+      "codeHash": "2a46125fb22c0aa048976dc29b6aa1be596d19382256d96b1070f32a1910f484",
+      "mp3Sha256": "14a71e97a5e23fab4b4eb17b1a1273547b242ef897c9938f4d29896099105de5"
     },
     {
       "id": "dune",
@@ -916,7 +1096,10 @@
       "rawSeconds": 0.555,
       "bytes": 2629,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/dune-name-fix1.wav",
+      "codeHash": "e3b9205e078c29597928876500b1cc02bc26b24af696b5b9a86b3f1298561cdb",
+      "mp3Sha256": "97c767cf2a78133f41d991d0951990864220a7456212ad2bd0d5bb03b4126712"
     },
     {
       "id": "dune",
@@ -932,7 +1115,10 @@
       "rawSeconds": 1.665,
       "bytes": 7018,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/dune-call-tight.wav",
+      "codeHash": "2e3a8826bff69e29aa026e787f9f064828421cc2dc7f8973ce1073d90b26cc97",
+      "mp3Sha256": "33cf8c41febf43f43acdb0bfd993d3c9a0a8bb90e47afe27cfd4c4c4ea7b62dc"
     },
     {
       "id": "dune",
@@ -948,7 +1134,10 @@
       "rawSeconds": 1.034,
       "bytes": 4615,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/dune-super-fix1-at.wav",
+      "codeHash": "eab99fc7f3141fae5fe08533a57332f058fbd780702190a31a155ec6bb43ebfc",
+      "mp3Sha256": "464f554368c520989344c90e4b91ff85f2b40f114a2c6b5f78ec34b34dc3f6b3"
     },
     {
       "id": "dune",
@@ -964,7 +1153,10 @@
       "rawSeconds": 1.195,
       "bytes": 5137,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/dune-end-fix1.wav",
+      "codeHash": "d9bc2602ff1ca1a161ed9b09250f2a5095559bdf01c9040d2f989a948b2d0f42",
+      "mp3Sha256": "963e91769074929c54a99cdb0eb950535ca6e30e6a1459fe670519b6f943a80e"
     },
     {
       "id": "chime",
@@ -992,7 +1184,10 @@
       "rawSeconds": 0.43,
       "bytes": 2107,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/chime-name.wav",
+      "codeHash": "bec69dd92eb83823378565c47926de5ac24ca963d2394ba205b19ee5ecfd8fb5",
+      "mp3Sha256": "d790e91ac4e3b3298ab1a397eec583d502fb6c6ec80d61e8cd3ee5942d2ae2ea"
     },
     {
       "id": "chime",
@@ -1008,7 +1203,10 @@
       "rawSeconds": 1.271,
       "bytes": 5555,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/chime-call-tight.wav",
+      "codeHash": "421c219dfe759b0c2205c6bab7642f799abe1a1e443604ced4710b3c1497c093",
+      "mp3Sha256": "b9c00e392719b28b3f99b1ebc81a6cd71ab8332f1015242971495a0342d80a46"
     },
     {
       "id": "chime",
@@ -1024,7 +1222,10 @@
       "rawSeconds": 1.048,
       "bytes": 4719,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/chime-super-fix4a-trim.wav",
+      "codeHash": "5e25f22a75e4954b45ea21005c08d99936819d160a833f7bc7ae657f53a6b55e",
+      "mp3Sha256": "75df448037f49b4845a2f2633643083ca749a3fb4554e05f1f36dc09cee81cdd"
     },
     {
       "id": "chime",
@@ -1040,7 +1241,10 @@
       "rawSeconds": 1.437,
       "bytes": 6077,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/chime-end-fix1.wav",
+      "codeHash": "feb309fbc58d51fcf0d42ff0ab4499514cc48f1da5458ce88eaf3ad729a00816",
+      "mp3Sha256": "a538bc621746098f950c3e99a41f73bf18298ee0bcbc48ce4739af6795da0da1"
     },
     {
       "id": "luna",
@@ -1068,7 +1272,10 @@
       "rawSeconds": 0.39,
       "bytes": 2002,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/luna-name.wav",
+      "codeHash": "1625179badc027f0d0a26df9da3d4ae1be4483cc0a9365e54faab22fbe250055",
+      "mp3Sha256": "b64b58f27ac6ac036e4898b1d8950f9bedf5b441c99f7f37c6a36886c8d564ae"
     },
     {
       "id": "luna",
@@ -1084,7 +1291,10 @@
       "rawSeconds": 1.21,
       "bytes": 5346,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/luna-call.wav",
+      "codeHash": "f7ca071aee975adbdccf925bc0800cfa7f9c1a7d919a0c4e2b7d7f452ca4dcd0",
+      "mp3Sha256": "7b7775b953fc63b83d9047fc2bfc911f41ee29595f5da652369cdfeaa9c9638f"
     },
     {
       "id": "luna",
@@ -1100,7 +1310,10 @@
       "rawSeconds": 1.019,
       "bytes": 4510,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/luna-super-fix1-at.wav",
+      "codeHash": "50d0fd94dee6b885fcdecea1eb13ef96a251f27f0a1acc433cecc89d04c5b582",
+      "mp3Sha256": "ba01c8f459e2361005ba76c83f8b5724597a32ec837eed6e473db44e5632d91e"
     },
     {
       "id": "luna",
@@ -1116,7 +1329,10 @@
       "rawSeconds": 1.143,
       "bytes": 5033,
       "listen": "与同批母带是否同一人、槽内文字是否完整无吞字、时长与响度听感",
-      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过"
+      "note": "第 1～6 位批次（含 12 条修复版），用户 2026-12-22 回复「这一批通过了」验收通过",
+      "buildSource": "raw/luna-end-v2.wav",
+      "codeHash": "c0467ef9399ea82b6993950f3e3785c25675a6349a7d6ced3dfdad37d6034497",
+      "mp3Sha256": "9c1801c759d66b2baeca14d7f14d0a098f82057723e42752420b6fb7894f50d0"
     },
     {
       "id": "qilin",
@@ -1145,7 +1361,10 @@
       "rawSeconds": 0.651,
       "bytes": 2943,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/qilin-name-release.wav",
+      "codeHash": "6d9b17e27fe6a791025dfbfa9e72bbc1e4dd48179fb44a35e0cb9b835a5e6d9b",
+      "mp3Sha256": "34d47c588d712a81cdf08faa203d306b7137cb2c73c3a6c734df225dc540f1ef"
     },
     {
       "id": "qilin",
@@ -1161,7 +1380,10 @@
       "rawSeconds": 1.595,
       "bytes": 6704,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/qilin-call-release.wav",
+      "codeHash": "0ee667b22e4b677299d7475806dbcf9125c08026e54de3a253ee5944b0e8e3e5",
+      "mp3Sha256": "884265113ec16a63a159063175eb4d4387ef484ca61c85cbb6597f84c8cc6db5"
     },
     {
       "id": "qilin",
@@ -1177,7 +1399,10 @@
       "rawSeconds": 1.065,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/qilin-super-release.wav",
+      "codeHash": "e22878ee2e42e0d2b29f997522079e37cf4fb04202b954fed9ddc574f7cbc1fb",
+      "mp3Sha256": "4e9f53832c509be39d6b7c1957e1108f5dd7e0b11cd8a03b3de6079d08da63ba"
     },
     {
       "id": "qilin",
@@ -1193,7 +1418,10 @@
       "rawSeconds": 0.978,
       "bytes": 4301,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/qilin-end-release.wav",
+      "codeHash": "3a51dfcc3005c7a1a5d2c0ba12549f85d68cff305cc65f7e1990875d17e8e065",
+      "mp3Sha256": "2ec91c8a5482dbb6c81279528afa10334a66fcd136423fe5d858ca9e9e47ef6c"
     },
     {
       "id": "baize",
@@ -1222,7 +1450,10 @@
       "rawSeconds": 0.631,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/baize-name-release.wav",
+      "codeHash": "29b442fd7e20be2a478c0666524f96d2bd145366e89b42abae439e99d3b031ab",
+      "mp3Sha256": "9eb8ba50eddceb2038b87c7faaa0a09a1939735b517f205f124bcc41b4546f72"
     },
     {
       "id": "baize",
@@ -1238,7 +1469,10 @@
       "rawSeconds": 1.593,
       "bytes": 6809,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/baize-call-release.wav",
+      "codeHash": "65967394b47c7e80dc20bbefd237f873a2fcb88139b6e632c70ba49e3df2eb4a",
+      "mp3Sha256": "ef95b477f14c40bc9e71f99eb8484ceaaaab2651e3d1c5d16335ac82586c506f"
     },
     {
       "id": "baize",
@@ -1254,7 +1488,10 @@
       "rawSeconds": 1.054,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/baize-super-release.wav",
+      "codeHash": "ffd11aab3912e53b737ce8f39d9b2e20326f0835177b08ef9be83d75eb23ab4a",
+      "mp3Sha256": "c1a05bc08f06e232380533b75a827ef7c717cdbccc58b799cec73dc4323395f7"
     },
     {
       "id": "baize",
@@ -1270,7 +1507,10 @@
       "rawSeconds": 1.379,
       "bytes": 5973,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/baize-end-release.wav",
+      "codeHash": "ecede173ef3b8ae89891209a23eab2d4e306885696139b0cdbb28001ecc3b132",
+      "mp3Sha256": "ddbdbca7cfbe4a9a7146fbf09973f8a0f0d089a58b880cafa6221c37937d71a4"
     },
     {
       "id": "jiuwei",
@@ -1299,7 +1539,10 @@
       "rawSeconds": 0.689,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/jiuwei-name-release.wav",
+      "codeHash": "b53334d8a8680a8609652e32058ce403e215b3ac6b067c180003794b18e8ecd1",
+      "mp3Sha256": "938be4297d51e69fe5f02164556be0124122a4f420d172546f339c7d3b3f9c72"
     },
     {
       "id": "jiuwei",
@@ -1315,7 +1558,10 @@
       "rawSeconds": 1.59,
       "bytes": 6809,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/jiuwei-call-release.wav",
+      "codeHash": "8da6928a56beb399270fed4a3435ecaebbebdd8b400812c5f6ff81198907582f",
+      "mp3Sha256": "eeea85d9d7edeb322737efaa1e1e1e3ced0b89e42e8b0ddbafd892be6782d839"
     },
     {
       "id": "jiuwei",
@@ -1331,7 +1577,10 @@
       "rawSeconds": 1.06,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/jiuwei-super-release.wav",
+      "codeHash": "5f08bf5df23a29b4dd54a7b61fb43b5e5599db19a4030cf1118da98ac9620492",
+      "mp3Sha256": "61281dc09c132b52be81c3b4c71b082c6465f87c870ba54acdafa0b93f8475ac"
     },
     {
       "id": "jiuwei",
@@ -1347,7 +1596,10 @@
       "rawSeconds": 1.444,
       "bytes": 6182,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/jiuwei-end-release.wav",
+      "codeHash": "0d235ea4cf7572fb0dc341209b940acd152e09d8f1d32b0d7f356c9d6ae6ca26",
+      "mp3Sha256": "00a99c518bb56fabb627a0c6b740011bedf6185bf24308423b7300abca93d93b"
     },
     {
       "id": "suanni",
@@ -1376,7 +1628,10 @@
       "rawSeconds": 0.636,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/suanni-name-release.wav",
+      "codeHash": "7ec7303db8fd9879483184d0f3526e9deffa4d9daa69e207658f70e6ac97147b",
+      "mp3Sha256": "85b3dd295b71a5e60e9dbb90c7881363cd80dbd95f35a7de7d5e018f1c77032d"
     },
     {
       "id": "suanni",
@@ -1392,7 +1647,10 @@
       "rawSeconds": 1.609,
       "bytes": 6913,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/suanni-call-release.wav",
+      "codeHash": "a0f784aeff68d0ab50fb13521237be3c05d7ce44bafeaeaebc6273e2c7007f6c",
+      "mp3Sha256": "18fa2e2d945529e5e30cc170fe66d281b3f1aae18a62875a39a14724c2fd602a"
     },
     {
       "id": "suanni",
@@ -1408,7 +1666,10 @@
       "rawSeconds": 1.057,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/suanni-super-release.wav",
+      "codeHash": "ef482636549a46c289f18f4dfcfb059492cb2794050f2bb87fe898a28e03c5f8",
+      "mp3Sha256": "b4d2478db175760aecc326f04ed11b8ae464f01d31453756156c7116810dc87e"
     },
     {
       "id": "suanni",
@@ -1424,7 +1685,10 @@
       "rawSeconds": 1.345,
       "bytes": 5764,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/suanni-end-release.wav",
+      "codeHash": "ac82c24e420413e17d84e1e31559453332f0222bfc07060fdbd61bd7b7b1b6b5",
+      "mp3Sha256": "c47f90d1491b24d759511d96aef517c8ea00b3fd39c2e5b4e4fcf2b663be0d15"
     },
     {
       "id": "xiezhi",
@@ -1453,7 +1717,10 @@
       "rawSeconds": 0.663,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/xiezhi-name-release.wav",
+      "codeHash": "6d0fa6c084d53298132c727706253750bd2ecd50095e8bfcd64eb84948ad8cb7",
+      "mp3Sha256": "7c4d2e1dbc49808683ecb6a07c286ea2917c94c1c38aadeb9b31b6f793a41116"
     },
     {
       "id": "xiezhi",
@@ -1469,7 +1736,10 @@
       "rawSeconds": 1.072,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/xiezhi-super-release.wav",
+      "codeHash": "6b9fc8a46dd296f829a554a066dceaa60203b6e4cfc5b0ee7f4d6850bbfe1e80",
+      "mp3Sha256": "f1b1d4da7732066cf5e0586f29eeddca69c9d41347d1cca3f09917619b14e761"
     },
     {
       "id": "xiezhi",
@@ -1485,7 +1755,10 @@
       "rawSeconds": 1.122,
       "bytes": 4928,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/xiezhi-end-release.wav",
+      "codeHash": "0dfa2c479e6b33efa5c7f98db74ee13718bb247960aaeaac525730ab4364ba8c",
+      "mp3Sha256": "946271ea8b6f059449557997ee290f656bb0d8e07ab68c2a49e2b2a74007d8fa"
     },
     {
       "id": "diting",
@@ -1514,7 +1787,10 @@
       "rawSeconds": 0.639,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/diting-name-release.wav",
+      "codeHash": "71f9ded09d3498db2daed4800a04530fde218857d33a41a0807b632c0d25808d",
+      "mp3Sha256": "897e4dc0217e448956df41dd71e5176b0446fb2e12784169f76013131d77b0bc"
     },
     {
       "id": "diting",
@@ -1530,7 +1806,10 @@
       "rawSeconds": 1.64,
       "bytes": 7018,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/diting-call-release.wav",
+      "codeHash": "77e77b9f4fad0fe2c80241e3fa80b18e5d50ac9fb040ffba5db85b234a17c539",
+      "mp3Sha256": "7ce4bbb77e561bc8d9d9d4bf9916c564dbc92c699d5259764ce07a918616877d"
     },
     {
       "id": "diting",
@@ -1546,7 +1825,10 @@
       "rawSeconds": 1.082,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/diting-super-release.wav",
+      "codeHash": "8729134e099ca7a40e3f44d8ba3d5888e056e9070c80fcf4dfca3a2bf897ce97",
+      "mp3Sha256": "f69c75f4614d14e76d94e65e325b11bdd1c67ffb51003aece3451fc8d22a0ac6"
     },
     {
       "id": "diting",
@@ -1562,7 +1844,10 @@
       "rawSeconds": 1.426,
       "bytes": 6182,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/diting-end-release.wav",
+      "codeHash": "dce8e5cdd6616b4a2aa438353596d35229cbc5b51d59a059087b504c76d69aad",
+      "mp3Sha256": "91f37e36f13b627b02c158fad84ed183b4d3828ff9297471e10212830dc64420"
     },
     {
       "id": "yinglong",
@@ -1591,7 +1876,10 @@
       "rawSeconds": 0.647,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/yinglong-name-release.wav",
+      "codeHash": "eba52b0f9fd9e505cb804c8eb8fd828ca0cdb330b291cfae7d3c70ac06daf71d",
+      "mp3Sha256": "df171f7e4a63904a1e5bc8f03370099af8845c01e911806089bbb221734f7afa"
     },
     {
       "id": "yinglong",
@@ -1607,7 +1895,10 @@
       "rawSeconds": 1.632,
       "bytes": 6913,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/yinglong-call-release.wav",
+      "codeHash": "0d5ebd5b93657b0a3ef11d1cf0ca0fde2b834dc9631c37f4300b2d16f798f557",
+      "mp3Sha256": "ad486fff329c69397e9183bb75177b858a9c0fbb730e92cb13dc459322c23712"
     },
     {
       "id": "yinglong",
@@ -1623,7 +1914,10 @@
       "rawSeconds": 1.05,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/yinglong-super-release.wav",
+      "codeHash": "8105a276d4d564aeb4df1a83f44513fb8bc9f4ccc3bf6269c765e87fd7599233",
+      "mp3Sha256": "03f7625ce034d78218865b7f4c7650eb5554e417eea49e370034d2164a13ff48"
     },
     {
       "id": "yinglong",
@@ -1639,7 +1933,10 @@
       "rawSeconds": 1.258,
       "bytes": 5346,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚",
-      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）"
+      "note": "用户 2026-12-23 人工验证通过：瑞兽四槽全重录替换旧迁移方案（call/super/end 为新增）",
+      "buildSource": "raw/yinglong-end-release.wav",
+      "codeHash": "8d6456ec686067de40a48b9f8a56f6ba82f248f47041e5f87005873ba844480e",
+      "mp3Sha256": "54423cac2d21f296e73fba1ea5852137295098fc458a5479c3fa5598e785bab0"
     },
     {
       "id": "wukong",
@@ -1667,7 +1964,10 @@
       "seconds": 0.487,
       "bytes": 2420,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听确认：候选 A 可以（返工验收通过）"
+      "note": "用户 2026-12-23 人工试听确认：候选 A 可以（返工验收通过）",
+      "buildSource": "raw/wukong-name-release.wav",
+      "codeHash": "2f8267a89ad55e6b6ccc4831c09edd812a53e8086c49c33d7eb1ae014dd1ea59",
+      "mp3Sha256": "866bbe3d5d3d156228ceeec9e143ab9fc4257567c476850d89f99d427849c237"
     },
     {
       "id": "wukong",
@@ -1682,7 +1982,10 @@
       "seconds": 1.185,
       "bytes": 5242,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）"
+      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）",
+      "buildSource": "raw/wukong-call-release.wav",
+      "codeHash": "da3ba6f069ee27c00ce7c9500154a566cb69a1e1035599b73f47ddebd2b4bb01",
+      "mp3Sha256": "3da78a214f654e90c76f731f739d152f911ecd3acab1e912b34f47dc10cffbc7"
     },
     {
       "id": "wukong",
@@ -1697,7 +2000,10 @@
       "seconds": 0.97,
       "bytes": 4406,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）"
+      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）",
+      "buildSource": "raw/wukong-super-release.wav",
+      "codeHash": "5d4822358a42a1a4f055319286a2998cf423ca8d77e7bee5058f6281b0721851",
+      "mp3Sha256": "f9715bf27440385ebd041734d2d2f6972df8ea58fc41e3274e65da41bef7f2d4"
     },
     {
       "id": "wukong",
@@ -1712,7 +2018,10 @@
       "seconds": 1.262,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）"
+      "note": "用户 2026-12-23 人工验收通过（仅 wukong-name 不合格，其余 3 槽通过）",
+      "buildSource": "raw/wukong-end-release.wav",
+      "codeHash": "9254516745196bae6a71574c6b047fad418e9bcf7247bde24c4c0367bc7ba4ba",
+      "mp3Sha256": "d93b38cb7928599b9fd71646924d878667087139862680cff852863c99185005"
     },
     {
       "id": "bajie",
@@ -1740,7 +2049,10 @@
       "seconds": 0.538,
       "bytes": 2629,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bajie-name-release.wav",
+      "codeHash": "413c06bcef7c934d06ea3e3ebbc4803e576bd9ba49184a931d485c9ce3049f7c",
+      "mp3Sha256": "18a3790498c3583762ee3d5c43ca84d8eb1bb1dcad1bf639d1d9732451e5d4da"
     },
     {
       "id": "bajie",
@@ -1755,7 +2067,10 @@
       "seconds": 1.305,
       "bytes": 5659,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bajie-call-release.wav",
+      "codeHash": "0437bc913043c9a992abbd48083e7c1dbcdcebc6c0d7778a2a008f4c0b173f8a",
+      "mp3Sha256": "ce3555c9435d5cb4e4e8197085a0c154069bf9c6c4f712a41bcef152082ac6c3"
     },
     {
       "id": "bajie",
@@ -1770,7 +2085,10 @@
       "seconds": 1.114,
       "bytes": 4928,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bajie-super-release.wav",
+      "codeHash": "7e853ff05841a940ee50a3f15fcfa8967df694884738fb61473b0783bfe6660e",
+      "mp3Sha256": "a5c809a16be9e261172fca8957745bd5062037dd172e16a7679e17f85465f835"
     },
     {
       "id": "bajie",
@@ -1785,7 +2103,10 @@
       "seconds": 1.305,
       "bytes": 5659,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bajie-end-release.wav",
+      "codeHash": "212c2d317dfc7751b794a62ea5acd5522707aa3a5300278923e60da4583dd666",
+      "mp3Sha256": "528192c3b8a81f73574a963ce03c04081c12459a8f001e0c496b6589a572a035"
     },
     {
       "id": "wujing",
@@ -1813,7 +2134,10 @@
       "seconds": 0.388,
       "bytes": 2002,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/wujing-name-release.wav",
+      "codeHash": "bcdd5f4f807af136a2faad854f13f31c1631c500a12f8b4824a86ad8a0e852a7",
+      "mp3Sha256": "9a8ecefb2fdc834c97a5035a89eee5a243f379c2526a5a1c80159f0189d12c0e"
     },
     {
       "id": "wujing",
@@ -1828,7 +2152,10 @@
       "seconds": 1.257,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/wujing-call-release.wav",
+      "codeHash": "5476c5d56bfe22ed6037d9eb075d87d66c7c0e04f04f52ab40ec4e8b11de53f4",
+      "mp3Sha256": "39982e3f4fb1d720c77204e84fda9ac11db06b9714b174251911925ed878dee0"
     },
     {
       "id": "wujing",
@@ -1843,7 +2170,10 @@
       "seconds": 1.057,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/wujing-super-release.wav",
+      "codeHash": "671de7b370f35183480fb63d0d3cdfb5f55e81ac7c3bdc9a7e00a43d50a790eb",
+      "mp3Sha256": "dd94bc9225e73c49f2fc8119e43146d216e8ab4b73532700771e4e0455134683"
     },
     {
       "id": "wujing",
@@ -1858,7 +2188,10 @@
       "seconds": 1.17,
       "bytes": 5137,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/wujing-end-release.wav",
+      "codeHash": "d663a6b46dda68f13835e879b775cad3caf3631054405ec9daaf884dfc087eb8",
+      "mp3Sha256": "c40491c60581d3a4107b81195dd649b2960dfb21557be0c29a8b5036c3b02a4d"
     },
     {
       "id": "bailong",
@@ -1886,7 +2219,10 @@
       "seconds": 0.498,
       "bytes": 2525,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bailong-name-release.wav",
+      "codeHash": "c10756e3ca2eeec98a2c399ace043d961cf74732b73c961c1f9e26d74ee226dc",
+      "mp3Sha256": "a0a7a70b3ace36a7777d9f49b931448c08c4135cdf32b0759768218146183abe"
     },
     {
       "id": "bailong",
@@ -1901,7 +2237,10 @@
       "seconds": 1.183,
       "bytes": 5242,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bailong-call-release.wav",
+      "codeHash": "5b2402e775c6b991eab195f6924b370dee88b66024254214d09304bcd7e889e1",
+      "mp3Sha256": "0f83a607dd1d5b098360c856bc44d38995c62fa4a4343cee48a905d6f77b2314"
     },
     {
       "id": "bailong",
@@ -1916,7 +2255,10 @@
       "seconds": 1.059,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bailong-super-release.wav",
+      "codeHash": "c307c083950c74c8e772a76af499f8d5630cc86b4128c4cf56c7a1bd466029c3",
+      "mp3Sha256": "46eff4c411a3458f634b5c8d300449eb9883f4abb7adea271fd72482667a00be"
     },
     {
       "id": "bailong",
@@ -1931,7 +2273,10 @@
       "seconds": 1.462,
       "bytes": 6286,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bailong-end-release.wav",
+      "codeHash": "0c20c665473b88a300eab1a0321ab29b00837b5ed526b42178bd8656cb6b5668",
+      "mp3Sha256": "b7fbaa3d5414168d2bcb86b3f51e1729802bfcb610d24e5c4c94475252ea2846"
     },
     {
       "id": "tieshan",
@@ -1959,7 +2304,10 @@
       "seconds": 0.48,
       "bytes": 2420,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/tieshan-name-release.wav",
+      "codeHash": "1eba7717605f68589bba8d6ce77443add3bc155824540b90bef7e784bcc9fd2f",
+      "mp3Sha256": "18a3af5f01e4cfb7c2f82b28f15885a5a761ee45e4e21dbc11e44a914400b7b2"
     },
     {
       "id": "tieshan",
@@ -1974,7 +2322,10 @@
       "seconds": 1.498,
       "bytes": 6495,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/tieshan-call-release.wav",
+      "codeHash": "6b3fd3bdc61aa84e555be471fb83a004502cd83d2fb31fb4d9b9330611f3fce3",
+      "mp3Sha256": "4d382f3e439fcb6bb8102cd28fec05ce020552a06501a01c14434c994e82ce73"
     },
     {
       "id": "tieshan",
@@ -1989,7 +2340,10 @@
       "seconds": 1.07,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/tieshan-super-release.wav",
+      "codeHash": "c95b3ffe6731700bdc1ca5b0f0c1c3dff00ef6e0ef8b056f08ed09195417c7bd",
+      "mp3Sha256": "6d56f966d764b6c8b4d6cf496afd260a38197562a9e0da7592f0719a71cd7c85"
     },
     {
       "id": "tieshan",
@@ -2004,7 +2358,10 @@
       "seconds": 1.033,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/tieshan-end-release.wav",
+      "codeHash": "b0668a582db7c1dfefe65d134755aa011829fb7da8accb8244bca2714279ee1a",
+      "mp3Sha256": "51d5f87ba0b625e61ff7ded134953f31dd7c4931b12bc535140551a5f87ead63"
     },
     {
       "id": "bullking",
@@ -2032,7 +2389,10 @@
       "seconds": 0.646,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bullking-name-release.wav",
+      "codeHash": "a7bee35f18c1c7824622061bd4943898b3a418ea2f386dd83590aad2531cb056",
+      "mp3Sha256": "44dbd0b1aa72a64c979c470ea188ac102a7c62673d03b906bfdc22d088f3486d"
     },
     {
       "id": "bullking",
@@ -2047,7 +2407,10 @@
       "seconds": 1.766,
       "bytes": 7540,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bullking-call-release.wav",
+      "codeHash": "6799d9c9b1a59718c2e06611d0a8cc458176591051c4c214e34343176e5c3aba",
+      "mp3Sha256": "7e866c6b8ea09b227318fe21c2653638e3e21b01ceb5d6367fc9bb55470cb79b"
     },
     {
       "id": "bullking",
@@ -2062,7 +2425,10 @@
       "seconds": 1.11,
       "bytes": 4928,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bullking-super-release.wav",
+      "codeHash": "b8054b3c5af9094a68ec686d8eb7bb156e7f6c9781893a9ec0c07bf58478befe",
+      "mp3Sha256": "b5d5f764297d7b4c3b16d1cc847687d07ce47aa0069b068161f18e1ad13ae07a"
     },
     {
       "id": "bullking",
@@ -2077,7 +2443,10 @@
       "seconds": 1.343,
       "bytes": 5868,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/bullking-end-release.wav",
+      "codeHash": "7191829dd98ee57c220545175b4669825f72ff391ba5a6764a2d9c4044e9d602",
+      "mp3Sha256": "65741982fc12e4a13d9e5b906dcd35fcdfb81c051405ef0bab66f190560fd66b"
     },
     {
       "id": "erlang",
@@ -2105,7 +2474,10 @@
       "seconds": 0.566,
       "bytes": 2734,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/erlang-name-release.wav",
+      "codeHash": "97bb77defa37bd991762c21f58f88784571eeb07091ac663b174416e959e7a21",
+      "mp3Sha256": "567bb7960773c1b4c95de244d4d5f26ef114f606123ec42315687dc8f1686d98"
     },
     {
       "id": "erlang",
@@ -2120,7 +2492,10 @@
       "seconds": 1.256,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/erlang-call-release.wav",
+      "codeHash": "672a2b859096c83d67ea3133326b1ac97b1828774190077f8eb0e8b50e9bf997",
+      "mp3Sha256": "73ef13f20e815c2b224ced6d95d45b25a2826615a07544203fec7485cd59d262"
     },
     {
       "id": "erlang",
@@ -2135,7 +2510,10 @@
       "seconds": 1.06,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/erlang-super-release.wav",
+      "codeHash": "2ffd7311867279b4460f79bbb8cedc17bd0b0b58ffcb85fcd6b98983c4f17f1d",
+      "mp3Sha256": "a8048ec8602dd1f36dfa6b9f5263757d3dbe1070dbe36c65c257669efca44512"
     },
     {
       "id": "erlang",
@@ -2150,7 +2528,10 @@
       "seconds": 1.182,
       "bytes": 5242,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/erlang-end-release.wav",
+      "codeHash": "fe247ba3d9c071c4435e6e44f13c789e69f43faa55fadd579654acbd07e5adfc",
+      "mp3Sha256": "e9bdb8a9880db04cd7a1c0c5782eccb38de6f65525df8aaf203fcdd52c81c17d"
     },
     {
       "id": "nezha",
@@ -2178,7 +2559,10 @@
       "seconds": 0.493,
       "bytes": 2420,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/nezha-name-release.wav",
+      "codeHash": "974e2444291e482d71a669e52316bdc4951c0b16232eb61a7c41e38989b01a0d",
+      "mp3Sha256": "a4a98cec5bed9c47ecd9b42343cf1900e12b5147067a66c3d6438aa8dda28d0f"
     },
     {
       "id": "nezha",
@@ -2193,7 +2577,10 @@
       "seconds": 1.436,
       "bytes": 6182,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/nezha-call-release.wav",
+      "codeHash": "1f8ab0b9464925694004bc5eac64bc5747737f429a8805480b0efc1c3d98831d",
+      "mp3Sha256": "ed374b071351ddc42939325b1e0b4cc56603d5ba0cdd1ef618f9e01cc1678b2a"
     },
     {
       "id": "nezha",
@@ -2208,7 +2595,10 @@
       "seconds": 1.047,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/nezha-super-release.wav",
+      "codeHash": "f825d98e97ffe6103936eb2f9facb1652a5544e4491c2bf5af601ce81d71b54a",
+      "mp3Sha256": "7c9b35496a24f08b2206ba3f6e078ce80e6fd59fda39bd5f7b4b1b02f7907e82"
     },
     {
       "id": "nezha",
@@ -2223,7 +2613,10 @@
       "seconds": 1.103,
       "bytes": 4928,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工验收通过（西游记批）"
+      "note": "用户 2026-12-23 人工验收通过（西游记批）",
+      "buildSource": "raw/nezha-end-release.wav",
+      "codeHash": "79a5c521b2c8d528639b0a6819c7e0a6b8b14e1e142e9a83c6444d2a0a40a0dc",
+      "mp3Sha256": "dca6bb3478ef8551a5dbe40a3145d483851d851e249fd619f64ea36af1b388f8"
     },
     {
       "id": "jingwei",
@@ -2251,7 +2644,10 @@
       "seconds": 0.726,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/jingwei-name-release.wav",
+      "codeHash": "b402786f5184257a216e3fca450a76695d5f745472034623d1e06f9fc35be7be",
+      "mp3Sha256": "48b217fea475cff0b3c3eac16372e4c235a1e5b4f0fd7a6c27c371c249d4dc00"
     },
     {
       "id": "jingwei",
@@ -2266,7 +2662,10 @@
       "seconds": 1.666,
       "bytes": 7122,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/jingwei-call-release.wav",
+      "codeHash": "b431f3c8deda4693eacced8454bb3260b99717f9303596d6156f4ef4d0f03f8a",
+      "mp3Sha256": "6b5fe58c7855c912a7eb5ee946807f1d895c785b57106ee331b0bbacf2edcb7e"
     },
     {
       "id": "jingwei",
@@ -2281,7 +2680,10 @@
       "seconds": 1.039,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/jingwei-super-release.wav",
+      "codeHash": "0fd2aaf8b8ed07ecf58b6f77ec8d6aa2f91f31498d470be16a3da4551e8e2ccf",
+      "mp3Sha256": "bf4ae8b7a2125d5159d866a42bad08df6941213849bc914ce1f7ed8a1ddeb74c"
     },
     {
       "id": "jingwei",
@@ -2296,7 +2698,10 @@
       "seconds": 1.346,
       "bytes": 5868,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/jingwei-end-release.wav",
+      "codeHash": "704bc853fa938813085f243ff07a739867665b6b32b1f011852dbe9169119c00",
+      "mp3Sha256": "1874292669416d10a801d24cff0b5014fe7d9556ec3cbdb4bbc59aefcbc53e83"
     },
     {
       "id": "kui",
@@ -2324,7 +2729,10 @@
       "seconds": 0.704,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/kui-name-release.wav",
+      "codeHash": "95b1648294c71410bcb07355fec112d0b2bd3a5c7295a5a079a5c1b58a2ee311",
+      "mp3Sha256": "ae0e02d5d1451cdda714463fe98a4b0de1c946a3b29bcac385d214b4ce32d89b"
     },
     {
       "id": "kui",
@@ -2339,7 +2747,10 @@
       "seconds": 1.343,
       "bytes": 5868,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/kui-call-release.wav",
+      "codeHash": "0c2d21bdfaad96d218fc4299613dd8a3875926adfebe85bca6169833ab6b9dd2",
+      "mp3Sha256": "8a11950c487123b7573c4a3563ab733da713f16b48ade323efbccf4dc95113f7"
     },
     {
       "id": "kui",
@@ -2354,7 +2765,10 @@
       "seconds": 1.088,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/kui-super-release.wav",
+      "codeHash": "98522a390a081ffee8333fff17ca8802b96ef3e46dd1608ba908472e56376f44",
+      "mp3Sha256": "5139e66bb853a386fa8a72e2da9f0f564f68ef5472eaa6d36ac3927f111810a6"
     },
     {
       "id": "kui",
@@ -2369,7 +2783,10 @@
       "seconds": 1.485,
       "bytes": 6391,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/kui-end-release.wav",
+      "codeHash": "245bf160d0055a5ff14202352bcd90c1dc1046fe51877f7a38fe798d7a511727",
+      "mp3Sha256": "1757210d3b85e26e34d38cc443e8620e5be9f0cbfcc3256a5a9806dfd1168a0e"
     },
     {
       "id": "luwu",
@@ -2397,7 +2814,10 @@
       "seconds": 0.707,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luwu-name-release.wav",
+      "codeHash": "8b52fa99229e37fac494707532c934e1bac6ec78cfa6beb29b0742dad18e64d0",
+      "mp3Sha256": "1e0077e642982be8f4d5b674e908b517e332756775e3d441bc7abe00835df5e9"
     },
     {
       "id": "luwu",
@@ -2412,7 +2832,10 @@
       "seconds": 1.507,
       "bytes": 6495,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luwu-call-release.wav",
+      "codeHash": "f534cea91d89075b76301d716bb0c3bd5c81ee4c31a9bdf4d5a9170669848cfc",
+      "mp3Sha256": "6145f01b8c386c844c6c1da60c843a1b84071cb9abdfc4eca8c48b552f452e9b"
     },
     {
       "id": "luwu",
@@ -2427,7 +2850,10 @@
       "seconds": 1.09,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luwu-super-release.wav",
+      "codeHash": "91a5c752d633eb03ebc55d82b526a8cd674ebdb9085d28e7baf18c70008420e8",
+      "mp3Sha256": "a84a09166f98a0c14c78db4095407844b60fb1473c9e1ef14693095c6bc1318e"
     },
     {
       "id": "luwu",
@@ -2442,7 +2868,10 @@
       "seconds": 1.168,
       "bytes": 5137,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luwu-end-release.wav",
+      "codeHash": "e7f7744e91142fc297440f4dd39805862ff3cf8442dff8ad5df41a5f5406d4da",
+      "mp3Sha256": "48f95729da0587050f7ad28aa875ac11a24e10f052f4e24b6558c9d4c4427cda"
     },
     {
       "id": "bifang",
@@ -2470,7 +2899,10 @@
       "seconds": 0.703,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bifang-name-release.wav",
+      "codeHash": "7135a10a08f4f2f17898567d7b4a68b89ad527cb884d824ba3efd149c8208b8b",
+      "mp3Sha256": "d559944a3f86994ced5f9c0f052b134ac15d926c9624754bfb806b59294c7ef4"
     },
     {
       "id": "bifang",
@@ -2485,7 +2917,10 @@
       "seconds": 1.497,
       "bytes": 6495,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bifang-call-release.wav",
+      "codeHash": "0054a795247b3c2968ebe52046cf2900e5f70e02c7063032285d0f9fad425b50",
+      "mp3Sha256": "773444eb78edccdf0938661508df9362624deade43cda37df406b98870b0dfb3"
     },
     {
       "id": "bifang",
@@ -2500,7 +2935,10 @@
       "seconds": 1.029,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bifang-super-release.wav",
+      "codeHash": "1fa7b1987de5708272e70b3feec9a70aa6cf1a9385aab431baa43f25dc03f739",
+      "mp3Sha256": "de65522e7cf0069ba85c1b40a3a8bc6ba44719b569bfca6e4584c3ba84966acd"
     },
     {
       "id": "bifang",
@@ -2515,7 +2953,10 @@
       "seconds": 1.204,
       "bytes": 5346,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bifang-end-release.wav",
+      "codeHash": "e4c39e4632097be59053a360a7bdc3ecea1f36eb43149455c2b07560f75c75e3",
+      "mp3Sha256": "b5e8f87ccb5e65ce8d9df8f5aa89f2a89ad7cbcd7fa6e2a3983cfd69002ea34f"
     },
     {
       "id": "dijiang",
@@ -2543,7 +2984,10 @@
       "seconds": 0.705,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/dijiang-name-release.wav",
+      "codeHash": "76e99d6799bab68caca0e32ec5655d990a8c6549235079999dec19a03aa5077d",
+      "mp3Sha256": "91d8d7a3ab80b40c363fb7f59f7fc9d8e3f40431623c46f9a4e40bbe26080ac1"
     },
     {
       "id": "dijiang",
@@ -2558,7 +3002,10 @@
       "seconds": 1.658,
       "bytes": 7122,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/dijiang-call-release.wav",
+      "codeHash": "9947864a48beb28d69b814dc049b0c33df00cf531bf468e532b1a354e391c671",
+      "mp3Sha256": "acd1d68ea30ceb3bf8ae6aa76428eb233f677290defad95d2e801a0c0ef20e5b"
     },
     {
       "id": "dijiang",
@@ -2573,7 +3020,10 @@
       "seconds": 1.076,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/dijiang-super-release.wav",
+      "codeHash": "4c4802961b061e00643168b9be4d3ed7623a4086edf149317104eee6303bf7a9",
+      "mp3Sha256": "6739d49b953af5fe234b3e79bf0426ada2b94cbe138901de4210f730bbcbc76d"
     },
     {
       "id": "dijiang",
@@ -2588,7 +3038,10 @@
       "seconds": 1.423,
       "bytes": 6182,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/dijiang-end-release.wav",
+      "codeHash": "f3f8a6107fa6551233a813538036ee565f62b182279d0f014791edf8a506a628",
+      "mp3Sha256": "d555c10749ae4f604452924e39f8ca30594c08c0604465ca87687dac43d37707"
     },
     {
       "id": "bo",
@@ -2616,7 +3069,10 @@
       "seconds": 0.511,
       "bytes": 2525,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bo-name-release.wav",
+      "codeHash": "e79c127fccf089a557de96ea246966e64bde36e4a878c8eedcefdd09e88b9625",
+      "mp3Sha256": "736f660ea43693d67651b38a4d764bd3d99b829669f504a7f09d8ee70c2ffb2f"
     },
     {
       "id": "bo",
@@ -2631,7 +3087,10 @@
       "seconds": 1.325,
       "bytes": 5764,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bo-call-release.wav",
+      "codeHash": "a0512fc4b5b0afbf2870184c227fd1cf75e344f56aaa5434f469fd4cb59a9ca1",
+      "mp3Sha256": "b8425184ffbf2b25fd9564e1cd54be19aa8cdb63f4036f52e8190ddb3d995898"
     },
     {
       "id": "bo",
@@ -2646,7 +3105,10 @@
       "seconds": 1.044,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bo-super-release.wav",
+      "codeHash": "e0a52b3ad8e319ad9b68d0b9b0ab54836667ba077172abcc19cc77cd4d7b6061",
+      "mp3Sha256": "e2f92fae8b44905714775494025be4c08e62f754118ea7f4ba18dd5a13b92040"
     },
     {
       "id": "bo",
@@ -2661,7 +3123,10 @@
       "seconds": 1.324,
       "bytes": 5764,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/bo-end-release.wav",
+      "codeHash": "1e102ca0caf25e8654df4837257bf503794d2baf41187d14d433fbe7fd0107c4",
+      "mp3Sha256": "885165ab9afc771416a884d406d3ac5a78ca128be73557edb4fc495c546e042f"
     },
     {
       "id": "huan",
@@ -2689,7 +3154,10 @@
       "seconds": 0.467,
       "bytes": 2316,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/huan-name-release.wav",
+      "codeHash": "fdf18009a74c59edb3341397737ebf23fdf35a007ebb2d7722411e2d7c2d3b5c",
+      "mp3Sha256": "76ecb3ab8b1fc2a847f0aff8f6b50b5af7da1cf3d49ab7b6ea0b581433b70330"
     },
     {
       "id": "huan",
@@ -2704,7 +3172,10 @@
       "seconds": 1.383,
       "bytes": 5973,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/huan-call-release.wav",
+      "codeHash": "b2bdd99834f0b7f92f2f04a72a376987479f27c95f36abe03877ef6ea56febdf",
+      "mp3Sha256": "02259662db61b76070d43430c174bdeb810a80895fa2d991fa3f93edb58632be"
     },
     {
       "id": "huan",
@@ -2719,7 +3190,10 @@
       "seconds": 1.058,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/huan-super-release.wav",
+      "codeHash": "a5d01b2bb2f609bcf3ebc97ebeff4b24e556747cc33bd48fbe4e308612a2b5d5",
+      "mp3Sha256": "3e99f539742b730f92fec06a5d24ccd30957ffc9f0c6701cc0f38740da0b026f"
     },
     {
       "id": "huan",
@@ -2734,7 +3208,10 @@
       "seconds": 1.276,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/huan-end-release.wav",
+      "codeHash": "cc008e85ed134c7a99ff286204ef7193f5385e8b404b4f24ab2a3f8b869c57f0",
+      "mp3Sha256": "26ed5f07f3bf6f776808dff13ceef7522a112f5098baac9d565b9c5836fc8298"
     },
     {
       "id": "luoyu",
@@ -2762,7 +3239,10 @@
       "seconds": 0.773,
       "bytes": 3570,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luoyu-name-release.wav",
+      "codeHash": "c7d0084dccb907d382731e5f79d4690e9d0a09880d9780e1116e82aecb87514f",
+      "mp3Sha256": "ef3d5244a63b62b5ee1eae6464055a668b6e8eb0516197482bcda39ed8fcdb65"
     },
     {
       "id": "luoyu",
@@ -2777,7 +3257,10 @@
       "seconds": 1.631,
       "bytes": 7018,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luoyu-call-release.wav",
+      "codeHash": "08e18caf6bd978c948a61e6013996a288896dd3c62ee5050ac5bf041207daa4e",
+      "mp3Sha256": "011357078ee68f59bd5425964687afd36cfb159b7b688f21ce1e24eed2c85acf"
     },
     {
       "id": "luoyu",
@@ -2792,7 +3275,10 @@
       "seconds": 1.084,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luoyu-super-release.wav",
+      "codeHash": "f2e63e01226e13dcf04a7a069f3a09ca93129ea37d679ce91e43bb5f7bf7fb92",
+      "mp3Sha256": "49b2ce8445a1862941006d30b795f146c6758cd1dc6d7b6cefae2f972fe6e376"
     },
     {
       "id": "luoyu",
@@ -2807,7 +3293,10 @@
       "seconds": 1.429,
       "bytes": 6182,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（全满意，含 end 文案）",
+      "buildSource": "raw/luoyu-end-release.wav",
+      "codeHash": "6347b421078e176817fff4d9f9952fdd107b1eecfe956b2f2524b01e6a9f715c",
+      "mp3Sha256": "9112ec989829812a62f8dd2ce3bb36b524a974093cf18b0281c15fe5e30e6c69"
     },
     {
       "id": "tuantuan",
@@ -2835,7 +3324,10 @@
       "seconds": 0.64,
       "bytes": 3047,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tuantuan-name-release.wav",
+      "codeHash": "20c98c256707e14b6dd5d848efe77b56b227f727294cb80940e6814b976d508f",
+      "mp3Sha256": "f540791ccb9651575529464fca4f8fcd3304bbf63f9263277e6f22642c068387"
     },
     {
       "id": "tuantuan",
@@ -2850,7 +3342,10 @@
       "seconds": 1.058,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tuantuan-super-release.wav",
+      "codeHash": "23dbc3991c98968e3f82e45d09ce770f5556d4c55744cd23a598b6591ec776f3",
+      "mp3Sha256": "f03d79596e7ccc1b5b9831a97ae6831a2dd80a9a9495d4eee8ac016fd5989662"
     },
     {
       "id": "tuantuan",
@@ -2865,7 +3360,10 @@
       "seconds": 1.288,
       "bytes": 5659,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tuantuan-end-release.wav",
+      "codeHash": "d1b9d02a99269d7d1eec810288f887fbc41b73e4def461d765ec10732ce35725",
+      "mp3Sha256": "93d39273a7733776c6bf5f26607757c33b90461d0f03b968a4fdb4761f3fdbb4"
     },
     {
       "id": "paopao",
@@ -2893,7 +3391,10 @@
       "seconds": 0.658,
       "bytes": 3152,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/paopao-name-release.wav",
+      "codeHash": "1c8191e71b5c9782291ee7e699a89fc73da73bdbb5e87213eed2c299595ef321",
+      "mp3Sha256": "c5dd232a1964f7faf9ec5410095a6a60dd4b9207a6025929bffa582926bc0196"
     },
     {
       "id": "paopao",
@@ -2908,7 +3409,10 @@
       "seconds": 1.378,
       "bytes": 5973,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/paopao-call-release.wav",
+      "codeHash": "567609b9dd7f6ad187f590d60f3371b7fc543f874c546358b11661f0f47b6106",
+      "mp3Sha256": "2ab26b316f8764f142161dd37b238cc26e9e49c72221e040223511098dc9922d"
     },
     {
       "id": "paopao",
@@ -2923,7 +3427,10 @@
       "seconds": 1.062,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/paopao-super-release.wav",
+      "codeHash": "1b4baf5635a0c30e05bee425d9d8f8b4c699ffd021261d9c85d3023b818744de",
+      "mp3Sha256": "2316baae9285122b0705605f8e00bc0fa907c75de0e93e4ff468011a15e9b278"
     },
     {
       "id": "paopao",
@@ -2938,7 +3445,10 @@
       "seconds": 1.324,
       "bytes": 5764,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/paopao-end-release.wav",
+      "codeHash": "9651d44a552ccd85a3baaa61214dcf8c63b65ad0c9410d637e02a7de877eb312",
+      "mp3Sha256": "93f4496a1b8035b0cf18e918c7d4cca82b6c0ec1a1a43ab614226ba43c624e7f"
     },
     {
       "id": "tangtang",
@@ -2966,7 +3476,10 @@
       "seconds": 0.658,
       "bytes": 3152,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tangtang-name-release.wav",
+      "codeHash": "2c7feb021c8205e5c7242ecb09bf35dec45bce484c8fd59dba365c0f0641a525",
+      "mp3Sha256": "d4882c4ff03ce24477a9ef6a3487b63de6f11ae1771745249513528fb7c01190"
     },
     {
       "id": "tangtang",
@@ -2981,7 +3494,10 @@
       "seconds": 1.3,
       "bytes": 5659,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tangtang-call-release.wav",
+      "codeHash": "99b0032627324206ebc79970610bcae2a00f23d70b6c0b83e20a5e8c4e11e052",
+      "mp3Sha256": "e930622e93e2814f2cd59b20bc6edee3778f9f257815328aedc43c6835ab9096"
     },
     {
       "id": "tangtang",
@@ -2996,7 +3512,10 @@
       "seconds": 1.027,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tangtang-super-release.wav",
+      "codeHash": "e3e63b6355dd33c5deeffc7ae98cbd98bc2e7464e2805162f8cafe387fb1f92f",
+      "mp3Sha256": "f779a59d7014bf207a2e847caaf52d6a8494ee9ae29c079cfdd3e0b8c957c484"
     },
     {
       "id": "tangtang",
@@ -3011,7 +3530,10 @@
       "seconds": 1.388,
       "bytes": 6077,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/tangtang-end-release.wav",
+      "codeHash": "282ffd19c25c48cb08eae1316450b56388914adf6c19ed91f041ae38cc6d3593",
+      "mp3Sha256": "5201f536e8226beaa2a065e10a459458f7fccf80e2ea8dbe047781cc201d8346"
     },
     {
       "id": "dou",
@@ -3039,7 +3561,10 @@
       "seconds": 0.691,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/dou-name-release.wav",
+      "codeHash": "31ef618a1be95a67a13a348ec6473c91dd9f43a903d369ce3f773593b1819058",
+      "mp3Sha256": "68b6770a14a3b21947a8ca9df5450fc21c3dfce652cb74c817943c7ab521c74a"
     },
     {
       "id": "dou",
@@ -3054,7 +3579,10 @@
       "seconds": 1.477,
       "bytes": 6391,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/dou-call-release.wav",
+      "codeHash": "b4eb4aac69b447ac3e2fb05890922f6fb4cc4dcecc5ff41dd9687af6c0bde6fa",
+      "mp3Sha256": "1170a36dc4553595e2e1c3fffe339bca860827714f2ea28d47ba30f4f8cd9f85"
     },
     {
       "id": "dou",
@@ -3069,7 +3597,10 @@
       "seconds": 1.029,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/dou-super-release.wav",
+      "codeHash": "301d12a828046554fad8280d0bc60420c099c6db61a5cbf04f9ba5008b8268ad",
+      "mp3Sha256": "b22d30ea290db55d69224af67318a29180570bb85f0848c638aedbb16da968c9"
     },
     {
       "id": "dou",
@@ -3084,7 +3615,10 @@
       "seconds": 1.377,
       "bytes": 5973,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/dou-end-release.wav",
+      "codeHash": "919fb8c91531157f08aa182ef6467786cccfdea33c02f79d5e236ec516956e4c",
+      "mp3Sha256": "eda37dc146a898801fa475a8bddc5af35309084910a8fcca90784d8a1baebb00"
     },
     {
       "id": "bao",
@@ -3112,7 +3646,10 @@
       "seconds": 0.682,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/bao-name-release.wav",
+      "codeHash": "677bb44940b75e2f95106410acca61f2cb756c05006d929260bd223a9a4fa121",
+      "mp3Sha256": "f45289f6f3d9dd7878931d797d5076ff22f60110fbc74161417b255200390af7"
     },
     {
       "id": "bao",
@@ -3127,7 +3664,10 @@
       "seconds": 1.596,
       "bytes": 6913,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/bao-call-release.wav",
+      "codeHash": "70a65b15bdc4c030d95207b47d2eda76ba5e47e9679493232ac51f89748889d9",
+      "mp3Sha256": "c5cae50a37152d96dd2910abb047f092d9e7d738e4474380ef84fc61b589ba18"
     },
     {
       "id": "bao",
@@ -3142,7 +3682,10 @@
       "seconds": 1.021,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/bao-super-release.wav",
+      "codeHash": "4e47e692b8de28c0ddb9c7e5078a57abc608f1989b52acca482f1a1d1f83fd96",
+      "mp3Sha256": "c0a08127495c805a485876441e6ac2c6ba0b101f455fbf5c3f8a374f38bdf5a8"
     },
     {
       "id": "bao",
@@ -3157,7 +3700,10 @@
       "seconds": 1.289,
       "bytes": 5659,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/bao-end-release.wav",
+      "codeHash": "84718e0544971f56ce0afbe4484b719b1713808387151dc4791284b45a897ab3",
+      "mp3Sha256": "863429f944a702c901c020c52e76a27bb8e7afd2e4ca643fdd49c0383249d1e7"
     },
     {
       "id": "shark",
@@ -3185,7 +3731,10 @@
       "seconds": 0.675,
       "bytes": 3152,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/shark-name-release.wav",
+      "codeHash": "20c4079d9f17238f747578f4dc139d0ac66a6b58c7301ed5698f8197a389c59a",
+      "mp3Sha256": "ad98b8ea6f208da5d2c17223a66a50802545f83a03ad43444e08d1cd7e1055b1"
     },
     {
       "id": "shark",
@@ -3200,7 +3749,10 @@
       "seconds": 1.391,
       "bytes": 6077,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/shark-call-release.wav",
+      "codeHash": "fe72ebdfcd9d1a481ce626d40ad59d70cc5595de7880faed7b21dd319ddf60c2",
+      "mp3Sha256": "28ea8148ddc01d0804ccfee3fea58b6dfdfd35b103e5847e685e1015c70e7c37"
     },
     {
       "id": "shark",
@@ -3215,7 +3767,10 @@
       "seconds": 1.012,
       "bytes": 4510,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/shark-super-release.wav",
+      "codeHash": "e68b2e3688d5e48911f50ce704ab0d6862eb74824e3c46b58f010bbbe5f1750b",
+      "mp3Sha256": "f1deb7d7f0f0bfa6e6d3768ae9e9318593b0861c005f7769c86417ae3f47c9b7"
     },
     {
       "id": "shark",
@@ -3230,7 +3785,10 @@
       "seconds": 1.276,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/shark-end-release.wav",
+      "codeHash": "5e5f331fce60bd9e5bd39bd9ec6608c79be9bebd543d96986dd9e70bf7bac420",
+      "mp3Sha256": "6cd0c9e68bdc1f9289b07eb7691887567a31bf20acd57e6f07f804cdd8752627"
     },
     {
       "id": "falcon",
@@ -3258,7 +3816,10 @@
       "seconds": 0.695,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/falcon-name-release.wav",
+      "codeHash": "101da52ec012f23f87a5ba6012de5bfbb0f6f4ec5a286b4113223900bf566d21",
+      "mp3Sha256": "1e7f4b1f086005e5c19ec5f38899a7a7dd6dd672df14ab8bab803cc602fe2489"
     },
     {
       "id": "falcon",
@@ -3273,7 +3834,10 @@
       "seconds": 1.478,
       "bytes": 6391,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/falcon-call-release.wav",
+      "codeHash": "d51bd5d7d0e1a85b4293a7d7605fcd5c430d0960ef651263a00b148b0bb49c36",
+      "mp3Sha256": "d632f53a0d8519c2aa870f3df626c908268fc2276318e50fc69b8749fa95d08a"
     },
     {
       "id": "falcon",
@@ -3288,7 +3852,10 @@
       "seconds": 1.029,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/falcon-super-release.wav",
+      "codeHash": "549217122df0df67e0782ba38a182ec320d8567193bc698d2e627c319ed09f20",
+      "mp3Sha256": "62c1c04a2a0b60e1678ee1b564ee84fdf4a703c25921c7650c1d5e1bd77ffb9e"
     },
     {
       "id": "falcon",
@@ -3303,7 +3870,10 @@
       "seconds": 1.34,
       "bytes": 5868,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案）",
+      "buildSource": "raw/falcon-end-release.wav",
+      "codeHash": "e1bc940e6d29474f3ad855908fe7f6ecc0cae059387b86f9f5fd07b80c71316b",
+      "mp3Sha256": "9ab48c291705fc523720052eb22fd02ca25a026674707d60316df0f579ed981c"
     },
     {
       "id": "dream",
@@ -3331,7 +3901,10 @@
       "seconds": 0.715,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/dream-name-release.wav",
+      "codeHash": "8e983712dc4db89f2fc92492e6a471e87acda3c499d50c28c967c9e3ae6a73d6",
+      "mp3Sha256": "b77704ff407dcbf4841ba9caf624a7eabfb5116ca79a95c0c064f53e62b1bc08"
     },
     {
       "id": "dream",
@@ -3346,7 +3919,10 @@
       "seconds": 1.674,
       "bytes": 7227,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/dream-call-release.wav",
+      "codeHash": "8b404dd94d517ee4f19057f5bbd97756c153ab8b9c40f518a88d4ea24bbd6a8d",
+      "mp3Sha256": "d87bedafdddfb86056114913a500564305af3ecf4990189a75898e7d2400d76f"
     },
     {
       "id": "dream",
@@ -3361,7 +3937,10 @@
       "seconds": 1.076,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/dream-super-release.wav",
+      "codeHash": "148a6c662c58609a8237e60387a05437454fa61b4eacdee7d051f7d800b64a33",
+      "mp3Sha256": "5ab737dfe7d7855fdd9c554b0457c70336f84315336f53cde68fb1cd30a2cae6"
     },
     {
       "id": "dream",
@@ -3376,7 +3955,10 @@
       "seconds": 1.455,
       "bytes": 6286,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/dream-end-release.wav",
+      "codeHash": "2e2edda8ea0cbaba65964a30b8102f3cc5aa557850cc9f695d66d9d49e99cd72",
+      "mp3Sha256": "10e75bae44afc13f9e818922a3d3e4ffec1fd5782824e5728719f3b64ccbe3d5"
     },
     {
       "id": "fang",
@@ -3404,7 +3986,10 @@
       "seconds": 0.719,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/fang-name-release.wav",
+      "codeHash": "de5337ab5734a4ed668509291b0912155ef243b907d35918e2b680ec768a7a80",
+      "mp3Sha256": "e4e7653783a1dc1f3254236ae2e8f7a2003a4e501de9a4db1e028c2feb162d12"
     },
     {
       "id": "fang",
@@ -3419,7 +4004,10 @@
       "seconds": 1.697,
       "bytes": 7227,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/fang-call-release.wav",
+      "codeHash": "401ae92575b748ce971b0e95ebd35294fa093aa96236a2f64f45123054d736f1",
+      "mp3Sha256": "c670ab694b7b8d47780002a9b4f86db2b2b59567a2e5b03431b3418d44ad4484"
     },
     {
       "id": "fang",
@@ -3434,7 +4022,10 @@
       "seconds": 1.073,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/fang-super-release.wav",
+      "codeHash": "b94fb7c25ad8692437615a64b871146ce420ddd20a886753a703b5e16cd71eb3",
+      "mp3Sha256": "3f9cb9909983d9d3c76135eb0b02133f066daa3835603726bc53b2b199991085"
     },
     {
       "id": "fang",
@@ -3449,7 +4040,10 @@
       "seconds": 1.394,
       "bytes": 6077,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/fang-end-release.wav",
+      "codeHash": "cc24c40e5b1c6c2838df805db9731c9e7878db562fa3db69fc9aa192e0baa426",
+      "mp3Sha256": "bd4603d4fdc88eff91a97277eeeccc1386aff21cec3285cc165514264b5ab6a2"
     },
     {
       "id": "stripe",
@@ -3477,7 +4071,10 @@
       "seconds": 0.69,
       "bytes": 3256,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/stripe-name-release.wav",
+      "codeHash": "3f38ca17b9ab5728524c46a4d69e3cac7609f42d71507916122f98103bf92d0c",
+      "mp3Sha256": "c5d381e07320178d1d678a5d1e24916ef7cee2d6b4aadc817aba9a53d1817397"
     },
     {
       "id": "stripe",
@@ -3492,7 +4089,10 @@
       "seconds": 1.313,
       "bytes": 5764,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/stripe-call-release.wav",
+      "codeHash": "6eecd8c91f687ab4e29980593930ab65d5549054dbf11e724066021922e190e9",
+      "mp3Sha256": "fa1d6bdc2482fbc5ece9b69f14ebe9211d321386ef91f3cef5b3987dbdf3eda2"
     },
     {
       "id": "stripe",
@@ -3507,7 +4107,10 @@
       "seconds": 1.09,
       "bytes": 4824,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/stripe-super-release.wav",
+      "codeHash": "7fb88b6ef4969ed75e22061074ab9a112c369625a9925e8075a5e81a126fa721",
+      "mp3Sha256": "e0a3be654bef3a3a5698c0d32530e71909123a4b003f46d294e5de4ecd04f43b"
     },
     {
       "id": "stripe",
@@ -3522,7 +4125,10 @@
       "seconds": 1.487,
       "bytes": 6391,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/stripe-end-release.wav",
+      "codeHash": "07b81a937c09865f45d8e0684e1827a8bc998727a87b83e845e726fc3284ce47",
+      "mp3Sha256": "3a0f30171d93178f5cbf7435fee76c9e51b2da7ec8647e319bf559ec87ecc66a"
     },
     {
       "id": "jade",
@@ -3550,7 +4156,10 @@
       "seconds": 0.717,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/jade-name-release.wav",
+      "codeHash": "8fabc966781dcce2c753b7320239a3c6dfd92c16799ebd7b5dedf29dee116992",
+      "mp3Sha256": "d1975e7fca1a6864d0461c9b3d6fe06e6814cc034fa27a6ae96f2762c90fb61c"
     },
     {
       "id": "jade",
@@ -3565,7 +4174,10 @@
       "seconds": 1.666,
       "bytes": 7122,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/jade-call-release.wav",
+      "codeHash": "3484cfb350d09ed7839cb4a7e3197d3ef40eb5621c1dfa84353f8a631404cfe3",
+      "mp3Sha256": "4565437ee06355a9d6c46f20b161b2bf11fe2a8f4681df6359da665d5353cf5d"
     },
     {
       "id": "jade",
@@ -3580,7 +4192,10 @@
       "seconds": 1.055,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/jade-super-release.wav",
+      "codeHash": "5f3a96aa090b91f2d2795b0b375f52f893a2f0e95876414450399b2f46926d05",
+      "mp3Sha256": "df1a37a7667164fcaa4664a27444b9a1d3944bb98655535a48a81de26e782bfb"
     },
     {
       "id": "jade",
@@ -3595,7 +4210,10 @@
       "seconds": 1.275,
       "bytes": 5555,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/jade-end-release.wav",
+      "codeHash": "1a68e0125ec28078fd0eb3d25aff4b9105cac5214899ac31ecdc012e8d21da8f",
+      "mp3Sha256": "8492d04fea645db70cf26324847655bcd216848c1aaa2607ff06861e0ba23b9c"
     },
     {
       "id": "azure",
@@ -3623,7 +4241,10 @@
       "seconds": 0.715,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/azure-name-release.wav",
+      "codeHash": "cddf6d35ae654fc8429aedef122be7faff5180da9fb64174f31968de347333e9",
+      "mp3Sha256": "c9680291d7bee802cd6f936e2c4bf63af8c5712c282f14a5106361a208abaec3"
     },
     {
       "id": "azure",
@@ -3638,7 +4259,10 @@
       "seconds": 1.688,
       "bytes": 7227,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/azure-call-release.wav",
+      "codeHash": "609795ac22550e07d06891d95105101875570be8f7d86a3c37c14b033af5f2c9",
+      "mp3Sha256": "f5a46cfadd363856d3768b06f90bc7d3c63b4d51c63eaca2f0504a3dea5b6c4d"
     },
     {
       "id": "azure",
@@ -3653,7 +4277,10 @@
       "seconds": 1.047,
       "bytes": 4719,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/azure-super-release.wav",
+      "codeHash": "71b52b8a17f21ed4075814f1710b0d0f40af9ef9073bd8a1bda1079e2b259a45",
+      "mp3Sha256": "b88d5cc3ab29b8ba15e88ab8325b295371b0492a821618692dc07a79fb53a0b4"
     },
     {
       "id": "azure",
@@ -3668,7 +4295,10 @@
       "seconds": 1.518,
       "bytes": 6600,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/azure-end-release.wav",
+      "codeHash": "0510f4c4cc7545fc1d1f6c550f96596614edb921298d870979334af4975d73c2",
+      "mp3Sha256": "f704d927d7ed7be9c1dda858b7382cd016e7a82a7661ea66d164746bacdc3c4e"
     },
     {
       "id": "vermilion",
@@ -3696,7 +4326,10 @@
       "seconds": 0.712,
       "bytes": 3361,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/vermilion-name-release.wav",
+      "codeHash": "eed186c7e6c32f41e02c3fd11ccbf569357ca562a6a86bc629bdfb91641dbe3d",
+      "mp3Sha256": "1a1489ed801ddd48a5e25f7466c3bd8f90f6868a4cdd95843ae04a100265c320"
     },
     {
       "id": "vermilion",
@@ -3711,7 +4344,10 @@
       "seconds": 1.709,
       "bytes": 7331,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/vermilion-call-release.wav",
+      "codeHash": "c468e72e791748aa992cc355fc8aad82d016405bca0548030573658b08aa2a62",
+      "mp3Sha256": "29cfa4283487b3d32f17287a21c087bf1ccab073c6099ddbbb20da9f569bc770"
     },
     {
       "id": "vermilion",
@@ -3726,7 +4362,10 @@
       "seconds": 1.035,
       "bytes": 4615,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/vermilion-super-release.wav",
+      "codeHash": "3e0325a010dcec352b6ca85d9eb05f1119ecd6a27c2db088274ac57336927bee",
+      "mp3Sha256": "c96764f38f1bf8d7bb52fc4777574e6769f3d052c39d722e06d3005a4bba8766"
     },
     {
       "id": "vermilion",
@@ -3741,7 +4380,520 @@
       "seconds": 1.523,
       "bytes": 6600,
       "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
-      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）"
+      "note": "用户 2026-12-23 人工试听验收通过（整批通过，含 end 新拟文案与 fang-name/jade-end 复核）",
+      "buildSource": "raw/vermilion-end-release.wav",
+      "codeHash": "76896fcfdaa455aca2c26df43e76d57f02e3a6d80098c877f7c81dcaba8f554e",
+      "mp3Sha256": "32feb0d35c4262a47ebb52abbd80b1aed0d8237e7db885c626202b746361b7c6"
+    },
+    {
+      "id": "basalt",
+      "role": "玄武",
+      "family": "V5",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：28岁浑厚如岩石的玄武守护神（厚重笃定）；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/yQwpcuNdCs",
+      "file": "raw/basalt-master.wav",
+      "seconds": 3.197,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "basalt",
+      "role": "玄武",
+      "family": "V5",
+      "kind": "name",
+      "text": "玄武",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/yQwpcuNdCs",
+      "file": "raw/basalt-name-release.wav",
+      "release": "src/assets/char-voice/basalt-name.mp3",
+      "seconds": 0.704,
+      "bytes": 3256,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/basalt-name-release.wav",
+      "codeHash": "1065da8573704fa1f60c144d521901c778d48dc01663af267d2efaf7a9a781cc",
+      "mp3Sha256": "4e228f9390c30516582e7b16be13a5cdb46f372b832c12b3b920396ec3e75ce3"
+    },
+    {
+      "id": "basalt",
+      "role": "玄武",
+      "family": "V5",
+      "kind": "call",
+      "text": "玄武！万古不移！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/yQwpcuNdCs",
+      "file": "raw/basalt-call-release.wav",
+      "release": "src/assets/char-voice/basalt-call.mp3",
+      "seconds": 1.679,
+      "bytes": 7227,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（末字「移」F0 上扬二声，3 连 ASR 稳定为「不夷」yí，单段受成语先验误写「不一」）",
+      "buildSource": "raw/basalt-call-release.wav",
+      "codeHash": "4897a7df09fc30af5bd62be08a32035f0548f973f6162f7dfa56633177dcda04",
+      "mp3Sha256": "c25a31cc56c8c86ab73aff1586bb602754ea9a4e173214cc0b2843ff9629c2a3"
+    },
+    {
+      "id": "basalt",
+      "role": "玄武",
+      "family": "V5",
+      "kind": "super",
+      "text": "万古守护",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/yQwpcuNdCs",
+      "file": "raw/basalt-super-release.wav",
+      "release": "src/assets/char-voice/basalt-super.mp3",
+      "seconds": 1.04,
+      "bytes": 4615,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/basalt-super-release.wav",
+      "codeHash": "02d79746728867f8a2250fb4d99b1235a245d19af88b43346443bf90e9d335fe",
+      "mp3Sha256": "b012bcba5bd6a442dbb414ea4e009326ca7f0dc272e60d6055d955f4cca927af"
+    },
+    {
+      "id": "basalt",
+      "role": "玄武",
+      "family": "V5",
+      "kind": "end",
+      "text": "有我在，别怕！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/yQwpcuNdCs",
+      "file": "raw/basalt-end-release.wav",
+      "release": "src/assets/char-voice/basalt-end.mp3",
+      "seconds": 0.895,
+      "bytes": 4092,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/basalt-end-release.wav",
+      "codeHash": "f4bc2aab324ba6ee4b98163a399bdc3fe937bd123c1ac7ffd051125408b2de6a",
+      "mp3Sha256": "13bfbaf483823eabda810a6ac3665bf220440f36f984f6a4fd9f020deee66b7e"
+    },
+    {
+      "id": "emperor",
+      "role": "星耀龙皇",
+      "family": "V6",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：40岁至高贵帝王龙皇（宏大威严）；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/3QmlT9N9MJ",
+      "file": "raw/emperor-master.wav",
+      "seconds": 3.793,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "emperor",
+      "role": "星耀龙皇",
+      "family": "V6",
+      "kind": "name",
+      "text": "星耀龙皇",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/3QmlT9N9MJ",
+      "file": "raw/emperor-name-release.wav",
+      "release": "src/assets/char-voice/emperor-name.mp3",
+      "seconds": 0.705,
+      "bytes": 3256,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（4 字称号压入 ≤0.8s 时长门禁节奏是否自然）",
+      "buildSource": "raw/emperor-name-release.wav",
+      "codeHash": "d64dc275ffae03d5be56d4425dc3d8a844aea53ad825afb3df4941dc5cfdb1a4",
+      "mp3Sha256": "d7c9eaddb266579f597a1e6ae49f132c13b2a5143c2b03b9cbba903271f50c7f"
+    },
+    {
+      "id": "emperor",
+      "role": "星耀龙皇",
+      "family": "V6",
+      "kind": "call",
+      "text": "龙皇在此！星海开路！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/3QmlT9N9MJ",
+      "file": "raw/emperor-call-release.wav",
+      "release": "src/assets/char-voice/emperor-call.mp3",
+      "seconds": 1.667,
+      "bytes": 7122,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/emperor-call-release.wav",
+      "codeHash": "15b6566c50f04de70778a69c62766a3c229b2cb72a45b3c6f8f26fa51e6de138",
+      "mp3Sha256": "5c2e996e0f29dc66e8cf30c301ac318327676158f3161cce7ef39aeaa032ca0f"
+    },
+    {
+      "id": "emperor",
+      "role": "星耀龙皇",
+      "family": "V6",
+      "kind": "super",
+      "text": "宇宙星爆",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/3QmlT9N9MJ",
+      "file": "raw/emperor-super-release.wav",
+      "release": "src/assets/char-voice/emperor-super.mp3",
+      "seconds": 1.066,
+      "bytes": 4719,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/emperor-super-release.wav",
+      "codeHash": "21c4d2279502ec1047a57d93e943c8849e488a3fa7b9787f74e488b9f07690e4",
+      "mp3Sha256": "73ab9e569f30852dd732f196fe7143dce8b779246eb8376740197359eb32de47"
+    },
+    {
+      "id": "emperor",
+      "role": "星耀龙皇",
+      "family": "V6",
+      "kind": "end",
+      "text": "群星为我加冕！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/3QmlT9N9MJ",
+      "file": "raw/emperor-end-release.wav",
+      "release": "src/assets/char-voice/emperor-end.mp3",
+      "seconds": 1.474,
+      "bytes": 6391,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/emperor-end-release.wav",
+      "codeHash": "2365597e37a33d49a34404fb5624b530beaa701964fd8569705a235d69a0757d",
+      "mp3Sha256": "8d4fe85c8ce71f2a1f3190a3c3e60133c3a32dcefd61e00b169ab513eaada358"
+    },
+    {
+      "id": "otter",
+      "role": "贝贝",
+      "family": "V4",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：13岁阳光圆润活泼的海獭水手少年；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/emBXcIL5KI",
+      "file": "raw/otter-master.wav",
+      "seconds": 4.261,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "otter",
+      "role": "贝贝",
+      "family": "V4",
+      "kind": "name",
+      "text": "贝贝",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/emBXcIL5KI",
+      "file": "raw/otter-name-release.wav",
+      "release": "src/assets/char-voice/otter-name.mp3",
+      "seconds": 0.655,
+      "bytes": 3152,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/otter-name-release.wav",
+      "codeHash": "3006090e6b048463b4ce7f8c7e5280a228b0b02f8d85c3a52d3b3676be24f636",
+      "mp3Sha256": "3b22a0d7eef05df02b266d7b33ac295980022a995c6aa3a0240ec7c4c254394d"
+    },
+    {
+      "id": "otter",
+      "role": "贝贝",
+      "family": "V4",
+      "kind": "call",
+      "text": "贝贝！听浪，出击！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/emBXcIL5KI",
+      "file": "raw/otter-call-release.wav",
+      "release": "src/assets/char-voice/otter-call.mp3",
+      "seconds": 1.569,
+      "bytes": 6809,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/otter-call-release.wav",
+      "codeHash": "ab65c97280b8d612d2a841ec14400f26e529d2d50888f38469fb2f8ce336f49e",
+      "mp3Sha256": "8314eaf4dc965dfc3b5826ce29461a5db86cacee0c8e4a9593ad7e265fb700f6"
+    },
+    {
+      "id": "otter",
+      "role": "贝贝",
+      "family": "V4",
+      "kind": "super",
+      "text": "金贝拍浪",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/emBXcIL5KI",
+      "file": "raw/otter-super-release.wav",
+      "release": "src/assets/char-voice/otter-super.mp3",
+      "seconds": 1.12,
+      "bytes": 4928,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/otter-super-release.wav",
+      "codeHash": "17154d7cbdcb8a08d72d61076a04832e5650067f48d025b07375fd79d7b90c2b",
+      "mp3Sha256": "dc564d541ac9fe32dd3fbb7717d3ff927fead72297562844f27c0e176c495787"
+    },
+    {
+      "id": "otter",
+      "role": "贝贝",
+      "family": "V4",
+      "kind": "end",
+      "text": "今天也是大丰收！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/emBXcIL5KI",
+      "file": "raw/otter-end-release.wav",
+      "release": "src/assets/char-voice/otter-end.mp3",
+      "seconds": 1.46,
+      "bytes": 6286,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/otter-end-release.wav",
+      "codeHash": "0580c98c9c810a1d22adf2578935a1586b1eb8d637cfcd60af68db8d7504a590",
+      "mp3Sha256": "e5907c03dcbbb61bf34ef5442fefea962570bd91be092448a9e9d0943a1b9757"
+    },
+    {
+      "id": "pearl",
+      "role": "小珍珠",
+      "family": "V2",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：6岁软糯甜美的章鱼小公主；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/KQHs39S6tU",
+      "file": "raw/pearl-master.wav",
+      "seconds": 2.869,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "pearl",
+      "role": "小珍珠",
+      "family": "V2",
+      "kind": "name",
+      "text": "小珍珠",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/KQHs39S6tU",
+      "file": "raw/pearl-name-release.wav",
+      "release": "src/assets/char-voice/pearl-name.mp3",
+      "seconds": 0.712,
+      "bytes": 3361,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/pearl-name-release.wav",
+      "codeHash": "87f9585465dd042097218b977dd025cb2fea387c390cd0116844301ffeff7db7",
+      "mp3Sha256": "fc6cf673892510c2509673587ec12b84d23a2063b48c334d7b8109efe44a29c3"
+    },
+    {
+      "id": "pearl",
+      "role": "小珍珠",
+      "family": "V2",
+      "kind": "call",
+      "text": "小珍珠！冒个泡吧！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/KQHs39S6tU",
+      "file": "raw/pearl-call-release.wav",
+      "release": "src/assets/char-voice/pearl-call.mp3",
+      "seconds": 1.687,
+      "bytes": 7227,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/pearl-call-release.wav",
+      "codeHash": "4dfafe8ed518069ad3de9a7667e52422ffacbe9f535e3651c12ccffa44f862d2",
+      "mp3Sha256": "be5f262640a54acd4fbe830f6321a18663f53004c9665e358e16c941a448c7f8"
+    },
+    {
+      "id": "pearl",
+      "role": "小珍珠",
+      "family": "V2",
+      "kind": "super",
+      "text": "珍珠泡泡阵",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/KQHs39S6tU",
+      "file": "raw/pearl-super-release.wav",
+      "release": "src/assets/char-voice/pearl-super.mp3",
+      "seconds": 1.066,
+      "bytes": 4719,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（ASR 同音字记作「震」，与「阵」同为 zhèn 四声）",
+      "buildSource": "raw/pearl-super-release.wav",
+      "codeHash": "9a5fd98c940ea69251d67c959cb9d873b60ad463c1d51cfa1c324b722f7fe728",
+      "mp3Sha256": "be5d7f8de4e97c4166e786cf2d9d730587a19f7ee2c38554d1cd8cfc030939e9"
+    },
+    {
+      "id": "pearl",
+      "role": "小珍珠",
+      "family": "V2",
+      "kind": "end",
+      "text": "今天玩得真开心！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/KQHs39S6tU",
+      "file": "raw/pearl-end-release.wav",
+      "release": "src/assets/char-voice/pearl-end.mp3",
+      "seconds": 1.506,
+      "bytes": 6495,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（ASR 同音字「的/得」均为轻声 de）",
+      "buildSource": "raw/pearl-end-release.wav",
+      "codeHash": "944f9c5d811f82804e35fccadf440bb9761c1bc01992392707a8b2c0673a41f0",
+      "mp3Sha256": "426eed2d763c81da1ee6f113c68a19eadfbfce653ac4c9b9109db2c676581acb"
+    },
+    {
+      "id": "penguin",
+      "role": "冰羽",
+      "family": "V2",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：10岁冷静清脆英气的小企鹅女剑士；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/HYs8vX3l3J",
+      "file": "raw/penguin-master.wav",
+      "seconds": 2.88,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "penguin",
+      "role": "冰羽",
+      "family": "V2",
+      "kind": "name",
+      "text": "冰羽",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/HYs8vX3l3J",
+      "file": "raw/penguin-name-release.wav",
+      "release": "src/assets/char-voice/penguin-name.mp3",
+      "seconds": 0.731,
+      "bytes": 3361,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（ASR 记作「冰雨」与「冰羽」同为 bīng yǔ，conf=1.0）",
+      "buildSource": "raw/penguin-name-release.wav",
+      "codeHash": "ad430451dcfb0daccc1eafa5699db5fb353f2d7e9edb40315c147e62b6ebcd0e",
+      "mp3Sha256": "45f5243472e7ac47ffbad59cb3e885a5c0348bdf37bbf862da903efa3cb92828"
+    },
+    {
+      "id": "penguin",
+      "role": "冰羽",
+      "family": "V2",
+      "kind": "call",
+      "text": "冰羽！踏冰，一剑！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/HYs8vX3l3J",
+      "file": "raw/penguin-call-release.wav",
+      "release": "src/assets/char-voice/penguin-call.mp3",
+      "seconds": 1.575,
+      "bytes": 6809,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（ASR 同音字「冰雨」与「冰羽」同为 bīng yǔ）",
+      "buildSource": "raw/penguin-call-release.wav",
+      "codeHash": "bd84178252d2b59ef72657de98c426a7de58984bdfedd210805ad7220e6247f3",
+      "mp3Sha256": "d67b6e18f7474c89b96fdd88b3b8257d81fe4327c6ee29ed1202243f6df7273e"
+    },
+    {
+      "id": "penguin",
+      "role": "冰羽",
+      "family": "V2",
+      "kind": "super",
+      "text": "冰川一剑",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/HYs8vX3l3J",
+      "file": "raw/penguin-super-release.wav",
+      "release": "src/assets/char-voice/penguin-super.mp3",
+      "seconds": 1.068,
+      "bytes": 4719,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/penguin-super-release.wav",
+      "codeHash": "03a2cee44c25d9032fe830b2e08dfb1dbe13e2129e8dd37c6886bc56a2e71d6e",
+      "mp3Sha256": "95742a1582ae94e4960796bed68e650739f0a4223abaf5d2f0eeab64a4dd1006"
+    },
+    {
+      "id": "penguin",
+      "role": "冰羽",
+      "family": "V2",
+      "kind": "end",
+      "text": "冰原第一剑！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/HYs8vX3l3J",
+      "file": "raw/penguin-end-release.wav",
+      "release": "src/assets/char-voice/penguin-end.mp3",
+      "seconds": 1.318,
+      "bytes": 5764,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/penguin-end-release.wav",
+      "codeHash": "361e2bdb9d94e67d501e77acdf9bf80a627005ed36f3b1975b845c7d157bd3b7",
+      "mp3Sha256": "0e5d38ab89bfbb14324878019ca51370c4d9dba1758aad28b17b93620bf6ed2d"
+    },
+    {
+      "id": "crab",
+      "role": "蟹船长",
+      "family": "V4",
+      "kind": "master",
+      "text": null,
+      "prompt": "独立母带：45岁沙哑粗犷豪爽的海上老船长；母带台词不含角色名避免续写回声",
+      "ref": "https://aka.doubaocdn.com/s/aJULF557WT",
+      "file": "raw/crab-master.wav",
+      "seconds": 4.346,
+      "listen": "专属音色卡，与同族其他角色区分",
+      "note": "O05 最后一批可选角色专属母带，四槽同源续写；强制中文 ASR 核对无误"
+    },
+    {
+      "id": "crab",
+      "role": "蟹船长",
+      "family": "V4",
+      "kind": "name",
+      "text": "蟹船长",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/aJULF557WT",
+      "file": "raw/crab-name-release.wav",
+      "release": "src/assets/char-voice/crab-name.mp3",
+      "seconds": 0.731,
+      "bytes": 3361,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（ASR 同音字记作「谢」，音 xiè 无误）",
+      "buildSource": "raw/crab-name-release.wav",
+      "codeHash": "574934033b84fff0034f00ba91a4aa51513110dd938777481f8d394f529cd4bd",
+      "mp3Sha256": "07f6aefe86de566d904c68b586e6377cc5146a03b8cdd6cc6e715a0e4a9189c2"
+    },
+    {
+      "id": "crab",
+      "role": "蟹船长",
+      "family": "V4",
+      "kind": "call",
+      "text": "蟹船长！双钳开道！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/aJULF557WT",
+      "file": "raw/crab-call-release.wav",
+      "release": "src/assets/char-voice/crab-call.mp3",
+      "seconds": 1.642,
+      "bytes": 7018,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（end 为新拟文案；ASR 同音字记作「谢船长双前开道」，音为 xiè chuán zhǎng shuāng qián 无误）",
+      "buildSource": "raw/crab-call-release.wav",
+      "codeHash": "ed7a2d78cc5ad74e4c5c592f4da2c920fb26b5b3be651724374134af2121960f",
+      "mp3Sha256": "b189f94892e2585b4f4460315f6e6df134f5c5539662f20e42da852858291609"
+    },
+    {
+      "id": "crab",
+      "role": "蟹船长",
+      "family": "V4",
+      "kind": "super",
+      "text": "双钳破浪",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/aJULF557WT",
+      "file": "raw/crab-super-release.wav",
+      "release": "src/assets/char-voice/crab-super.mp3",
+      "seconds": 1.08,
+      "bytes": 4824,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/crab-super-release.wav",
+      "codeHash": "e32405b33e2301d8c5e6a0a1937e9a6422dab718105373387eb022b85dc75f54",
+      "mp3Sha256": "0c03b3f7c08678b7d46cf5b49786fb61bf1cda6aa52585d368ba455eafe89601"
+    },
+    {
+      "id": "crab",
+      "role": "蟹船长",
+      "family": "V4",
+      "kind": "end",
+      "text": "跟着船长有肉吃！",
+      "prompt": "母带同源续写（@音频1 明确引用）；温和轻裁 + 停顿收口/微缝防鼻音同化 + 单次轻度变速",
+      "ref": "https://aka.doubaocdn.com/s/aJULF557WT",
+      "file": "raw/crab-end-release.wav",
+      "release": "src/assets/char-voice/crab-end.mp3",
+      "seconds": 1.514,
+      "bytes": 6495,
+      "listen": "与同角色母带是否同一人、四槽字音是否准确清楚、四槽之间是否同音色",
+      "note": "2026-12-23 用户人工试听验收通过（O05 末批专属母带同源四槽）",
+      "buildSource": "raw/crab-end-release.wav",
+      "codeHash": "28b100f8c2d9c503798258590f93a6cc5d09842ce86a05a2b9b9e4e49b0f1579",
+      "mp3Sha256": "d1107a51d3f027cbf60437b343def097f6bbd05db22fd70a58ba297a09f31cdf"
     }
   ]
 }
