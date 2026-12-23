@@ -9,7 +9,6 @@ import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'src', 'assets', 'char-voice');
-const BEAST = join(ROOT, 'src', 'assets', 'beast-voice');
 
 // 发布条目：<输出名> → 素材（raw wav 优先，缺省回退 samples m4a）。选择采纳版本见 production/voice/manifest.json。
 const SOURCES = {
@@ -26,8 +25,8 @@ const SOURCES = {
   'sprout-super': 'raw/sprout-super.wav',
   'sprout-end': 'raw/sprout-end.wav',
   'titan-name': 'raw/titan-name.wav',
-  'titan-call': 'raw/titan-call.wav',
-  'titan-super': 'raw/titan-super.wav',
+  'titan-call': 'raw/titan-call-release.wav',
+  'titan-super': 'raw/titan-super-release.wav',
   'titan-end': 'raw/titan-end.wav',
   'ink-name': 'raw/ink-name.wav',
   'ink-call': 'raw/ink-call-v3.wav',
@@ -45,10 +44,97 @@ const SOURCES = {
   'zero-call': 'raw/zero-call.wav',
   'zero-super': 'raw/zero-super.wav',
   'zero-end': 'raw/zero-end.wav',
+  // O05 第 1 位 雷（volt）——四槽同一母带续写；super/end 经 ASR 复核非目标语音后采用 fix1 重录版
+  'volt-name': 'raw/volt-name.wav',
+  'volt-call': 'raw/volt-call-v2.wav',
+  'volt-super': 'raw/volt-super-fix1-at.wav',
+  'volt-end': 'raw/volt-end-fix1.wav',
+  // O05 第 2～6 位（按批交付、逐位验收）：潮/风/砂/音/月
+  // 报名词取完整念清的 call-v2，将感叹号处 0.45～0.67s 长静音压为 90ms（tide/dune 再经 atempo 微调到 1.65s 内）
+  // 用户听音反馈 + ASR 交叉核验后，10 条非语音异常槽位全部用 fix1 重录（ASR 核对目标字通过）
+  'tide-name': 'raw/tide-name-fix1.wav',
+  'tide-call': 'raw/tide-call-tight.wav',
+  'tide-super': 'raw/tide-super-fix1-at.wav',
+  'tide-end': 'raw/tide-end-fix1.wav',
+  'breeze-name': 'raw/breeze-name.wav',
+  'breeze-call': 'raw/breeze-call-tight.wav',
+  'breeze-super': 'raw/breeze-super-fix1-at.wav',
+  'breeze-end': 'raw/breeze-end.wav',
+  'dune-name': 'raw/dune-name-fix1.wav',
+  'dune-call': 'raw/dune-call-tight.wav',
+  'dune-super': 'raw/dune-super-fix1-at.wav',
+  'dune-end': 'raw/dune-end-fix1.wav',
+  'chime-name': 'raw/chime-name.wav',
+  'chime-call': 'raw/chime-call-tight.wav',
+  'chime-super': 'raw/chime-super-fix4a-trim.wav',
+  'chime-end': 'raw/chime-end-fix1.wav',
+  'luna-name': 'raw/luna-name.wav',
+  'luna-call': 'raw/luna-call.wav',
+  'luna-super': 'raw/luna-super-fix1-at.wav',
+  'luna-end': 'raw/luna-end-v2.wav',
+  'qilin-name': 'raw/qilin-name-release.wav',
+  'qilin-call': 'raw/qilin-call-release.wav',
+  'qilin-super': 'raw/qilin-super-release.wav',
+  'qilin-end': 'raw/qilin-end-release.wav',
+  'baize-name': 'raw/baize-name-release.wav',
+  'baize-call': 'raw/baize-call-release.wav',
+  'baize-super': 'raw/baize-super-release.wav',
+  'baize-end': 'raw/baize-end-release.wav',
+  'jiuwei-name': 'raw/jiuwei-name-release.wav',
+  'jiuwei-call': 'raw/jiuwei-call-release.wav',
+  'jiuwei-super': 'raw/jiuwei-super-release.wav',
+  'jiuwei-end': 'raw/jiuwei-end-release.wav',
+  'suanni-name': 'raw/suanni-name-release.wav',
+  'suanni-call': 'raw/suanni-call-release.wav',
+  'suanni-super': 'raw/suanni-super-release.wav',
+  'suanni-end': 'raw/suanni-end-release.wav',
+  'xiezhi-name': 'raw/xiezhi-name-release.wav',
+  'xiezhi-call': 'raw/xiezhi-call-release.wav',
+  'xiezhi-super': 'raw/xiezhi-super-release.wav',
+  'xiezhi-end': 'raw/xiezhi-end-release.wav',
+  'diting-name': 'raw/diting-name-release.wav',
+  'diting-call': 'raw/diting-call-release.wav',
+  'diting-super': 'raw/diting-super-release.wav',
+  'diting-end': 'raw/diting-end-release.wav',
+  'yinglong-name': 'raw/yinglong-name-release.wav',
+  'yinglong-call': 'raw/yinglong-call-release.wav',
+  'yinglong-super': 'raw/yinglong-super-release.wav',
+  'yinglong-end': 'raw/yinglong-end-release.wav',
+  // 西游记扩展 8 位（O05 批次 2026-12-23）
+  'wukong-name': 'raw/wukong-name-release.wav',
+  'wukong-call': 'raw/wukong-call-release.wav',
+  'wukong-super': 'raw/wukong-super-release.wav',
+  'wukong-end': 'raw/wukong-end-release.wav',
+  'bajie-name': 'raw/bajie-name-release.wav',
+  'bajie-call': 'raw/bajie-call-release.wav',
+  'bajie-super': 'raw/bajie-super-release.wav',
+  'bajie-end': 'raw/bajie-end-release.wav',
+  'wujing-name': 'raw/wujing-name-release.wav',
+  'wujing-call': 'raw/wujing-call-release.wav',
+  'wujing-super': 'raw/wujing-super-release.wav',
+  'wujing-end': 'raw/wujing-end-release.wav',
+  'bailong-name': 'raw/bailong-name-release.wav',
+  'bailong-call': 'raw/bailong-call-release.wav',
+  'bailong-super': 'raw/bailong-super-release.wav',
+  'bailong-end': 'raw/bailong-end-release.wav',
+  'tieshan-name': 'raw/tieshan-name-release.wav',
+  'tieshan-call': 'raw/tieshan-call-release.wav',
+  'tieshan-super': 'raw/tieshan-super-release.wav',
+  'tieshan-end': 'raw/tieshan-end-release.wav',
+  'bullking-name': 'raw/bullking-name-release.wav',
+  'bullking-call': 'raw/bullking-call-release.wav',
+  'bullking-super': 'raw/bullking-super-release.wav',
+  'bullking-end': 'raw/bullking-end-release.wav',
+  'erlang-name': 'raw/erlang-name-release.wav',
+  'erlang-call': 'raw/erlang-call-release.wav',
+  'erlang-super': 'raw/erlang-super-release.wav',
+  'erlang-end': 'raw/erlang-end-release.wav',
+  'nezha-name': 'raw/nezha-name-release.wav',
+  'nezha-call': 'raw/nezha-call-release.wav',
+  'nezha-super': 'raw/nezha-super-release.wav',
+  'nezha-end': 'raw/nezha-end-release.wav',
 };
 
-// beast-voice 迁移：瑞兽旧读音转作 name 槽（pixiu 已由新管线覆盖，不再迁移）。O05 重录后移除。
-const BEAST_MIGRATE = ['baize', 'diting', 'jiuwei', 'qilin', 'suanni', 'xiezhi', 'yinglong'];
 
 function runOut(args) {
   return new Promise((resolve, reject) => {
@@ -108,18 +194,9 @@ async function main() {
     if (after.peak > -0.9 || Math.abs(after.lufs + 16) > 1.5) over.push(`${name}(峰值${after.peak}dBFS/${after.lufs}LUFS)`);
     console.log(`${name}.mp3\t${Math.round(statSync(dest).size / 102.4) / 10} KB\t${after.lufs} LUFS\t峰值 ${after.peak} dBFS`);
   }
-  for (const id of BEAST_MIGRATE) {
-    const src = join(BEAST, id + '.mp3');
-    if (!existsSync(src)) throw new Error('beast-voice 缺失：' + id);
-    const dest = join(OUT, id + '-name.mp3');
-    const after = await transcode(src, dest);
-    total += statSync(dest).size;
-    if (after.peak > -0.9 || Math.abs(after.lufs + 16) > 1.5) over.push(`${id}-name(峰值${after.peak}dBFS/${after.lufs}LUFS)`);
-    console.log(`${id}-name.mp3\t${Math.round(statSync(dest).size / 102.4) / 10} KB（beast-voice 迁移）`);
-  }
   console.log('---');
   if (over.length) console.warn('需人工复核：' + over.join(', '));
-  console.log('共 ' + (Object.keys(SOURCES).length + BEAST_MIGRATE.length) + ' 条，合计 ' + Math.round(total / 102.4) / 10 + ' KB');
+  console.log('共 ' + (Object.keys(SOURCES).length) + ' 条，合计 ' + Math.round(total / 102.4) / 10 + ' KB');
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

@@ -9,20 +9,8 @@ const FFPROBE_BIN = 'ffprobe';
 
 const OUT = join(process.cwd(), 'src', 'assets', 'char-voice');
 const LIMITS = { name: 0.8, call: 1.8, super: 1.15, end: 1.6 };
-// 已知豁免（有记录，不无限豁免）：
-// - beast-voice 迁移的瑞兽旧读音：旧录音节奏慢，O05 重录后移除豁免（production/voice/manifest.json 留档）
-// - titan-super / titan-call：生成连续截断，按三次返工规则保留 v1，发布前须重录压短（真人盲听已通过内容）
-const EXEMPT = {
-  'baize-name': 'beast-voice 迁移，O05 重录',
-  'diting-name': 'beast-voice 迁移，O05 重录',
-  'jiuwei-name': 'beast-voice 迁移，O05 重录',
-  'qilin-name': 'beast-voice 迁移，O05 重录',
-  'suanni-name': 'beast-voice 迁移，O05 重录',
-  'xiezhi-name': 'beast-voice 迁移，O05 重录',
-  'yinglong-name': 'beast-voice 迁移，O05 重录',
-  'titan-super': 'v1 保留（1.37s），发布前重录',
-  'titan-call': 'v1 保留（1.82s，微超 0.02s），发布前重录',
-};
+// 已知豁免（有记录，不无限豁免）：当前 O05 已清零瑞兽迁移名与钢两条超限豁免，全部走标准分槽上限。
+const EXEMPT = {};
 
 function probe(file) {
   return new Promise((resolve, reject) => {
