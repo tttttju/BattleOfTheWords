@@ -40,6 +40,23 @@ html.low-fx .bt-fx-canvas {
     radial-gradient(ellipse 38% 42% at 78% 40%, rgba(255, 184, 124, 0.18), transparent 70%),
     linear-gradient(180deg, rgba(26, 10, 34, 0.48) 0%, transparent 26%, rgba(26, 12, 34, 0.34) 54%, rgba(22, 10, 30, 0.9) 70%);
 }
+:root[data-theme='aurora'] .bt-vignette {
+  background:
+    radial-gradient(ellipse 40% 42% at 24% 38%, rgba(86, 238, 194, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 42% at 76% 38%, rgba(92, 184, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(6, 18, 36, 0.46) 0%, transparent 26%, rgba(8, 22, 42, 0.32) 54%, rgba(6, 16, 32, 0.9) 70%);
+}
+:root[data-theme='abyss'] .bt-vignette {
+  background:
+    radial-gradient(ellipse 42% 42% at 50% 20%, rgba(92, 224, 236, 0.18), transparent 68%),
+    linear-gradient(180deg, rgba(4, 16, 36, 0.46) 0%, transparent 26%, rgba(6, 26, 46, 0.32) 54%, rgba(4, 16, 34, 0.9) 70%);
+}
+:root[data-theme='cosmos'] .bt-vignette {
+  background:
+    radial-gradient(ellipse 38% 42% at 24% 38%, rgba(242, 146, 198, 0.18), transparent 70%),
+    radial-gradient(ellipse 38% 42% at 76% 38%, rgba(154, 124, 255, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(16, 8, 34, 0.48) 0%, transparent 26%, rgba(20, 10, 40, 0.32) 54%, rgba(14, 8, 28, 0.9) 70%);
+}
 
 /* 淘汰 .bt-star 旧版粗糙透视木板，由统一实木鎏金桌面台沿承接上下屏 */
 .bt-star .bt-arena::before {
@@ -81,6 +98,24 @@ html.low-fx .bt-fx-canvas {
     radial-gradient(ellipse 76% 36% at 50% 0%, rgba(255, 194, 122, 0.16), transparent 70%),
     linear-gradient(180deg, #3c2128 0%, #24132d 12%, #190d22 100%);
   border-top-color: rgba(242, 186, 116, 0.64);
+}
+:root[data-theme='aurora'] .bt-table-lip {
+  background:
+    radial-gradient(ellipse 76% 36% at 50% 0%, rgba(114, 240, 206, 0.14), transparent 70%),
+    linear-gradient(180deg, #162e3e 0%, #0d1d34 12%, #081326 100%);
+  border-top-color: rgba(176, 224, 212, 0.56);
+}
+:root[data-theme='abyss'] .bt-table-lip {
+  background:
+    radial-gradient(ellipse 76% 36% at 50% 0%, rgba(102, 226, 236, 0.14), transparent 70%),
+    linear-gradient(180deg, #103244 0%, #0a2034 12%, #061426 100%);
+  border-top-color: rgba(188, 224, 196, 0.56);
+}
+:root[data-theme='cosmos'] .bt-table-lip {
+  background:
+    radial-gradient(ellipse 76% 36% at 50% 0%, rgba(244, 192, 140, 0.16), transparent 70%),
+    linear-gradient(180deg, #2d1b40 0%, #1c1030 12%, #110922 100%);
+  border-top-color: rgba(238, 196, 134, 0.62);
 }
 
 /* ---------- 顶部鎏金星盘双翼 HUD + 圆形英雄徽章 ---------- */
@@ -407,11 +442,45 @@ html.low-fx .bt-super-hit .bt-hit-image {
 .bt-panel-head,
 .bt-star .bt-panel-head {
   height: 54px;
+  white-space: nowrap;
+}
+.bt-panel-player {
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.bt-panel-player strong {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bt-panel-player .ul-title-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  padding: 2px 8px;
+}
+.bt-skip,
+.bt-star .bt-skip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bt-timer {
+  flex-shrink: 0;
+}
+.bt-timer-track {
+  width: 116px;
 }
 .bt-star .bt-speak-btn {
   width: 64px;
   height: 50px;
   border-radius: 16px;
+  flex-shrink: 0;
 }
 .bt-star .bt-skip {
   color: var(--skip-ink);

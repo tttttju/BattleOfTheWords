@@ -19,7 +19,8 @@
   color: #f0f7ff; border: 2px solid #688bbe; background: #203965; letter-spacing: 0;
 }
 .dy-head, .dy-row, .dy-info, .dy-pages, .dy-track, .dy-legend { display: flex; align-items: center; justify-content: space-between; }
-.dy-head { height: 108px; margin-bottom: 32px; }
+.dy-head { height: 108px; margin-bottom: 32px; position: relative; }
+.dy-head .dy-playtime { margin-left: auto; margin-right: 18px; }
 .dy-head h1 { font-size: 60px; margin: 0; position: absolute; left: 50%; transform: translateX(-50%); text-shadow: 0 5px #070f28; white-space: nowrap; }
 .dy-head strong { font-size: 40px; color: #ffe49f; }
 .dy-columns { display: grid; grid-template-columns: 570px 1fr; grid-gap: 34px; }
@@ -105,7 +106,13 @@
 .kp-visit { margin-right: 24px; }
 .kp-panel { display: flex; flex-direction: column; justify-content: space-between; }
 .kp-panel .dy-row span { color: #c9ddff; font-size: 28px; }
-.kp-scene { height: 406px; overflow: hidden; border-radius: 26px; }
+.kp-scene {
+  height: 406px;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 2px solid rgba(235, 198, 122, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.24), 0 12px 28px rgba(4, 10, 26, 0.48);
+}
 .kp-tabs { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 12px; }
 .dy-body .kp-tabs .btn { padding: 0 4px; }
 .dy-body .kp-tabs .btn[aria-pressed=true] {

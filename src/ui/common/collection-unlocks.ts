@@ -1,6 +1,17 @@
 import { COSTUMES, COSTUME_STEP, canWear } from '../../core/progression/festival';
 import { GROWTH, growthStage } from '../../core/battle/awakening';
+import themeAuroraUrl from '../../assets/theme-aurora.webp';
+import themeAbyssUrl from '../../assets/theme-abyss.webp';
+import themeScrollUrl from '../../assets/theme-scroll.webp';
+import themeCosmosUrl from '../../assets/theme-cosmos.webp';
 import type { AppContext } from '../../app';
+
+const THEME_THUMBS: Record<string, string> = {
+  aurora: themeAuroraUrl,
+  abyss: themeAbyssUrl,
+  scroll: themeScrollUrl,
+  cosmos: themeCosmosUrl,
+};
 import {
   DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
@@ -158,7 +169,13 @@ export function renderWorkshopTab(
             showUnlockBanner(root, res.reason || '星火不足');
           }
         }, 'ul-mini-btn', prof.sparks < th.cost);
-    const swatch = h('span', { class: 'ul-swatch', style: { background: th.preview } });
+    const thumb = THEME_THUMBS[th.id];
+    const swatch = h('span', {
+      class: 'ul-swatch',
+      style: {
+        background: thumb ? `url(${thumb}) center/cover no-repeat` : th.preview,
+      },
+    });
     themeGrid.appendChild(
       h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (active ? ' is-eq' : '') },
         h('div', { class: 'ul-card-top' }, swatch, h('div', { class: 'ul-card-info' }, h('strong', null, th.name), h('small', null, th.goal))),

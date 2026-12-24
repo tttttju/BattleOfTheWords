@@ -6,7 +6,7 @@ import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
-import campMapUrl from './forest-camp-map.svg';
+import campMapUrl from '../../assets/forest-camp-map.webp';
 import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/modes/forest-camp';
 import { FEAT_CAMP } from '../../core/platform/features';
 import { getPlaytimeStatus } from '../../core/learning/playtime';

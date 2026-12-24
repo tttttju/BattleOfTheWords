@@ -8,7 +8,7 @@ import { h, onTap } from '../common/dom';
 import { icon } from '../common/icons';
 import * as C from '../../core/modes/forest-camp';
 import type { CampLocationId, DeviceId, GoodsId, HintDecision, HouseId, PartId, ReasonId, ReplyAttempt, TransportResult } from '../../core/modes/forest-camp';
-import campMapUrl from './forest-camp-map.svg';
+import campMapUrl from '../../assets/forest-camp-map.webp';
 import { guideButton } from '../common/guide';
 import { getPlaytimeStatus, recordPlaytime } from '../../core/learning/playtime';
 import { openRestLockModal } from '../modals/playtime-modal';

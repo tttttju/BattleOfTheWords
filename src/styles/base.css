@@ -659,31 +659,24 @@ html.low-fx .ul-chest-box.is-ready {
   animation: none !important;
 }
 
-/* ---------- 学科限定主题（U2：零新图纯 CSS 渐变） ---------- */
+/* ---------- 学科限定主题（Phase 1：统一绘本手绘场景底图） ---------- */
 :root[data-theme='aurora'] {
-  --world: radial-gradient(circle at 20% 20%, rgba(94, 242, 192, 0.36), transparent 46%),
-    radial-gradient(circle at 80% 18%, rgba(74, 168, 255, 0.34), transparent 50%),
-    linear-gradient(160deg, #071936 0%, #0f3854 52%, #134e6f 100%);
+  --world: url('../assets/theme-aurora.webp');
   --bg-top: #071936;
   --bg-bot: #134e6f;
 }
 :root[data-theme='abyss'] {
-  --world: radial-gradient(circle at 50% 10%, rgba(86, 224, 232, 0.28), transparent 48%),
-    radial-gradient(circle at 18% 80%, rgba(16, 128, 160, 0.32), transparent 52%),
-    linear-gradient(170deg, #04122c 0%, #072f4f 55%, #0a4d68 100%);
+  --world: url('../assets/theme-abyss.webp');
   --bg-top: #04122c;
   --bg-bot: #0a4d68;
 }
 :root[data-theme='scroll'] {
-  --world: radial-gradient(circle at 75% 20%, rgba(255, 244, 214, 0.55), transparent 50%),
-    linear-gradient(160deg, #efe4cc 0%, #dfd0b2 55%, #c7b89c 100%);
+  --world: url('../assets/theme-scroll.webp');
   --bg-top: #efe4cc;
   --bg-bot: #c7b89c;
 }
 :root[data-theme='cosmos'] {
-  --world: radial-gradient(circle at 22% 24%, rgba(255, 107, 157, 0.32), transparent 45%),
-    radial-gradient(circle at 78% 30%, rgba(124, 92, 255, 0.36), transparent 48%),
-    linear-gradient(160deg, #120824 0%, #24124a 55%, #37185e 100%);
+  --world: url('../assets/theme-cosmos.webp');
   --bg-top: #120824;
   --bg-bot: #37185e;
 }
