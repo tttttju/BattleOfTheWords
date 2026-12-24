@@ -108,6 +108,11 @@
       "date": "2026-12-23",
       "item": "O05 最后 6 位可选角色验收通过 + O05 文本哈希与清单门禁收口（56/56 可选角色四槽全部通过）",
       "verdict": "玄武、星耀龙皇、贝贝、小珍珠、冰羽、蟹船长 6 位 24 槽用户回「通过」，56/56 位可选角色四槽共 224 条全部完成并经用户人工试听验收通过；check-voice.mjs 接入 voice-gate.mjs 文本哈希与清单完整性门禁（224/224 零豁免机械校验通过、codeHash 与 mp3Sha256 全绑定、SOURCES 一致、无孤儿 mp3、beast-voice 残档已清理）；首领与恶魔 10 位按用户拍板保持原方案 name+super 两槽，待 B04 合作演出定稿后再录。"
+    },
+    {
+      "date": "2026-12-24",
+      "item": "貔貅四槽返工去低吼叠音并验收通过（用户反馈选中和大招声音不正常）",
+      "verdict": "排查根因：早期貔貅母带设定「非人类瑞兽声音，低吼打底叠人声」，导致 pixiu-name（选中）与 pixiu-super（大招）混入高基频兽吼尖啸，强制中文 ASR 单遍与三连均返回空；另 pixiu-call 读成「吞天至宝」且 1.793s 超运行时 1.74s 淡出截断线，pixiu-end 字音糊且清单标注「草稿待定稿」。改用「纯正向醇厚男声、引号外不写貔貅/神兽名、末尾带不要音效」提示词出干净新母带（pixiu-master-v2.wav，URL pfP3Ud9f31），同源重录四槽：name 0.709s ASR「貔貅」conf=1.0、call 1.608s ASR「貔貅吞天聚宝」、super 1.081s ASR 精确「吞天聚宝」（字音 1.02s 说完早于 1.09s 淡出起点）、end 1.364s ASR「宝收进来了」，全部同源同音色。用户 2026-12-24 试听回「通过」，已入库 src/assets/char-voice 并同步 SOURCES 与哈希门禁；end 原草稿待定稿标记已清除。"
     }
   ],
   "negativePrompt": "不要背景音乐，不要混响，不要念标题，不要拖长音，不要加笑声",
@@ -177,19 +182,21 @@
     {
       "id": "pixiu",
       "role": "貔貅",
-      "family": "V6 猛兽浑厚",
+      "family": "V6 猛兽浑厚（清澈人声修订）",
       "kind": "call",
       "text": "貔貅，吞天聚宝。",
       "pronunciation": "pí xiū",
-      "prompt": "儿童动画角色音色试听，录音棚干声、无背景音乐无混响。说话人：成年男性，音色低沉浑厚、胸腔共鸣强，带一点点温和的兽吼质感但不吓人。语气稳重、有分量、带笑意。台词：“貔貅，吞天聚宝。” 念名字时每个字清晰拉开。时长约2秒。",
+      "prompt": "用 @音频1 里完全相同的同一个醇厚男声，用普通话自信响亮地一口气说完这句报名词：“貔貅，吞天聚宝”（“貔貅”读 pí xiū，同“皮休”；“聚宝”读 jù bǎo，就是“聚拢宝贝”的“聚宝”，聚四声、宝三声）。逗号处只极短停一下，整句紧凑流畅，每个字都饱满清楚。不要背景音乐，不要音效。",
       "file": "samples/pixiu-name-32k.m4a",
       "seconds": 1.819,
       "bytes": 12438,
       "listen": "兽声质感、pí xiū 是否读对",
       "release": "src/assets/char-voice/pixiu-call.mp3",
-      "buildSource": "samples/pixiu-name-32k.m4a",
+      "buildSource": "raw/pixiu-call-release.wav",
       "codeHash": "7e6d63e052aa17aeaad251c59a051dc339539bd3457f588a0f65560843ae6d78",
-      "mp3Sha256": "42011660c8de822d9a98adc7216948a9cbb5b0df74cd1b9e068ed541ec263418"
+      "mp3Sha256": "d26684bef2480f0e2bbdae02ff8edac9182624dea66b8ecb2590767d6f77f821",
+      "ref": "https://aka.doubaocdn.com/s/pfP3Ud9f31",
+      "note": "2026-12-24 返工：去除旧母带「低吼打底叠人声」改为干净醇厚人声，同一新母带（pixiu-master-v2 / pfP3Ud9f31）同源续写四槽，内部强制中文 ASR 与时长余量全过，用户人工试听验收通过"
     },
     {
       "id": "xiezhi",
@@ -249,20 +256,21 @@
     {
       "id": "pixiu",
       "role": "貔貅",
-      "family": "V6 猛兽浑厚",
+      "family": "V6 猛兽浑厚（清澈人声修订）",
       "kind": "name",
       "text": "貔貅。",
       "pronunciation": "pí xiū",
-      "ref": "samples/pixiu-name-32k.m4a",
-      "prompt": "@音频1 是角色「貔貅」的音色母带。请沿用 @音频1 中完全相同的说话人：同一个低沉浑厚、胸腔共鸣强的成年男性，带一点温和兽吼质感。现在只念角色名字两个字，不带任何后缀台词，读音 pí xiū，两个字清晰拉开、稳重带笑意，像图鉴里点一下报名。不要背景音乐和混响。台词：“貔貅。” 时长约0.7秒。",
+      "ref": "https://aka.doubaocdn.com/s/pfP3Ud9f31",
+      "prompt": "用 @音频1 里完全相同的同一个醇厚男声，像报名字一样干脆清晰地说出两个字：“貔貅”（pí xiū，第一个字同“皮”二声，第二个字同“休息”的“休”一声）。节奏紧凑连贯，两个字挨得紧一些，音调平稳清楚。不要背景音乐，不要音效。",
       "file": "samples/pixiu-nameonly-32k.m4a",
       "seconds": 0.68,
       "bytes": 7118,
       "listen": "≤0.8s 达标；两个字是否清晰拉开、pí xiū 是否读对",
       "release": "src/assets/char-voice/pixiu-name.mp3",
-      "buildSource": "samples/pixiu-nameonly-32k.m4a",
+      "buildSource": "raw/pixiu-name-release.wav",
       "codeHash": "e06b00c60dbc05d9da297c8a47c03b61d6ebe74d1c0dacd0e46754fc367d8f4d",
-      "mp3Sha256": "8d5ae6f9651cf9688b65094bffedf7f3cd3d177aacff8b9ab9626cd6a898d620"
+      "mp3Sha256": "9fa4773b6b88223e5bf89df405871037ca8bf51f0361381c3c72d8dc99af44bb",
+      "note": "2026-12-24 返工：去除旧母带「低吼打底叠人声」改为干净醇厚人声，同一新母带（pixiu-master-v2 / pfP3Ud9f31）同源续写四槽，内部强制中文 ASR 与时长余量全过，用户人工试听验收通过"
     },
     {
       "id": "frost",
@@ -633,39 +641,40 @@
     {
       "id": "pixiu",
       "role": "貔貅",
-      "family": "V6 猛兽浑厚",
+      "family": "V6 猛兽浑厚（清澈人声修订）",
       "kind": "super",
       "text": "吞天聚宝！",
       "pronunciation": "pí xiū",
-      "ref": "https://aka.doubaocdn.com/s/lhtXCGkUdj",
-      "prompt": "@音频1 是角色「貔貅」的音色母带。请沿用 @音频1 中完全相同的说话人，不换声线。现在大喊招式名，情绪到位、收尾利落。台词：“吞天聚宝！” 其中名字读作 pí xiū，清晰不要含糊。时长约1.1秒。不要背景音乐，不要混响，不要念标题，不要拖长音，不要加笑声",
+      "ref": "https://aka.doubaocdn.com/s/pfP3Ud9f31",
+      "prompt": "用 @音频1 里完全相同的同一个醇厚男声，用普通话干脆响亮地说出这四个字的口令：“吞天聚宝”（tūn tiān jù bǎo，“聚宝”连起来就是 jù bǎo 聚拢宝贝的意思）。语速轻快紧凑，四字连读成一串短促响亮的音节，尾音收得干净。不要背景音乐，不要音效。",
       "file": "samples/pixiu-super-32k.m4a",
       "seconds": 1.08,
       "bytes": 8449,
       "listen": "≤1.15s 达标；情绪是否到位",
       "release": "src/assets/char-voice/pixiu-super.mp3",
-      "buildSource": "raw/pixiu-super.wav",
+      "buildSource": "raw/pixiu-super-release.wav",
       "codeHash": "c126535930f1a7f67878738367a8a4a7899d995c43c385f6324dd42a7483c62b",
-      "mp3Sha256": "08acb559bbe3ddf92801520cce7c01abdfed5a98fcf339cd61d114a3a4d078e8"
+      "mp3Sha256": "9d96cde7d38cda2ddb3d23c836f4433113863206eea5df5abc9764b501cd1f77",
+      "note": "2026-12-24 返工：去除旧母带「低吼打底叠人声」改为干净醇厚人声，同一新母带（pixiu-master-v2 / pfP3Ud9f31）同源续写四槽，内部强制中文 ASR 与时长余量全过，用户人工试听验收通过"
     },
     {
       "id": "pixiu",
       "role": "貔貅",
-      "family": "V6 猛兽浑厚",
+      "family": "V6 猛兽浑厚（清澈人声修订）",
       "kind": "end",
       "text": "宝，收进来了。",
       "pronunciation": "pí xiū",
-      "note": "end 文案为草稿，待定稿",
-      "ref": "https://aka.doubaocdn.com/s/lhtXCGkUdj",
-      "prompt": "@音频1 是角色「貔貅」的音色母带。请沿用 @音频1 中完全相同的说话人，不换声线。现在用胜利情绪说一句短收尾，收尾干脆。台词：“宝，收进来了。” 其中名字读作 pí xiū，清晰不要含糊。时长约0.9秒。不要背景音乐，不要混响，不要念标题，不要拖长音，不要加笑声",
+      "note": "2026-12-24 返工：去除旧母带「低吼打底叠人声」改为干净醇厚人声，同一新母带（pixiu-master-v2 / pfP3Ud9f31）同源续写四槽，内部强制中文 ASR 与时长余量全过，用户人工试听验收通过",
+      "ref": "https://aka.doubaocdn.com/s/pfP3Ud9f31",
+      "prompt": "用 @音频1 里完全相同的同一个醇厚男声，用普通话开心清晰地说一句短收尾：“宝，收进来了”（“宝”读 bǎo 三声，“收进来了”读 shōu jìn lái le，就是把宝贝收进来的意思）。一口气连贯说完这五个字，每个字都饱满清楚、自然流畅。不要背景音乐，不要音效。",
       "file": "samples/pixiu-end-32k.m4a",
       "seconds": 0.661,
       "bytes": 6855,
       "listen": "≤1.6s 达标；情绪回报是否成立",
       "release": "src/assets/char-voice/pixiu-end.mp3",
-      "buildSource": "raw/pixiu-end.wav",
+      "buildSource": "raw/pixiu-end-release.wav",
       "codeHash": "0a9a74d278fd67f94560b26964ea7539155fad05e49745acb0b93f2c888e9716",
-      "mp3Sha256": "71207535b047e989c242e649bf921c4bdf640d6afea4d309ec9d7cb0b567ab82"
+      "mp3Sha256": "a5dc3a819d572ffe81923cb0826ee2e21a1b8bb654355afb54bb1d2984c6fc7e"
     },
     {
       "id": "nova",
