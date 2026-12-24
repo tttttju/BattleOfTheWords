@@ -54,18 +54,37 @@ function ringSvg(scope: string): string {
 }
 
 function eggSvg(scope: string): string {
-  return `<svg viewBox="0 0 80 96" fill="none" aria-hidden="true">
+  // 鎏金星盘守护星灯（替代旧版霓虹塑料蛋，与皮克斯毛毡角色和星夜观星台保持同一器物工艺）
+  return `<svg viewBox="0 0 88 104" fill="none" aria-hidden="true">
     <defs>
-      <radialGradient id="${scope}-eg" cx="36%" cy="28%" r="72%">
-        <stop offset="0%" stop-color="#fffef2"/>
-        <stop offset="48%" stop-color="#a6f4ff"/>
-        <stop offset="100%" stop-color="#6b64e8"/>
+      <radialGradient id="${scope}-halo" cx="50%" cy="54%" r="48%">
+        <stop offset="0%" stop-color="#ffe8a3" stop-opacity=".56"/>
+        <stop offset="58%" stop-color="#f2b857" stop-opacity=".18"/>
+        <stop offset="100%" stop-color="#f2b857" stop-opacity="0"/>
       </radialGradient>
+      <radialGradient id="${scope}-orb" cx="38%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#3c548c" stop-opacity=".92"/>
+        <stop offset="56%" stop-color="#17244d" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="#0b1128" stop-opacity=".98"/>
+      </radialGradient>
+      <linearGradient id="${scope}-gold" x1="12%" y1="6%" x2="88%" y2="94%">
+        <stop offset="0%" stop-color="#fff4cc"/>
+        <stop offset="50%" stop-color="#e7ba64"/>
+        <stop offset="100%" stop-color="#9e6422"/>
+      </linearGradient>
     </defs>
-    <path d="M40 8 C58 8 70 36 70 58 C70 78 57 88 40 88 C23 88 10 78 10 58 C10 36 22 8 40 8 Z" fill="url(#${scope}-eg)" stroke="#fff6cf" stroke-width="3"/>
-    <path d="M40 34 L43 43 L52 46 L43 49 L40 58 L37 49 L28 46 L37 43 Z" fill="#fff7c4" opacity=".92"/>
-    <ellipse cx="28" cy="30" rx="6" ry="10" transform="rotate(-18 28 30)" fill="#ffffff" opacity=".55"/>
-    <circle cx="56" cy="64" r="5" fill="#ffd973" opacity=".75"/>
+    <circle cx="44" cy="56" r="40" fill="url(#${scope}-halo)"/>
+    <circle cx="44" cy="14" r="6" stroke="url(#${scope}-gold)" stroke-width="3"/>
+    <path d="M36 22 Q44 16 52 22 L50 28 H38 Z" fill="url(#${scope}-gold)"/>
+    <ellipse cx="44" cy="56" rx="34" ry="13" transform="rotate(-24 44 56)" stroke="url(#${scope}-gold)" stroke-width="2.4" opacity=".82"/>
+    <circle cx="44" cy="56" r="24" fill="url(#${scope}-orb)" stroke="url(#${scope}-gold)" stroke-width="3"/>
+    <circle cx="44" cy="56" r="19" stroke="#ffe7a8" stroke-width="1" stroke-dasharray="4 4" opacity=".46"/>
+    <path d="M44 38 L47.2 51.8 L60 56 L47.2 60.2 L44 74 L40.8 60.2 L28 56 L40.8 51.8 Z" fill="#fff4c4"/>
+    <path d="M44 45 L46 53.6 L54 56 L46 58.4 L44 67 L42 58.4 L34 56 L42 53.6 Z" fill="#ffffff"/>
+    <ellipse cx="35" cy="45" rx="4.5" ry="7.5" transform="rotate(-24 35 45)" fill="#ffffff" opacity=".32"/>
+    <path d="M38 80 H50 L44 90 Z" fill="url(#${scope}-gold)"/>
+    <circle cx="68" cy="40" r="2.2" fill="#fff2c4" opacity=".9"/>
+    <circle cx="20" cy="68" r="1.8" fill="#ffe194" opacity=".78"/>
   </svg>`;
 }
 

@@ -3,30 +3,38 @@
    主按钮哑光材质由 base.css 的 .btn-primary 与三主题 --action-* 提供。
    ===================================================================== */
 
-/* 主操作：两枚开局键用主按钮圆角打样值；材质取 V06 选型 B（细边）：
-   上缘 1px 低亮内边 + 底部 2px 暗边 + 向下 5px/模糊 12px/黑 16% 软影，按压暗边收至 1px */
+/* 主操作：两枚开局键用黄铜/珐琅器物材质（保留 V02 --action-face 底色与 V06 细边） */
 .sc-home-quick {
   border-radius: 22px;
+  border: 1.5px solid var(--action-edge);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 2px 0 var(--action-edge),
-    0 5px 12px rgba(0, 0, 0, 0.16);
+    inset 0 1.5px 0 rgba(255, 250, 228, 0.44),
+    inset 0 -2px 6px rgba(56, 30, 6, 0.18),
+    0 3px 0 var(--action-edge),
+    0 10px 24px rgba(5, 8, 22, 0.34);
 }
 .sc-home-quick:active,
 .sc-home-quick.pressed {
   transform: translateY(2px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 1px 0 rgba(255, 250, 228, 0.3),
     0 1px 0 var(--action-edge),
-    0 2px 6px rgba(0, 0, 0, 0.14);
+    0 3px 8px rgba(5, 8, 22, 0.22);
 }
 
-/* 今日修炼：主题书封底 + 2px 细线，推荐标签只用文字与勾形，避免误认成按钮 */
+/* 今日修炼：鎏金书封底 + 细腻黄铜边，推荐标签只用文字与星芒，避免误认成按钮 */
 .sc-home-today {
   background: var(--panel-solid);
-  border: 2px solid var(--line-strong);
+  background-image: linear-gradient(180deg, rgba(255, 232, 174, 0.08) 0%, transparent 55%);
+  border: 2px solid var(--filigree);
   color: var(--text);
-  box-shadow: 0 10px 22px var(--shadow-elev);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 210, 0.22),
+    0 12px 26px var(--shadow-elev);
+}
+.academy .sc-home-today {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, transparent 52%);
+  border-color: rgba(154, 78, 4, 0.34);
 }
 .sc-home-today::after {
   content: none;
@@ -49,28 +57,45 @@
   color: var(--good);
 }
 
-/* 标题：压缩深色挤出层至 5px，英文副标保持清晰底板 */
-.sc-logo-shadow {
-  text-shadow: 0 5px 0 #1f1728, 0 10px 22px rgba(5, 8, 22, 0.4);
-}
-.academy .sc-logo-shadow {
-  text-shadow: 0 5px 0 #15312c, 0 10px 20px rgba(14, 42, 36, 0.36);
-}
+/* 标题：保持端正雕琢鎏金立体轮廓，英文副标保持清晰底板 */
 .sc-logo-en {
-  background: rgba(14, 22, 48, 0.42);
-  border-color: rgba(246, 212, 142, 0.34);
+  background: rgba(14, 22, 48, 0.44);
+  border-color: rgba(246, 212, 142, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.18), 0 6px 16px rgba(5, 8, 22, 0.3);
 }
 .academy .sc-logo-en {
-  background: rgba(20, 62, 55, 0.78);
-  border-color: rgba(255, 242, 198, 0.58);
+  background: rgba(20, 62, 55, 0.82);
+  border-color: rgba(255, 242, 198, 0.62);
 }
 
-/* 次入口：次级底面 + 单道轮廓，按下加深底色；复习入口保留金色细线作强调 */
+/* 次入口：深空丝绒/羊皮书签底面 + 柔金微边，按下加深底色；复习入口保留金色细线作强调 */
 .sc-home-sub-btn {
   border-radius: 16px;
-  border: 1.5px solid var(--line-strong);
+  border: 1.5px solid var(--filigree);
   background: var(--panel-2);
-  box-shadow: 0 2px 6px var(--shadow-elev);
+  background-image: linear-gradient(180deg, rgba(255, 246, 218, 0.08) 0%, transparent 56%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.16), 0 4px 12px var(--shadow-elev);
+}
+.academy .sc-home-sub-btn {
+  border-color: rgba(34, 94, 80, 0.24);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, transparent 60%);
+}
+.academy .gd-open.gd-home,
+:root[data-theme='scroll'] .gd-open.gd-home {
+  color: #1c4a40;
+  background: linear-gradient(180deg, #fffdf8 0%, #f1e6ce 100%);
+  border-color: #c2913f;
+  box-shadow: inset 0 1px 0 #ffffff, 0 5px 14px rgba(22, 54, 46, 0.16);
+}
+.fx-ambient-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  display: block;
+}
+html.low-fx .fx-ambient-canvas {
+  display: none;
 }
 .sc-home-sub-btn::after {
   content: none;

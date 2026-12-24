@@ -1,0 +1,647 @@
+/* =====================================================================
+   星火学院 · Phase 0 精品战桌面体系（Tactile Storybook Tabletop）
+   统一常规对战、星光对决(.bt-star)与合作局：
+   - 圆形鎏金英雄徽章 + 雕花黄铜液态血槽 + 宝石能量珠 + 中央机械星盘 VS 核
+   - 实木鎏金桌面台沿 + 角色真实 AO 落地阴影 + 60fps Canvas2D 粒子弹道与火花层
+   - 雕花黄铜魔法书桌 + 温润羊皮卷题卡 + 深空丝绒/象牙雕琢实体选项键帽
+   - 兼容 Chrome 61（无 flex+gap / :has() / @container / @layer / & / inset）
+   - 完整守护 V03 断言（.bt-question-panel backgroundColor / .bt-skip 色值与 28px 键帽 / 无密纹）
+   ===================================================================== */
+
+/* ---------- 60fps 战斗粒子画布 ---------- */
+.bt-fx-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 16;
+  pointer-events: none;
+  display: block;
+}
+html.low-fx .bt-fx-canvas {
+  display: none;
+}
+
+/* ---------- 舞台冷暖逆光氛围与实木鎏金桌面台沿 ---------- */
+.bt-vignette {
+  background:
+    radial-gradient(ellipse 36% 42% at 22% 40%, rgba(255, 118, 56, 0.2), transparent 70%),
+    radial-gradient(ellipse 36% 42% at 78% 40%, rgba(64, 206, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, rgba(6, 10, 26, 0.5) 0%, transparent 26%, rgba(8, 12, 28, 0.28) 54%, rgba(8, 10, 24, 0.88) 70%);
+}
+.academy .bt-vignette,
+:root[data-theme='scroll'] .bt-vignette {
+  background:
+    radial-gradient(ellipse 40% 36% at 50% 24%, rgba(255, 248, 224, 0.26), transparent 68%),
+    linear-gradient(180deg, rgba(16, 46, 40, 0.26) 0%, transparent 28%, rgba(22, 52, 44, 0.24) 55%, rgba(240, 232, 212, 0.86) 68%);
+}
+.sunset .bt-vignette {
+  background:
+    radial-gradient(ellipse 38% 42% at 22% 40%, rgba(255, 134, 72, 0.22), transparent 70%),
+    radial-gradient(ellipse 38% 42% at 78% 40%, rgba(255, 184, 124, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(26, 10, 34, 0.48) 0%, transparent 26%, rgba(26, 12, 34, 0.34) 54%, rgba(22, 10, 30, 0.9) 70%);
+}
+
+/* 淘汰 .bt-star 旧版粗糙透视木板，由统一实木鎏金桌面台沿承接上下屏 */
+.bt-star .bt-arena::before {
+  display: none;
+}
+.bt-table-lip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 576px;
+  bottom: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 76% 36% at 50% 0%, rgba(244, 200, 114, 0.14), transparent 70%),
+    linear-gradient(180deg, #2b1e18 0%, #161423 11%, #0d1226 100%);
+  border-top: 3px solid rgba(235, 196, 116, 0.62);
+  box-shadow: inset 0 4px 12px rgba(255, 226, 156, 0.16), 0 -10px 28px rgba(4, 7, 18, 0.58);
+}
+.bt-table-lip::before {
+  content: '';
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  top: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(246, 212, 138, 0.42) 18%, rgba(246, 212, 138, 0.72) 50%, rgba(246, 212, 138, 0.42) 82%, transparent);
+}
+.academy .bt-table-lip,
+:root[data-theme='scroll'] .bt-table-lip {
+  background:
+    radial-gradient(ellipse 76% 34% at 50% 0%, rgba(255, 246, 218, 0.55), transparent 72%),
+    linear-gradient(180deg, #e0cfa9 0%, #ede3cc 12%, #e6dbc2 100%);
+  border-top-color: #b88a44;
+  box-shadow: inset 0 3px 10px rgba(255, 252, 240, 0.75), 0 -8px 22px rgba(26, 52, 44, 0.22);
+}
+.sunset .bt-table-lip {
+  background:
+    radial-gradient(ellipse 76% 36% at 50% 0%, rgba(255, 194, 122, 0.16), transparent 70%),
+    linear-gradient(180deg, #3c2128 0%, #24132d 12%, #190d22 100%);
+  border-top-color: rgba(242, 186, 116, 0.64);
+}
+
+/* ---------- 顶部鎏金星盘双翼 HUD + 圆形英雄徽章 ---------- */
+.bt-hud {
+  top: 18px;
+  width: 792px;
+}
+.bt-hud-p1 { left: 46px; }
+.bt-hud-p2 { right: 46px; }
+
+.bt-hud-avatar {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  z-index: 6;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 36% 30%, #3a2d24, #141222);
+  border: 3px solid #ebc16c;
+  box-shadow:
+    0 0 0 3px rgba(18, 22, 44, 0.9),
+    0 0 0 5px rgba(235, 193, 108, 0.36),
+    0 8px 20px rgba(4, 7, 20, 0.56),
+    inset 0 0 14px var(--p1);
+}
+.bt-hud-p2 .bt-hud-avatar {
+  left: auto;
+  right: 0;
+  box-shadow:
+    0 0 0 3px rgba(18, 22, 44, 0.9),
+    0 0 0 5px rgba(235, 193, 108, 0.36),
+    0 8px 20px rgba(4, 7, 20, 0.56),
+    inset 0 0 14px var(--p2);
+}
+.academy .bt-hud-avatar,
+:root[data-theme='scroll'] .bt-hud-avatar {
+  background: radial-gradient(circle at 36% 30%, #fffaf0, #dfd0b0);
+  border-color: #b98532;
+  box-shadow:
+    0 0 0 3px rgba(250, 245, 232, 0.95),
+    0 0 0 5px rgba(185, 133, 50, 0.34),
+    0 6px 16px rgba(20, 48, 40, 0.24);
+}
+.bt-hud-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bt-hud-p2 .bt-hud-avatar img {
+  transform: scaleX(-1);
+}
+
+.bt-player-tag {
+  top: -6px;
+  left: 124px;
+}
+.bt-hud-p2 .bt-player-tag {
+  left: auto;
+  right: 124px;
+}
+.bt-star .bt-player-tag {
+  top: -10px;
+}
+
+.bt-health {
+  left: 122px;
+  top: 22px;
+  width: 670px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0b1024, #172242);
+  border: 2.5px solid #ddb360;
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.68),
+    0 0 0 1.5px rgba(42, 26, 10, 0.72),
+    0 6px 16px rgba(4, 8, 22, 0.48);
+}
+.bt-hud-p2 .bt-health {
+  left: 0;
+}
+.bt-coop-health {
+  width: 560px;
+}
+.bt-hud-p2 .bt-coop-health {
+  left: auto;
+  right: 122px;
+}
+.academy .bt-health,
+:root[data-theme='scroll'] .bt-health {
+  background: linear-gradient(180deg, #1b3b34, #285249);
+  border-color: #c2903c;
+  box-shadow: inset 0 3px 6px rgba(10, 26, 22, 0.56), 0 5px 14px rgba(18, 46, 38, 0.24);
+}
+.bt-hp-fill {
+  background-image: linear-gradient(180deg, rgba(255, 248, 226, 0.34) 0%, rgba(255, 255, 255, 0.04) 46%, rgba(0, 0, 0, 0.3) 100%);
+  box-shadow: inset 0 1.5px 0 rgba(255, 250, 232, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.32);
+}
+
+.bt-hud-meta {
+  left: 122px;
+  right: 0;
+  top: 72px;
+  height: 62px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(226, 188, 112, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.2), 0 8px 20px var(--shadow-elev);
+  overflow: hidden;
+}
+.bt-hud-p2 .bt-hud-meta {
+  left: 0;
+  right: 122px;
+}
+.academy .bt-hud-meta,
+:root[data-theme='scroll'] .bt-hud-meta {
+  border-color: rgba(184, 134, 54, 0.42);
+}
+.bt-identity {
+  min-width: 0;
+  flex-shrink: 0;
+}
+.bt-char-zh {
+  font-size: 36px;
+  line-height: 40px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.bt-char-copy {
+  min-width: 0;
+  white-space: nowrap;
+  justify-content: center;
+}
+.bt-char-en,
+.bt-char-copy small,
+.bt-star .bt-char-copy small {
+  font-size: 18px;
+  line-height: 22px;
+  white-space: nowrap;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bt-resources {
+  flex-shrink: 0;
+  margin-left: 14px;
+}
+.bt-hud-p2 .bt-resources {
+  margin-left: 0;
+  margin-right: 14px;
+}
+.bt-resource-label,
+.bt-star .bt-resource-label {
+  font-size: 18px;
+  line-height: 22px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bt-combo {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 宝石镶嵌能量槽 */
+.bt-charge-cell {
+  width: 20px;
+  height: 20px;
+  margin: 0 5px;
+  border-radius: 4px;
+  border: 2px solid rgba(235, 198, 122, 0.58);
+  background: rgba(12, 18, 42, 0.72);
+}
+.academy .bt-charge-cell,
+:root[data-theme='scroll'] .bt-charge-cell {
+  border-color: rgba(164, 112, 36, 0.5);
+  background: rgba(34, 72, 64, 0.14);
+}
+.bt-charge-cell.bt-on {
+  background-image: radial-gradient(circle at 32% 30%, #fffbe0 0%, transparent 62%);
+  border-color: #ffe8a6;
+}
+
+/* 中央机械星盘 VS 圆章 */
+.bt-center-hud {
+  top: 12px;
+  left: 852px;
+  width: 216px;
+}
+.bt-vs {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 34%, #314072 0%, #161d3e 68%, #0a0f24 100%);
+  border: 3px solid #ebc26d;
+  box-shadow:
+    0 0 0 3px rgba(16, 22, 48, 0.9),
+    0 0 0 5px rgba(235, 194, 109, 0.36),
+    0 8px 22px rgba(4, 7, 20, 0.58);
+}
+.bt-star .bt-vs {
+  height: 82px;
+}
+.bt-vs span {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 36px;
+  background: linear-gradient(180deg, #fffdf0 0%, #fae094 56%, #cf8c32 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(6, 10, 24, 0.65));
+}
+.academy .bt-vs,
+:root[data-theme='scroll'] .bt-vs {
+  background: radial-gradient(circle at 50% 34%, #2d6658 0%, #19443b 72%, #102e28 100%);
+  border-color: #d6a44e;
+  box-shadow:
+    0 0 0 3px rgba(250, 245, 232, 0.95),
+    0 0 0 5px rgba(196, 144, 60, 0.35),
+    0 6px 18px rgba(16, 44, 36, 0.28);
+}
+.bt-mode {
+  margin-top: 8px;
+  border-color: rgba(230, 192, 118, 0.45);
+}
+
+/* ---------- 角色接地融合 + 自然呼吸 + 受击瞬闪 ---------- */
+.bt-actor {
+  bottom: 24px;
+}
+.bt-floor-glow {
+  bottom: 14px;
+  width: 410px;
+  height: 46px;
+  background:
+    radial-gradient(ellipse 52% 48% at 50% 50%, rgba(3, 5, 14, 0.84) 0%, rgba(3, 5, 14, 0.34) 56%, transparent 78%),
+    radial-gradient(ellipse 92% 86% at 50% 54%, var(--p1) 0%, transparent 74%);
+  opacity: 0.78;
+}
+.bt-floor-p2 {
+  background:
+    radial-gradient(ellipse 52% 48% at 50% 50%, rgba(3, 5, 14, 0.84) 0%, rgba(3, 5, 14, 0.34) 56%, transparent 78%),
+    radial-gradient(ellipse 92% 86% at 50% 54%, var(--p2) 0%, transparent 74%);
+}
+.bt-actor-aura {
+  left: 20%;
+  right: 20%;
+  bottom: 2px;
+  height: 28px;
+  border: 1.5px solid rgba(255, 236, 186, 0.36);
+  opacity: 0.36;
+}
+.bt-actor-inner {
+  transform-origin: 50% 98%;
+}
+@keyframes bt-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(0.992, 1.018); }
+}
+.bt-hit .bt-hit-image {
+  filter: brightness(1.55) drop-shadow(0 0 18px var(--hit-color, #fff4c4));
+}
+.bt-super-hit .bt-hit-image {
+  filter: brightness(1.85) saturate(1.2) drop-shadow(0 0 28px var(--hit-color, #ffe38f));
+}
+html.low-fx .bt-hit .bt-hit-image,
+html.low-fx .bt-super-hit .bt-hit-image {
+  filter: none;
+}
+
+/* ---------- 底部双翼「雕花黄铜魔法书桌 + 温润羊皮卷题卡 + 实体键帽」 ---------- */
+.bt-question-panel,
+.bt-star .bt-question-panel {
+  top: 594px;
+  height: 446px;
+  padding: 10px 24px 10px;
+  border-radius: 26px;
+  /* V03 严格契约：background-color 必须保持 var(--panel-solid) 实色 */
+  background-color: var(--panel-solid);
+  background-image: radial-gradient(ellipse 88% 48% at 50% 0%, rgba(255, 224, 154, 0.08), transparent 68%);
+  border: 2px solid rgba(226, 188, 112, 0.56);
+  border-top: 4px solid var(--bt-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 214, 0.24),
+    inset 0 0 0 5px rgba(8, 12, 28, 0.42),
+    0 12px 30px rgba(4, 7, 20, 0.62);
+}
+.academy .bt-question-panel,
+.academy .bt-star .bt-question-panel,
+:root[data-theme='scroll'] .bt-question-panel,
+:root[data-theme='scroll'] .bt-star .bt-question-panel {
+  background-color: var(--panel-solid);
+  background-image: radial-gradient(ellipse 88% 48% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 68%);
+  border-color: rgba(182, 134, 56, 0.56);
+  border-top-color: var(--bt-accent);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 0 0 5px rgba(196, 168, 116, 0.22),
+    0 10px 26px rgba(20, 48, 40, 0.2);
+}
+
+/* 四角鎏金微雕角标 */
+.bt-desk-corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(242, 206, 128, 0.68);
+  pointer-events: none;
+  z-index: 2;
+}
+.bt-desk-corner.tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.bt-desk-corner.tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.bt-desk-corner.bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.bt-desk-corner.br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+.academy .bt-desk-corner,
+:root[data-theme='scroll'] .bt-desk-corner {
+  border-color: rgba(176, 122, 42, 0.56);
+}
+
+/* 顶栏紧凑对齐，保护 90px 触控与 V03 跳过色值契约 */
+.bt-panel-head,
+.bt-star .bt-panel-head {
+  height: 54px;
+}
+.bt-star .bt-speak-btn {
+  width: 64px;
+  height: 50px;
+  border-radius: 16px;
+}
+.bt-star .bt-skip {
+  color: var(--skip-ink);
+}
+.bt-star .bt-skip:disabled {
+  color: var(--text-mute);
+}
+.bt-star .bt-skip .bt-skip-key {
+  background: var(--panel-solid);
+  color: var(--skip-ink);
+  border-color: var(--skip-ink);
+}
+
+/* 温润发光羊皮卷题卡（深色/浅色主题均达 12:1+ 极清对比度） */
+.bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick),
+.bt-star .bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick) {
+  height: 112px;
+  margin-top: 6px;
+  padding: 0 28px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 84% 76% at 50% 24%, #fffdf6 0%, #f6ecd5 72%, #e9dab8 100%);
+  border: 2px solid #d7b268;
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -3px 8px rgba(132, 88, 32, 0.2),
+    0 5px 14px rgba(4, 8, 22, 0.34);
+  color: #1c1826;
+  text-shadow: none;
+}
+.bt-prompt-en,
+.bt-star .bt-prompt-en {
+  font-family: Georgia, 'Avenir Next', 'Times New Roman', serif;
+  letter-spacing: 0.015em;
+}
+.academy .bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick),
+.academy .bt-star .bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick),
+:root[data-theme='scroll'] .bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick) {
+  background: radial-gradient(ellipse 86% 78% at 50% 24%, #ffffff 0%, #fcf7ea 76%, #f1e6cc 100%);
+  border-color: #c89d4e;
+  box-shadow: inset 0 1.5px 0 #ffffff, inset 0 -2px 6px rgba(146, 102, 42, 0.14), 0 4px 12px rgba(24, 52, 44, 0.12);
+  color: #16362f;
+}
+.bt-reading .bt-prompt:not(.bt-prompt-pic):not(.bt-prompt-clock-pick) {
+  color: #8c4808;
+  border-color: var(--bt-accent);
+  box-shadow: inset 0 0 0 2px var(--bt-accent), 0 0 18px rgba(245, 203, 120, 0.45);
+}
+
+/* 统一深空丝绒/象牙黄铜实体选项键帽（淘汰 .bt-star 旧白色塑料按键） */
+.bt-options,
+.bt-star .bt-options {
+  margin-top: 10px;
+  height: 192px;
+  grid-gap: 12px;
+}
+.bt-feedback,
+.bt-star .bt-feedback {
+  bottom: 12px;
+  font-size: 28px;
+  line-height: 34px;
+}
+.bt-option,
+.bt-star .bt-option:not(.bt-correct):not(.bt-answer):not(.bt-wrong) {
+  border-radius: 16px;
+  border: 1.5px solid rgba(232, 198, 126, 0.38);
+  color: #faf3e3;
+  background: linear-gradient(180deg, #263258 0%, #182241 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.18),
+    0 4px 0 #0a0f22,
+    0 7px 14px rgba(4, 7, 18, 0.38);
+}
+.bt-star .bt-option::before {
+  display: block;
+}
+.bt-option::before {
+  top: 14px;
+  bottom: 14px;
+  left: 10px;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--bt-glow), var(--bt-accent));
+  opacity: 0.9;
+}
+.academy .bt-option,
+.academy .bt-star .bt-option:not(.bt-correct):not(.bt-answer):not(.bt-wrong),
+:root[data-theme='scroll'] .bt-option {
+  color: #173630;
+  background: linear-gradient(180deg, #fffdf8 0%, #f1e6ce 100%);
+  border-color: rgba(164, 118, 48, 0.38);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 0 #c6b593,
+    0 6px 12px rgba(24, 52, 44, 0.14);
+}
+.sunset .bt-option,
+.sunset .bt-star .bt-option:not(.bt-correct):not(.bt-answer):not(.bt-wrong) {
+  color: #fff4ea;
+  background: linear-gradient(180deg, #4b295a 0%, #341a42 100%);
+  border-color: rgba(255, 198, 134, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 218, 0.18),
+    0 4px 0 #1e0d29,
+    0 7px 14px rgba(14, 5, 22, 0.42);
+}
+.bt-option:active:not(:disabled),
+.bt-star .bt-option:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.14), 0 1px 0 #0a0f22;
+}
+.bt-option:disabled:not(.bt-correct):not(.bt-answer):not(.bt-wrong) {
+  opacity: 0.72;
+}
+.bt-option.bt-correct,
+.bt-option.bt-answer,
+.bt-star .bt-option.bt-correct,
+.bt-star .bt-option.bt-answer {
+  background: linear-gradient(180deg, #23684f 0%, #154938 100%);
+  border-color: #6df2b4;
+  color: #f4fff9;
+  box-shadow:
+    inset 0 1px 0 rgba(210, 255, 232, 0.36),
+    0 4px 0 #0c2e22,
+    0 0 18px rgba(68, 232, 152, 0.42);
+}
+.bt-option.bt-wrong,
+.bt-star .bt-option.bt-wrong {
+  background: linear-gradient(180deg, #6e2034 0%, #4c1322 100%);
+  border-color: #ff7088;
+  color: #fff2f4;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 210, 218, 0.28),
+    0 4px 0 #2e0914,
+    0 0 16px rgba(255, 88, 114, 0.4);
+}
+.bt-star .bt-key {
+  left: 22px;
+  width: auto;
+  min-width: 30px;
+  padding: 3px 8px;
+  font-size: 20px;
+  background: rgba(10, 15, 34, 0.56);
+  color: #e4d4b0;
+  border: 1px solid rgba(235, 198, 122, 0.34);
+  border-bottom: 1px solid rgba(235, 198, 122, 0.34);
+}
+.academy .bt-key,
+.academy .bt-star .bt-key {
+  background: rgba(24, 58, 50, 0.1);
+  color: #35544d;
+  border-color: rgba(34, 84, 72, 0.28);
+}
+
+/* 底部规则条收清降噪 */
+.bt-rule,
+.bt-star .bt-rule {
+  height: 30px;
+  font-size: 18px;
+  line-height: 30px;
+  color: rgba(235, 224, 198, 0.58);
+  letter-spacing: 0.04em;
+}
+.academy .bt-rule,
+.academy .bt-star .bt-rule,
+:root[data-theme='scroll'] .bt-rule {
+  color: rgba(34, 68, 60, 0.62);
+}
+
+/* ---------- 电影级觉醒大招演出 ---------- */
+.bt-root .bt-overlay .bt-super-cutin {
+  top: 176px;
+  height: 244px;
+  width: 720px;
+  border-top: 4px solid #f7d68a;
+  border-bottom: 4px solid #f7d68a;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 250, 232, 0.55),
+    inset 0 -2px 0 rgba(255, 250, 232, 0.4),
+    0 18px 46px rgba(4, 7, 22, 0.78),
+    0 0 36px var(--signature-color);
+}
+.bt-root .bt-overlay .bt-super-cutin .bt-super-copy strong {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  font-size: 54px;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #fffdf2 0%, #ffe399 58%, #e49f3a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 3px 6px rgba(6, 10, 24, 0.85));
+}
+.bt-damage {
+  font-family: Georgia, 'Avenir Next', serif;
+  font-style: italic;
+}
+
+/* 鎏金徽章式命中呼告（取代旧生硬贴纸星爆） */
+.bt-arena .bt-hit-call {
+  width: auto;
+  min-width: 144px;
+  padding: 8px 26px;
+  border-radius: 999px;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  font-size: 38px;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fff6dc;
+  background: linear-gradient(180deg, rgba(40, 26, 56, 0.92), rgba(20, 14, 34, 0.94));
+  border: 2px solid #f2c972;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.38),
+    0 6px 20px rgba(6, 10, 26, 0.62),
+    0 0 18px rgba(246, 198, 102, 0.45);
+  text-shadow: 0 2px 6px rgba(8, 10, 24, 0.8);
+  -webkit-text-stroke: 0;
+}
+.bt-arena .bt-hit-call::before {
+  display: none;
+}
+.bt-arena .bt-hit-call.bt-tier-2 {
+  font-size: 44px;
+  background: linear-gradient(180deg, rgba(164, 66, 22, 0.94), rgba(96, 30, 14, 0.96));
+  border-color: #ffe294;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 210, 0.5), 0 8px 24px rgba(12, 8, 24, 0.68), 0 0 24px rgba(255, 166, 62, 0.62);
+}
+.bt-arena .bt-hit-call.bt-tier-3 {
+  font-size: 50px;
+  background: linear-gradient(180deg, rgba(132, 46, 178, 0.95), rgba(62, 18, 104, 0.96));
+  border-color: #fff0a8;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 224, 0.55), 0 10px 28px rgba(12, 8, 24, 0.72), 0 0 28px rgba(212, 124, 255, 0.72);
+}

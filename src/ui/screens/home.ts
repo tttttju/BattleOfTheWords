@@ -19,6 +19,7 @@ import { FEAT_ADV_RULES, FEAT_CAMP, FEAT_COLLECTION, FEAT_COOP, FEAT_EXPEDITION 
 import { loadCurrentUser, userLabel } from '../../core/platform/user';
 import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
+import { mountAmbientCanvas } from '../common/ambient-canvas';
 import { guideButton } from '../common/guide';
 import { openHistoryModal } from '../modals/history-modal';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
@@ -522,13 +523,14 @@ export const mountHome: MountFn = (root, ctx) => {
   }
 
   const sky = h('div', { class: 'sc-sky', 'aria-hidden': 'true' });
-  for (let i = 0; i < 18; i++) {
-    const light = h('i');
-    light.style.left = (3 + (i * 37) % 95) + '%';
-    light.style.top = (17 + (i * 67) % 65) + '%';
-    light.style.animationDelay = (-i * 0.83) + 's';
-    sky.appendChild(light);
-  }
+  const stopAmbient = mountAmbientCanvas(sky, {
+    width: 1920,
+    height: 1080,
+    count: 46,
+    leftColor: p1.glow,
+    rightColor: p2.glow,
+    mode: 'lobby',
+  });
   root.appendChild(sky);
   root.appendChild(worldSwitch);
   if (worldBackdrop && worldPopover) {
@@ -611,6 +613,7 @@ export const mountHome: MountFn = (root, ctx) => {
   root.appendChild(h('div', { class: 'sc-home-note' }, '一点开打 · 亲子同屏 · 纯离线'));
 
   return () => {
+    stopAmbient();
     if (onWorldKey) {
       document.removeEventListener('keydown', onWorldKey);
       onWorldKey = null;

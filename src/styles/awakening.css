@@ -35,9 +35,9 @@
 }
 .sp-egg {
   display: block;
-  width: 68px;
-  height: 82px;
-  filter: drop-shadow(0 4px 10px rgba(84, 178, 255, .55));
+  width: 64px;
+  height: 76px;
+  filter: drop-shadow(0 4px 12px rgba(245, 203, 120, 0.46));
 }
 .ul-bt-pet.sp-hop > * { animation: sp-hop .48s ease-out; }
 .ul-bt-pet.sp-nod > * { animation: sp-nod .55s ease-out; }
