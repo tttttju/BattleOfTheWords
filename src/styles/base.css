@@ -29,8 +29,8 @@
   --btn-danger-lip: #6e182a;
 
   --text: #f5f7ff;
-  --text-dim: #aebbd9;
-  --text-mute: #8696ba;
+  --text-dim: #becce8;
+  --text-mute: #94a5ca;
   --gold: #f5cb78;
   --gold-2: #df9427;
   --gold-soft: rgba(245, 203, 120, 0.15);
@@ -78,11 +78,11 @@
   --btn-danger-lip: #7a1e2e;
 
   --text: #193632;
-  --text-dim: #46665f;
-  --text-mute: #617a73;
-  --gold: #c6720f;
-  --gold-2: #e39622;
-  --gold-soft: rgba(214, 134, 28, 0.14);
+  --text-dim: #35544d;
+  --text-mute: #4c6861;
+  --gold: #9a4e04;
+  --gold-2: #c97b12;
+  --gold-soft: rgba(186, 108, 16, 0.14);
   --action-face: #245e50;
   --action-ink: #fff9ed;
   --action-edge: #123e35;
@@ -762,9 +762,9 @@ html.low-fx .ul-chest-box.is-ready {
 
 .ul-home-pet {
   position: absolute;
-  top: -12px;
-  right: 12px;
-  z-index: 4;
+  top: 122px;
+  right: 6px;
+  z-index: 5;
   animation: ul-bob 2.6s ease-in-out infinite;
   pointer-events: none;
 }
@@ -777,6 +777,7 @@ html.low-fx .ul-chest-box.is-ready {
   border: 1px solid rgba(255, 224, 130, 0.65);
   color: #ffe89a;
   font-style: normal;
+  font-weight: 800;
   font-size: 22px;
 }
 .ul-bt-pet {
@@ -795,7 +796,14 @@ html.low-fx .ul-chest-box.is-ready {
   background: rgba(255, 215, 95, 0.24);
   border: 1px solid rgba(255, 215, 95, 0.7);
   color: #ffe799;
+  font-weight: 800;
   font-size: 22px;
+}
+.academy .ul-home-title,
+.academy .ul-bt-title {
+  background: rgba(154, 78, 4, 0.14);
+  border-color: rgba(154, 78, 4, 0.48);
+  color: #7a3b00;
 }
 
 /* 收藏室扩展页签与网格 */

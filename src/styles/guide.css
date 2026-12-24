@@ -10,8 +10,8 @@
 .gd-btn:focus-visible { outline: 4px solid #ffdf89; outline-offset: 3px; }
 .gd-open.gd-home, .gd-open.gd-forest {
   position: absolute;
-  top: 160px;
-  left: 38px;
+  top: 146px;
+  left: 36px;
   z-index: 8;
   color: #ffdf88;
   background: linear-gradient(#303e62, #101f3c);

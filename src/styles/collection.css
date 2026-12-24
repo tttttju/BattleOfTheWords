@@ -156,11 +156,16 @@
   animation: cl-halo-spin 36s linear infinite;
 }
 .look-fx-royal-crown {
-  opacity: 1; left: 50%; top: -7%; width: 32%; margin-left: -16%; z-index: 6;
+  opacity: 1;
+  left: var(--royal-x, 35%);
+  top: var(--royal-y, -5%);
+  width: var(--royal-w, 30%);
+  height: var(--royal-h, 17%);
+  margin-left: 0;
+  z-index: 6;
   filter: drop-shadow(0 4px 10px rgba(56, 28, 8, .55)) drop-shadow(0 0 12px rgba(255, 224, 130, .62));
   animation: cl-crown-float 2.8s ease-in-out infinite;
 }
-.cl-figure .look-fx-royal-crown { top: -5%; width: 30%; margin-left: -15%; }
 .look-trail .bt-actor-inner, .look-tint .bt-actor-inner, .look-royal .bt-actor-inner { z-index: 1; }
 @keyframes cl-pop { 0% { opacity: 0; transform: translateY(20px) scale(.86); } 25%,70% { opacity: 1; transform: translateY(-10px) scale(1); } 100% { opacity: 0; transform: translateY(-28px) scale(1.04); } }
 @keyframes cl-sparkle { 0% { opacity: 0; transform: scale(.45) rotate(-18deg); } 35% { opacity: 1; transform: scale(1.12) rotate(6deg); } 100% { opacity: 0; transform: translateY(-16px) scale(.92) rotate(18deg); } }

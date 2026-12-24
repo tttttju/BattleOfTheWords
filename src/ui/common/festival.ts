@@ -18,8 +18,8 @@ function costumeSvg(index: number, p: string): string {
         <path d="M248 102 L264 122 L274 106 M288 108 L302 128 L314 114" fill="#fffdf6"/>
         <circle cx="96" cy="108" r="13" fill="#fff" opacity=".24"/><circle cx="76" cy="144" r="8" fill="#fff" opacity=".2"/>
       </svg>`;
-    case 1: // 太空头盔：弧面透明玻璃罩 + 鎏金颈环与星光反光
-      return `<svg viewBox="0 0 370 438" fill="none" aria-hidden="true">
+    case 1: // 太空头盔：弧面透明玻璃罩 + 鎏金颈环与星光反光（紧裁头部视野框，按角色头锚点精准套头）
+      return `<svg viewBox="45 6 280 296" fill="none" aria-hidden="true">
         <defs>
           <radialGradient id="${p}-gl" cx="34%" cy="26%" r="68%"><stop offset="0%" stop-color="#ffffff" stop-opacity=".46"/><stop offset="55%" stop-color="#9cf2ff" stop-opacity=".16"/><stop offset="100%" stop-color="#3c98e8" stop-opacity=".36"/></radialGradient>
           <linearGradient id="${p}-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e8fdff"/><stop offset="50%" stop-color="#76d8ff"/><stop offset="100%" stop-color="#3c73c4"/></linearGradient>

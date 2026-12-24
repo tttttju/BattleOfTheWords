@@ -4,19 +4,19 @@
 
 /* 主页右上角：当前玩家 / 切换入口 */
 .sc-user-entry {
-  min-width: 190px;
+  min-width: 176px;
   min-height: 90px;
-  padding: 0 22px;
+  padding: 0 18px;
   font-size: 36px;
 }
 .sc-user-entry-name {
-  max-width: 8em;
+  max-width: 6em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sc-user-entry-switch {
-  margin-left: 12px;
+  margin-left: 10px;
   font-size: 28px;
   font-weight: 700;
   color: var(--text-dim);

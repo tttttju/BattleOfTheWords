@@ -20,8 +20,9 @@ import { loadMastery } from '../../core/learning/mastery';
 import { loadRoster } from '../../core/platform/storage';
 import { isCelStyleHero, rewardTitleFor } from '../../core/progression/hero-growth';
 import type { BattleParams, CharacterId, PlayerId } from '../../core/types';
-import { TANG_REWARDS } from '../../core/progression/tang-growth';
+import { TANG_REWARDS, tangSuit } from '../../core/progression/tang-growth';
 import { decorateHero } from '../common/appearance';
+import { applyHeadAnchor, COLLECTION_BOX_ASPECT } from '../common/head-anchor';
 import {
   renderAchievementsTab,
   renderPetsTab,
@@ -197,6 +198,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     stand.textContent = '';
     const art = h('div', { class: 'cl-figure' },
       h('img', { class: 'cl-model', src: preview?.id === 'jump' ? char.win : preview?.id === 'trail' ? char.attack : char.idle, alt: char.nameZh }));
+    applyHeadAnchor(art, hero, COLLECTION_BOX_ASPECT, char.tangCat ? tangSuit(shown) : undefined);
     if (isCelStyleHero(hero)) art.dataset.artStyle = 'cel';
     if (hero === 'pixiu') {
       art.classList.add('pixiu');

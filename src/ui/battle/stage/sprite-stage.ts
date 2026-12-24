@@ -1,9 +1,11 @@
 import { paintPixiu } from '../../common/pixiu';
 import type { CharacterDef } from '../../../characters';
 import { heroGrowthKind, isCelStyleHero } from '../../../core/progression/hero-growth';
+import { tangSuit } from '../../../core/progression/tang-growth';
 import type { PlayerId } from '../../../core/types';
 import { h } from '../../common/dom';
 import { decorateHero } from '../../common/appearance';
+import { applyHeadAnchor, BATTLE_BOX_ASPECT } from '../../common/head-anchor';
 import { prepareAura, showAura } from '../../common/awakening';
 import { STAGE_HEAVY_HIT_MS, STAGE_HIT_MS, type ActorSetup, type EnergyAnchor, type StageRenderer, type StageSide } from './types';
 
@@ -72,6 +74,7 @@ export class SpriteStage implements StageRenderer {
     const a = this.actors[side];
     if (this.decorated[side]) return;
     this.decorated[side] = true;
+    applyHeadAnchor(a.actor, setup.heroId, BATTLE_BOX_ASPECT, setup.char.tangCat ? tangSuit(setup.lookLevel) : undefined);
     decorateHero(a.actor, setup.lookLevel, undefined, setup.char.tangCat);
     prepareAura(a.actor, setup.auraColor, setup.profile);
     if (setup.armor) {

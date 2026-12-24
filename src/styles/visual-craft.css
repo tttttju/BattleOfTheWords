@@ -49,13 +49,20 @@
   color: var(--good);
 }
 
-/* 标题：压缩深色挤出层至 5px，英文副标弱化底板 */
+/* 标题：压缩深色挤出层至 5px，英文副标保持清晰底板 */
 .sc-logo-shadow {
   text-shadow: 0 5px 0 #1f1728, 0 10px 22px rgba(5, 8, 22, 0.4);
 }
+.academy .sc-logo-shadow {
+  text-shadow: 0 5px 0 #15312c, 0 10px 20px rgba(14, 42, 36, 0.36);
+}
 .sc-logo-en {
-  background: rgba(14, 22, 48, 0.22);
-  border-color: rgba(246, 212, 142, 0.2);
+  background: rgba(14, 22, 48, 0.42);
+  border-color: rgba(246, 212, 142, 0.34);
+}
+.academy .sc-logo-en {
+  background: rgba(20, 62, 55, 0.78);
+  border-color: rgba(255, 242, 198, 0.58);
 }
 
 /* 次入口：次级底面 + 单道轮廓，按下加深底色；复习入口保留金色细线作强调 */
@@ -75,6 +82,8 @@
   box-shadow: none;
 }
 .sc-home-review {
+  min-width: 170px;
+  margin: 7px 9px;
   border: 1.5px solid var(--gold);
   background: var(--panel-2);
   color: var(--gold);
