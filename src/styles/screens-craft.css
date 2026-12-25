@@ -439,3 +439,226 @@
 .gd-foot {
   border-top-color: rgba(235, 198, 122, 0.24);
 }
+
+/* =====================================================================
+   Phase 3 长尾界面收口与仪式感统一
+   覆盖：本局荣耀/解锁仪式(.gg-*)、词表管理(.ls-*)、家长中心(.sc-parent*)、
+        历史战绩错词榜(.sc-hist*)、启动选人页(.sc-user*)、森林营地(.fc-*)
+   ===================================================================== */
+
+/* ---------- 6. 本局荣耀 / 守护者图鉴 / 英雄解锁仪式（.gg-*） ---------- */
+.screen .gg-mask,
+.gg-mask {
+  background: rgba(5, 9, 24, 0.88);
+}
+.gg-mask .gg-panel {
+  background:
+    radial-gradient(ellipse 86% 42% at 50% 0%, rgba(245, 206, 128, 0.12), transparent 68%),
+    linear-gradient(160deg, #1b274b 0%, #0e1630 72%, #0a1026 100%);
+  border: 2.5px solid rgba(235, 198, 122, 0.58);
+  border-radius: 36px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 218, 0.24),
+    0 24px 72px rgba(3, 7, 20, 0.78),
+    0 0 42px rgba(235, 194, 108, 0.16);
+}
+.gg-mask .gg-panel > strong {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  font-size: 48px;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #fffdf0 0%, #ffe394 56%, #d99634 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 3px 8px rgba(4, 8, 22, 0.75));
+}
+.gg-mask .gg-btn,
+.gg-summon .gg-btn {
+  background: linear-gradient(180deg, #25335a 0%, #162140 100%);
+  border: 2px solid rgba(235, 198, 122, 0.48);
+  color: #faf3e4;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.18),
+    0 4px 0 #0a0f22,
+    0 8px 18px rgba(4, 8, 22, 0.42);
+}
+.gg-mask .gg-btn.gg-on,
+.gg-summon .gg-btn.gg-on {
+  color: #261604;
+  background: linear-gradient(180deg, #fce5a0 0%, #e4b04e 100%);
+  border-color: #fff2be;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 252, 236, 0.62),
+    0 4px 0 #8a5614,
+    0 0 22px rgba(246, 198, 96, 0.36);
+}
+.gg-mask .gg-gain {
+  background: linear-gradient(180deg, rgba(16, 24, 48, 0.92), rgba(10, 16, 34, 0.95));
+  border: 1.5px solid rgba(235, 198, 122, 0.38);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.16);
+}
+.gg-mask .gg-gain strong {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  color: #ffe8a6;
+}
+.gg-mask .gg-meter {
+  border: 1.5px solid rgba(235, 198, 122, 0.46);
+  background: #080f24;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.gg-mask .gg-meter i {
+  background: linear-gradient(90deg, #e5a83e, #ffe79e);
+}
+.gg-summon > strong {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  letter-spacing: 0.05em;
+  color: #fff4d4;
+  text-shadow: 0 4px 14px rgba(4, 8, 22, 0.85), 0 0 24px rgba(246, 206, 122, 0.45);
+}
+.gg-summon .gg-orbit {
+  border: 8px double rgba(255, 232, 162, 0.9);
+  box-shadow: 0 0 70px var(--halo), inset 0 0 56px rgba(255, 246, 214, 0.55);
+}
+
+/* ---------- 7. 词表管理（.ls-*） ---------- */
+.ls-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  letter-spacing: 0.06em;
+}
+.ls-total-pill {
+  border-color: rgba(235, 198, 122, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.16);
+}
+.ls-card {
+  border-color: rgba(235, 198, 122, 0.34);
+  border-left: 6px solid var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.16), 0 8px 20px rgba(4, 8, 22, 0.32);
+}
+.academy .ls-card,
+:root[data-theme='scroll'] .ls-card {
+  border-color: rgba(182, 134, 56, 0.34);
+  border-left-color: #b88432;
+  box-shadow: inset 0 1px 0 #ffffff, 0 5px 14px rgba(18, 44, 36, 0.1);
+}
+
+/* ---------- 8. 家长中心与战绩错词榜（.sc-parent* / .sc-hist*） ---------- */
+.sc-parent-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  letter-spacing: 0.05em;
+}
+.sc-parent-card {
+  border-color: rgba(235, 198, 122, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.18), 0 12px 28px rgba(4, 8, 22, 0.36);
+}
+.academy .sc-parent-card,
+:root[data-theme='scroll'] .sc-parent-card {
+  border-color: rgba(182, 134, 56, 0.38);
+  box-shadow: inset 0 1px 0 #ffffff, 0 8px 20px rgba(18, 44, 36, 0.12);
+}
+.sc-parent-card-head h2 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+}
+.sc-hist-modal {
+  border: 2px solid rgba(235, 198, 122, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.22), 0 26px 64px rgba(4, 8, 22, 0.72);
+}
+.sc-hist-word,
+.sc-hist-row {
+  border-color: rgba(235, 198, 122, 0.28);
+}
+
+/* ---------- 9. 启动选人 / 切换玩家页（.sc-user*，保留 V07 平面学院印记） ---------- */
+.sc-user-card {
+  border: 2px solid rgba(235, 198, 122, 0.54);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 218, 0.24),
+    0 28px 68px rgba(4, 8, 22, 0.66);
+}
+.academy .sc-user-card,
+:root[data-theme='scroll'] .sc-user-card {
+  border-color: rgba(182, 134, 56, 0.48);
+  box-shadow: inset 0 1px 0 #ffffff, 0 22px 54px rgba(18, 44, 36, 0.24);
+}
+.sc-user-head h1 {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  letter-spacing: 0.05em;
+}
+.sc-user-sec-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+}
+
+/* ---------- 10. 星火探索 · 消失的森林营地（.fc-*） ---------- */
+.fc-top {
+  background: linear-gradient(180deg, rgba(12, 34, 44, 0.96), rgba(8, 22, 32, 0.98));
+  border-bottom: 2px solid rgba(242, 204, 124, 0.5);
+  box-shadow: 0 8px 24px rgba(3, 12, 18, 0.55);
+}
+.fc-goal,
+.fc-scene-title,
+.fc-letter-title,
+.fc-panel-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', var(--font-cn), serif;
+  letter-spacing: 0.04em;
+}
+.fc-lm-art {
+  border: 4px solid #ebc16c;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 246, 218, 0.3),
+    0 0 0 4px rgba(7, 25, 33, 0.85),
+    0 10px 22px rgba(3, 14, 20, 0.64),
+    0 0 24px rgba(246, 207, 122, 0.28);
+}
+.fc-lm-name {
+  border-color: #e2b866;
+  box-shadow: 0 5px 14px rgba(3, 14, 20, 0.56);
+}
+.fc-obj {
+  border: 2px solid rgba(242, 204, 124, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.18), 0 10px 24px rgba(3, 14, 20, 0.58);
+}
+.fc-letter,
+.fc-bench,
+.fc-shelf,
+.fc-pack {
+  border: 2px solid rgba(242, 204, 124, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 218, 0.16), 0 12px 28px rgba(3, 14, 20, 0.48);
+}
+
+/* ---------- 11. 细腻界面入场与按钮微反馈（尊重 low-fx 与减少动画） ---------- */
+.sc-setup,
+.dy-screen,
+.ls-root,
+.sc-parent,
+.fr-map,
+.cl-room,
+.fc-root {
+  animation: p3-screen-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes p3-screen-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+html.low-fx .sc-setup,
+html.low-fx .dy-screen,
+html.low-fx .ls-root,
+html.low-fx .sc-parent,
+html.low-fx .fr-map,
+html.low-fx .cl-room,
+html.low-fx .fc-root {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-setup,
+  .dy-screen,
+  .ls-root,
+  .sc-parent,
+  .fr-map,
+  .cl-room,
+  .fc-root {
+    animation: none !important;
+  }
+}
+
