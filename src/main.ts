@@ -18,6 +18,7 @@ import './styles/awakening.css';
 import './styles/festival.css';
 import './styles/legend.css';
 import './styles/battle-craft.css';
+import './styles/screens-craft.css';
 import './styles/user.css';
 import { startApp } from './app';
 import { registerHosted } from './core/platform/pwa';
