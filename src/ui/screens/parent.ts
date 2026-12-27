@@ -12,6 +12,7 @@ import {
 } from '../modals/backup-modals';
 import { openAnalysisExportModal, openTeacherCsvModal } from '../modals/data-export-modals';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { openHistoryModal } from '../modals/history-modal';
 import { openInsightsModal } from '../modals/insights-modal';
 import { icon, type IconName } from '../common/icons';
@@ -46,8 +47,7 @@ export const mountParent: MountFn = (root, ctx) => {
   };
 
   // 顶栏
-  const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, icon('arrowLeft', 32), '返回大厅');
-  onTap(backBtn, () => {
+  const backBtn = backButton('返回大厅', () => {
     ctx.audio.play('tap');
     ctx.go('home');
   });

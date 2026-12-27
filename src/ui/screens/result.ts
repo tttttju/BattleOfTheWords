@@ -30,6 +30,7 @@ import { wordPic } from '../../data/word-pics';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
 import { clockAriaLabel } from '../../core/questions/clock';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 
 const DEMO: ResultParams = {
   battle: {
@@ -312,7 +313,7 @@ function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, g
     onTap(btn, () => { mask.remove(); start(group); });
     panel.appendChild(btn);
   }
-  const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
+  const close = backButton('返回结算');
   onTap(close, () => { mask.remove(); trigger.focus(); });
   panel.appendChild(close);
   root.appendChild(mask);
@@ -341,7 +342,7 @@ function openReviewDialog(
   ctx.audio.play('tap');
   const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': opts.label });
   const mask = h('div', { class: 'sc-review-mask' }, dialog);
-  const close = h('button', { class: 'btn btn-ghost' }, '返回结算');
+  const close = backButton('返回结算');
   onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); mask.remove(); returnFocus.focus(); });
   let index = 0;
   let correct = 0;
@@ -565,7 +566,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const isChoice = Boolean(data.battle.choicePack);
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '换题包 / 换人' : '换词表 / 换人');
-  const home = h('button', { class: 'btn btn-ghost', type: 'button' }, '回主页');
+  const home = backButton('回主页');
   const groups = reviewGroups(data.battle, data.summary.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
@@ -825,7 +826,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再挑战');
   const isChoicePack = Boolean(data.battle.choicePack);
   const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, next !== undefined ? '下一关' : isChoicePack ? '换题包 / 换人' : '换词表 / 换人');
-  const home = h('button', { class: 'btn btn-ghost', type: 'button' }, award ? '返回地图' : '回主页');
+  const home = backButton(award ? '返回地图' : '回主页');
   const relaunch = () => {
     ctx.go('battle', { ...data.battle, defender: undefined, playMode: 'coop' }); // 重开沿用角色、题包和时限，重置本局进度
   };

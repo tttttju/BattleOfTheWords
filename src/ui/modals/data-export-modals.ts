@@ -4,6 +4,7 @@ import { exportAnalysisPackage, type AnalysisExportResult } from '../../core/ana
 import { buildTeacherCsv } from '../../core/analytics/teacher-csv';
 import { track } from '../../core/analytics/metrics';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { icon } from '../common/icons';
 import { openTextExportModal, tryDownloadBytes, tryDownloadText } from './backup-modals';
 
@@ -197,8 +198,7 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
 
   const renderError = () => {
     modal.innerHTML = '';
-    const back = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
-    onTap(back, () => { ctx.audio.play('tap'); renderConfirm(); });
+    const back = backButton('返回', () => { ctx.audio.play('tap'); renderConfirm(); });
     modal.appendChild(h('h2', { class: 'cn-strong' }, '导出教师成绩表'));
     modal.appendChild(h('div', { class: 'sc-parent-modal-msg dim' }, '生成成绩表失败，请重试。'));
     modal.appendChild(h('div', { class: 'sc-parent-modal-actions' }, back));
@@ -210,7 +210,7 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
     const dl = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载 CSV');
     const dlZip = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载 ZIP（多表合一）');
     const copy = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
-    const back = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
+    const back = backButton('返回');
     onTap(dl, () => {
       ctx.audio.play('tap');
       const ok = tryDownloadText(filename, csv, 'text/csv;charset=utf-8');

@@ -12,6 +12,7 @@ import { getUnlockProfile, type UnlockSettlement } from '../../core/progression/
 import type { BattleParams, PlayerId } from '../../core/types';
 import { animateSignature, signatureFor, SUPER_END_MS } from '../battle/signature-effects';
 import { h, onTap } from './dom';
+import { decorateBackButton } from './back-button';
 import { awakened, simpleFx } from './legend';
 import '../../styles/guardians.css';
 
@@ -46,9 +47,9 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     const panel = h('div', { class: 'gg-panel' });
     book.appendChild(panel);
     panel.appendChild(h('div', { class: 'gg-row' },
+      decorateBackButton(button('返回', () => { stopAll(); book.remove(); })),
       h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
-      h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀'),
-      button('返回', () => { stopAll(); book.remove(); })));
+      h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀')));
     panel.appendChild(h('div', { class: 'gg-row' }, Array.from({length: GUARDIANS.length / 4}, (_,i) =>
       button(GUARDIANS[i*4].series, () => { stopAll(); browse(i*4); }, i === group ? 'gg-on' : ''))));
     panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {

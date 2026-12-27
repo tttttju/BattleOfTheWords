@@ -5,6 +5,7 @@ import sproutPortrait from '../../assets/chars/sprout-portrait.webp';
 import type { MountFn } from '../../app';
 import { canSpeakChinese, speakEnglish, speakChinese, stopSpeaking } from '../../audio/speech';
 import { h, onTap } from '../common/dom';
+import { decorateBackButton } from '../common/back-button';
 import { icon } from '../common/icons';
 import * as C from '../../core/modes/forest-camp';
 import type { CampLocationId, DeviceId, GoodsId, HintDecision, HouseId, PartId, ReasonId, ReplyAttempt, TransportResult } from '../../core/modes/forest-camp';
@@ -181,7 +182,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
   function renderTop(): HTMLElement {
     const onMap = view === 'scene' && !run.location;
     const extra = view === 'parcel' || view === 'tickets';
-    const back = btn(extra ? '返回回信' : onMap ? '回大厅' : '回地图', 'fc-back', () => {
+    const back = decorateBackButton(btn(extra ? '返回回信' : onMap ? '回大厅' : '回地图', 'fc-back', () => {
       if (overlay) { overlay = null; render(); return; }
       if (extra) return extraPage('recap');
       if (onMap) { ctx.go('home'); return; }
@@ -191,7 +192,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       selectedGood = null;
       save();
       render();
-    }, 'top-back');
+    }, 'top-back'));
 
     const goal = h('div', { class: 'fc-goal' }, justDelivered ? '送到湖心营地啦！' : extra ? '营地回信 · 选玩' : C.currentGoal(run));
     const noteCount = C.CLUES.filter((k) => run.evidence[k]).length;
@@ -1486,7 +1487,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         btn('继续', 'btn-primary fc-btn', () => { overlay = null; render(); }, 'pause-continue'),
         btn('玩法指引', 'fc-btn', () => { guideEntry.click(); }, 'pause-guide'),
         btn('重新开始', 'fc-btn', () => { overlay = 'restart'; render(); }, 'pause-restart'),
-        btn('回大厅', 'fc-btn', () => ctx.go('home'), 'pause-home')));
+        decorateBackButton(btn('回大厅', 'fc-btn', () => ctx.go('home'), 'pause-home'))));
       modal.appendChild(h('p', { class: 'fc-dim' }, '点「玩法指引」看探索故事操作；进度已保存。'));
       return scrim;
     }

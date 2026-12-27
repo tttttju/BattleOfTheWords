@@ -13,6 +13,7 @@ import {
 } from '../../core/progression/unlocks';
 import { ACHIEVEMENTS, PETS, STICKER_GROUPS, STICKERS, STREAK_MILESTONES, TITLES, UNLOCK_THEMES, type StickerDef } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { chestSvg } from '../common/pet-art';
 
 const RARITY_LABEL: Record<StickerDef['rarity'], string> = {
@@ -124,11 +125,10 @@ export function openChestModal(
       }
     });
 
-    const closeBtn = h('button', { class: 'btn btn-ghost ul-act-btn', type: 'button' }, '返回');
-    onTap(closeBtn, () => {
+    const closeBtn = backButton('返回', () => {
       ctx.audio.play('tap');
       close();
-    });
+    }, 'ul-act-btn');
 
     modal.appendChild(header);
     modal.appendChild(stage);
@@ -242,11 +242,10 @@ export function openDailyQuestModal(
       openChestModal(root, ctx, key, onUpdate);
     });
 
-    const closeBtn = h('button', { class: 'btn btn-ghost ul-act-btn', type: 'button' }, '返回大厅');
-    onTap(closeBtn, () => {
+    const closeBtn = backButton('返回大厅', () => {
       ctx.audio.play('tap');
       close();
-    });
+    }, 'ul-act-btn');
 
     modal.appendChild(head);
     modal.appendChild(taskSec);

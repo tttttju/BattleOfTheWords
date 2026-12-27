@@ -6,6 +6,7 @@ import { rosterNames } from '../../core/battle/roster';
 import { loadRoster, saveRoster } from '../../core/platform/storage';
 import { GUEST_NAME, loadCurrentUser, saveCurrentUser, userLabel, userProfileName } from '../../core/platform/user';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { academyCrestSvg, icon } from '../common/icons';
 import { portraitStyle } from '../common/portrait';
 
@@ -29,11 +30,10 @@ export const mountUser: MountFn = (root, ctx, params) => {
   };
 
   if (switching) {
-    const back = h('button', { class: 'btn btn-ghost sc-user-back', type: 'button' }, icon('arrowLeft', 32), '返回大厅');
-    onTap(back, () => {
+    const back = backButton('返回大厅', () => {
       ctx.audio.play('tap');
       ctx.go('home');
-    });
+    }, 'sc-user-back');
     root.appendChild(back);
   }
 

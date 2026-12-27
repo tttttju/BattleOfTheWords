@@ -64,6 +64,7 @@ import {
 } from '../../core/battle/coop';
 import { countWordPics, filterWordsWithPics } from '../../data/word-pics';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 
 import { trait } from '../../core/battle/heroes';
 import { createDragon } from '../../core/battle/dragon';
@@ -1291,7 +1292,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     level, topic: () => !stage && playMode === 'duel' && !advanced() ? 'setup'
       : guideFor(dragon ? 'dragon' : playMode, advanced(), level),
   });
-  const backBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '返回');
+  const backBtn = backButton('返回');
   const fightBtn = h('button', { class: 'btn btn-primary sc-fight-btn', type: 'button' }, '开战！');
   onTap(backBtn, () => {
     tap();
@@ -1394,7 +1395,6 @@ export const mountSetup: MountFn = (root, ctx, request) => {
 
   draw.classList.add('fr-p2-only');
   draw.insertBefore(icon('dice'), draw.firstChild);
-  backBtn.insertBefore(icon('arrowLeft'), backBtn.firstChild);
   fightBtn.insertBefore(icon('swords'), fightBtn.firstChild);
   syncPlayModeUi();
   renderGrid();

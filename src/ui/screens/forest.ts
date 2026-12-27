@@ -3,6 +3,7 @@ import { guideButton } from '../common/guide';
 import type { MountFn } from '../../app';
 import { ACADEMY_SIZE, FOREST_ACCURACY, FOREST, forestProgress, stageView, unlocked } from '../../core/modes/forest';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { icon } from '../common/icons';
 import chest from '../battle/chest.svg';
 import dragon from '../battle/cloud-dragon.svg';
@@ -23,7 +24,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
   let storyOpen = FEAT_CAMP && Boolean(params?.story);
   let storyConfirm = false;
   const storyLayer = h('div', { class: 'fr-story-layer', hidden: true });
-  const back = h('button', { class: 'btn', type: 'button' }, icon('arrowLeft'), '回大厅');
+  const back = backButton('回大厅');
   const start = h('button', { class: 'btn btn-primary', type: 'button' }, '直接出发') as HTMLButtonElement;
   const pickSetup = h('button', { class: 'btn btn-ghost fr-pick-btn', type: 'button' }, '换题 / 换人') as HTMLButtonElement;
   const coopBtn = h('button', { class: 'fr-mode-btn cn-strong', type: 'button' }, '双人合作') as HTMLButtonElement;

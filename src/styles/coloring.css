@@ -16,7 +16,7 @@
   grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center;
 }
 .color-book header strong { color: #ffe6a0; font-size: 54px; }
-.color-book header span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.color-book header > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 .color-back { justify-self: start; }
 .color-list { display: grid; grid-template-rows: repeat(5, 164px); grid-gap: 20px; }
 .color-book .color-row { justify-content: flex-start; text-align: left; padding: 10px 18px; }

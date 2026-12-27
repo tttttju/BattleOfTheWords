@@ -8,6 +8,7 @@ import { CHOICE_SUBJECTS, SUBJECT_LABELS, type ChoicePack, type ChoiceSubject, t
 import { choicePacksForSubject, isBuiltinChoicePack } from '../../data/choice-packs';
 import { icon } from '../common/icons';
 import { h, onTap, uid } from '../common/dom';
+import { backButton } from '../common/back-button';
 
 const GRADES: Grade[] = ['小学', '初中', '高中', '其他'];
 
@@ -39,12 +40,11 @@ export const mountPacks: MountFn = (root, ctx, params) => {
   };
 
   function head(title: string, count: string, actions: HTMLElement[]): HTMLElement {
-    const back = h('button', { class: 'btn btn-ghost ls-back', type: 'button' }, icon('arrowLeft'), title === '题库管理' ? '返回开局' : '返回列表');
-    onTap(back, () => {
+    const back = backButton(title === '题库管理' ? '返回开局' : '返回列表', () => {
       ctx.audio.play('tap');
       if (title === '题库管理') goSetup();
       else renderList();
-    });
+    }, 'ls-back');
     return h('div', { class: 'ls-head pk-head' },
       back,
       h('div', { class: 'ls-title' }, title),

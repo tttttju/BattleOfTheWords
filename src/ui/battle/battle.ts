@@ -56,6 +56,7 @@ import demonIdleArt from '../../assets/coop/demon-idle.webp';
 import demonHitArt from '../../assets/coop/demon-hit.webp';
 import demonDownArt from '../../assets/coop/demon-down.webp';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 
 const PLAYERS: PlayerId[] = ['p1', 'p2'];
 const DEMO_WORDS: WordEntry[] = [
@@ -543,7 +544,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   }
   catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    const homeBtn = h('button', { class: 'btn btn-primary bt-engine-home', type: 'button' }, '返回主页');
+    const homeBtn = backButton('返回主页', undefined, 'bt-engine-home');
     onTap(homeBtn, () => ctx.go('home'));
     ui.overlay.appendChild(h('div', { class: 'bt-engine-wait panel' },
       h('strong', null, '对战引擎加载中'),
@@ -1593,7 +1594,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     stopCharVoice(); // 暂停（护眼/休息锁）期间不播角色语音
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
-    const home = h('button', { class: 'btn btn-ghost', type: 'button' }, params.trial ? '返回试玩' : forestStage(params) ? '返回地图' : '返回主页');
+    const home = backButton(params.trial ? '返回试玩' : forestStage(params) ? '返回地图' : '返回主页');
     const help = guideButton(root, ctx, 'battle', {
       level: params.config.forest,
       topic: () => guideFor(dragon ? 'dragon' : isCoop ? 'coop' : 'duel', !!params.config.heroes, params.config.forest),

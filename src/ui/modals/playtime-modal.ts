@@ -15,6 +15,7 @@ import {
   WARN_BEFORE_OPTIONS,
 } from '../../core/learning/playtime';
 import { h, onTap } from '../common/dom';
+import { backButton } from '../common/back-button';
 import { track } from '../../core/analytics/metrics';
 import { recordDailyLockHit } from '../../core/learning/daily-summary';
 
@@ -59,8 +60,7 @@ function buildParentGate(
     }
   };
 
-  const backBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '返回');
-  onTap(backBtn, () => {
+  const backBtn = backButton('返回', () => {
     ctx.audio.play('tap');
     onCancel();
   });

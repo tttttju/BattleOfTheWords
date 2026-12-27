@@ -18,6 +18,7 @@ import type { BattleQuestion } from '../../core/types';
 import { Q_MODE_CODE, packIdFor, saveMatchLog, type AnswerRowFull, type MatchLog, type SideStats } from '../../core/analytics/match-log';
 import { ensureInstall, pidForName } from '../../core/analytics/install';
 import { h, onTap } from '../common/dom';
+import { decorateBackButton } from '../common/back-button';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
 import { clockAriaLabel } from '../../core/questions/clock';
 import { guideButton } from '../common/guide';
@@ -212,7 +213,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       map();
     }, ['', seats.p1, seats.p2, ...Object.keys(store.players)]);
     body.textContent = '';
-    const home = button('回大厅', () => ctx.go('home'));
+    const home = decorateBackButton(button('回大厅', () => ctx.go('home')));
     const head = h('div', { class: 'dy-head' }, home, h('h1', { class: 'cn-strong' }, '每日修炼'),
       playtimePill(),
       guideButton(root, ctx, 'daily'));

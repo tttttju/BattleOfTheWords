@@ -1,4 +1,5 @@
 import { icon } from '../common/icons';
+import { backButton } from '../common/back-button';
 import { loadMastery } from '../../core/learning/mastery';
 import { packGraduated, tierForWordList, wordListKeys } from '../../core/learning/tier';
 import { gradBadge, tierBadge } from '../common/tier-badges';
@@ -439,7 +440,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     const lists = loadLists().filter((l) => matchesFilter(l, filter));
     const badgeItems = loadMastery().players[(ctx.settings.names.p1 || '').trim()]?.items || {};
 
-    const back = h('button', { type: 'button', class: 'btn btn-ghost ls-back' }, icon('arrowLeft'), '返回');
+    const back = backButton('返回', undefined, 'ls-back');
     tap(back, () => params?.level === undefined ? ctx.go('home') : ctx.go('setup', { level: params.level }));
 
     const chips = FILTERS.map((key) => {

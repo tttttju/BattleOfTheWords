@@ -30,6 +30,7 @@ import {
   renderWorkshopTab,
 } from '../common/collection-unlocks';
 import { h, onTap } from '../common/dom';
+import { decorateBackButton } from '../common/back-button';
 import { icon } from '../common/icons';
 import { petSvg } from '../common/pet-art';
 import { openChestModal } from '../modals/unlock-modals';
@@ -136,14 +137,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const rewardName = (item: Reward) => rewardTitleFor(item, char.tangCat);
     const earned = cup?.earned;
     head.textContent = '';
-    const close = button('返回', () => {
+    const close = decorateBackButton(button('返回', () => {
       stopAll();
       room.remove();
       behind.forEach(el => el.removeAttribute('inert'));
       ctx.audio.startBgm('lobby');
       if (deployedChanged && onCloseChanged) onCloseChanged();
-    });
-    head.appendChild(h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室'));
+    }));
+    head.appendChild(h('div', { class: 'cl-head-left' }, close, h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室')));
     const prof = getUnlockProfile(key);
     const chestQuick = button(`${prof.sparks} · 宝箱 ${prof.chests}`, () => {
       ctx.audio.play('tap');
@@ -153,7 +154,6 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const keys = Array.from(new Set([seats.p1, seats.p2, key]));
     head.appendChild(h('div', { class: 'cl-users' }, keys.map(k =>
       button(profileName(k), () => choose(k), k === key ? 'is-on' : '')), button('更多玩家', profiles), chestQuick));
-    head.appendChild(close);
 
     roster.textContent = '';
     function turn(delta: number) {
@@ -252,7 +252,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     if (cup) {
       stand.appendChild(h('div', { class: 'cl-cup-info' }, h('strong', null, cup.name), h('div', null, cup.goal),
         earned ? new Date(earned.at).toLocaleDateString('zh-CN') + ' · ' + earned.mode : '还没获得，试试吧！'));
-      stand.appendChild(button('返回展台', () => { cup = undefined; render(); }, 'cl-equip'));
+      stand.appendChild(decorateBackButton(button('返回展台', () => { cup = undefined; render(); }, 'cl-equip')));
     } else {
       stand.appendChild(caption);
       stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '熟练度 ' + xp),

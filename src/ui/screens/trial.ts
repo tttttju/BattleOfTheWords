@@ -6,6 +6,7 @@ import { getPlaytimeStatus } from '../../core/learning/playtime';
 import { CRITERIA, loadTrial, newTrial, participant, RATINGS, saveTrial, TRIAL_STEPS, trialBattle } from '../../core/modes/trial';
 import { PLAYERS } from '../../core/types';
 import { h, onTap } from '../common/dom';
+import { decorateBackButton } from '../common/back-button';
 import { openRestLockModal } from '../modals/playtime-modal';
 
 export const mountTrial: MountFn = (root, ctx, params) => {
@@ -140,7 +141,7 @@ export const mountTrial: MountFn = (root, ctx, params) => {
         button('替换本组',()=>{ const saved = saveTrial(newTrial()); ctx.go('trial',{saved}); },'btn-primary'))));
     root.appendChild(mask);
   };
-  root.appendChild(h('header',null,button('返回大厅',()=>ctx.go('home')),h('h1',null,'双人试玩'),status,button('新一组',reset)));
+  root.appendChild(h('header',null,decorateBackButton(button('返回大厅',()=>ctx.go('home'))),h('h1',null,'双人试玩'),status,button('新一组',reset)));
   root.appendChild(track);
   root.appendChild(deck);
   root.appendChild(h('footer',null,button('现场观察',observe),button('导出记录',download),

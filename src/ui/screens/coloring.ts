@@ -5,6 +5,7 @@ import { readKey, writeKey } from '../../core/platform/kv';
 import type { CharacterId } from '../../core/types';
 import { printCards, saveCard } from '../common/color-export';
 import { h, onTap } from '../common/dom';
+import { decorateBackButton } from '../common/back-button';
 import '../../styles/coloring.css';
 
 function action(label: string, css: string, run: () => void) {
@@ -44,7 +45,7 @@ export function coloringButton(room: HTMLElement, key: string, hero: CharacterId
       badge();
       entry.focus();
     }
-    const back = action('返回收藏室', 'color-back', close);
+    const back = decorateBackButton(action('返回收藏室', 'color-back', close));
     const list = h('div', { class: 'color-list' });
     const paper = h('div', { class: 'color-paper' });
     const tools = h('div', { class: 'color-tools' });
