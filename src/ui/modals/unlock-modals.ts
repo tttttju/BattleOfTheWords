@@ -23,6 +23,7 @@ const RARITY_LABEL: Record<StickerDef['rarity'], string> = {
 
 /** 顶部金色解锁/成就庆祝横幅 */
 export function showUnlockBanner(root: HTMLElement, text: string): void {
+  root.querySelectorAll('.ul-banner').forEach((el) => el.remove());
   const banner = h('div', { class: 'ul-banner cn-strong', role: 'status' }, '✦ ' + text);
   root.appendChild(banner);
   window.setTimeout(() => {

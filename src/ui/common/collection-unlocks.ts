@@ -29,6 +29,7 @@ import {
   TITLES,
   UNLOCK_THEMES,
   type AchievementCategory,
+  type StickerDef,
   type StickerGroup,
 } from '../../data/unlock-catalog';
 import { h, onTap } from './dom';
@@ -312,6 +313,12 @@ export function renderAchievementsTab(container: HTMLElement, key: string): void
   container.appendChild(wrap);
 }
 
+const STICKER_RARITY: Record<StickerDef['rarity'], string> = {
+  common: '普通',
+  rare: '稀有',
+  foil: '闪卡',
+};
+
 /** 渲染「36 张百兽星图鉴」页签 */
 export function renderStickersTab(
   container: HTMLElement,
@@ -336,8 +343,44 @@ export function renderStickersTab(
   );
   container.appendChild(bar);
 
+  const detail = h('div', { class: 'ul-sticker-detail', role: 'region', 'aria-live': 'polite' });
+  const cells: { id: string; el: HTMLButtonElement }[] = [];
+  const selectSticker = (s: StickerDef, owned: boolean, announce: boolean) => {
+    const gDef = STICKER_GROUPS[s.group];
+    for (let i = 0; i < cells.length; i++) {
+      const on = cells[i].id === s.id;
+      cells[i].el.classList.toggle('is-selected', on);
+      cells[i].el.setAttribute('aria-pressed', String(on));
+    }
+    detail.textContent = '';
+    detail.appendChild(h('span', { class: 'ul-sticker-detail-em' }, owned ? s.emoji : '？'));
+    detail.appendChild(
+      h(
+        'div',
+        { class: 'ul-sticker-detail-copy' },
+        h(
+          'div',
+          { class: 'ul-sticker-detail-head' },
+          h('strong', { class: 'cn-strong' }, owned ? s.name : '未收集贴纸'),
+          h('span', null, `${gDef.name} · ${STICKER_RARITY[s.rarity]}`),
+        ),
+        h(
+          'p',
+          { class: 'ul-sticker-detail-fact' },
+          owned ? s.fact : '打开星火宝箱就能收集！重复贴纸攒满 3 张会自动变成新卡！',
+        ),
+      ),
+    );
+    if (announce) {
+      if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
+      else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸会自动变成新卡！');
+    }
+  };
+  container.appendChild(detail);
+
   const wrap = h('div', { class: 'ul-scroll' });
   const groups = Object.keys(STICKER_GROUPS) as StickerGroup[];
+  let initial: { s: StickerDef; owned: boolean } | null = null;
   for (let g = 0; g < groups.length; g++) {
     const gk = groups[g];
     const gDef = STICKER_GROUPS[gk];
@@ -350,20 +393,22 @@ export function renderStickersTab(
     for (let i = 0; i < items.length; i++) {
       const s = items[i];
       const owned = prof.stickers.includes(s.id);
+      if (!initial || (!initial.owned && owned)) initial = { s, owned };
       const cell = h(
         'button',
-        { type: 'button', class: `ul-sticker-cell is-${s.rarity}` + (owned ? ' is-owned' : '') },
+        { type: 'button', class: `ul-sticker-cell is-${s.rarity}` + (owned ? ' is-owned' : ''), 'aria-pressed': 'false' },
         h('span', { class: 'ul-st-em' }, owned ? s.emoji : '？'),
         h('span', { class: 'ul-st-nm' }, owned ? s.name : '未收集'),
-      );
+      ) as HTMLButtonElement;
+      cells.push({ id: s.id, el: cell });
       onTap(cell, () => {
         ctx.audio.play('tap');
-        if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
-        else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸会自动变成新卡！');
+        selectSticker(s, owned, true);
       });
       grid.appendChild(cell);
     }
     wrap.appendChild(grid);
   }
+  if (initial) selectSticker(initial.s, initial.owned, false);
   container.appendChild(wrap);
 }

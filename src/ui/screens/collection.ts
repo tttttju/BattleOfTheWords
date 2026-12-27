@@ -6,7 +6,7 @@ import { simpleFx } from '../common/legend';
 import { speakName, stopAll } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel, PALETTE } from '../common/pixiu';
 import { heroBook } from '../common/guardian-book';
-import { BOOK_ORDER as GUARDIANS, available, progress } from '../../core/progression/guardians';
+import { BOOK_ORDER as GUARDIANS, available, progress, type GuardianId } from '../../core/progression/guardians';
 import { costume } from '../common/festival';
 import type { AppContext } from '../../app';
 import { CHARACTER_GROUPS, CHARACTER_IDS, characterFor } from '../../characters';
@@ -167,6 +167,26 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       ctx.audio.play('tap');
       render();
     }
+    const deploySide: PlayerId = key === seats.p2 && !pair.ai ? 'p2' : 'p1';
+    const openHeroBook = (bookKey: string, startIndex: number) => {
+      heroBook(root, ctx, bookKey, Math.max(0, startIndex), (picked: GuardianId) => {
+        hero = picked;
+        const nextGroup = groups.findIndex(g => g.ids.includes(picked));
+        if (nextGroup >= 0) group = nextGroup;
+        preview = undefined;
+        cup = undefined;
+        if (available(picked, getUnlockProfile(seats[deploySide]).glory.total)) {
+          ctx.audio.play('correct');
+          const nextChars = { ...ctx.settings.chars, [deploySide]: picked };
+          ctx.updateSettings({ chars: nextChars });
+          syncLastGame({ chars: nextChars });
+          deployedChanged = true;
+        } else {
+          ctx.audio.play('tap');
+        }
+        render();
+      });
+    };
     const previous = button('‹', () => turn(-1), 'cl-arrow');
     const next = button('›', () => turn(1), 'cl-arrow');
     previous.setAttribute('aria-label','上一组英雄');
@@ -174,14 +194,14 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     roster.appendChild(h('div', { class:'cl-line' }, previous,
       h('strong', null, groups[group].label, ' · ', groups[group].ids.length), next));
     roster.appendChild(button('英雄图鉴 · ' + progress(prof.glory.total).rank,
-      () => heroBook(root, ctx, key, Math.max(0, GUARDIANS.findIndex(g => g.id === hero))), 'gg-open'));
+      () => openHeroBook(key, GUARDIANS.findIndex(g => g.id === hero)), 'gg-open'));
     roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {
       const owned = shelf.heroes[id];
       const c = characterFor(id, owned && !owned.original ? levelOf(owned.xp) : 1);
       const locked = !available(id, prof.glory.total);
       const b = button('', () => {
         speakName(id, ctx.settings.muted || ctx.settings.charVoice === false);
-        if (locked) heroBook(root,ctx,key,GUARDIANS.findIndex(g => g.id === id));
+        if (locked) openHeroBook(key, GUARDIANS.findIndex(g => g.id === id));
         else select(id);
       }, 'cl-hero' + (hero === id ? ' is-on' : ''));
       b.appendChild(h('img', { src: c.portrait, style: portraitStyle(c.id), alt: '', class: locked ? 'gg-shadow' : '' }));
@@ -238,14 +258,13 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '熟练度 ' + xp),
         h('span', null, last ? '已满级' : '再答对 ' + (level*XP_PER_LEVEL-xp) + ' 题升级')));
       stand.appendChild(h('div', { class: 'cl-track' }, h('i', { style: { width: (last ? 100 : xp % XP_PER_LEVEL / XP_PER_LEVEL * 100) + '%' } })));
-      const deploySide: PlayerId = key === seats.p2 && !pair.ai ? 'p2' : 'p1';
       const unlockedForSeat = available(hero, getUnlockProfile(seats[deploySide]).glory.total);
       const isDeployed = ctx.settings.chars[deploySide] === hero;
       const deployBtn = button(
         !unlockedForSeat ? '未解锁' : isDeployed ? (deploySide === 'p2' ? 'P2 已出战 ✓' : '已出战 ✓') : (deploySide === 'p2' ? '派 P2 出战' : '派 TA 出战'),
         () => {
           if (!unlockedForSeat) {
-            heroBook(root, ctx, seats[deploySide], Math.max(0, GUARDIANS.findIndex(g => g.id === hero)));
+            openHeroBook(seats[deploySide], GUARDIANS.findIndex(g => g.id === hero));
             return;
           }
           if (isDeployed) return;

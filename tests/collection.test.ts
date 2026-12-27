@@ -168,4 +168,22 @@ describe('收藏室与英雄成长', () => {
     ]));
     expect(favoriteHeroFor('乐乐')).toBe('nova');
   });
+
+  it('收藏室图鉴、宝箱弹窗与英雄图鉴均具备可选态与高于收藏室的层级', () => {
+    const baseCss = readFileSync(resolve('src/styles/base.css'), 'utf8');
+    const collectionCss = readFileSync(resolve('src/styles/collection.css'), 'utf8');
+    const unlocksUi = readFileSync(resolve('src/ui/common/collection-unlocks.ts'), 'utf8');
+    const collectionUi = readFileSync(resolve('src/ui/screens/collection.ts'), 'utf8');
+
+    const roomZ = Number(collectionCss.match(/\.cl-room\s*\{[^}]*z-index:\s*(\d+)/)?.[1] || 0);
+    const bannerZ = Number(baseCss.match(/\.ul-banner\s*\{[^}]*z-index:\s*(\d+)/)?.[1] || 0);
+    const chestZ = Number(baseCss.match(/\.ul-chest-mask[\s\S]*?z-index:\s*(\d+)/)?.[1] || 0);
+    expect(roomZ).toBeGreaterThan(0);
+    expect(bannerZ).toBeGreaterThan(roomZ);
+    expect(chestZ).toBeGreaterThan(roomZ);
+
+    expect(unlocksUi).toContain('ul-sticker-detail');
+    expect(unlocksUi).toContain('is-selected');
+    expect(collectionUi).toContain('openHeroBook');
+  });
 });

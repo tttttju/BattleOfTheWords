@@ -711,7 +711,7 @@ html.low-fx .ul-chest-box.is-ready {
   top: 28px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 120;
+  z-index: 980;
   padding: 18px 38px;
   border-radius: 999px;
   background: linear-gradient(135deg, #2d2154, #52348c);
@@ -719,6 +719,7 @@ html.low-fx .ul-chest-box.is-ready {
   color: #fff8db;
   font-size: 34px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 .ul-banner.is-out {
@@ -959,6 +960,52 @@ html.low-fx .ul-chest-box.is-ready {
   border-color: #ffe082;
   background: linear-gradient(145deg, rgba(255, 215, 95, 0.2), rgba(167, 139, 250, 0.2));
 }
+.ul-sticker-cell.is-selected {
+  border-color: #ffe89c;
+  background: rgba(255, 224, 130, 0.2);
+  color: #fff8dc;
+  box-shadow: 0 0 0 2px rgba(255, 232, 156, 0.55), 0 6px 16px rgba(4, 8, 22, 0.45);
+}
+.ul-sticker-detail {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 224, 130, 0.48);
+  background: rgba(16, 26, 52, 0.9);
+  flex-shrink: 0;
+}
+.ul-sticker-detail-em {
+  font-size: 46px;
+  line-height: 1;
+  margin-right: 14px;
+  flex-shrink: 0;
+}
+.ul-sticker-detail-copy {
+  min-width: 0;
+  flex: 1;
+}
+.ul-sticker-detail-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.ul-sticker-detail-head strong {
+  font-size: 28px;
+  color: #fff4cc;
+  margin-right: 10px;
+}
+.ul-sticker-detail-head span {
+  font-size: 22px;
+  color: #ffd978;
+}
+.ul-sticker-detail-fact {
+  margin: 4px 0 0;
+  font-size: 28px;
+  line-height: 1.35;
+  color: #dce8ff;
+}
 .ul-st-em {
   font-size: 38px;
   line-height: 1.1;
@@ -968,7 +1015,11 @@ html.low-fx .ul-chest-box.is-ready {
   margin-top: 6px;
 }
 
-/* 宝箱 & 每日任务弹窗 */
+/* 宝箱 & 每日任务弹窗（需盖过 z-index: 360 的收藏室） */
+.ul-chest-mask,
+.ul-quest-mask {
+  z-index: 420;
+}
 .ul-chest-modal,
 .ul-quest-modal {
   width: 1180px;
@@ -992,6 +1043,7 @@ html.low-fx .ul-chest-box.is-ready {
 .ul-chest-stage {
   min-height: 360px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   margin-bottom: 22px;
@@ -1006,6 +1058,17 @@ html.low-fx .ul-chest-box.is-ready {
   font-size: 30px;
   margin-top: 16px;
   color: #fff2cc;
+}
+.academy .modal .ul-pill,
+.academy .modal .ul-sec h3 {
+  color: var(--gold);
+}
+.academy .modal .ul-chest-tip {
+  color: var(--text);
+}
+.academy .modal .ul-task-row {
+  background: var(--surface-card);
+  border: 1.5px solid var(--line);
 }
 .ul-sticker-reveal {
   width: 760px;
