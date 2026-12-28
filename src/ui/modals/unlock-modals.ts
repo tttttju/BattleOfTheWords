@@ -332,6 +332,221 @@ export function openChestModal(
   return close;
 }
 
+export interface WeeklyChestRevealResult {
+  ok: boolean;
+  sticker?: StickerDef;
+  groupBonus?: string;
+  sparksGained: number;
+  allFull?: boolean;
+}
+
+/** 周 4 枚奇遇印章「传说大宝箱」三敲拆盲盒仪式（第 3 下才真正领奖，中途退出不扣资格） */
+export function openWeeklyLegendaryChestModal(
+  root: HTMLElement,
+  ctx: AppContext,
+  onClaim: () => WeeklyChestRevealResult | null,
+  onDone?: () => void,
+): () => void {
+  const old = root.querySelector('.ul-chest-mask');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+
+  const mask = h('div', { class: 'modal-mask ul-chest-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '每周传说大宝箱' });
+  const modal = h('div', { class: 'modal ul-chest-modal' });
+
+  let phase: 'ready' | 'burst' | 'revealed' = 'ready';
+  let knocks = 0;
+  let freshDrop = true;
+  let reward: WeeklyChestRevealResult | null = null;
+  let cooldown = false;
+  let burstTimer = 0;
+  let cooldownTimer = 0;
+
+  const clearTimers = () => {
+    if (burstTimer) { window.clearTimeout(burstTimer); burstTimer = 0; }
+    if (cooldownTimer) { window.clearTimeout(cooldownTimer); cooldownTimer = 0; }
+  };
+
+  const close = () => {
+    clearTimers();
+    window.removeEventListener('keydown', onKeyDown);
+    if (mask.parentNode) mask.parentNode.removeChild(mask);
+    if (reward && onDone) onDone();
+  };
+
+  const handleKnock = () => {
+    if (phase !== 'ready') return;
+    freshDrop = false;
+    knocks += 1;
+    if (knocks < CHEST_KNOCKS_REQUIRED) {
+      ctx.audio.play(knocks === 1 ? 'hit1' : 'hit2');
+      render();
+      return;
+    }
+    const res = onClaim();
+    if (!res || !res.ok) {
+      close();
+      return;
+    }
+    reward = res;
+    phase = 'burst';
+    ctx.audio.play('chargeReady');
+    render();
+    const lowFx = isReducedFx();
+    burstTimer = window.setTimeout(() => {
+      burstTimer = 0;
+      phase = 'revealed';
+      cooldown = true;
+      ctx.audio.play('victory');
+      render();
+      cooldownTimer = window.setTimeout(() => {
+        cooldownTimer = 0;
+        cooldown = false;
+        render();
+      }, lowFx ? CHEST_COOLDOWN_LOWFX_MS : CHEST_COOLDOWN_MS);
+    }, lowFx ? CHEST_BURST_LOWFX_MS : CHEST_BURST_MS);
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (phase !== 'burst') {
+        e.preventDefault();
+        ctx.audio.play('tap');
+        close();
+      }
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (phase === 'ready') handleKnock();
+      else if (phase === 'revealed' && !cooldown) {
+        ctx.audio.play('tap');
+        close();
+      }
+    }
+  };
+
+  const makeSparkParticles = (count: number) => {
+    const wrap = h('div', { class: 'ul-chest-sparks', 'aria-hidden': 'true' });
+    for (let i = 0; i < count; i++) {
+      const angle = Math.round((360 / count) * i + (i % 2 ? 12 : -8));
+      const dist = 120 + (i % 3) * 42;
+      wrap.appendChild(h('i', {
+        class: 'ul-spark-dot ul-spark-' + (i % 4),
+        style: { transform: `rotate(${angle}deg) translateY(-${dist}px)` },
+      }));
+    }
+    return wrap;
+  };
+
+  const render = () => {
+    modal.innerHTML = '';
+    const header = h(
+      'div',
+      { class: 'ul-head-row' },
+      h('h2', { class: 'cn-strong' }, '每周传说大宝箱'),
+      h('span', { class: 'ul-pill' }, '周 4 枚奇遇印章 · 必出未拥有新贴纸'),
+    );
+
+    const stage = h('div', { class: 'ul-chest-stage' });
+    if (phase === 'burst') {
+      stage.appendChild(h(
+        'div',
+        { class: 'ul-chest-burst is-foil' },
+        h('div', { class: 'ul-chest-rays', 'aria-hidden': 'true' }),
+        makeSparkParticles(14),
+        h('div', { class: 'ul-chest-burst-icon' }, chestSvg(188, 3)),
+        h('div', { class: 'ul-chest-burst-text cn-strong' }, '🌟 哇塞！周度传说大宝箱爆开啦！'),
+      ));
+    } else if (phase === 'revealed' && reward) {
+      if (reward.sticker) {
+        const grp = STICKER_GROUPS[reward.sticker.group];
+        const rarity = reward.sticker.rarity === 'common' ? 'rare' : reward.sticker.rarity;
+        const badgeText = reward.sticker.rarity === 'foil' ? '🌟 传说闪卡' : reward.sticker.rarity === 'rare' ? '✨ 稀有贴纸' : '✨ 新贴纸';
+        stage.appendChild(h(
+          'div',
+          { class: `ul-sticker-reveal is-${rarity}` + (cooldown ? ' is-entering' : '') },
+          h('div', { class: 'ul-sticker-shine', 'aria-hidden': 'true' }),
+          h('div', { class: 'ul-sticker-tag cn-strong' }, `${badgeText} · ${grp.name}`),
+          h('div', { class: 'ul-sticker-emoji' }, reward.sticker.emoji),
+          h('div', { class: 'ul-sticker-name cn-strong' }, reward.sticker.name),
+          h('p', { class: 'ul-sticker-fact' }, reward.sticker.fact),
+          h('div', { class: 'ul-sticker-note' }, `同时收获 +${reward.sparksGained} 星火！${reward.groupBonus ? '（含系列集齐奖！）' : '已收录进百兽星图鉴！'}`),
+        ));
+      } else {
+        stage.appendChild(h(
+          'div',
+          { class: 'ul-sticker-reveal is-foil' + (cooldown ? ' is-entering' : '') },
+          h('div', { class: 'ul-sticker-shine', 'aria-hidden': 'true' }),
+          h('div', { class: 'ul-sticker-tag cn-strong' }, '🌟 百兽星图鉴满收藏'),
+          h('div', { class: 'ul-sticker-emoji' }, '👑'),
+          h('div', { class: 'ul-sticker-name cn-strong' }, `+${reward.sparksGained} 星火！`),
+          h('p', { class: 'ul-sticker-fact' }, '全部贴纸都已集齐，传说大宝箱为你化作满满星火！'),
+        ));
+      }
+    } else {
+      const chestStage: 0 | 1 | 2 = knocks === 2 ? 2 : knocks === 1 ? 1 : 0;
+      const stars = h('div', { class: 'ul-knock-stars', 'aria-hidden': 'true' });
+      for (let i = 0; i < CHEST_KNOCKS_REQUIRED; i++) {
+        stars.appendChild(h('span', { class: 'ul-knock-star' + (i < knocks ? ' is-lit' : '') }, i < knocks ? '★' : '☆'));
+      }
+      const boxBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'ul-chest-tap is-ready'
+            + (freshDrop ? ' is-drop' : '')
+            + (knocks > 0 ? ` is-knock-${knocks}` : ''),
+          'aria-label': KNOCK_BTNS[knocks],
+        },
+        h('div', { class: 'ul-chest-halo', 'aria-hidden': 'true' }),
+        chestSvg(188, chestStage),
+      );
+      onTap(boxBtn, handleKnock);
+      stage.appendChild(h(
+        'div',
+        { class: 'ul-chest-box is-ready' },
+        stars,
+        boxBtn,
+        h('div', { class: 'ul-chest-tip cn-strong' }, KNOCK_TIPS[knocks]),
+      ));
+    }
+
+    const primaryBtn = h(
+      'button',
+      {
+        class: 'btn btn-primary ul-act-btn',
+        type: 'button',
+        ...(phase === 'burst' || (phase === 'revealed' && cooldown) ? { disabled: 'true' } : {}),
+      },
+      phase === 'burst' ? '传说光芒绽放中…' : phase === 'revealed' ? (cooldown ? '欣赏新贴纸！' : '收进百兽图鉴！') : KNOCK_BTNS[knocks],
+    );
+    onTap(primaryBtn, () => {
+      if (phase === 'ready') handleKnock();
+      else if (phase === 'revealed' && !cooldown) {
+        ctx.audio.play('tap');
+        close();
+      }
+    });
+
+    const closeBtn = backButton(phase === 'revealed' ? '完成' : '稍后再敲', () => {
+      if (phase === 'burst') return;
+      ctx.audio.play('tap');
+      close();
+    }, 'ul-act-btn');
+    if (phase === 'burst') (closeBtn as HTMLButtonElement).disabled = true;
+
+    modal.appendChild(header);
+    modal.appendChild(stage);
+    modal.appendChild(h('div', { class: 'ul-foot-row' }, primaryBtn, closeBtn));
+  };
+
+  window.addEventListener('keydown', onKeyDown);
+  render();
+  mask.appendChild(modal);
+  root.appendChild(mask);
+  return close;
+}
+
 /** 每日 3 任务 + 7 日连续打卡阶梯 + 宝箱快捷弹窗 */
 export function openDailyQuestModal(
   root: HTMLElement,

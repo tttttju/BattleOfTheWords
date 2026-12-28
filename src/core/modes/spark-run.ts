@@ -13,8 +13,9 @@ import { readKey, writeKey } from '../platform/kv';
 import { mulberry32 } from '../rng';
 import { AI_PROFILES } from '../battle/ai';
 import { quickBattle } from '../battle/quick';
+import { CHOICE_PACKS, choicePackById } from '../../data/choice-packs';
 import { getUnlockProfile } from '../progression/unlocks';
-import { COOP_MAX_HP, type BattleParams, type CoopSummary, type PlayerId, type Settings, type Subject } from '../types';
+import { COOP_MAX_HP, type BattleParams, type ChoiceEntry, type CoopSummary, type PlayerId, type Settings, type Subject, type WordEntry } from '../types';
 import { petExtraTimeSec, petRainbowMothBonusSparks, type ActiveSparkPet } from './spark-run-pets';
 
 export const SPARK_RUN_KEY = 'wordarena.sparkrun.v1';
@@ -509,7 +510,10 @@ export function collectWeakKeys(playerName: string): string[] {
 export function buildSparkRunBattle(run: SparkRunSave, settings: Settings, now = Date.now()): BattleParams {
   const base = quickBattle(settings, run.solo ? 1 : 2, settings);
   const ai = run.solo ? null : (settings.ai || null);
-  const names = { p1: base.names.p1, p2: ai ? AI_PROFILES[ai].label : base.names.p2 };
+  const names = {
+    p1: (settings.names.p1 || base.names.p1 || '').trim(),
+    p2: ai ? AI_PROFILES[ai].label : (settings.names.p2 || base.names.p2 || '').trim(),
+  };
   const chars = { ...base.chars };
   const seats = { names, ai };
   for (const side of ['p1', 'p2'] as const) {
@@ -578,6 +582,68 @@ export function buildSparkRunBattle(run: SparkRunSave, settings: Settings, now =
     ...(run.solo ? [] : collectWeakKeys(names.p2 || '')),
   ]));
 
+  // 若玩家在奇遇页直接切换学科（数学/语文/科学）而此前未在开局页选过题包，自动加载该学科默认内置题包
+  const activeChoicePack = run.subject === 'english'
+    ? undefined
+    : (base.choicePack && base.choicePack.subject === run.subject
+      ? base.choicePack
+      : CHOICE_PACKS[run.subject].pack);
+
+  // 第 2 关「星灵营地」：定向抽取本玩家错题/低 Box 薄弱题；无错题时优雅降级为高阶挑战题！
+  let curatedWords = base.words;
+  let curatedOptionWords = base.optionWords;
+  let curatedChoicePack = activeChoicePack;
+  if (nodeKind === 'camp') {
+    const weakSet = new Set(weakKeys.map(k => k.toLowerCase()));
+    if (activeChoicePack) {
+      const fullPack = choicePackById(activeChoicePack.id) || activeChoicePack;
+      const allQs = fullPack.questions;
+      const weakQs = allQs.filter(q => weakSet.has(`c:${q.id.toLowerCase()}`) || weakSet.has(q.id.toLowerCase()));
+      const challengeQs = allQs.filter(q => q.difficulty === 'challenge');
+      const interQs = allQs.filter(q => q.difficulty === 'intermediate');
+      let picked: ChoiceEntry[];
+      if (weakQs.length >= 4) {
+        picked = weakQs;
+      } else if (weakQs.length > 0) {
+        const seen = new Set(weakQs.map(q => q.id));
+        const fill = [...challengeQs, ...interQs, ...allQs].filter(q => !seen.has(q.id));
+        picked = [...weakQs, ...fill.slice(0, Math.max(4, 6 - weakQs.length))];
+      } else if (challengeQs.length >= 4) {
+        picked = challengeQs;
+      } else if (challengeQs.length + interQs.length >= 4) {
+        picked = [...challengeQs, ...interQs];
+      } else {
+        picked = allQs.slice();
+      }
+      curatedChoicePack = { ...fullPack, questions: picked };
+    } else if (base.words.length >= 4) {
+      const weakWs: WordEntry[] = [];
+      const seenEn = new Set<string>();
+      for (let i = 0; i < base.words.length; i++) {
+        const w = base.words[i];
+        const low = w.en.trim().toLowerCase();
+        if (weakSet.has(`w:${low}`) || weakSet.has(low)) {
+          if (!seenEn.has(low)) {
+            seenEn.add(low);
+            weakWs.push(w);
+          }
+        }
+      }
+      const harder = base.words.slice().sort((a, b) => b.en.length - a.en.length);
+      if (weakWs.length >= 4) {
+        curatedWords = weakWs;
+        curatedOptionWords = base.words;
+      } else if (weakWs.length > 0) {
+        const fill = harder.filter(w => !seenEn.has(w.en.trim().toLowerCase()));
+        curatedWords = [...weakWs, ...fill.slice(0, Math.max(4, 6 - weakWs.length))];
+        curatedOptionWords = base.words;
+      } else {
+        curatedWords = harder.slice(0, Math.min(8, harder.length));
+        curatedOptionWords = base.words;
+      }
+    }
+  }
+
   const mods: SparkRunBattleMods = {
     stage: run.stage,
     nodeKind,
@@ -593,6 +659,11 @@ export function buildSparkRunBattle(run: SparkRunSave, settings: Settings, now =
 
   return {
     ...base,
+    listId: curatedChoicePack ? curatedChoicePack.id : base.listId,
+    listName: curatedChoicePack ? curatedChoicePack.name : base.listName,
+    words: curatedWords,
+    ...(curatedOptionWords ? { optionWords: curatedOptionWords } : {}),
+    choicePack: curatedChoicePack,
     chars,
     names,
     ai,

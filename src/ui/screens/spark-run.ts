@@ -40,7 +40,7 @@ import {
   type UnlockSettlement,
 } from '../../core/progression/unlocks';
 import { SUBJECT_LABELS, type BattleParams, type CoopSummary, type Subject } from '../../core/types';
-import { PETS, type StickerDef } from '../../data/unlock-catalog';
+import { PETS } from '../../data/unlock-catalog';
 import chestArt from '../battle/chest.svg';
 import dragonArt from '../battle/cloud-dragon.svg';
 import { backButton } from '../common/back-button';
@@ -48,10 +48,10 @@ import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
 import { bossArt } from '../common/legend';
-import { chestSvg, petSvg } from '../common/pet-art';
+import { petSvg } from '../common/pet-art';
 import { portraitStyle } from '../common/portrait';
 import { openRestLockModal } from '../modals/playtime-modal';
-import { openChestModal, showUnlockBanner } from '../modals/unlock-modals';
+import { openChestModal, openWeeklyLegendaryChestModal, showUnlockBanner } from '../modals/unlock-modals';
 
 export interface SparkRunScreenParams {
   battle?: BattleParams;
@@ -70,12 +70,6 @@ const RESONANCE_NAMES: Record<string, string> = {
   guard: '钢铁守望共鸣',
 };
 
-const RARITY_LABEL: Record<StickerDef['rarity'], string> = {
-  common: '普通贴纸',
-  rare: '稀有贴纸',
-  foil: '传说闪卡',
-};
-
 export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParams) => {
   ctx.audio.startBgm('lobby');
   root.className = 'screen screen-spark-run sr-root';
@@ -86,7 +80,6 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
   let closeChildModal: (() => void) | null = null;
   let confirmRestart = false;
   let upgradedNotice: BlessingId | undefined;
-  let weeklyReveal: { sticker?: StickerDef; sparksGained: number; allFull?: boolean; groupBonus?: string } | null = null;
 
   const currentSubject = (): Subject => ctx.settings.subject || 'english';
 
@@ -112,9 +105,25 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
       }
     }
 
-    track({ e: 'entry', btn: `spark-run-s${incoming.battle.sparkRun.stage}-${incoming.coop.outcome}` });
+    track({
+      e: 'spark_run_stage',
+      stage: incoming.battle.sparkRun.stage,
+      outcome: incoming.coop.outcome,
+      ...(run.forkChoice ? { fork: run.forkChoice } : {}),
+      blessings: run.blessings.map(b => `${b.id}:${b.tier}`),
+      fixed: incoming.sparkStats?.mistakesFixed || 0,
+    });
 
     if (run.phase === 'report') {
+      track({
+        e: 'spark_run_end',
+        outcome: run.outcome || 'defeated',
+        stage: run.stage,
+        blessings: run.blessings.map(b => `${b.id}:${b.tier}`),
+        fixed: run.stats.mistakesFixed,
+        chests: run.stats.bonusChests,
+        stamp: Boolean(run.stampAwarded),
+      });
       clearSparkRun(p1Key);
       hasSavedRun = false;
       ctx.audio.play(run.outcome === 'cleared' ? 'victory' : 'tap');
@@ -142,7 +151,15 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     const launch = () => {
       const next = { ...targetRun, phase: 'battle' as const };
       saveSparkRun(next);
-      track({ e: 'entry', btn: `spark-run-launch-s${next.stage}` });
+      if (next.stage === 1 && next.stats.answered === 0) {
+        track({
+          e: 'spark_run_start',
+          solo: next.solo,
+          subject: next.subject,
+          climate: dailyClimate().id,
+          boss: next.bossIndex,
+        });
+      }
       const battleParams = buildSparkRunBattle(next, ctx.settings);
       ctx.go('battle', battleParams);
     };
@@ -168,11 +185,19 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
   const handleWeeklyClaim = () => {
     const weekly = loadSparkWeekly(p1Key);
     if (weekly.weeklyChestClaimed || weekly.stampDays.length < WEEKLY_STAMP_GOAL) return;
-    if (!markWeeklyChestClaimed(p1Key)) return;
-    const reward = claimWeeklySparkRunChest(p1Key);
-    ctx.audio.play('victory');
-    weeklyReveal = reward;
-    render();
+    ctx.audio.play('select');
+    closeChildModal = openWeeklyLegendaryChestModal(
+      root,
+      ctx,
+      () => {
+        if (!markWeeklyChestClaimed(p1Key)) return null;
+        return claimWeeklySparkRunChest(p1Key);
+      },
+      () => {
+        closeChildModal = null;
+        render();
+      },
+    );
   };
 
   const renderTopBar = (subtitle: string, showModeToggle: boolean) => {
@@ -620,56 +645,17 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     ));
   };
 
-  const renderWeeklyModal = () => {
-    if (!weeklyReveal) return;
-    const okBtn = h('button', { class: 'btn btn-primary sr-main-cta', type: 'button' }, '收进百兽图鉴！');
-    onTap(okBtn, () => {
-      ctx.audio.play('tap');
-      weeklyReveal = null;
-      render();
-    });
-    const body = weeklyReveal.sticker
-      ? h('div', { class: 'sr-weekly-modal-card' },
-        h('span', { class: `sr-rarity-pill is-${weeklyReveal.sticker.rarity}` }, RARITY_LABEL[weeklyReveal.sticker.rarity]),
-        h('div', { class: 'sr-weekly-sticker-emoji' }, weeklyReveal.sticker.emoji),
-        h('h3', { class: 'cn-strong' }, weeklyReveal.sticker.name),
-        h('p', null, weeklyReveal.sticker.fact),
-        h('div', { class: 'sr-weekly-sparks cn-strong' }, `同时收获 +${weeklyReveal.sparksGained} 星火！${weeklyReveal.groupBonus ? '（含系列集齐奖！）' : ''}`),
-      )
-      : h('div', { class: 'sr-weekly-modal-card' },
-        chestSvg(120, 3),
-        h('h3', { class: 'cn-strong' }, '图鉴已全部集齐！'),
-        h('p', null, `传说宝箱化作 +${weeklyReveal.sparksGained} 星火存入你的宝库！`),
-      );
-    root.appendChild(h('div', { class: 'modal-mask sr-weekly-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '每周传说大宝箱' },
-      h('section', { class: 'modal sr-weekly-modal' },
-        h('div', { class: 'sr-report-badge cn-strong' }, '🌟 每周 4 印章 · 传说大宝箱'),
-        body,
-        h('div', { class: 'actions' }, okBtn),
-      ),
-    ));
-  };
-
   const render = () => {
     root.textContent = '';
     if (run.phase === 'pick') renderPick();
     else if (run.phase === 'fork') renderFork();
     else if (run.phase === 'report') renderReport();
     else renderHub();
-    if (weeklyReveal) renderWeeklyModal();
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (root.querySelector('.ul-chest-mask, .gd-mask, .pt-lock-mask')) return;
-    if (weeklyReveal) {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        weeklyReveal = null;
-        render();
-      }
-      return;
-    }
     if (e.key === 'Escape') {
       e.preventDefault();
       ctx.audio.play('tap');

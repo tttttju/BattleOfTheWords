@@ -780,9 +780,17 @@ export class CoopEngine<Q extends BattleQuestion> {
       }
     }
 
-    // 极速聚能：4.5 秒内速答成功额外涨战意
+    // 极速聚能：4.5 秒内速答正确，或答对进阶/挑战难题（含长英语词）额外涨战意
     const hardCharge = this.sparkBlessing('hard_charge');
-    if (hardCharge && now - p.questionStartedAt <= 4500 && p.rage < COOP_RAGE_MAX) {
+    const isHardQuestion = Boolean(
+      q && (
+        q.mode === 'choice'
+          ? (q.entry.difficulty === 'intermediate' || q.entry.difficulty === 'challenge')
+          : q.word.en.trim().length >= 7
+      ),
+    );
+    const isFastAnswer = now - p.questionStartedAt <= 4500;
+    if (hardCharge && (isFastAnswer || isHardQuestion) && p.rage < COOP_RAGE_MAX) {
       const add = hardCharge.tier === 2 ? 2 : 1;
       p.rage = Math.min(COOP_RAGE_MAX, p.rage + add);
       events.push({ type: 'sparkFx', player, label: `极速聚能 +${add} 战意` });

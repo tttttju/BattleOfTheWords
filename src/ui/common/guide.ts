@@ -6,7 +6,8 @@ import { prepareAura, showAura } from './awakening';
 import type { AppContext, ScreenName } from '../../app';
 import { characterFor } from '../../characters';
 import { guideTopicsFor, guideUpdatesFor, LESSONS, SCREEN_GUIDE, viewTopic, type GuideCard, type Topic } from '../../core/guide/guide';
-import { fusionPractice, createClockPractice, createPractice, createStarPractice, createStoryPractice, STORY_PRACTICE_GOODS, type ClockHandId } from '../../core/guide/guide-practice';
+import { fusionPractice, createClockPractice, createPractice, createSparkRunPractice, createStarPractice, createStoryPractice, SPARK_PRACTICE_CARDS, STORY_PRACTICE_GOODS, type ClockHandId } from '../../core/guide/guide-practice';
+import { BLESSING_BY_ID } from '../../core/modes/spark-run';
 import { createClockPrompt } from './clock-face';
 import { getPlaytimeStatus } from '../../core/learning/playtime';
 import { track } from '../../core/analytics/metrics';
@@ -280,6 +281,52 @@ function clockPractice(box: HTMLElement, ctx: AppContext) {
   draw();
 }
 
+function sparkRunPractice(box: HTMLElement, ctx: AppContext) {
+  const game = createSparkRunPractice();
+  let feedback = '单点卡片就能翻开并带上它！';
+  function draw() {
+    const st = game.state();
+    box.textContent = '';
+    const wrap = h('div', { class: 'gd-story' });
+    wrap.appendChild(h('div', { class: 'gd-story-goal', 'aria-live': 'polite' }, st.goal));
+    if (st.step === 'pick') {
+      const row = h('div', { class: 'gd-story-row' });
+      SPARK_PRACTICE_CARDS.forEach((id) => {
+        const def = BLESSING_BY_ID[id];
+        row.appendChild(button(`${def.name} · ${def.shortDesc}`, () => {
+          if (game.pickBlessing(id)) {
+            feedback = `选好了「${def.name}」！接下来决定第 2 关走哪条路。`;
+            ctx.audio.play('chargeReady');
+            draw();
+          }
+        }, ''));
+      });
+      wrap.appendChild(row);
+    } else if (st.step === 'fork') {
+      wrap.appendChild(h('div', { class: 'gd-story-row' },
+        button('星灵营地（回满血 + 强化 ★2）', () => {
+          game.pickFork('camp');
+          ctx.audio.play('correct');
+          draw();
+        }, 'btn-primary'),
+        button('黄金宝箱怪（零反击掉宝箱）', () => {
+          game.pickFork('chest');
+          ctx.audio.play('correct');
+          draw();
+        }, ''),
+      ));
+    } else {
+      wrap.appendChild(h('div', { class: 'gd-finish' },
+        icon('sparkle', 92),
+        h('strong', null, st.tier === 2 ? '金色 ★2 祝福已就绪，去挑战首领吧！' : '奇遇准备完成，去挑战首领吧！'),
+        button('再练一次', () => sparkRunPractice(box, ctx), 'btn-primary')));
+    }
+    if (!st.done) wrap.appendChild(h('div', { class: 'gd-story-feedback', 'aria-live': 'polite' }, feedback));
+    box.appendChild(wrap);
+  }
+  draw();
+}
+
 function examples(box: HTMLElement, cards: GuideCard[], index: number, ctx: AppContext) {
   function show() {
     box.textContent = '';
@@ -382,12 +429,13 @@ export function guideButton(root: HTMLElement, ctx: AppContext, screen: ScreenNa
       body.appendChild(h('div', { class: 'gd-steps' }, lesson.steps.map((s,i) =>
         h('div', { class: 'gd-step' }, h('b', null, i+1), h('div', null, s)))));
       body.appendChild(box);
-      const interactive = id === 'duel' || id === 'coop' || id === 'daily' || id === 'story' || id === 'clock';
+      const interactive = id === 'duel' || id === 'coop' || id === 'daily' || id === 'story' || id === 'clock' || id === 'spark-run';
       if (interactive) {
         if (getPlaytimeStatus().locked) box.appendChild(h('div', { class: 'gd-finish' }, icon('clock', 96), '休息一下，明天再来练习吧！'));
         else if (id === 'daily') starPractice(box, ctx);
         else if (id === 'story') storyPractice(box, ctx);
         else if (id === 'clock') clockPractice(box, ctx);
+        else if (id === 'spark-run') sparkRunPractice(box, ctx);
         else practice(box, ctx, id);
       } else {
         const level = id === 'forest' ? options.level ?? 0 : 0;

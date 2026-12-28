@@ -6,6 +6,7 @@ import { createCoopBattle, FUSION_COST, FUSION_HITS } from '../battle/coop';
 import { createBattle } from '../battle/engine';
 import { DEFAULT_CONFIG, type PlayerId } from '../types';
 import { CAMP_LIMITS, CAMP_GAME, EVIDENCE } from '../modes/forest-camp';
+import { BLESSING_BY_ID, type BlessingId } from '../modes/spark-run';
 
 // 只运行独立的练习引擎，不挂接正式局的计时、档案、战绩和结算。
 // 练习中时间冻结，选错时给一次提示，选对才送入引擎。
@@ -118,6 +119,55 @@ export function createClockPractice() {
 
 export function nextPracticeLevel(level: number) {
   return level >= MAX_LEVEL ? 1 : level + 1;
+}
+
+/** 星火奇遇迷你练习：翻牌选 1 张祝福 → 选第 2 关岔路（营地升级 ★2 / 宝箱怪），绝不写入正式存档。 */
+export const SPARK_PRACTICE_CARDS: readonly BlessingId[] = ['cocoon_crit', 'chain_bolt', 'cotton_guard'];
+
+export type SparkPracticeStep = 'pick' | 'fork' | 'done';
+
+export function createSparkRunPractice() {
+  let step: SparkPracticeStep = 'pick';
+  let picked: BlessingId | null = null;
+  let tier: 1 | 2 = 1;
+  let fork: 'camp' | 'chest' | null = null;
+
+  function pickBlessing(id: BlessingId): boolean {
+    if (step !== 'pick' || SPARK_PRACTICE_CARDS.indexOf(id) < 0) return false;
+    picked = id;
+    tier = 1;
+    step = 'fork';
+    return true;
+  }
+
+  function pickFork(choice: 'camp' | 'chest'): boolean {
+    if (step !== 'fork') return false;
+    fork = choice;
+    if (choice === 'camp') tier = 2;
+    step = 'done';
+    return true;
+  }
+
+  function state() {
+    const def = picked ? BLESSING_BY_ID[picked] : null;
+    const goal = step === 'pick'
+      ? '第一步：点一张星火祝福卡，带进下一关！'
+      : step === 'fork'
+        ? `已拿到「${def?.name || ''}」！第二步：选第 2 关岔路`
+        : fork === 'camp'
+          ? `营地补给完成！「${def?.name || ''}」已进化为金色 ★2！`
+          : `宝箱怪挑战成功！带着「${def?.name || ''}」多拿 1 个星火宝箱！`;
+    return { step, picked, tier, fork, goal, done: step === 'done' };
+  }
+
+  function reset() {
+    step = 'pick';
+    picked = null;
+    tier = 1;
+    fork = null;
+  }
+
+  return { state, pickBlessing, pickFork, reset };
 }
 
 

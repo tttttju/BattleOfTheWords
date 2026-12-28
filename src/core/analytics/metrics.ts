@@ -39,7 +39,10 @@ type MetricEventBody =
       build: 'full' | 'lite';
     }
   | { e: 'err'; where: string; msg: string }
-  | { e: 'audio'; speech: 'ok' | 'none'; clip: 'hit' | 'miss' };
+  | { e: 'audio'; speech: 'ok' | 'none'; clip: 'hit' | 'miss' }
+  | { e: 'spark_run_start'; solo: boolean; subject: string; climate: string; boss: number }
+  | { e: 'spark_run_stage'; stage: 1 | 2 | 3; outcome: 'cleared' | 'defeated'; fork?: 'camp' | 'chest'; blessings: string[]; fixed: number }
+  | { e: 'spark_run_end'; outcome: 'cleared' | 'defeated'; stage: 1 | 2 | 3; blessings: string[]; fixed: number; chests: number; stamp: boolean };
 
 export type MetricEvent = MetricEventBody & { t: number; pid?: string };
 export type MetricEventInput = MetricEventBody & { pid?: string };
@@ -129,6 +132,9 @@ const VALID_EVENTS = new Set([
   'perf',
   'err',
   'audio',
+  'spark_run_start',
+  'spark_run_stage',
+  'spark_run_end',
 ]);
 
 function isMetricEvent(x: unknown): x is MetricEvent {

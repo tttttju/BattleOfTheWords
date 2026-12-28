@@ -32,10 +32,13 @@ import {
   petStarDragonBonusHits,
   SPARK_PET_SKILLS,
 } from '../src/core/modes/spark-run-pets';
-import { CoopEngine, COOP_RAGE_MAX, COOP_SMASH_HITS, createCoopBattle } from '../src/core/battle/coop';
+import { CoopEngine, COOP_RAGE_MAX, COOP_SMASH_HITS, createCoopBattle, createCoopChoiceBattle } from '../src/core/battle/coop';
+import { createSparkRunPractice } from '../src/core/guide/guide-practice';
+import { clearEvents, flushMetrics, loadEvents, track } from '../src/core/analytics/metrics';
+import { applyAnswer, defaultMasteryStore, ensureProfile, MASTERY_KEY, saveMastery } from '../src/core/learning/mastery';
 import { BACKUP_WHITELIST, buildBackup, validateBackup } from '../src/core/platform/backup';
 import { loadSettings } from '../src/core/platform/storage';
-import { removeKey } from '../src/core/platform/kv';
+import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 import {
   claimWeeklySparkRunChest,
   getUnlockProfile,
@@ -45,7 +48,7 @@ import {
   UNLOCKS_KEY,
 } from '../src/core/progression/unlocks';
 import { STICKERS } from '../src/data/unlock-catalog';
-import { COOP_MAX_HP, DEFAULT_CONFIG, type BattleConfig, type CoopSummary, type WordEntry } from '../src/core/types';
+import { COOP_MAX_HP, DEFAULT_CONFIG, type BattleConfig, type ChoiceEntry, type CoopSummary, type WordEntry } from '../src/core/types';
 
 const SAMPLE_WORDS: WordEntry[] = [
   { en: 'apple', zh: '苹果' },
@@ -398,5 +401,78 @@ describe('星火奇遇 · CoopEngine 战斗钩子与零回归隔离', () => {
     expect(eng.state.ambushAt).toBeGreaterThan(ambushBefore); // 机械巨人被薄弱词震晕推迟偷袭
     expect(evs.some((e) => e.type === 'petSkill' && e.pet === 'cloud-cat')).toBe(true);
     expect(evs.some((e) => e.type === 'sparkFx' && e.label.includes('核心短路'))).toBe(true);
+  });
+
+  it('星灵营地定向抽取错题/薄弱题，无错题时优雅降级为高阶挑战题', () => {
+    removeKey(MASTERY_KEY);
+    const settings = { ...loadSettings(), subject: 'math' as const, names: { p1: '营地测试', p2: '' } };
+    let run = createSparkRun('n:营地测试', { solo: true, subject: 'math', listId: 'default' });
+    run = applyBlessingPick({ ...run, phase: 'pick' }, 'cocoon_crit');
+    run = applyForkChoice(run, 'camp');
+
+    // 1. 无错题：自动降级为高阶挑战题（全为 challenge 或 intermediate）
+    const noMissBattle = buildSparkRunBattle(run, settings);
+    expect(noMissBattle.choicePack).toBeTruthy();
+    const qsNoMiss = noMissBattle.choicePack!.questions;
+    expect(qsNoMiss.length).toBeGreaterThanOrEqual(4);
+    expect(qsNoMiss.every((q) => q.difficulty === 'challenge' || q.difficulty === 'intermediate')).toBe(true);
+
+    // 2. 用真实掌握度引擎记录 4 道基础题答错：营地定向聚焦这 4 道错题
+    const fullBattle = buildSparkRunBattle({ ...run, stage: 1, forkChoice: undefined }, settings);
+    const targetWeak = fullBattle.choicePack!.questions.filter((q) => q.difficulty === 'basic').slice(0, 4);
+    const ms = defaultMasteryStore();
+    const prof = ensureProfile(ms, '营地测试');
+    for (let i = 0; i < targetWeak.length; i++) {
+      const entry = targetWeak[i];
+      applyAnswer(prof, {
+        id: i + 1,
+        mode: 'choice',
+        prompt: entry.prompt,
+        options: [entry.answer, ...entry.distractors],
+        answerIndex: 0,
+        entry,
+      }, false, Date.now());
+    }
+    saveMastery(ms);
+    const weakBattle = buildSparkRunBattle(run, settings);
+    expect(weakBattle.choicePack!.questions.map((q) => q.id).sort()).toEqual(targetWeak.map((q) => q.id).sort());
+    removeKey(MASTERY_KEY);
+  });
+
+  it('极速聚能在慢答高难选择题（challenge/intermediate）时也能触发额外战意', () => {
+    const hardChoices: ChoiceEntry[] = [
+      { id: 'h1', difficulty: 'challenge', prompt: '难题1', answer: 'A', distractors: ['B', 'C', 'D'] },
+      { id: 'h2', difficulty: 'intermediate', prompt: '难题2', answer: 'A', distractors: ['B', 'C', 'D'] },
+      { id: 'h3', difficulty: 'challenge', prompt: '难题3', answer: 'A', distractors: ['B', 'C', 'D'] },
+      { id: 'h4', difficulty: 'challenge', prompt: '难题4', answer: 'A', distractors: ['B', 'C', 'D'] },
+    ];
+    const cfg = makeSparkConfig({ blessings: [{ id: 'hard_charge', tier: 1, owner: 'shared' }] }, { timePerQuestion: 20 });
+    const eng = createCoopChoiceBattle(hardChoices, cfg, () => 0.1, 10);
+    eng.start(0);
+    const q = eng.state.players.p1.question!;
+    // 故意用 8 秒（慢答 > 4.5s）答对挑战题，仍应触发极速聚能（战意 +1 基础 +1 额外 = 2）
+    const evs = eng.answer('p1', q.answerIndex, 8000);
+    expect(eng.state.players.p1.rage).toBe(2);
+    expect(evs.some((e) => e.type === 'sparkFx' && e.label.includes('极速聚能'))).toBe(true);
+  });
+
+  it('新手指引「翻牌选祝福」互动练习不修改正式存档，独立埋点事件合法写入', () => {
+    const before = readKey(SPARK_RUN_KEY);
+    const practice = createSparkRunPractice();
+    expect(practice.state().step).toBe('pick');
+    expect(practice.pickBlessing('cocoon_crit')).toBe(true);
+    expect(practice.state().step).toBe('fork');
+    expect(practice.pickFork('camp')).toBe(true);
+    expect(practice.state().done).toBe(true);
+    expect(practice.state().tier).toBe(2);
+    expect(readKey(SPARK_RUN_KEY)).toBe(before);
+
+    clearEvents();
+    track({ e: 'spark_run_start', solo: true, subject: 'english', climate: 'cocoon', boss: 2 });
+    track({ e: 'spark_run_stage', stage: 2, outcome: 'cleared', fork: 'camp', blessings: ['cocoon_crit:2'], fixed: 2 });
+    track({ e: 'spark_run_end', outcome: 'cleared', stage: 3, blessings: ['cocoon_crit:2'], fixed: 3, chests: 1, stamp: true });
+    flushMetrics();
+    const evs = loadEvents();
+    expect(evs.map((x) => x.e)).toEqual(['spark_run_start', 'spark_run_stage', 'spark_run_end']);
   });
 });
