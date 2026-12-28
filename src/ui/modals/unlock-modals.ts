@@ -22,6 +22,36 @@ const RARITY_LABEL: Record<StickerDef['rarity'], string> = {
   foil: '闪卡',
 };
 
+const RARITY_CHEER: Record<StickerDef['rarity'], string> = {
+  common: '✦ 拆出贴纸！',
+  rare: '✨ 哇！稀有贴纸！',
+  foil: '🌟 哇塞！传说闪卡！',
+};
+
+export const CHEST_KNOCKS_REQUIRED = 3;
+const CHEST_BURST_MS = 680;
+const CHEST_BURST_LOWFX_MS = 220;
+const CHEST_COOLDOWN_MS = 900;
+const CHEST_COOLDOWN_LOWFX_MS = 450;
+
+const KNOCK_TIPS = [
+  '拍一拍宝箱，敲 3 下拆盲盒！',
+  '咔哒！箱子在晃，再敲 2 下！',
+  '透出光芒啦！最后 1 下，准备揭晓！',
+] as const;
+
+const KNOCK_BTNS = [
+  '敲一下宝箱！',
+  '再敲一下！（2/3）',
+  '最后一下，打开它！',
+] as const;
+
+function isReducedFx(): boolean {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('low-fx')) return true;
+  if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  return false;
+}
+
 /** 顶部金色解锁/成就庆祝横幅 */
 export function showUnlockBanner(root: HTMLElement, text: string): void {
   root.querySelectorAll('.ul-banner').forEach((el) => el.remove());
@@ -33,7 +63,15 @@ export function showUnlockBanner(root: HTMLElement, text: string): void {
   }, 2800);
 }
 
-/** 星火宝箱开箱弹窗（支持连开；重复贴纸自动攒保底，满 3 自动变新卡，无需手动合成） */
+interface RevealedChestCard {
+  sticker: StickerDef;
+  isDup: boolean;
+  groupBonus?: string;
+  fromSynth?: boolean;
+  dupSparks?: number;
+}
+
+/** 星火宝箱开箱弹窗（三敲拆盲盒仪式 + 稀有度光柱揭晓 + 欣赏冷却防连点跳过） */
 export function openChestModal(
   root: HTMLElement,
   ctx: AppContext,
@@ -45,11 +83,107 @@ export function openChestModal(
 
   const mask = h('div', { class: 'modal-mask ul-chest-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '星火宝箱' });
   const modal = h('div', { class: 'modal ul-chest-modal' });
+
+  let phase: 'ready' | 'burst' | 'revealed' = 'ready';
+  let knocks = 0; // 0, 1, 2
+  let freshDrop = true;
+  let lastCard: RevealedChestCard | null = null;
+  let cooldown = false;
+  let burstTimer = 0;
+  let cooldownTimer = 0;
+
+  const clearTimers = () => {
+    if (burstTimer) { window.clearTimeout(burstTimer); burstTimer = 0; }
+    if (cooldownTimer) { window.clearTimeout(cooldownTimer); cooldownTimer = 0; }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (phase !== 'burst') {
+        e.preventDefault();
+        ctx.audio.play('tap');
+        close();
+      }
+      return;
+    }
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (phase === 'ready') handleKnock();
+      else if (phase === 'revealed' && !cooldown) handleNextChest();
+    }
+  };
+
   const close = () => {
+    clearTimers();
+    window.removeEventListener('keydown', onKeyDown);
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
 
-  let lastCard: { sticker: StickerDef; isDup: boolean; groupBonus?: string; fromSynth?: boolean; dupSparks?: number } | null = null;
+  const handleKnock = () => {
+    if (phase !== 'ready') return;
+    const prof = getUnlockProfile(key);
+    if (prof.chests <= 0) return;
+    freshDrop = false;
+    knocks += 1;
+    if (knocks < CHEST_KNOCKS_REQUIRED) {
+      ctx.audio.play(knocks === 1 ? 'hit1' : 'hit2');
+      render();
+      return;
+    }
+    // 第 3 下敲开：正式抽取并播放稀有度爆裂光柱仪式（未敲满 3 下退出不会误扣宝箱）
+    const res = openChest(key);
+    if (!res.ok || !res.sticker) {
+      knocks = 0;
+      render();
+      return;
+    }
+    lastCard = res.autoSynth
+      ? { sticker: res.autoSynth.sticker, isDup: false, groupBonus: res.autoSynth.groupBonus, fromSynth: true }
+      : { sticker: res.sticker, isDup: Boolean(res.isDuplicate), groupBonus: res.groupBonus, dupSparks: res.dupSparks };
+    if (onUpdate) onUpdate();
+    phase = 'burst';
+    ctx.audio.play('chargeReady');
+    render();
+    const lowFx = isReducedFx();
+    burstTimer = window.setTimeout(() => {
+      burstTimer = 0;
+      phase = 'revealed';
+      cooldown = true;
+      const isHighlight = Boolean(lastCard && (lastCard.sticker.rarity === 'foil' || lastCard.fromSynth || lastCard.groupBonus));
+      ctx.audio.play(isHighlight ? 'victory' : lastCard?.sticker.rarity === 'rare' ? 'heal' : 'correct');
+      render();
+      cooldownTimer = window.setTimeout(() => {
+        cooldownTimer = 0;
+        cooldown = false;
+        render();
+      }, lowFx ? CHEST_COOLDOWN_LOWFX_MS : CHEST_COOLDOWN_MS);
+    }, lowFx ? CHEST_BURST_LOWFX_MS : CHEST_BURST_MS);
+  };
+
+  const handleNextChest = () => {
+    if (phase !== 'revealed' || cooldown) return;
+    const prof = getUnlockProfile(key);
+    if (prof.chests <= 0) return;
+    ctx.audio.play('tap');
+    lastCard = null;
+    knocks = 0;
+    freshDrop = true;
+    phase = 'ready';
+    render();
+  };
+
+  const makeSparkParticles = (count: number) => {
+    const wrap = h('div', { class: 'ul-chest-sparks', 'aria-hidden': 'true' });
+    for (let i = 0; i < count; i++) {
+      const angle = Math.round((360 / count) * i + (i % 2 ? 12 : -8));
+      const dist = 120 + (i % 3) * 42;
+      wrap.appendChild(h('i', {
+        class: 'ul-spark-dot ul-spark-' + (i % 4),
+        style: { transform: `rotate(${angle}deg) translateY(-${dist}px)` },
+      }));
+    }
+    return wrap;
+  };
 
   const render = () => {
     modal.innerHTML = '';
@@ -63,13 +197,33 @@ export function openChestModal(
     );
 
     const stage = h('div', { class: 'ul-chest-stage' });
-    if (lastCard) {
+    if (phase === 'burst' && lastCard) {
+      const rarity = lastCard.fromSynth ? 'foil' : lastCard.sticker.rarity;
+      const burstBox = h(
+        'div',
+        { class: `ul-chest-burst is-${rarity}` },
+        h('div', { class: 'ul-chest-rays', 'aria-hidden': 'true' }),
+        makeSparkParticles(12),
+        h('div', { class: 'ul-chest-burst-icon' }, chestSvg(188, 3)),
+        h('div', { class: 'ul-chest-burst-text cn-strong' }, lastCard.fromSynth ? '✨ 奇迹进化！新贴纸诞生！' : RARITY_CHEER[lastCard.sticker.rarity]),
+      );
+      stage.appendChild(burstBox);
+    } else if (phase === 'revealed' && lastCard) {
       const grp = STICKER_GROUPS[lastCard.sticker.group];
       const dupLeft = Math.max(1, SHARDS_PER_SYNTH - prof.shards);
+      const highlightRarity = lastCard.fromSynth ? 'foil' : lastCard.sticker.rarity;
+      const badgeText = lastCard.fromSynth
+        ? '✨ 保底进化 · 新贴纸'
+        : lastCard.sticker.rarity === 'foil'
+          ? '🌟 传说闪卡'
+          : lastCard.sticker.rarity === 'rare'
+            ? '✨ 稀有贴纸'
+            : `${grp.name} · ${RARITY_LABEL[lastCard.sticker.rarity]}`;
       const card = h(
         'div',
-        { class: `ul-sticker-reveal is-${lastCard.sticker.rarity}` },
-        h('div', { class: 'ul-sticker-tag' }, `${grp.name} · ${RARITY_LABEL[lastCard.sticker.rarity]}`),
+        { class: `ul-sticker-reveal is-${highlightRarity}` + (cooldown ? ' is-entering' : '') },
+        h('div', { class: 'ul-sticker-shine', 'aria-hidden': 'true' }),
+        h('div', { class: 'ul-sticker-tag cn-strong' }, badgeText + (lastCard.sticker.rarity !== 'common' || lastCard.fromSynth ? ` · ${grp.name}` : '')),
         h('div', { class: 'ul-sticker-emoji' }, lastCard.sticker.emoji),
         h('div', { class: 'ul-sticker-name cn-strong' }, lastCard.sticker.name),
         h('p', { class: 'ul-sticker-fact' }, lastCard.sticker.fact),
@@ -91,11 +245,32 @@ export function openChestModal(
       );
       stage.appendChild(card);
     } else {
+      const hasChest = prof.chests > 0;
+      const chestStage: 0 | 1 | 2 = knocks === 2 ? 2 : knocks === 1 ? 1 : 0;
+      const stars = h('div', { class: 'ul-knock-stars', 'aria-hidden': 'true' });
+      for (let i = 0; i < CHEST_KNOCKS_REQUIRED; i++) {
+        stars.appendChild(h('span', { class: 'ul-knock-star' + (i < knocks ? ' is-lit' : '') }, i < knocks ? '★' : '☆'));
+      }
+      const boxBtn = h(
+        'button',
+        {
+          type: 'button',
+          class: 'ul-chest-tap'
+            + (hasChest ? ' is-ready' : '')
+            + (freshDrop && hasChest ? ' is-drop' : '')
+            + (knocks > 0 ? ` is-knock-${knocks}` : ''),
+          ...(hasChest ? { 'aria-label': KNOCK_BTNS[knocks] } : { disabled: 'true' }),
+        },
+        h('div', { class: 'ul-chest-halo', 'aria-hidden': 'true' }),
+        chestSvg(184, chestStage),
+      );
+      onTap(boxBtn, handleKnock);
       const box = h(
         'div',
-        { class: 'ul-chest-box' + (prof.chests > 0 ? ' is-ready' : '') },
-        chestSvg(140),
-        h('div', { class: 'ul-chest-tip' }, prof.chests > 0 ? '点下方按钮，拆开惊喜贴纸！' : '每答对 10 题或完成每日任务都能获得星火宝箱！'),
+        { class: 'ul-chest-box' + (hasChest ? ' is-ready' : '') },
+        hasChest ? stars : null,
+        boxBtn,
+        h('div', { class: 'ul-chest-tip cn-strong' }, hasChest ? KNOCK_TIPS[knocks] : '每答对 10 题或完成每日任务都能获得星火宝箱！'),
       );
       stage.appendChild(box);
     }
@@ -103,38 +278,54 @@ export function openChestModal(
     const dots = '●'.repeat(Math.min(prof.shards, SHARDS_PER_SYNTH)) + '○'.repeat(Math.max(0, SHARDS_PER_SYNTH - prof.shards));
     stage.appendChild(h(
       'div',
-      { class: 'ul-chest-tip', role: 'status' },
+      { class: 'ul-chest-tip ul-chest-pity', role: 'status' },
       full ? `图鉴已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火` : `重复贴纸自动变新卡 ${dots}`,
     ));
 
+    let primaryLabel = '暂无待开宝箱';
+    let primaryDisabled = true;
+    let primaryHandler = () => {};
+    if (phase === 'burst') {
+      primaryLabel = '惊喜揭晓中…';
+      primaryDisabled = true;
+    } else if (phase === 'revealed') {
+      if (cooldown) {
+        primaryLabel = '看看抽到了什么！';
+        primaryDisabled = true;
+      } else if (prof.chests > 0) {
+        primaryLabel = `拆下一个宝箱（余 ${prof.chests}）`;
+        primaryDisabled = false;
+        primaryHandler = handleNextChest;
+      } else {
+        primaryLabel = '宝箱都拆完啦';
+        primaryDisabled = true;
+      }
+    } else if (prof.chests > 0) {
+      primaryLabel = knocks === 0 ? `${KNOCK_BTNS[0]}（余 ${prof.chests}）` : KNOCK_BTNS[knocks];
+      primaryDisabled = false;
+      primaryHandler = handleKnock;
+    }
+
     const openBtn = h(
       'button',
-      { class: 'btn btn-primary ul-act-btn', type: 'button', ...(prof.chests > 0 ? {} : { disabled: 'true' }) },
-      prof.chests > 0 ? `开启宝箱（余 ${prof.chests}）` : '暂无待开宝箱',
+      { class: 'btn btn-primary ul-act-btn', type: 'button', ...(primaryDisabled ? { disabled: 'true' } : {}) },
+      primaryLabel,
     );
-    onTap(openBtn, () => {
-      if (prof.chests <= 0) return;
-      ctx.audio.play('victory');
-      const res = openChest(key);
-      if (res.ok && res.sticker) {
-        lastCard = res.autoSynth
-          ? { sticker: res.autoSynth.sticker, isDup: false, groupBonus: res.autoSynth.groupBonus, fromSynth: true }
-          : { sticker: res.sticker, isDup: Boolean(res.isDuplicate), groupBonus: res.groupBonus, dupSparks: res.dupSparks };
-        if (onUpdate) onUpdate();
-        render();
-      }
-    });
+    onTap(openBtn, primaryHandler);
 
     const closeBtn = backButton('返回', () => {
+      if (phase === 'burst') return;
       ctx.audio.play('tap');
       close();
     }, 'ul-act-btn');
+    if (phase === 'burst') (closeBtn as HTMLButtonElement).disabled = true;
 
     modal.appendChild(header);
     modal.appendChild(stage);
     modal.appendChild(h('div', { class: 'ul-foot-row' }, openBtn, closeBtn));
   };
 
+  window.addEventListener('keydown', onKeyDown);
   render();
   mask.appendChild(modal);
   root.appendChild(mask);

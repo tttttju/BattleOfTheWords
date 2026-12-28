@@ -113,18 +113,45 @@ export function petSvg(id: PetId, size = 84, correct = 0): SVGSVGElement {
   return s;
 }
 
-/** 宝箱矢量图标 */
-export function chestSvg(size = 86): SVGSVGElement {
-  const s = svgEl('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'ul-chest-svg', 'aria-hidden': 'true' }) as SVGSVGElement;
+/** 宝箱矢量图标（stage: 0=闭合 1=微裂发光 2=半掀透光 3=爆裂全开） */
+export function chestSvg(size = 86, stage: 0 | 1 | 2 | 3 = 0): SVGSVGElement {
+  const s = svgEl('svg', { viewBox: '0 0 120 120', width: size, height: size, class: 'ul-chest-svg', 'aria-hidden': 'true' }) as SVGSVGElement;
   const p = 'ch' + (++petSeq);
+  const lidTransform = stage === 3
+    ? 'translate(-12 -18) rotate(-32 24 52)'
+    : stage === 2
+      ? 'translate(-3 -6) rotate(-11 24 52)'
+      : stage === 1
+        ? 'translate(0 -1.5) rotate(-3 24 52)'
+        : '';
+  const glowBeam = stage >= 2
+    ? `<polygon points="28,54 92,54 114,8 6,8" fill="url(#${p}-beam)" opacity="${stage === 3 ? '.95' : '.68'}"/>`
+    : stage === 1
+      ? `<ellipse cx="60" cy="54" rx="34" ry="7" fill="url(#${p}-seam)" opacity=".82"/>`
+      : '';
+  const lockGlow = stage >= 1
+    ? `<circle cx="60" cy="62" r="${stage === 3 ? 26 : stage === 2 ? 20 : 14}" fill="url(#${p}-seam)" opacity="${stage === 3 ? '.9' : '.72'}"/>`
+    : '';
+  const sparkles = stage >= 2
+    ? `<path d="M22 26 L25 32 L31 35 L25 38 L22 44 L19 38 L13 35 L19 32 Z" fill="#fff8cc"/>
+       <path d="M98 22 L100.5 27 L106 29.5 L100.5 32 L98 37 L95.5 32 L90 29.5 L95.5 27 Z" fill="#c7f7ff"/>`
+    : '';
   s.innerHTML = `<defs>
-    <linearGradient id="${p}-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e89b44"/><stop offset="100%" stop-color="#9e4f16"/></linearGradient>
-    <linearGradient id="${p}-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4b8"/><stop offset="55%" stop-color="#f2bd4e"/><stop offset="100%" stop-color="#b57019"/></linearGradient>
+    <linearGradient id="${p}-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ec9f46"/><stop offset="100%" stop-color="#984a14"/></linearGradient>
+    <linearGradient id="${p}-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff6c4"/><stop offset="55%" stop-color="#f2bd4e"/><stop offset="100%" stop-color="#b57019"/></linearGradient>
+    <linearGradient id="${p}-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#fff8cc" stop-opacity=".95"/><stop offset="55%" stop-color="#ffd966" stop-opacity=".45"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${p}-seam" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fffef2"/><stop offset="55%" stop-color="#ffdc73" stop-opacity=".75"/><stop offset="100%" stop-color="#ffae33" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect x="14" y="38" width="72" height="48" rx="10" fill="url(#${p}-w)" stroke="url(#${p}-g)" stroke-width="5"/>
-  <path d="M14 42 Q50 14 86 42 Z" fill="url(#${p}-w)" stroke="url(#${p}-g)" stroke-width="5" stroke-linejoin="round"/>
-  <rect x="14" y="46" width="72" height="10" fill="url(#${p}-g)"/>
-  <rect x="42" y="41" width="16" height="23" rx="4" fill="#fff3bd" stroke="#8f5112" stroke-width="3"/>
-  <circle cx="50" cy="52" r="3.5" fill="#703a0c"/>`;
+  ${glowBeam}
+  ${sparkles}
+  <rect x="24" y="52" width="72" height="48" rx="10" fill="url(#${p}-w)" stroke="url(#${p}-g)" stroke-width="5"/>
+  <rect x="24" y="60" width="72" height="10" fill="url(#${p}-g)"/>
+  <g ${lidTransform ? `transform="${lidTransform}"` : ''}>
+    <path d="M24 56 Q60 26 96 56 Z" fill="url(#${p}-w)" stroke="url(#${p}-g)" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M55 37 H65 V56 H55 Z" fill="url(#${p}-g)"/>
+  </g>
+  ${lockGlow}
+  <rect x="52" y="53" width="16" height="23" rx="4" fill="#fff3bd" stroke="#8f5112" stroke-width="3"/>
+  <circle cx="60" cy="64" r="3.5" fill="#703a0c"/>`;
   return s;
 }

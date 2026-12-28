@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readKey, removeKey, writeKey } from '../src/core/platform/kv';
 import {
@@ -241,5 +243,17 @@ describe('解锁与收藏扩展系统（U1～U3）', () => {
     const third = claimDailyTask(key, 'play1', d3);
     expect(third.ok).toBe(true);
     expect(third.bonusChest).toBe(true);
+  });
+
+  it('星火宝箱具备三敲拆盲盒仪式、稀有度爆裂揭晓与防连点跳过冷却', () => {
+    const modalSrc = readFileSync(resolve('src/ui/modals/unlock-modals.ts'), 'utf8');
+    const baseCss = readFileSync(resolve('src/styles/base.css'), 'utf8');
+    expect(modalSrc).toContain('CHEST_KNOCKS_REQUIRED = 3');
+    expect(modalSrc).toContain('ul-chest-tap');
+    expect(modalSrc).toContain('ul-chest-burst');
+    expect(modalSrc).toContain('CHEST_COOLDOWN_MS');
+    expect(baseCss).toContain('.ul-chest-tap.is-knock-2');
+    expect(baseCss).toContain('.ul-chest-burst.is-foil');
+    expect(baseCss).toContain('html.low-fx .ul-chest-burst-icon');
   });
 });
