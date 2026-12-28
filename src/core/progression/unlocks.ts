@@ -782,3 +782,63 @@ export function canAffordPet(prof: UnlockProfile): boolean {
   }
   return false;
 }
+
+/** 星火奇遇额外星火/宝箱发奖入口（仅累加星火与宝箱并评估解锁，不改动旧字段结构）。 */
+export function grantSparkRunBonus(
+  key: string,
+  reward: { sparks?: number; chests?: number },
+  now = Date.now(),
+): boolean {
+  const addSparks = Math.max(0, Math.floor(reward.sparks || 0));
+  const addChests = Math.max(0, Math.floor(reward.chests || 0));
+  if (addSparks === 0 && addChests === 0) return true;
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  prof.sparks += addSparks;
+  prof.chests += addChests;
+  evaluateUnlocks(prof, emptyGain());
+  saveUnlockStore(store);
+  return true;
+}
+
+/** 领取星火奇遇每周 4 枚印章传说大宝箱：+80 星火 + 1 张必出未拥有贴纸（优先闪卡/稀有）；全满则赠 +150 星火。 */
+export function claimWeeklySparkRunChest(
+  key: string,
+  rand: () => number = Math.random,
+  now = Date.now(),
+): {
+  ok: boolean;
+  sticker?: StickerDef;
+  groupBonus?: StickerGroup;
+  sparksGained: number;
+  allFull?: boolean;
+} {
+  const store = loadUnlockStore(now);
+  const prof = getUnlockProfile(key, now, store);
+  const missing = STICKERS.filter((s) => !prof.stickers.includes(s.id));
+  if (!missing.length) {
+    prof.sparks += 150;
+    evaluateUnlocks(prof, emptyGain());
+    saveUnlockStore(store);
+    return { ok: true, sparksGained: 150, allFull: true };
+  }
+  // 优先抽未拥有的闪卡，其次稀有，再次普通
+  const foils = missing.filter((s) => s.rarity === 'foil');
+  const rares = missing.filter((s) => s.rarity === 'rare');
+  const pool = foils.length ? foils : rares.length ? rares : missing;
+  const picked = pool[Math.floor(rand() * pool.length)] || pool[0];
+  prof.stickers.push(picked.id);
+  let sparksGained = 80;
+  prof.sparks += 80;
+  let groupBonus: StickerGroup | undefined;
+  const groupStickers = STICKERS.filter((s) => s.group === picked.group);
+  if (!prof.completedGroups.includes(picked.group) && groupStickers.every((s) => prof.stickers.includes(s.id))) {
+    prof.completedGroups.push(picked.group);
+    prof.sparks += 60;
+    sparksGained += 60;
+    groupBonus = picked.group;
+  }
+  evaluateUnlocks(prof, emptyGain());
+  saveUnlockStore(store);
+  return { ok: true, sticker: picked, ...(groupBonus ? { groupBonus } : {}), sparksGained };
+}

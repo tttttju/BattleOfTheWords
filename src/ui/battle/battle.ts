@@ -7,8 +7,10 @@ import { portraitStyle } from '../common/portrait';
 import { createBattleFxCanvas, type BattleFxCanvas } from './battle-fx-canvas';
 import { bossPhase } from '../../core/battle/awakening';
 import { costume, party } from '../common/festival';
-import { fusionMove } from '../../core/progression/festival';
+import { fusionMove, WORLDS } from '../../core/progression/festival';
 import { FUSION_COST } from '../../core/battle/coop';
+import { BLESSING_BY_ID, BOSS_TRAITS, hasBlessing } from '../../core/modes/spark-run';
+import { petEliminateCharges } from '../../core/modes/spark-run-pets';
 import { appearanceLevel, collectionSettlement, profileKey } from '../../core/progression/collection';
 import { getUnlockProfile, settleUnlocks } from '../../core/progression/unlocks';
 import { FUN_SHOTS, HIT_EFFECTS, TITLES } from '../../data/unlock-catalog';
@@ -70,7 +72,7 @@ interface PlayerUi {
   combo: HTMLElement; hpFill: HTMLElement; hpTrail: HTMLElement; hpText: HTMLElement;
   shields: HTMLElement; charge: HTMLElement;
   progress: HTMLElement; comboHint: HTMLElement | null;
-  superButton: HTMLButtonElement; rageText: HTMLElement | null; boostButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
+  superButton: HTMLButtonElement; rageText: HTMLElement | null; boostButton: HTMLButtonElement | null; eyeButton: HTMLButtonElement | null; feedback: HTMLElement; locked: boolean; lastTick: number;
 }
 
 function copyConfig(config: BattleConfig): BattleConfig {
@@ -180,9 +182,13 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     options.push(button); grid.appendChild(button);
   }
   const feedback = h('div', { class: 'bt-feedback' });
-  const skipLabel = forestStage(params)?.kind === 'chest' ? '跳过' : isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`;
+  const skipLabel = (forestStage(params)?.kind === 'chest' || params.config.sparkRun?.nodeKind === 'chest') ? '跳过' : isCoop ? '跳过 · 挨打' : `跳过 −${SKIP_COST}血`;
   const skip = h('button', { class: 'bt-skip', type: 'button', disabled: true, 'aria-keyshortcuts': isAiP2 ? undefined : labels.skip },
     skipLabel, isAiP2 ? null : h('em', { class: 'bt-skip-key display' }, labels.skip));
+  // 星火奇遇专属：灵感之眼 / 墨墨兔「划掉错项」按钮（热区 ≥90×90px 样式由 spark-run.css 保证）
+  const eyeButton = params.config.sparkRun && !isAiP2
+    ? (h('button', { class: 'bt-spark-eye', type: 'button', hidden: true, disabled: true, title: '划掉 1 个错误选项' }, '排错 ×0') as HTMLButtonElement)
+    : null;
   // 合作局：队友已攒能量时，在答题区提示「答对就能合击」（单人闯关不显示）
   const comboHint = isCoop && !params.config.solo
     ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
@@ -192,7 +198,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     h('i', { class: 'bt-desk-corner tr', 'aria-hidden': 'true' }),
     h('i', { class: 'bt-desk-corner bl', 'aria-hidden': 'true' }),
     h('i', { class: 'bt-desk-corner br', 'aria-hidden': 'true' }),
-    h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, isAiP2 ? null : skip, timer),
+    h('div', { class: 'bt-panel-glow' }), h('div', { class: 'bt-panel-head' }, label, speakButton, eyeButton, isAiP2 ? null : skip, timer),
     prompt, clockSlot, params.config.forest === undefined ? comboHint : null, grid, feedback,
     params.config.forest !== undefined ? comboHint : null);
   const superKey = labels.super;
@@ -219,7 +225,7 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     class: 'bt-boost-button bt-ward bt-ward-' + player, type: 'button', hidden: true, 'aria-keyshortcuts': isAiP2 ? undefined : labels.ward,
   }, '守护', !isAiP2 ? h('em', { class: 'bt-super-key display' }, labels.ward) : null);
   const status = h('div', { class: 'bt-talent bt-talent-' + player });
-  return { guardButton, status, panel, skip, prompt, clockSlot, speakButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
+  return { guardButton, status, panel, skip, prompt, clockSlot, speakButton, eyeButton, options, timer, secs, timerFill, feedback, comboHint, superButton, rageText, boostButton };
 }
 
 function forestStage(params: BattleParams) {
@@ -229,15 +235,22 @@ function forestStage(params: BattleParams) {
 function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battleStage: StageRenderer, chars: Record<PlayerId, CharacterDef>, shortcutLabels: Record<PlayerId, ShortcutLabelMap>) {
   root.className = 'screen screen-battle bt-root';
   const stage = forestStage(params);
+  const sr = params.config.sparkRun;
+  const srWorld = sr && sr.nodeKind === 'boss' ? WORLDS[sr.bossIndex] : undefined;
   const isSolo = Boolean(params.config.solo);
   if (isSolo) root.classList.add('bt-solo');
-  if (stage?.world) {
+  if (stage?.world || srWorld) {
     root.classList.add('ft-world');
-    root.style.setProperty('--realm', stage.world.color);
+    root.style.setProperty('--realm', (stage?.world || srWorld)!.color);
   }
-  const model = stage ? bossArt(params.config.forest!, stage.world) : undefined;
-  const art = model ?? (stage?.kind === 'chest' ? chestArt : params.config.dragon ? dragonArt : undefined);
-  if (stage || params.config.dragon) root.classList.add('bt-adventure');
+  const model = stage
+    ? bossArt(params.config.forest!, stage.world)
+    : sr
+      ? (sr.nodeKind === 'boss' ? bossArt(0, srWorld) : sr.nodeKind === 'camp' ? bossArt(2) : sr.nodeKind === 'guard' ? bossArt(0) : undefined)
+      : undefined;
+  const art = model ?? ((stage?.kind === 'chest' || sr?.nodeKind === 'chest') ? chestArt : params.config.dragon ? dragonArt : undefined);
+  if (stage || params.config.dragon || sr) root.classList.add('bt-adventure');
+  if (sr) root.classList.add('bt-spark-run');
   if (params.config.dragon) root.classList.add('bt-dragon');
   if (params.config.heroes) root.classList.add('bt-advanced');
   if (isStarDuel(params)) root.classList.add('bt-star');
@@ -247,6 +260,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
   const background = h('div', { class: 'bt-background' });
   const arena = h('div', { class: 'bt-arena' });
   if (stage) landscape(arena, stage.world);
+  else if (sr) landscape(arena, srWorld);
   const effects = h('div', { class: 'bt-effects' });
   const overlay = h('div', { class: 'bt-overlay' });
   const tableLip = h('div', { class: 'bt-table-lip', 'aria-hidden': 'true' });
@@ -300,7 +314,19 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     arena.appendChild(coopDemon);
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop, shortcutLabels.p1); const p2 = makePanel('p2', chars.p2, params, isCoop, shortcutLabels.p2);
-  const footer = h('div', { class: 'bt-rule' }, stage ? stage.name + '　·　' + stage.goal + '　★ ' + stage.challenge : params.config.dragon
+  const footer = h('div', { class: 'bt-rule' }, sr
+    ? [
+        `星火奇遇 · 第 ${sr.stage}/3 关`,
+        sr.nodeKind === 'boss' && BOSS_TRAITS[sr.bossIndex]
+          ? `${BOSS_TRAITS[sr.bossIndex].bossName}【${BOSS_TRAITS[sr.bossIndex].traitName}】${BOSS_TRAITS[sr.bossIndex].hint}`
+          : sr.nodeKind === 'chest'
+            ? '黄金宝箱怪 · 零反击，限时答对赢取额外星火宝箱！'
+            : sr.nodeKind === 'camp'
+              ? '星灵营地 · 通关全员满血并强化 1 张祝福至金色 ★2！'
+              : '星火前哨 · 通关立刻翻牌三选一领星火祝福！',
+        sr.blessings.length ? '祝福：' + sr.blessings.map(b => `${BLESSING_BY_ID[b.id]?.name || b.id}${b.tier === 2 ? '★2' : ''}`).join(' / ') : '',
+      ].filter(Boolean).join('　·　')
+    : stage ? stage.name + '　·　' + stage.goal + '　★ ' + stage.challenge : params.config.dragon
     ? '聚能 → 破盾 → 蓄力 → 合击　·　先完成就能支援队友，答对回血并打断巨龙'
     : params.config.heroes ? `满能量三选一　·　爆发立即出招　·　强化 ${params.config.boostQuestions} 次普攻 ×${params.config.boostMultiplier}　·　守护 ${GUARD_MS/1000} 秒挡 ${GUARD_HP} 伤害`
     : isCoop
@@ -314,6 +340,17 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
       ].filter(Boolean).join(' · '));
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena); root.appendChild(tableLip);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
+  if (sr && sr.blessings.length) {
+    const strip = h('div', { class: 'bt-spark-strip', 'aria-label': '本轮已激活祝福' },
+      ...sr.blessings.map(b => {
+        const def = BLESSING_BY_ID[b.id];
+        return h('span', { class: `bt-spark-chip${b.tier === 2 ? ' is-gold' : ''}` },
+          def ? def.name : b.id, b.tier === 2 ? ' ★2' : '');
+      }),
+      sr.resonance ? h('span', { class: 'bt-spark-chip is-res' }, '✨ 流派共鸣') : null,
+    );
+    root.appendChild(strip);
+  }
   root.appendChild(p1.panel); root.appendChild(p2.panel);
   if (!autoSuper) { root.appendChild(p1.superButton); root.appendChild(p2.superButton); }
   if (!isCoop && params.config.heroes) { root.appendChild(p1.boostButton); root.appendChild(p2.boostButton); }
@@ -332,7 +369,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
     id, skip: panel.skip, panel: panel.panel, prompt: panel.prompt, clockSlot: panel.clockSlot, speakButton: panel.speakButton, options: panel.options, timer: panel.timer, timerSeconds: panel.secs, timerFill: panel.timerFill,
     combo: hud.combo, hpFill: hud.fill, hpTrail: hud.trail, hpText: hud.hpText, shields: hud.shields, charge: hud.charge,
     progress: (hud as ReturnType<typeof coopHud>).progress, comboHint: (panel as ReturnType<typeof makePanel>).comboHint,
-    superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, feedback: panel.feedback, locked: true, lastTick: -1,
+    superButton: panel.superButton, rageText: panel.rageText, boostButton: isCoop ? null : panel.boostButton, eyeButton: panel.eyeButton, feedback: panel.feedback, locked: true, lastTick: -1,
   });
   return { root, stageLabel, skills: { p1, p2 }, modeBadge, modeLabel, playtimeBadge, arena, effects, overlay, pauseButton, coopCount, coopCountNum, coopCountTotal, coopDemon, stopAmbient, battleFx, players: { p1: makePlayer('p1', p1, h1), p2: makePlayer('p2', p2, h2) } as Record<PlayerId, PlayerUi> };
 }
@@ -428,6 +465,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (params.trial) {
       const saved = finishTrial(params, summary, actions);
       ctx.go('trial', { saved });
+    } else if (params.sparkRun && 'outcome' in summary) {
+      ctx.go('spark-run', {
+        battle: params,
+        coop: summary,
+        unlocks,
+        sparkStats: coop ? coop.getSparkRunStats() : { mistakesFixed: 0, bonusSparks: 0 },
+      });
     } else if ('outcome' in summary) {
       ctx.go('result', { battle: params, coop: summary, collection: settle(summary), unlocks });
     } else {
@@ -506,10 +550,16 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
   });
   const dragon = params.config.dragon;
-  const chest = forestStage(params)?.kind === 'chest';
-  const world = forestStage(params)?.world;
-  const boss = world?.boss ?? (dragon ? '巨龙' : params.config.forest === 2 ? '荆棘守卫' :
-    params.config.forest !== undefined && !chest ? '古树守卫' : '恶魔');
+  const srMods = params.config.sparkRun;
+  const chest = forestStage(params)?.kind === 'chest' || srMods?.nodeKind === 'chest';
+  const world = forestStage(params)?.world ?? (srMods && srMods.nodeKind === 'boss' ? WORLDS[srMods.bossIndex] : undefined);
+  const boss = srMods
+    ? (srMods.nodeKind === 'boss' ? (WORLDS[srMods.bossIndex]?.boss ?? '大首领')
+      : srMods.nodeKind === 'camp' ? '营地守卫'
+      : srMods.nodeKind === 'chest' ? '宝箱怪'
+      : '前哨守卫')
+    : (world?.boss ?? (dragon ? '巨龙' : params.config.forest === 2 ? '荆棘守卫' :
+      params.config.forest !== undefined && !chest ? '古树守卫' : '恶魔'));
   const adventure = root.classList.contains('bt-adventure');
   const signatures = { p1: signatureFor(chars.p1), p2: signatureFor(chars.p2) };
   const painters = new Set<(now: number) => void>();
@@ -611,7 +661,54 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     return ctx;
   };
 
-  const lock = (player: PlayerId, value: boolean): void => { ui.players[player].locked = value; ui.players[player].skip.disabled = value; ui.players[player].options.forEach((b) => { b.disabled = value; }); };
+  // 星火奇遇专属：灵感之眼 + 墨墨兔「划掉 1 个错误选项」次数管理
+  const eyeCharges: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  if (srMods) {
+    const eyeDef = hasBlessing(srMods.blessings, 'insight_eye');
+    const eyeBase = eyeDef ? (eyeDef.tier === 2 ? 2 : 1) : 0;
+    const petBoosted = Boolean(hasBlessing(srMods.blessings, 'pet_rush')) || srMods.climateId === 'pet';
+    for (const side of activePlayers) {
+      if (side === 'p2' && params.ai) continue;
+      eyeCharges[side] = eyeBase + petEliminateCharges(srMods.pets[side], srMods.stage, petBoosted);
+    }
+  }
+  const syncEyeButton = (player: PlayerId): void => {
+    const btn = ui.players[player].eyeButton;
+    if (!btn) return;
+    const left = eyeCharges[player];
+    const q = playerQuestion(player);
+    const view = ui.players[player];
+    const hasWrongAvailable = Boolean(q && view.options.some((o, idx) => idx !== q.answerIndex && !o.disabled && !o.classList.contains('sr-eliminated')));
+    btn.hidden = left <= 0;
+    btn.textContent = `排错 ×${left}`;
+    btn.disabled = left <= 0 || view.locked || paused || !fighting() || !hasWrongAvailable;
+  };
+  const useSparkEye = (player: PlayerId): void => {
+    if (eyeCharges[player] <= 0 || ui.players[player].locked || paused || !fighting()) return;
+    const q = playerQuestion(player);
+    if (!q) return;
+    const candidates: number[] = [];
+    ui.players[player].options.forEach((btn, idx) => {
+      if (idx !== q.answerIndex && !btn.disabled && !btn.classList.contains('sr-eliminated')) candidates.push(idx);
+    });
+    if (!candidates.length) return;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    const optBtn = ui.players[player].options[pick];
+    optBtn.disabled = true;
+    optBtn.classList.add('sr-eliminated');
+    eyeCharges[player] -= 1;
+    syncEyeButton(player);
+    feedback(player, '灵感排错！划掉 1 个错项', 'correct');
+    ctx.audio.play('select');
+  };
+  const lock = (player: PlayerId, value: boolean): void => {
+    ui.players[player].locked = value;
+    ui.players[player].skip.disabled = value;
+    ui.players[player].options.forEach((b) => {
+      b.disabled = value || b.classList.contains('sr-eliminated');
+    });
+    syncEyeButton(player);
+  };
   // 大招比普攻晚落地，按引擎事件顺序防止旧血量覆盖新结果。
   let hpOrder = 0;
   const displayed = { p1: 0, p2: 0 };
@@ -841,6 +938,12 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       (b.querySelector('.bt-mark') as HTMLElement).textContent = ''; b.style.animationDelay = `${i * 40}ms`; replay(b, 'bt-option-in');
     });
+    // 星火奇遇 · 章鱼首领「墨汁捣蛋」：每题让 1 个错项轻轻晃动，提醒孩子看清再点
+    if (srMods?.bossTraitId === 'octopus') {
+      const wrongIdx = [0, 1, 2, 3].filter(i => i !== q.answerIndex);
+      const wobbleIdx = wrongIdx[Math.floor(Math.random() * wrongIdx.length)];
+      if (wobbleIdx !== undefined) view.options[wobbleIdx].classList.add('sr-ink-wobble');
+    }
     if (view.speakButton) {
       const iconWrap = view.speakButton.querySelector('.bt-speak-icon');
       if (iconWrap) {
@@ -1470,6 +1573,22 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         replay(ui.stageLabel, 'bt-talent-pop');
         ctx.audio.play('chargeReady');
         break;
+      case 'sparkFx': {
+        const pop = h('div', { class: `bt-spark-fx bt-spark-fx-${e.player}` }, e.label);
+        ui.effects.appendChild(pop);
+        coopFx.schedule(() => pop.remove(), 1100);
+        feedback(e.player, e.label, 'correct');
+        ctx.audio.play('chargeReady');
+        break;
+      }
+      case 'petSkill': {
+        const pop = h('div', { class: `bt-spark-fx bt-pet-fx bt-spark-fx-${e.player}` }, '✨ ' + e.label);
+        ui.effects.appendChild(pop);
+        coopFx.schedule(() => pop.remove(), 1150);
+        feedback(e.player, e.label, 'correct');
+        ctx.audio.play('select');
+        break;
+      }
       case 'smash': coopSmash(e); break;
       case 'hit': coopHit(e); break;
       case 'demonAttack': coopDemonStrike(e); break;
@@ -1594,7 +1713,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     stopCharVoice(); // 暂停（护眼/休息锁）期间不播角色语音
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
-    const home = backButton(params.trial ? '返回试玩' : forestStage(params) ? '返回地图' : '返回主页');
+    const home = backButton(params.trial ? '返回试玩' : params.sparkRun ? '返回奇遇地图' : forestStage(params) ? '返回地图' : '返回主页');
     const help = guideButton(root, ctx, 'battle', {
       level: params.config.forest,
       topic: () => guideFor(dragon ? 'dragon' : isCoop ? 'coop' : 'duel', !!params.config.heroes, params.config.forest),
@@ -1602,7 +1721,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const mask = h('div', { class: 'modal-mask bt-pause-mask' }, h('div', { class: 'modal bt-pause-modal' }, h('div', { class: 'bt-pause-kicker display' }, '休息一下'), h('h2', null, isCoop ? '合作暂停' : '对战暂停'), fun.toggle(), h('div', { class: 'actions' }, goOn, help, again, home)));
     const leave = () => {
       flushPlaytime();
-      if (forestStage(params)) ctx.go('forest', { level: params.config.forest });
+      if (params.sparkRun) ctx.go('spark-run');
+      else if (forestStage(params)) ctx.go('forest', { level: params.config.forest });
       else ctx.go(params.trial ? 'trial' : 'home');
     };
     ui.root.appendChild(mask);
@@ -1654,6 +1774,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     const spk = ui.players[p].speakButton;
     if (spk) unbinds.push(onTap(spk, () => speakWord(p)));
+    const eye = ui.players[p].eyeButton;
+    if (eye) unbinds.push(onTap(eye, () => useSparkEye(p)));
   });
   unbinds.push(onTap(ui.pauseButton, pause));
   const keydown = (e: KeyboardEvent): void => {
@@ -1819,8 +1941,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     };
     later(tick, 3950);
   }
-  if (coop) syncCoopHud();
-  else {
+  if (coop) {
+    hp('p1', coop.state.players.p1.hp, false);
+    hp('p2', coop.state.players.p2.hp, false);
+    syncCoopHud();
+  } else {
     hp('p1', engine.state.players.p1.hp, false); hp('p2', engine.state.players.p2.hp, false);
     charge('p1', engine.state.players.p1.charge, engine.state.players.p1.superReady); charge('p2', engine.state.players.p2.charge, engine.state.players.p2.superReady);
   }

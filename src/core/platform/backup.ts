@@ -24,6 +24,7 @@ export const BACKUP_WHITELIST: readonly string[] = [
   'wordarena.daily.v1',
   'wordarena.audio.v1',
   'wordarena.last-game.v1',
+  'wordarena.sparkrun.v1',
   USER_KEY,
 ];
 

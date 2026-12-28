@@ -11,6 +11,8 @@ import { CHEST_LIMIT, FOREST, SOLO_CHEST_LIMIT } from '../modes/forest';
 // =====================================================================
 
 import { createDragon, dragonStep, type Dragon } from './dragon';
+import { hasBlessing, type BlessingId } from '../modes/spark-run';
+import { petCloudCatHealRatio, petFireFoxBonusHits, petStarDragonBonusHits } from '../modes/spark-run-pets';
 import { ChoiceDeck } from '../questions/choice-questions';
 import { getTimeLimit } from './engine';
 import { QuestionDeck } from '../questions/questions';
@@ -118,6 +120,8 @@ export interface CoopState<Q extends BattleQuestion = BattleQuestion> {
  */
 export type CoopEvent =
   | { type: 'assist'; player: PlayerId; target: PlayerId; amount: number; hpAfter: number }
+  | { type: 'sparkFx'; player: PlayerId; label: string }
+  | { type: 'petSkill'; player: PlayerId; pet: string; label: string }
   | { type: 'stage'; stage: number }
   | { type: 'heal'; player: PlayerId; amount: number; hpAfter: number }
   | { type: 'start' }
@@ -164,6 +168,7 @@ function copyConfig(config: BattleConfig): BattleConfig {
     ...config,
     damageLadder: config.damageLadder.slice(),
     ...(byPlayer ? { timePerQuestionByPlayer: { ...byPlayer } } : {}),
+    ...(config.sparkRun ? { sparkRun: { ...config.sparkRun, blessings: config.sparkRun.blessings.slice(), weakKeys: config.sparkRun.weakKeys.slice() } } : {}),
   };
 }
 
@@ -236,6 +241,11 @@ export class CoopEngine<Q extends BattleQuestion> {
   private lastNow = 0;
   private pausedAt = 0;
   private pausedTotal = 0;
+  private readonly sparkStats = { mistakesFixed: 0, bonusSparks: 0 };
+  private readonly hadRecentWrong: Record<PlayerId, boolean> = { p1: false, p2: false };
+  private readonly errorShieldUses: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private readonly emberCounter: Record<PlayerId, number> = { p1: 0, p2: 0 };
+  private readonly weakKeySet: Set<string>;
 
   constructor(
     private readonly decks: Record<PlayerId, CoopDeck<Q>>,
@@ -244,16 +254,23 @@ export class CoopEngine<Q extends BattleQuestion> {
   ) {
     const cfg = copyConfig(config);
     const solo = Boolean(cfg.solo);
+    const sr = cfg.sparkRun;
     const dragon = cfg.dragon ? createDragon(cfg.dragon, solo) : undefined;
+    const isChest = (cfg.forest !== undefined && FOREST[cfg.forest]?.kind === 'chest') || sr?.nodeKind === 'chest';
+    this.weakKeySet = new Set<string>((sr?.weakKeys || []).map(k => k.toLowerCase()));
+    const p1 = makeCoopPlayer<Q>('p1', cfg);
+    const p2 = makeCoopPlayer<Q>('p2', cfg);
+    if (sr?.initialHpRatio) {
+      p1.hp = Math.max(200, Math.min(cfg.maxHp, Math.round(cfg.maxHp * sr.initialHpRatio.p1)));
+      p2.hp = Math.max(200, Math.min(cfg.maxHp, Math.round(cfg.maxHp * sr.initialHpRatio.p2)));
+    }
     this.state = {
       status: 'ready',
       outcome: null,
       startedAt: 0,
       endedAt: null,
       dragon,
-      chestLeft: cfg.forest !== undefined && FOREST[cfg.forest]?.kind === 'chest'
-        ? (solo ? SOLO_CHEST_LIMIT : CHEST_LIMIT)
-        : undefined,
+      chestLeft: isChest ? (solo ? SOLO_CHEST_LIMIT : CHEST_LIMIT) : undefined,
       targetHits: dragon?.target ?? normalizeCoopTargetHits(targetHits),
       hitsLanded: 0,
       fusionCharge: 0, hand: null,
@@ -262,12 +279,30 @@ export class CoopEngine<Q extends BattleQuestion> {
       ambushes: 0,
       ambushAt: 0,
       enraged: false,
-      players: {
-        p1: makeCoopPlayer<Q>('p1', cfg),
-        p2: makeCoopPlayer<Q>('p2', cfg),
-      },
+      players: { p1, p2 },
       config: cfg,
     };
+  }
+
+  /** 星火奇遇专用：获取本关额外攻克的错题数与额外星火（非奇遇模式固定为 0）。 */
+  getSparkRunStats(): { mistakesFixed: number; bonusSparks: number } {
+    return { ...this.sparkStats };
+  }
+
+  private sparkBlessing(id: BlessingId) {
+    const sr = this.state.config.sparkRun;
+    return sr ? hasBlessing(sr.blessings, id) : undefined;
+  }
+
+  private sparkPetBoosted(): boolean {
+    const sr = this.state.config.sparkRun;
+    if (!sr) return false;
+    return Boolean(hasBlessing(sr.blessings, 'pet_rush')) || sr.climateId === 'pet';
+  }
+
+  private fusionCost(): number {
+    const twin = this.sparkBlessing('twin_bond');
+    return twin ? Math.max(1, FUSION_COST - 1) : FUSION_COST;
   }
 
   private isSolo(): boolean {
@@ -363,15 +398,40 @@ export class CoopEngine<Q extends BattleQuestion> {
     this.state.smashStrikes += 1;
     this.chargeAmbush(now); // 重击打断蓄力
     const events: CoopEvent[] = [];
+    const sr = this.state.config.sparkRun;
+    let totalHits = COOP_SMASH_HITS;
+    if (sr) {
+      const nova = this.sparkBlessing('super_nova');
+      if (nova) {
+        totalHits += nova.tier === 2 ? 3 : 2;
+        events.push({ type: 'sparkFx', player, label: nova.tier === 2 ? '超级必杀 ★2' : '超级必杀！' });
+        if (nova.tier === 2) {
+          const healAmt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.15));
+          if (healAmt > 0) {
+            p.hp += healAmt;
+            events.push({ type: 'heal', player, amount: healAmt, hpAfter: p.hp });
+          }
+        }
+      }
+      if (sr.bossTraitId === 'lava') {
+        totalHits += 1;
+        events.push({ type: 'sparkFx', player, label: '击穿滚烫外壳 +1' });
+      }
+      const dragonBonus = petStarDragonBonusHits(sr.pets[player], this.sparkPetBoosted());
+      if (dragonBonus > 0) {
+        totalHits += dragonBonus;
+        events.push({ type: 'petSkill', player, pet: 'star-dragon', label: `星尘流星 +${dragonBonus}` });
+      }
+    }
     events.push({
       type: 'smash',
       player,
-      hits: COOP_SMASH_HITS,
+      hits: totalHits,
       hitsLanded: this.state.hitsLanded,
       targetHits: this.state.targetHits,
       comboStrikes: this.state.comboStrikes,
     });
-    for (let i = 0; i < COOP_SMASH_HITS; i += 1) {
+    for (let i = 0; i < totalHits; i += 1) {
       this.registerHit(player, 'smash', events);
       if (this.state.hitsLanded >= this.state.targetHits) {
         this.finish('cleared', now, events);
@@ -384,7 +444,7 @@ export class CoopEngine<Q extends BattleQuestion> {
   fusionReady(): boolean {
     const s = this.state;
     return !this.isSolo() && s.status === 'fighting' && !s.dragon && s.config.forest === undefined &&
-      s.fusionCharge >= FUSION_COST && PLAYERS.every(id => s.players[id].phase !== 'down');
+      s.fusionCharge >= this.fusionCost() && PLAYERS.every(id => s.players[id].phase !== 'down');
   }
 
   joinHands(side: PlayerId, now: number): CoopEvent[] {
@@ -398,7 +458,39 @@ export class CoopEngine<Q extends BattleQuestion> {
     s.hand = null;
     s.fusionCharge = 0;
     const events: CoopEvent[] = [];
-    for (let i = 0; i < FUSION_HITS && s.hitsLanded < s.targetHits; i++) {
+    const sr = s.config.sparkRun;
+    let totalHits = FUSION_HITS;
+    if (sr) {
+      const nova = this.sparkBlessing('super_nova');
+      if (nova) {
+        totalHits += nova.tier === 2 ? 2 : 1;
+        events.push({ type: 'sparkFx', player: side, label: '超级合击！' });
+      }
+      if (sr.bossTraitId === 'lava') totalHits += 1;
+      const petBonus = petStarDragonBonusHits(sr.pets.p1, this.sparkPetBoosted())
+        + petStarDragonBonusHits(sr.pets.p2, this.sparkPetBoosted());
+      if (petBonus > 0) {
+        totalHits += petBonus;
+        events.push({ type: 'petSkill', player: side, pet: 'star-dragon', label: `星尘合击 +${petBonus}` });
+      }
+      if (sr.climateId === 'dragon') {
+        totalHits *= 2;
+        events.push({ type: 'sparkFx', player: side, label: '巨龙共斗日 · 合击翻倍！' });
+      }
+      const twin = this.sparkBlessing('twin_bond');
+      if (twin && twin.tier === 2) {
+        for (const id of PLAYERS) {
+          const ally = s.players[id];
+          const amt = Math.min(ally.maxHp - ally.hp, Math.round(ally.maxHp * 0.15));
+          if (amt > 0) {
+            ally.hp += amt;
+            events.push({ type: 'heal', player: id, amount: amt, hpAfter: ally.hp });
+          }
+        }
+        events.push({ type: 'sparkFx', player: side, label: '双星共鸣回血！' });
+      }
+    }
+    for (let i = 0; i < totalHits && s.hitsLanded < s.targetHits; i++) {
       this.registerHit(side, 'fusion', events, other(side));
     }
     if (s.hitsLanded === s.targetHits) this.finish('cleared', now, events);
@@ -521,6 +613,9 @@ export class CoopEngine<Q extends BattleQuestion> {
     events.push({ type: 'correct', player, chosen, combo: p.streak });
     const dragon = this.state.dragon;
     if (dragon) {
+      if (this.state.config.sparkRun) {
+        this.applySparkRunDragonSupport(player, events);
+      }
       const solo = this.isSolo();
       const step = dragonStep(dragon, player, solo);
       if (step === 'assist') {
@@ -564,6 +659,13 @@ export class CoopEngine<Q extends BattleQuestion> {
         this.state.hitsLanded < this.state.targetHits) {
       this.registerHit(player, 'normal', events);
     }
+
+    // 星火奇遇祝福、星灵与首领词条钩子（仅当 config.sparkRun 存在时激活，经典合作零开销）
+    const sr = this.state.config.sparkRun;
+    if (sr && this.state.status === 'fighting') {
+      this.applySparkRunOnCorrect(player, now, events);
+    }
+
     if (this.state.hitsLanded >= this.state.targetHits) {
       this.finish('cleared', now, events);
       return;
@@ -576,10 +678,162 @@ export class CoopEngine<Q extends BattleQuestion> {
       p.energy -= 1;
       partner.energy -= 1;
       this.state.comboStrikes += 1;
-      if (level === undefined) this.state.fusionCharge = Math.min(FUSION_COST, this.state.fusionCharge + 1);
+      if (level === undefined) this.state.fusionCharge = Math.min(this.fusionCost(), this.state.fusionCharge + 1);
       this.registerHit(player, 'combo', events, partner.id);
       if (this.state.hitsLanded >= this.state.targetHits) {
         this.finish('cleared', now, events);
+      }
+    }
+  }
+
+  /** 星火奇遇 · 巨龙首领专用轻量支持（不破坏 4 阶段节拍，只结算错题统计、知错化盾与云朵猫回血）。 */
+  private applySparkRunDragonSupport(player: PlayerId, events: CoopEvent[]): void {
+    const sr = this.state.config.sparkRun;
+    if (!sr) return;
+    const p = this.state.players[player];
+    const q = p.question;
+    const rawKey = questionKey(q)?.toLowerCase() || '';
+    const prefixedKey = q ? (q.mode === 'choice' ? `c:${rawKey}` : `w:${rawKey}`) : '';
+    const isWeak = Boolean(rawKey && (this.weakKeySet.has(rawKey) || this.weakKeySet.has(prefixedKey)));
+    const isRecentFix = this.hadRecentWrong[player];
+    if (isWeak || isRecentFix) {
+      this.sparkStats.mistakesFixed += 1;
+      if (rawKey) {
+        this.weakKeySet.delete(rawKey);
+        this.weakKeySet.delete(prefixedKey);
+      }
+      this.hadRecentWrong[player] = false;
+      if (sr.climateId === 'cocoon') this.sparkStats.bonusSparks += 4;
+      const errShield = this.sparkBlessing('error_shield');
+      if (errShield && this.errorShieldUses[player] < 2) {
+        this.errorShieldUses[player] += 1;
+        const amt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * (errShield.tier === 2 ? 0.5 : 0.3)));
+        if (amt > 0) {
+          p.hp += amt;
+          events.push({ type: 'heal', player, amount: amt, hpAfter: p.hp });
+        }
+        if (errShield.tier === 2) p.shields += 1;
+        events.push({ type: 'sparkFx', player, label: '知错化盾回血！' });
+      }
+    }
+    const catRatio = petCloudCatHealRatio(sr.pets[player], p.maxHp > 0 ? p.hp / p.maxHp : 1, this.sparkPetBoosted());
+    if (catRatio > 0) {
+      const amt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * catRatio));
+      if (amt > 0) {
+        p.hp += amt;
+        events.push({ type: 'heal', player, amount: amt, hpAfter: p.hp });
+        events.push({ type: 'petSkill', player, pet: 'cloud-cat', label: `云朵治愈 +${amt}` });
+      }
+    }
+  }
+
+  /** 星火奇遇专属：答对后的祝福、星灵与首领机制结算。 */
+  private applySparkRunOnCorrect(player: PlayerId, now: number, events: CoopEvent[]): void {
+    const sr = this.state.config.sparkRun;
+    if (!sr) return;
+    const p = this.state.players[player];
+    const q = p.question;
+    const rawKey = questionKey(q)?.toLowerCase() || '';
+    const prefixedKey = q ? (q.mode === 'choice' ? `c:${rawKey}` : `w:${rawKey}`) : '';
+    const isWeak = Boolean(rawKey && (this.weakKeySet.has(rawKey) || this.weakKeySet.has(prefixedKey)));
+    const isRecentFix = this.hadRecentWrong[player];
+    const petBoosted = this.sparkPetBoosted();
+
+    if (isWeak || isRecentFix) {
+      this.sparkStats.mistakesFixed += 1;
+      if (rawKey) {
+        this.weakKeySet.delete(rawKey);
+        this.weakKeySet.delete(prefixedKey);
+      }
+      this.hadRecentWrong[player] = false;
+
+      if (sr.climateId === 'cocoon') {
+        this.sparkStats.bonusSparks += 4;
+      }
+
+      const cocoon = this.sparkBlessing('cocoon_crit');
+      if (cocoon) {
+        const extraHits = cocoon.tier === 2 ? 2 : 1;
+        if (cocoon.tier === 2) this.sparkStats.bonusSparks += 4;
+        events.push({ type: 'sparkFx', player, label: cocoon.tier === 2 ? '破茧暴击 ×3！' : '破茧暴击 ×2！' });
+        for (let i = 0; i < extraHits && this.state.hitsLanded < this.state.targetHits; i++) {
+          this.registerHit(player, 'normal', events);
+        }
+      }
+
+      const errShield = this.sparkBlessing('error_shield');
+      if (errShield && this.errorShieldUses[player] < 2) {
+        this.errorShieldUses[player] += 1;
+        const ratio = errShield.tier === 2 ? 0.5 : 0.3;
+        const amt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * ratio));
+        if (amt > 0) {
+          p.hp += amt;
+          events.push({ type: 'heal', player, amount: amt, hpAfter: p.hp });
+        }
+        if (errShield.tier === 2) p.shields += 1;
+        events.push({ type: 'sparkFx', player, label: errShield.tier === 2 ? '知错化盾 +护盾！' : '知错化盾回血！' });
+      }
+
+      if (sr.bossTraitId === 'mech' && this.state.ambushAt > 0) {
+        this.state.ambushAt = Math.max(this.state.ambushAt, now) + 5000;
+        events.push({ type: 'sparkFx', player, label: '核心短路！Boss 晕眩' });
+      }
+    }
+
+    // 极速聚能：4.5 秒内速答成功额外涨战意
+    const hardCharge = this.sparkBlessing('hard_charge');
+    if (hardCharge && now - p.questionStartedAt <= 4500 && p.rage < COOP_RAGE_MAX) {
+      const add = hardCharge.tier === 2 ? 2 : 1;
+      p.rage = Math.min(COOP_RAGE_MAX, p.rage + add);
+      events.push({ type: 'sparkFx', player, label: `极速聚能 +${add} 战意` });
+    }
+
+    // 闪电追击：连对触发雷电追加命中
+    const bolt = this.sparkBlessing('chain_bolt');
+    if (bolt && p.streak >= 2 && (bolt.tier === 2 || p.streak % 2 === 0) && this.state.hitsLanded < this.state.targetHits) {
+      events.push({ type: 'sparkFx', player, label: '⚡ 闪电追击 +1' });
+      this.registerHit(player, 'normal', events);
+    }
+
+    // 火星连发：每 3 题（★2 每 2 题）追加一颗火星
+    const ember = this.sparkBlessing('ember_echo');
+    if (ember) {
+      this.emberCounter[player] += 1;
+      const every = ember.tier === 2 ? 2 : 3;
+      if (this.emberCounter[player] % every === 0 && this.state.hitsLanded < this.state.targetHits) {
+        events.push({ type: 'sparkFx', player, label: '🔥 火星连发 +1' });
+        this.registerHit(player, 'normal', events);
+      }
+    }
+
+    // 小火狐参战技：连击喷火补刀
+    const pet = sr.pets[player];
+    const foxHits = petFireFoxBonusHits(pet, p.streak, petBoosted);
+    if (foxHits > 0 && this.state.hitsLanded < this.state.targetHits) {
+      events.push({ type: 'petSkill', player, pet: 'fire-fox', label: `小火狐补刀 +${foxHits}` });
+      for (let i = 0; i < foxHits && this.state.hitsLanded < this.state.targetHits; i++) {
+        this.registerHit(player, 'normal', events);
+      }
+    }
+
+    // 云朵猫参战技：低血回血
+    const catRatio = petCloudCatHealRatio(pet, p.maxHp > 0 ? p.hp / p.maxHp : 1, petBoosted);
+    if (catRatio > 0) {
+      const amt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * catRatio));
+      if (amt > 0) {
+        p.hp += amt;
+        events.push({ type: 'heal', player, amount: amt, hpAfter: p.hp });
+        events.push({ type: 'petSkill', player, pet: 'cloud-cat', label: `云朵治愈 +${amt}` });
+      }
+    }
+
+    // 弹弹布丁 Boss 词条：3 连击掉回血糖果
+    if (sr.bossTraitId === 'pudding' && p.streak > 0 && p.streak % 3 === 0) {
+      const amt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.12));
+      if (amt > 0) {
+        p.hp += amt;
+        events.push({ type: 'heal', player, amount: amt, hpAfter: p.hp });
+        events.push({ type: 'sparkFx', player, label: '🍮 布丁糖果回血！' });
       }
     }
   }
@@ -639,7 +893,11 @@ export class CoopEngine<Q extends BattleQuestion> {
 
   private ambushInterval(): number {
     const base = this.state.enraged ? COOP_ENRAGED_INTERVAL_MS : COOP_AMBUSH_INTERVAL_MS;
-    return this.isSolo() ? Math.round(base * 1.5) : base;
+    const soloAdjusted = this.isSolo() ? Math.round(base * 1.5) : base;
+    if (this.state.config.sparkRun?.bossTraitId === 'rex' && this.state.enraged) {
+      return Math.round(soloAdjusted * 0.85);
+    }
+    return soloAdjusted;
   }
 
   private chargeAmbush(now: number): void {
@@ -685,7 +943,32 @@ export class CoopEngine<Q extends BattleQuestion> {
     const p = this.state.players[player];
     if (p.phase === 'down' || damage <= 0) return;
 
-    if (p.hp - damage <= 0 && p.shields > 0) {
+    // 星火奇遇护盾（棉花护盾/知错化盾）：每次直接完整免伤 1 次扣血
+    const sr = this.state.config.sparkRun;
+    if (sr && p.shields > 0) {
+      p.shields -= 1;
+      if (kind === 'ambush') {
+        events.push({ type: 'ambush', target: player, damage: 0, hpAfter: p.hp, shielded: true });
+      } else {
+        events.push({
+          type: 'demonAttack',
+          target: player,
+          damage: 0,
+          hpAfter: p.hp,
+          shielded: true,
+          enraged: this.state.enraged,
+        });
+      }
+      return;
+    }
+
+    // 传说阶云朵猫：星火奇遇额外减伤 20%
+    let effectiveDamage = damage;
+    if (sr && sr.pets[player]?.id === 'cloud-cat' && sr.pets[player]!.stage >= 3) {
+      effectiveDamage = Math.max(1, Math.round(damage * 0.8));
+    }
+
+    if (p.hp - effectiveDamage <= 0 && p.shields > 0) {
       const actual = Math.max(0, p.hp - 1);
       p.hp = 1;
       p.shields -= 1;
@@ -705,7 +988,7 @@ export class CoopEngine<Q extends BattleQuestion> {
     }
 
     const before = p.hp;
-    p.hp = Math.max(0, p.hp - damage);
+    p.hp = Math.max(0, p.hp - effectiveDamage);
     if (kind === 'ambush') {
       events.push({ type: 'ambush', target: player, damage: before - p.hp, hpAfter: p.hp, shielded: false });
     } else {
@@ -751,6 +1034,11 @@ export class CoopEngine<Q extends BattleQuestion> {
       events.push({ type: 'skip', player, answerIndex });
     }
     if (q) this.recordMiss(p, q);
+    if (this.state.config.sparkRun) {
+      this.hadRecentWrong[player] = true;
+      const k = questionKey(q)?.toLowerCase();
+      if (k) this.weakKeySet.add(k);
+    }
     const dragon = this.state.dragon;
     if (dragon) dragon.left--;
     this.demonStrike(player, this.lastNow, events);

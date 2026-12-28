@@ -20,6 +20,7 @@ import { COOP_AMBUSH_INTERVAL_MS, COOP_ENRAGED_INTERVAL_MS, COOP_RAGE_MAX, COOP_
 import { createDragon, DRAGON_STAGES } from '../battle/dragon';
 import { FOREST, FOREST_ACCURACY } from '../modes/forest';
 import { CAMP_LIMITS, CAMP_GAME } from '../modes/forest-camp';
+import { BLESSINGS, BOSS_TRAITS, DAILY_CLIMATES, WEEKLY_STAMP_GOAL, WEEKLY_CHEST_SPARKS } from '../modes/spark-run';
 import { TRIAL_STEPS } from '../modes/trial';
 import { readKey, writeKey } from '../platform/kv';
 import { FEAT_ADV_RULES, FEAT_CAMP, FEAT_COLLECTION, FEAT_COOP, FEAT_EXPEDITION, FEAT_TEACHER } from '../platform/features';
@@ -184,13 +185,26 @@ export const LESSONS = {
       '在「完整开局设置」的数学里选「认识钟表」，可练基础、进阶、挑战三档（既有看钟面选时间，也有看时间选钟面四宫格）；一、二、三年级上册目录也有对应知识点。',
     ], cards: [],
   },
+  'spark-run': {
+    name: '星火奇遇', title: '5 分钟 3 关轻肉鸽大冒险',
+    steps: [
+      `大厅点「星火奇遇」进入，支持单人闯关或亲子双人合作，英语、数学、语文、科学都能打！每轮 3 关约 5 分钟，进度自动保存。`,
+      `通关第 1 关和第 2 关都能翻牌三选一领星火祝福（共 ${BLESSINGS.length} 张）；第 2 关可走「星灵营地」回血升级金色 ★2 祝福，或冲刺零反击「黄金宝箱怪」。`,
+      `第 3 关挑战带专属词条的大首领（共 ${BOSS_TRAITS.length} 位）。每天切换 ${DAILY_CLIMATES.length} 种「今日星火气候」，每周通关 ${WEEKLY_STAMP_GOAL} 天领 +${WEEKLY_CHEST_SPARKS} 星火与必出新贴纸的传说宝箱！`,
+    ], cards: [
+      { name: '破茧学习祝福', text: '把曾经答错的题变成必杀利器：「破茧暴击」「知错化盾」「灵感之眼」帮你排错、回血又翻倍打伤害！', art: 'blaze' },
+      { name: '星灵亲自参战', text: '你装备的 6 只星灵都会在奇遇里释放专属参战技：小火狐连击补刀、云朵猫低血治愈、齿轮鸮加思考时间、墨水兔划掉错项！', art: 'sprout' },
+      { name: '命运岔路二选一', text: '第 2 关二选一：血少就去「星灵营地」回满体力并升级祝福，顺风就去「黄金宝箱怪」零反击多拿星火宝箱！', art: 'chest' },
+      { name: '流派共鸣与气候', text: '凑齐 2 张同流派祝福立刻激活「流派共鸣」；周日免费换一批祝福，周六必遇天空巨龙合击翻倍！', art: 'dragon' },
+    ],
+  },
 } satisfies Record<string, Lesson>;
 export type Topic = keyof typeof LESSONS;
 export const TOPICS = Object.keys(LESSONS) as Topic[];
 
 // 新界面和新玩法必须选定指引入口，避免新增功能后没有对应教程。
 export const SCREEN_GUIDE: Record<ScreenName, Topic> = {
-  daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', camp: 'story', trial: 'teacher',
+  daily: 'daily', home: 'duel', setup: 'setup', battle: 'duel', forest: 'forest', 'spark-run': 'spark-run', camp: 'story', trial: 'teacher',
   result: 'review', lists: 'teacher', packs: 'teacher', parent: 'teacher', user: 'setup',
 };
 const PLAY_GUIDE: Record<PlayMode | 'dragon', Topic> = { duel: 'duel', coop: 'coop', dragon: 'dragon' };

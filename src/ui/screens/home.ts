@@ -17,6 +17,7 @@ import {
 import type { ThemeId } from '../../core/types';
 import { FEAT_ADV_RULES, FEAT_CAMP, FEAT_COLLECTION, FEAT_COOP, FEAT_EXPEDITION } from '../../core/platform/features';
 import { loadCurrentUser, userLabel } from '../../core/platform/user';
+import { loadSparkRun } from '../../core/modes/spark-run';
 import { PETS, TITLES, UNLOCK_THEMES } from '../../data/unlock-catalog';
 import { h, onTap } from '../common/dom';
 import { mountAmbientCanvas } from '../common/ambient-canvas';
@@ -431,6 +432,19 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.go('forest');
   });
 
+  const activeSparkRun = loadSparkRun(p1Key);
+  const sparkRunBtn = h(
+    'button',
+    { class: 'btn sc-home-sub-btn sr-open', type: 'button', title: activeSparkRun ? `继续第 ${activeSparkRun.stage} 关星火奇遇` : '5 分钟 3 关轻肉鸽大冒险' },
+    icon('sparkle', 34),
+    activeSparkRun ? `星火奇遇 · 第${activeSparkRun.stage}关` : '星火奇遇',
+  );
+  onTap(sparkRunBtn, () => {
+    ctx.audio.play('tap');
+    track({ e: 'entry', btn: 'spark-run' });
+    ctx.go('spark-run');
+  });
+
   const setup = (mode?: 'duel' | 'coop' | 'dragon') => {
     ctx.audio.play('tap');
     guarded(() => ctx.go('setup', { mode }));
@@ -548,6 +562,7 @@ export const mountHome: MountFn = (root, ctx) => {
           dragon: { label: '挑战巨龙', run: () => setup('dragon') },
         } : {}),
         ...(FEAT_EXPEDITION ? { forest: { label: '去远征', run: () => ctx.go('forest') } } : {}),
+        'spark-run': { label: '去奇遇', run: () => ctx.go('spark-run') },
         ...(FEAT_CAMP && FEAT_EXPEDITION ? { story: { label: '去探索', run: () => guarded(() => ctx.go('forest', { story: true })) } } : {}),
         daily: { label: '去修炼', run: daily },
         clock: { label: '去选题', run: () => setup('duel') },
@@ -603,6 +618,7 @@ export const mountHome: MountFn = (root, ctx) => {
           duelSetupBtn,
           reviewBtn,
           dailyBtn,
+          sparkRunBtn,
           FEAT_EXPEDITION ? forestBtn : null,
           FEAT_COOP ? coopBtn : null,
           FEAT_COLLECTION ? roomBtn : null,

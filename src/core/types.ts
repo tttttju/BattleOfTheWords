@@ -40,6 +40,8 @@ export interface BattleConfig {
   dragonHarmony?: boolean;
   forest?: number;
   solo?: boolean;
+  /** 星火奇遇轻肉鸽战斗修饰（缺省时所有经典与合作玩法 100% 保持原样）。 */
+  sparkRun?: import('./modes/spark-run').SparkRunBattleMods;
   maxHp: number; // 默认 5000（短 3000 / 标准 5000 / 长 10000）；中等水平标准局约 22 题打完
   timePerQuestion: number; // 秒，默认 10；0 = 不限时
   timePerQuestionByPlayer?: Partial<Record<PlayerId, number>>; // 可选：亲子/让子模式下的双人独立限时（秒，0 = 不限时）
@@ -379,6 +381,8 @@ export interface BattleParams {
   progress?: BattleProgress; // 本局结算用的学习进度
   review?: boolean; // 今日复习局：结束后标记复习完成
   quick?: boolean; // 首页一键快速开局
+  /** 星火奇遇对局标记：结束后回到星火奇遇地图结算。 */
+  sparkRun?: { runId: number; stage: 1 | 2 | 3; nodeKind: 'guard' | 'camp' | 'chest' | 'boss'; bossIndex: number };
 }
 
 export interface DuelResultParams {

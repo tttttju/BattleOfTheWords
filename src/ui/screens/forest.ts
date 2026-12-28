@@ -59,6 +59,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
   const storyBtn = FEAT_CAMP
     ? actionBtn('探索故事', 'fr-story-open', () => { storyOpen = true; storyConfirm = false; renderStory(); })
     : null;
+  const sparkRunBtn = actionBtn('星火奇遇', 'fr-spark-open', () => { ctx.go('spark-run'); });
   onTap(back, () => { ctx.audio.play('tap'); ctx.go('home'); });
   function closeStory(): void {
     storyOpen = false;
@@ -210,7 +211,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
   map.append(
     h('div', { class: 'fr-head cn-strong' }, back,
       heading,
-      h('div', { class: 'fr-head-right' }, storyBtn, h('span', null, '★ ' + total + ' / ' + FOREST.length * 3))),
+      h('div', { class: 'fr-head-right' }, sparkRunBtn, storyBtn, h('span', null, '★ ' + total + ' / ' + FOREST.length * 3))),
     guideButton(root, ctx, 'forest', { get level() { return Math.max(0, level); } }),
     ...nodes, prev, more,
     h('div', { class: 'fr-info' },

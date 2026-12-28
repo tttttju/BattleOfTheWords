@@ -2,6 +2,7 @@ import { routeAnswerKey } from './ui/common/active-answer';
 import { stopAll as stopCharVoice } from './audio/char-voice';
 import { mountDaily } from './ui/screens/daily';
 import { mountForest } from './ui/screens/forest';
+import { mountSparkRun } from './ui/screens/spark-run';
 import { mountTrial } from './ui/screens/trial';
 import { mountForestCamp } from './ui/screens/forest-camp';
 // 应用外壳（主控维护）：1920×1080 固定舞台等比缩放、界面切换、全局防误触。
@@ -29,7 +30,7 @@ import { mountBattle } from './ui/battle/battle';
 import { mountParent } from './ui/screens/parent';
 import { mountUser } from './ui/screens/user';
 
-export type ScreenName = 'daily' | 'forest' | 'trial' | 'camp' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent' | 'user';
+export type ScreenName = 'daily' | 'forest' | 'spark-run' | 'trial' | 'camp' | 'home' | 'setup' | 'battle' | 'result' | 'lists' | 'packs' | 'parent' | 'user';
 
 export interface AppContext {
   /** 切换界面。params 的类型见各界面说明（battle: BattleParams，result: ResultParams，其余无参数）。 */
@@ -48,6 +49,7 @@ export type MountFn = (root: HTMLElement, ctx: AppContext, params: any) => (() =
 const SCREENS: Record<ScreenName, MountFn> = {
   daily: mountDaily,
   forest: FEAT_EXPEDITION ? mountForest : mountHome,
+  'spark-run': mountSparkRun,
   trial: FEAT_TEACHER ? mountTrial : mountHome,
   camp: FEAT_CAMP ? mountForestCamp : FEAT_EXPEDITION ? mountForest : mountHome,
   home: mountHome,
