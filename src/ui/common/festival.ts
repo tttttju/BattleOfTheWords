@@ -5,18 +5,22 @@ let suitSeq = 0;
 
 function costumeSvg(index: number, p: string): string {
   switch (index) {
-    case 0: // 恐龙睡衣：柔光绒感草绿恐龙帽兜与背棘
-      return `<svg viewBox="0 0 370 438" fill="none" aria-hidden="true">
+    case 0: // 恐龙睡衣：毛绒翠绿恐龙萌帽（跟随头部锚点精准戴在头顶，消除脑后扁平纸板感）
+      return `<svg viewBox="0 0 280 190" fill="none" aria-hidden="true">
         <defs>
-          <radialGradient id="${p}-d" cx="38%" cy="28%" r="72%"><stop offset="0%" stop-color="#9ee878"/><stop offset="58%" stop-color="#37a86b"/><stop offset="100%" stop-color="#175946"/></radialGradient>
-          <linearGradient id="${p}-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe580"/><stop offset="100%" stop-color="#e38624"/></linearGradient>
+          <radialGradient id="${p}-d" cx="42%" cy="28%" r="74%"><stop offset="0%" stop-color="#a8ee82"/><stop offset="56%" stop-color="#3db36e"/><stop offset="100%" stop-color="#1a634a"/></radialGradient>
+          <linearGradient id="${p}-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff0a6"/><stop offset="55%" stop-color="#f5ba42"/><stop offset="100%" stop-color="#c46b1a"/></linearGradient>
+          <linearGradient id="${p}-tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e7ffd0"/><stop offset="100%" stop-color="#7cd47d"/></linearGradient>
         </defs>
-        <path d="M132 76 L92 22 L88 86 L28 70 L54 132 L10 144 L56 204 L18 232 L76 274 L48 320 L118 350 L176 168 Z" fill="url(#${p}-s)"/>
-        <path d="M104 184 Q76 250 92 330 Q30 340 12 296 Q14 388 130 390 L214 358 L230 164 Z" fill="url(#${p}-d)"/>
-        <path d="M118 248 Q18 214 48 104 C74 28 158 10 230 28 C280 40 318 68 338 110 C252 68 164 110 118 248 Z" fill="url(#${p}-d)"/>
-        <circle cx="192" cy="64" r="24" fill="#fffdf6"/><circle cx="201" cy="64" r="10.5" fill="#182a3d"/><circle cx="204" cy="60" r="3.5" fill="#fff"/>
-        <path d="M248 102 L264 122 L274 106 M288 108 L302 128 L314 114" fill="#fffdf6"/>
-        <circle cx="96" cy="108" r="13" fill="#fff" opacity=".24"/><circle cx="76" cy="144" r="8" fill="#fff" opacity=".2"/>
+        <path d="M98 40 L114 8 L134 34 L154 6 L172 34 L196 14 L204 48 Z" fill="url(#${p}-s)" stroke="#8c4a12" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M36 138 C38 66 84 26 140 26 C196 26 242 66 244 138 Q140 162 36 138 Z" fill="url(#${p}-d)" stroke="#134a39" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M32 134 Q140 166 248 134 Q236 154 140 166 Q44 154 32 134 Z" fill="url(#${p}-tr)" stroke="#1b5e46" stroke-width="3"/>
+        <ellipse cx="98" cy="86" rx="19" ry="20" fill="#fffdf6" stroke="#1a5943" stroke-width="3.5"/>
+        <circle cx="102" cy="88" r="9.5" fill="#182a3d"/><circle cx="105" cy="84" r="3.4" fill="#ffffff"/>
+        <ellipse cx="182" cy="86" rx="19" ry="20" fill="#fffdf6" stroke="#1a5943" stroke-width="3.5"/>
+        <circle cx="178" cy="88" r="9.5" fill="#182a3d"/><circle cx="181" cy="84" r="3.4" fill="#ffffff"/>
+        <circle cx="64" cy="108" r="7.5" fill="#9cf282" opacity=".45"/><circle cx="216" cy="108" r="7.5" fill="#9cf282" opacity=".45"/>
+        <path d="M126 126 Q140 134 154 126" stroke="#e9ffcf" stroke-width="4" stroke-linecap="round" opacity=".82"/>
       </svg>`;
     case 1: // 太空头盔：弧面透明玻璃罩 + 鎏金颈环与星光反光（紧裁头部视野框，按角色头锚点精准套头）
       return `<svg viewBox="45 6 280 296" fill="none" aria-hidden="true">
@@ -85,27 +89,41 @@ function costumeSvg(index: number, p: string): string {
         <path d="M230 206 C176 184 124 138 78 88 C126 116 174 152 222 184 Z" fill="#ffffff" opacity=".4"/>
         <path d="M310 206 C364 184 416 138 462 88 C414 116 366 152 318 184 Z" fill="#ffffff" opacity=".4"/>
       </svg>`;
-    default: // 6: 熊猫套装：毛绒熊猫兜帽 + 嫩竹围巾背影
-      return `<svg viewBox="0 0 370 438" fill="none" aria-hidden="true">
+    default: // 6: 熊猫套装：毛绒熊猫耳帽 + 嫩竹枝发饰（贴合头顶，胖墩/四足角色同样清晰可爱）
+      return `<svg viewBox="0 0 280 190" fill="none" aria-hidden="true">
         <defs>
-          <radialGradient id="${p}-pd" cx="40%" cy="28%" r="70%"><stop offset="0%" stop-color="#ffffff"/><stop offset="72%" stop-color="#eef2f8"/><stop offset="100%" stop-color="#c3cedd"/></radialGradient>
-          <radialGradient id="${p}-er" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#48556e"/><stop offset="100%" stop-color="#182030"/></radialGradient>
+          <radialGradient id="${p}-pd" cx="42%" cy="28%" r="74%"><stop offset="0%" stop-color="#ffffff"/><stop offset="68%" stop-color="#f2f4fa"/><stop offset="100%" stop-color="#c9d3e2"/></radialGradient>
+          <radialGradient id="${p}-er" cx="36%" cy="30%" r="72%"><stop offset="0%" stop-color="#4e5970"/><stop offset="100%" stop-color="#192030"/></radialGradient>
+          <linearGradient id="${p}-bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9cf284"/><stop offset="100%" stop-color="#359c58"/></linearGradient>
         </defs>
-        <circle cx="84" cy="64" r="46" fill="url(#${p}-er)"/>
-        <circle cx="286" cy="64" r="46" fill="url(#${p}-er)"/>
-        <path d="M56 172 C56 64 112 24 185 24 C258 24 314 64 314 172 L322 368 Q185 416 48 368 Z" fill="url(#${p}-pd)" stroke="#232c42" stroke-width="8"/>
-        <path d="M48 272 Q185 304 322 272 L326 322 Q185 352 44 322 Z" fill="url(#${p}-er)"/>
-        <path d="M294 252 Q336 226 346 196 Q314 210 294 236 Z" fill="#5cc973"/>
+        <circle cx="64" cy="54" r="36" fill="url(#${p}-er)" stroke="#111726" stroke-width="4"/>
+        <circle cx="62" cy="52" r="17" fill="#5e6880" opacity=".32"/>
+        <circle cx="216" cy="54" r="36" fill="url(#${p}-er)" stroke="#111726" stroke-width="4"/>
+        <circle cx="218" cy="52" r="17" fill="#5e6880" opacity=".32"/>
+        <path d="M38 138 C40 68 84 32 140 32 C196 32 240 68 242 138 Q140 164 38 138 Z" fill="url(#${p}-pd)" stroke="#242e44" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M34 134 Q140 166 246 134 Q234 154 140 166 Q46 154 34 134 Z" fill="url(#${p}-er)"/>
+        <ellipse cx="96" cy="96" rx="22" ry="16" transform="rotate(-14 96 96)" fill="url(#${p}-er)"/>
+        <circle cx="99" cy="94" r="6" fill="#ffffff"/><circle cx="101" cy="93" r="2.2" fill="#192030"/>
+        <ellipse cx="184" cy="96" rx="22" ry="16" transform="rotate(14 184 96)" fill="url(#${p}-er)"/>
+        <circle cx="181" cy="94" r="6" fill="#ffffff"/><circle cx="179" cy="93" r="2.2" fill="#192030"/>
+        <ellipse cx="140" cy="112" rx="11" ry="7.5" fill="#232c42"/>
+        <path d="M214 68 Q248 44 266 24 Q246 62 222 82 Z" fill="url(#${p}-bm)" stroke="#1f6b3c" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M222 82 Q256 72 272 62 Q248 92 224 94 Z" fill="url(#${p}-bm)" stroke="#1f6b3c" stroke-width="2.5" stroke-linejoin="round"/>
       </svg>`;
   }
+}
+
+export function isHeadCostume(index?: number): boolean {
+  return index === 0 || index === 1 || index === 2 || index === 4 || index === 6;
 }
 
 export function costume(index?: number) {
   if (index === undefined || !COSTUMES[index]) return null;
   const scope = 'ft' + (++suitSeq);
-  const back = index === 0 || index === 3 || index === 5 || index === 6;
+  const back = index === 3 || index === 5;
+  const head = isHeadCostume(index);
   return h('div', {
-    class: 'ft-suit ft-suit-' + index + (back ? ' ft-suit-back' : ' ft-suit-front'),
+    class: 'ft-suit ft-suit-' + index + (back ? ' ft-suit-back' : ' ft-suit-front') + (head ? ' ft-suit-headwear' : ''),
     'aria-hidden': 'true',
     html: costumeSvg(index, scope),
   });

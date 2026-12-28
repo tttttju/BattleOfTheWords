@@ -22,7 +22,7 @@ export const HEAD_ANCHORS: Record<HeadAnchorKey, HeadAnchor> = {
   // 奇幻伙伴（12）
   blaze: [62, 12, 46, 34, 0.665],
   frost: [62, 8, 40, 26, 0.793],
-  volt: [68, 25, 34, 24, 0.792],
+  volt: [68, 22, 38, 28, 0.792],
   titan: [56, 8, 38, 28, 0.960],
   sprout: [60, 10, 46, 34, 0.690],
   nova: [64, 21, 40, 30, 0.822],
@@ -45,13 +45,13 @@ export const HEAD_ANCHORS: Record<HeadAnchorKey, HeadAnchor> = {
 
   // 山海经（8）
   jingwei: [59, 8, 34, 30, 1.182],
-  kui: [66, 8, 38, 32, 0.868],
+  kui: [70, 10, 32, 26, 0.868],
   luwu: [77, 21, 32, 30, 1.037],
-  bifang: [62, 8, 22, 18, 0.835],
+  bifang: [58, 9, 24, 20, 0.835],
   dijiang: [63, 20, 36, 36, 1.158],
   bo: [78, 21, 28, 28, 1.027],
   huan: [74, 25, 34, 34, 1.177],
-  luoyu: [79, 51, 28, 30, 1.324],
+  luoyu: [81, 51, 30, 28, 1.324],
 
   // 萌趣伙伴 / 超能战队 / 幻兽骑士 / 传说神兽（16）
   tuantuan: [55, 10, 48, 40, 1.000],
@@ -120,8 +120,18 @@ export interface HeadwearLayout {
   helmetY: number;
   helmetW: number;
   helmetH: number;
+  hoodX: number;
+  hoodY: number;
+  hoodW: number;
+  hoodH: number;
   hoodTop: number;
   hoodShift: number;
+  capeX: number;
+  capeTop: number;
+  capeW: number;
+  wingsTop: number;
+  wingsX: number;
+  wingsW: number;
   imgTop: number;
 }
 
@@ -183,9 +193,24 @@ export function computeHeadwearLayout(anchor: HeadAnchor, boxAspect: number): He
   const helmetX = clamp(hx - helmetW / 2, 0, 100 - helmetW);
   const helmetY = clamp(hcy - helmetH * 0.47, -6, 98 - helmetH);
 
-  // 恐龙睡衣 / 熊猫兜帽背层：顶部随角色头顶高度收拢，水平轻微朝头部偏移
+  // 毛绒萌帽（恐龙帽兜 / 熊猫耳帽，viewBox 280×190，帽口约在 74% 高度处，紧贴头顶不遮脸）
+  const hoodW = clamp(hw * 1.46, 30, 56);
+  const hoodH = hoodW * (190 / 280) * boxAspect;
+  const hoodX = clamp(hx - hoodW / 2, 1, 99 - hoodW);
+  const hoodY = clamp(hy + hh * 0.14 - hoodH * 0.74, -8, 92 - hoodH);
+
+  // 恐龙 / 熊猫兜帽兼容旧变量
   const hoodTop = clamp(Math.max(imgTop - 4, hy - 14), -4, 42);
   const hoodShift = clamp((hx - 50) * 0.42, -12, 16);
+
+  // 魔法披风与彩虹翅膀按角色实际身形适配，避免胖墩/横置角色穿帮或被完全遮没
+  const capeW = clamp(imgW * (ar >= 1 ? 0.94 : 1.06), 72, 108);
+  const capeX = clamp(50 - capeW / 2 + (hx - 50) * 0.2, -4, 104 - capeW);
+  const capeTop = clamp(Math.max(imgTop + 4, hy + hh * 0.28), 2, 46);
+
+  const wingsW = ar >= 1.05 ? 148 : 156;
+  const wingsX = clamp(50 - wingsW / 2 + (hx - 50) * 0.18, -32, 100 - wingsW + 32);
+  const wingsTop = clamp(imgTop + imgH * 0.08, 2, 36);
 
   return {
     headX: hx,
@@ -206,8 +231,18 @@ export function computeHeadwearLayout(anchor: HeadAnchor, boxAspect: number): He
     helmetY,
     helmetW,
     helmetH,
+    hoodX,
+    hoodY,
+    hoodW,
+    hoodH,
     hoodTop,
     hoodShift,
+    capeX,
+    capeTop,
+    capeW,
+    wingsTop,
+    wingsX,
+    wingsW,
     imgTop,
   };
 }
@@ -238,8 +273,18 @@ export function applyHeadAnchor(
   s.setProperty('--helmet-y', pct(layout.helmetY));
   s.setProperty('--helmet-w', pct(layout.helmetW));
   s.setProperty('--helmet-h', pct(layout.helmetH));
+  s.setProperty('--hood-x', pct(layout.hoodX));
+  s.setProperty('--hood-y', pct(layout.hoodY));
+  s.setProperty('--hood-w', pct(layout.hoodW));
+  s.setProperty('--hood-h', pct(layout.hoodH));
   s.setProperty('--hood-top', pct(layout.hoodTop));
   s.setProperty('--hood-shift', pct(layout.hoodShift));
+  s.setProperty('--cape-x', pct(layout.capeX));
+  s.setProperty('--cape-top', pct(layout.capeTop));
+  s.setProperty('--cape-w', pct(layout.capeW));
+  s.setProperty('--wings-top', pct(layout.wingsTop));
+  s.setProperty('--wings-x', pct(layout.wingsX));
+  s.setProperty('--wings-w', pct(layout.wingsW));
   s.setProperty('--suit-img-top', pct(layout.imgTop));
   return layout;
 }

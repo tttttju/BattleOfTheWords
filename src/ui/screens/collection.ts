@@ -225,7 +225,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       paintPixiu(art.querySelector('img')!,preview?.level ?? (original ? 1 : level));
     }
     const suit = costume(prof.equipped.costume);
-    if (suit) art.appendChild(suit);
+    if (suit) {
+      art.appendChild(suit);
+      if (suit.classList.contains('ft-suit-headwear')) art.classList.add('ft-headwear-on');
+    }
     decorateHero(art, shown, preview, char.tangCat);
     const msg = char.tangCat
       ? (preview ? '预览 · ' : '糖糖 · ') + rewardName(REWARDS.filter(r => r.level <= shown).slice(-1)[0])

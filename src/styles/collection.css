@@ -127,16 +127,21 @@
 /* 纯视觉奖励，战斗与展台共用同一组装饰。不破坏角色本体毛发与肤色。 */
 .look-fx { position: absolute; pointer-events: none; z-index: 5; opacity: 0; }
 .look-fx svg { display: block; width: 100%; height: 100%; }
-.look-fx-smile { top: 4%; right: -2%; width: 32%; height: 32%; filter: drop-shadow(0 0 10px rgba(255, 224, 128, .72)); }
-.bt-attacking .look-fx-smile { animation: cl-sparkle .68s ease-out; }
-.look-preview-smile .look-fx-smile { opacity: 1; animation: cl-twinkle 1.8s ease-in-out infinite; }
+/* Lv.3 星芒常驻柔和闪烁，出招时高光迸发，让前期升级立即可见 */
+.look-fx-smile {
+  top: 4%; right: -2%; width: 28%; height: 28%; opacity: .82;
+  filter: drop-shadow(0 0 10px rgba(255, 224, 128, .72));
+  animation: cl-twinkle 2.4s ease-in-out infinite;
+}
+.bt-attacking .look-fx-smile { opacity: 1; animation: cl-sparkle .68s ease-out; }
+.look-preview-smile .look-fx-smile { opacity: 1; animation: cl-twinkle 1.6s ease-in-out infinite; }
 .look-jump.bt-winner .bt-win-image, .look-preview-jump .cl-model { animation: cl-hop .85s ease-out; }
 .look-fx-jump { bottom: -2%; left: 2%; width: 96%; height: 32%; filter: drop-shadow(0 0 8px rgba(255, 226, 134, .65)); }
 .look-preview-jump .look-fx-jump, .bt-winner .look-fx-jump { animation: cl-pop .95s ease-out; }
 .look-fx-trail { left: -24%; width: 72%; height: 42%; top: 34%; z-index: 0; filter: drop-shadow(0 0 10px rgba(138, 244, 255, .6)); }
 .bt-attacking .look-fx-trail, .bt-casting .look-fx-trail { animation: cl-dash .48s ease-out; }
 .look-preview-trail .look-fx-trail { opacity: 1; animation: cl-dash 1.45s infinite; }
-/* 极光流彩：柔和青紫双色轮廓微光 + 背景流彩星雾，绝不对整图做色相旋转 */
+/* Lv.10 极光流彩：柔和青紫双色轮廓微光 + 背景流彩星雾，绝不对整图做色相旋转 */
 .look-tint .bt-actor-inner, .look-tint .cl-model {
   filter: drop-shadow(0 0 8px rgba(126, 248, 239, .58)) drop-shadow(0 0 18px rgba(190, 140, 255, .44));
 }
@@ -144,11 +149,15 @@
   opacity: 1; left: -6%; top: 4%; width: 112%; height: 96%; z-index: 0;
   animation: cl-aurora 6s ease-in-out infinite alternate;
 }
+/* Lv.15 星环绽放：入场爆发绽放，平时保留背后柔和星环与 Lv.10 拉开层次 */
 .look-fx-entry {
-  left: -4%; top: 6%; width: 108%; height: 94%; z-index: 4;
-  filter: drop-shadow(0 0 14px rgba(164, 245, 255, .7));
+  left: -4%; top: 6%; width: 108%; height: 94%; z-index: 0; opacity: .48;
+  filter: drop-shadow(0 0 12px rgba(164, 245, 255, .56));
 }
-.bt-opening .look-fx-entry, .look-preview-entry .look-fx-entry { animation: cl-ring 1.3s ease-out both; }
+.bt-opening .look-fx-entry, .look-preview-entry .look-fx-entry { z-index: 4; opacity: 1; animation: cl-ring 1.3s ease-out both; }
+/* Lv.20 典藏星盘与 Lv.15 星环不重叠，满级时由更华丽的鎏金星盘接管背景 */
+.look-royal .look-fx-entry { opacity: 0; }
+.look-royal.bt-opening .look-fx-entry, .look-royal.look-preview-entry .look-fx-entry { opacity: 1; }
 .look-fx-royal { opacity: 1; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; }
 .look-royal-halo {
   display: block; position: absolute; left: -10%; top: -2%; width: 120%; height: 108%;
@@ -194,30 +203,26 @@ html.low-fx .look-fx, html.low-fx .look-royal-halo, html.low-fx .look-fx-royal-c
 /* 糖糖的飞鱼、足迹、月盾和星盘随展台与战斗角色一起镜像。 */
 .tang .bt-actor-inner { z-index: 1; }
 .tang > [class^="tang-"] { position: absolute; pointer-events: none; }
-.tang-smile, .tang-tint { z-index: 4; filter: drop-shadow(0 3px 5px #53290588); }
-.tang-smile { width: 24%; left: -9%; top: 2%; animation: tang-float 2.6s ease-in-out infinite; }
-.tang-tint { width: 22%; right: -7%; bottom: 10%; animation: tang-float 3s -1s ease-in-out infinite; }
+.tang-smile, .tang-tint { z-index: 4; filter: drop-shadow(0 4px 10px rgba(22, 16, 48, .55)); }
+.tang-smile svg, .tang-tint svg, .tang-trail svg, .tang-royal svg { display: block; width: 100%; height: 100%; }
+.tang-smile { width: 25%; left: -8%; top: 3%; animation: tang-float 2.6s ease-in-out infinite; }
+.tang-tint { width: 21%; right: -6%; bottom: 10%; animation: tang-float 3s -1s ease-in-out infinite; }
 .tang.bt-hit .tang-tint, .tang.bt-super-hit .tang-tint { animation: tang-block .45s ease-out; }
 .tang.bt-attacking .tang-smile { animation: tang-fly .42s ease-out; }
 .tang-trail { display: flex; width: 53%; bottom: 6%; left: -18%; align-items: center; opacity: 0; z-index: 3; }
-.tang-trail i { width: 30%; transform: rotate(58deg); filter: drop-shadow(0 0 6px #ff9524); }
+.tang-trail i { width: 30%; transform: rotate(58deg); filter: drop-shadow(0 0 6px rgba(255, 184, 78, .75)); }
 .tang-trail i:first-child { width: 21%; }
 .tang-trail i:nth-child(2) { margin-top: -22%; }
 .tang-trail i:last-child { width: 40%; }
 .bt-attacking .tang-trail, .bt-casting .tang-trail { animation: cl-dash .5s ease-out; }
 .look-preview-trail .tang-trail { opacity: 1; animation: cl-dash 1.7s infinite; }
+/* 细线鎏金星轨置于晶翼之后，柔光衬托不再刺眼抢戏 */
 .tang-royal {
-  left: -7%; bottom: -2%; width: 114%; aspect-ratio: 1; border: 7px double #ffe098;
-  border-radius: 50%; box-shadow: 0 0 25px #ffbf56, inset 0 0 36px #36ffe4;
-  animation: tang-turn 32s linear infinite;
+  left: -10%; top: -4%; width: 120%; height: 112%; z-index: 0;
+  filter: drop-shadow(0 0 14px rgba(255, 220, 128, .42));
+  animation: tang-turn 36s linear infinite;
 }
-.cl-figure .tang-royal { width: 106%; left: -3%; bottom: -3%; }
-.tang-royal i { position: absolute; inset: -5% 46%; }
-.tang-royal i::before {
-  content: ''; display: block; width: 100%; aspect-ratio: 1; background: #fff9c1;
-  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
-}
-.tang-royal i:nth-child(3n+1)::before { background: #76fffe; transform: scale(1.6); }
+.cl-figure .tang-royal { left: -9%; top: -3%; width: 118%; height: 110%; }
 @keyframes tang-turn { to { transform: rotate(360deg); } }
 @keyframes tang-float { 50% { transform: translateY(14px) rotate(-9deg); } }
 @keyframes tang-block { 40% { transform: translateY(-80%) scale(1.55); filter: drop-shadow(0 0 12px #fffbc3); } }

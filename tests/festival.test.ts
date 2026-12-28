@@ -67,6 +67,8 @@ describe('幻兽合体', () => {
     expect(festivalCss).not.toContain("content: '☠'");
     expect(festivalCss).not.toContain('.ft-suit-2::before');
     expect(festivalCss).not.toContain('.ft-suit-4::before');
+    expect(festivalCss).toContain('.ft-headwear-on .look-fx-royal-crown');
     expect(festivalUi).toContain('costumeSvg');
+    expect(festivalUi).toContain('isHeadCostume');
   });
 });

@@ -182,24 +182,116 @@ export function decorateHero(actor: HTMLElement, level: number, preview?: Reward
   }
 }
 
-const fish = '<path fill="#f38b30" d="M32 45 4 26Q12 50 4 74L32 57M46 36Q44 16 28 20L35 43"/><path fill="#ffc651" d="M24 50Q52 6 93 50Q52 94 24 50Z"/><path fill="#fff6dc" d="M51 43Q25 6 18 18Q23 51 51 51Z"/><circle cx="72" cy="46" r="5" fill="#203142"/>';
-const paw = '<path d="M24 65Q50 20 76 65Q90 92 50 81Q10 92 24 65"/><ellipse cx="16" cy="44" rx="9" ry="12"/><ellipse cx="38" cy="24" rx="9" ry="13"/><ellipse cx="62" cy="24" rx="9" ry="13"/><ellipse cx="84" cy="44" rx="9" ry="12"/>';
-const shield = '<path fill="#134b68" d="M50 5 91 20Q90 74 50 95Q10 74 9 20Z"/><path fill="#fff6ba" d="M62 23A28 28 0 1 0 76 59A26 26 0 0 1 62 23Z"/><path d="m65 31 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>';
+function tangFishSvg(p: string): string {
+  return `<svg viewBox="0 0 120 100" fill="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="${p}-fg" cx="42%" cy="34%" r="64%">
+        <stop offset="0%" stop-color="#fff8d4"/>
+        <stop offset="52%" stop-color="#ffc85c"/>
+        <stop offset="100%" stop-color="#d66e1a"/>
+      </radialGradient>
+      <linearGradient id="${p}-fn" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fffdf2" stop-opacity=".95"/>
+        <stop offset="100%" stop-color="#9cf2ff" stop-opacity=".72"/>
+      </linearGradient>
+      <radialGradient id="${p}-fa" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffe599" stop-opacity=".42"/>
+        <stop offset="100%" stop-color="#ffe599" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <circle cx="62" cy="52" r="44" fill="url(#${p}-fa)"/>
+    <path d="M38 48 L12 28 Q22 50 12 72 L38 56 Z" fill="url(#${p}-fg)" stroke="#8c420e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M62 34 Q46 10 34 16 Q42 36 52 44 Z" fill="url(#${p}-fn)" stroke="#c7eaff" stroke-width="1.5"/>
+    <path d="M30 50 Q62 14 104 50 Q62 86 30 50 Z" fill="url(#${p}-fg)" stroke="#8c420e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M58 46 Q32 16 24 26 Q32 52 56 54 Z" fill="url(#${p}-fn)" stroke="#fff6d6" stroke-width="1.4"/>
+    <ellipse cx="72" cy="40" rx="14" ry="5" fill="#fffdf0" opacity=".45" transform="rotate(-12 72 40)"/>
+    <circle cx="83" cy="47" r="4.6" fill="#1d2c3f"/><circle cx="84.4" cy="45.6" r="1.6" fill="#ffffff"/>
+    <path d="M98 22 L100 27 L105 29 L100 31 L98 36 L96 31 L91 29 L96 27 Z" fill="#fff6c4"/>
+  </svg>`;
+}
+
+function tangPawSvg(p: string): string {
+  return `<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="${p}-pw" cx="40%" cy="32%" r="68%">
+        <stop offset="0%" stop-color="#fff8d4"/>
+        <stop offset="55%" stop-color="#ffca64"/>
+        <stop offset="100%" stop-color="#d97b22"/>
+      </radialGradient>
+    </defs>
+    <path d="M24 65 Q50 22 76 65 Q88 90 50 80 Q12 90 24 65 Z" fill="url(#${p}-pw)" stroke="#fff3c4" stroke-width="2"/>
+    <ellipse cx="18" cy="44" rx="8.5" ry="11.5" fill="url(#${p}-pw)" stroke="#fff3c4" stroke-width="1.8"/>
+    <ellipse cx="38" cy="25" rx="8.5" ry="12.5" fill="url(#${p}-pw)" stroke="#fff3c4" stroke-width="1.8"/>
+    <ellipse cx="62" cy="25" rx="8.5" ry="12.5" fill="url(#${p}-pw)" stroke="#fff3c4" stroke-width="1.8"/>
+    <ellipse cx="82" cy="44" rx="8.5" ry="11.5" fill="url(#${p}-pw)" stroke="#fff3c4" stroke-width="1.8"/>
+  </svg>`;
+}
+
+function tangShieldSvg(p: string): string {
+  return `<svg viewBox="0 0 100 110" fill="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="${p}-sg" cx="38%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="#3a7ab8" stop-opacity=".92"/>
+        <stop offset="58%" stop-color="#193b6b" stop-opacity=".92"/>
+        <stop offset="100%" stop-color="#0d1e40" stop-opacity=".95"/>
+      </radialGradient>
+      <linearGradient id="${p}-sr" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff7cc"/>
+        <stop offset="52%" stop-color="#e8b858"/>
+        <stop offset="100%" stop-color="#9e621c"/>
+      </linearGradient>
+    </defs>
+    <path d="M50 8 L88 22 Q86 74 50 98 Q14 74 12 22 Z" fill="url(#${p}-sg)" stroke="url(#${p}-sr)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M50 16 L80 27 Q78 68 50 88 Q22 68 20 27 Z" stroke="#9cf2ff" stroke-width="1.2" opacity=".48"/>
+    <path d="M58 28 A22 22 0 1 0 70 60 A20 20 0 0 1 58 28 Z" fill="#fff2b8"/>
+    <path d="M62 34 L64.5 41.5 L72 44 L64.5 46.5 L62 54 L59.5 46.5 L52 44 L59.5 41.5 Z" fill="#ffffff"/>
+  </svg>`;
+}
+
+function tangAstrolabeSvg(p: string): string {
+  return `<svg viewBox="0 0 340 340" fill="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="${p}-ag" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffe7a3" stop-opacity=".22"/>
+        <stop offset="62%" stop-color="#7ee8e2" stop-opacity=".12"/>
+        <stop offset="100%" stop-color="#7ee8e2" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${p}-al" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff6cc"/>
+        <stop offset="50%" stop-color="#e8ba5e"/>
+        <stop offset="100%" stop-color="#9df5ef"/>
+      </linearGradient>
+    </defs>
+    <circle cx="170" cy="170" r="158" fill="url(#${p}-ag)"/>
+    <circle cx="170" cy="170" r="146" stroke="url(#${p}-al)" stroke-width="2.6" opacity=".82"/>
+    <circle cx="170" cy="170" r="134" stroke="#ffe8a8" stroke-width="1.3" stroke-dasharray="6 12" opacity=".68"/>
+    <circle cx="170" cy="170" r="122" stroke="#a6f5ef" stroke-width="1" opacity=".42"/>
+    ${Array.from({ length: 12 }, (_, i) => {
+      const a = (i * 30 - 90) * Math.PI / 180;
+      const x = (170 + Math.cos(a) * 146).toFixed(1);
+      const y = (170 + Math.sin(a) * 146).toFixed(1);
+      if (i % 3 === 0) {
+        return `<path d="M${x} ${Number(y) - 8} L${Number(x) + 3} ${Number(y) - 3} L${Number(x) + 8} ${y} L${Number(x) + 3} ${Number(y) + 3} L${x} ${Number(y) + 8} L${Number(x) - 3} ${Number(y) + 3} L${Number(x) - 8} ${y} L${Number(x) - 3} ${Number(y) - 3} Z" fill="#fff7cc"/>`;
+      }
+      return `<circle cx="${x}" cy="${y}" r="3.2" fill="${i % 2 ? '#aef7f0' : '#ffe49e'}"/>`;
+    }).join('')}
+  </svg>`;
+}
 
 function decorateTang(actor: HTMLElement, level: number) {
   actor.classList.add('tang');
+  const scope = 'tg' + (++fxSeq);
   for (const r of REWARDS) {
     if (r.level > level) break;
     const layer = h('div', { class: 'tang-' + r.id, 'aria-hidden': 'true' });
-    const emblem = (path: string) => h('i', { html: '<svg viewBox="0 0 100 100" fill="#ffce70" stroke="#fff2bf" stroke-width="3" stroke-linejoin="round">' + path + '</svg>' });
     switch (r.id) {
-      case 'smile': layer.appendChild(emblem(fish)); break;
+      case 'smile': layer.appendChild(h('i', { html: tangFishSvg(scope) })); break;
       case 'trail':
-        for (let i = 0; i < 3; i++) layer.appendChild(emblem(paw));
+        for (let i = 0; i < 3; i++) layer.appendChild(h('i', { html: tangPawSvg(scope + i) }));
         break;
-      case 'tint': layer.appendChild(emblem(shield)); break;
+      case 'tint': layer.appendChild(h('i', { html: tangShieldSvg(scope) })); break;
       case 'royal':
-        for (let i = 0; i < 12; i++) layer.appendChild(h('i', { style: { transform: 'rotate(' + i * 30 + 'deg)' } }));
+        layer.innerHTML = tangAstrolabeSvg(scope);
         break;
       default: continue;
     }

@@ -28,6 +28,17 @@ const PET_AURA: Record<PetId, string> = {
   'rainbow-moth': '#ff9ce0',
 };
 
+// 每只星灵在 100×100 画布（原图摆在 x=8, y=10, size=84）下的精准头顶皇冠锚点：
+// [底座中心 X, 底座贴合 Y, 缩放, 微倾角度]，逐只避开狐耳/兔耳/触角并消除悬空缝隙。
+const PET_CROWN: Record<PetId, { x: number; y: number; s: number; rot: number }> = {
+  'fire-fox': { x: 40.5, y: 24.5, s: 0.74, rot: -5 },
+  'cloud-cat': { x: 40.0, y: 22.0, s: 0.74, rot: -4 },
+  'gear-owl': { x: 48.0, y: 17.5, s: 0.78, rot: 0 },
+  'ink-rabbit': { x: 51.0, y: 29.5, s: 0.56, rot: 0 },
+  'star-dragon': { x: 45.5, y: 22.0, s: 0.74, rot: -3 },
+  'rainbow-moth': { x: 50.0, y: 30.0, s: 0.66, rot: 0 },
+};
+
 function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
   const el = document.createElementNS(NS, tag);
   for (const k of Object.keys(attrs)) el.setAttribute(k, String(attrs[k]));
@@ -37,43 +48,58 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
 function makePetMarkup(id: PetId, stage: number, p: string): string {
   const aura = PET_AURA[id] || '#ffe294';
   const defs: string[] = [
-    `<radialGradient id="${p}-sh" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0d0a1e" stop-opacity=".48"/><stop offset="100%" stop-color="#0d0a1e" stop-opacity="0"/></radialGradient>`,
-    `<radialGradient id="${p}-au" cx="50%" cy="54%" r="48%"><stop offset="0%" stop-color="${aura}" stop-opacity=".34"/><stop offset="68%" stop-color="${aura}" stop-opacity=".1"/><stop offset="100%" stop-color="${aura}" stop-opacity="0"/></radialGradient>`,
-    `<linearGradient id="${p}-wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f2ffff"/><stop offset="52%" stop-color="#8bf4ff"/><stop offset="100%" stop-color="#7c94ff"/></linearGradient>`,
+    `<radialGradient id="${p}-sh" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0d0a1e" stop-opacity=".46"/><stop offset="100%" stop-color="#0d0a1e" stop-opacity="0"/></radialGradient>`,
+    `<radialGradient id="${p}-au" cx="50%" cy="54%" r="48%"><stop offset="0%" stop-color="${aura}" stop-opacity="${stage >= 2 ? '.42' : '.30'}"/><stop offset="68%" stop-color="${aura}" stop-opacity="${stage >= 2 ? '.16' : '.09'}"/><stop offset="100%" stop-color="${aura}" stop-opacity="0"/></radialGradient>`,
+    `<linearGradient id="${p}-hl" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff8d6"/><stop offset="48%" stop-color="${aura}"/><stop offset="100%" stop-color="#b7f4ff"/></linearGradient>`,
     `<linearGradient id="${p}-cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffce0"/><stop offset="52%" stop-color="#f5c654"/><stop offset="100%" stop-color="#ad6718"/></linearGradient>`,
   ];
 
   let backOrnaments = '';
   let frontOrnaments = '';
+
+  // 1 阶（成长）：脚下暖金星芒底环 + 柔和伴随星点（取代旧版角标贴片，与毛毡星灵画风统一）
+  if (stage >= 1) {
+    backOrnaments += `
+      <ellipse cx="50" cy="88.5" rx="33" ry="6.8" stroke="#ffe599" stroke-width="1.6" opacity=".78"/>
+      <ellipse cx="50" cy="88.5" rx="26" ry="4.5" stroke="${aura}" stroke-width="1.1" stroke-dasharray="6 5" opacity=".72"/>`;
+    frontOrnaments += `
+      <path d="M84 68 L85.8 71.5 L89.5 73 L85.8 74.5 L84 78 L82.2 74.5 L78.5 73 L82.2 71.5 Z" fill="#fff4c4"/>
+      <circle cx="17" cy="76" r="2.2" fill="#ffe79e" opacity=".85"/>`;
+  }
+
+  // 2 阶（幻彩）：绕身柔光星环与流彩星尘（不与彩虹蝶/齿轮鸮自带翅膀撞车）
   if (stage >= 2) {
     backOrnaments += `
-      <path d="M22 50 Q4 32 9 22 Q20 29 27 42 Z" fill="url(#${p}-wg)" opacity=".88"/>
-      <path d="M78 50 Q96 32 91 22 Q80 29 73 42 Z" fill="url(#${p}-wg)" opacity=".88"/>
-      <path d="M12 43 L14.5 46.5 L18 48 L14.5 49.5 L12 53 L9.5 49.5 L6 48 L9.5 46.5 Z" fill="#fff9d1"/>
-      <path d="M88 43 L90.5 46.5 L94 48 L90.5 49.5 L88 53 L85.5 49.5 L82 48 L85.5 46.5 Z" fill="#fff9d1"/>`;
+      <circle cx="50" cy="52" r="41" stroke="url(#${p}-hl)" stroke-width="1.8" opacity=".74"/>
+      <circle cx="50" cy="52" r="36.5" stroke="#fff6d0" stroke-width="1" stroke-dasharray="5 9" opacity=".68"/>
+      <path d="M13 36 L15.2 40 L19.2 42 L15.2 44 L13 48 L10.8 44 L6.8 42 L10.8 40 Z" fill="#fff9d6"/>
+      <path d="M87 30 L89 33.5 L92.5 35 L89 36.5 L87 40 L85 36.5 L81.5 35 L85 33.5 Z" fill="#c9fbff"/>
+      <circle cx="20" cy="24" r="2" fill="#ffe9a6" opacity=".82"/>
+      <circle cx="84" cy="52" r="1.8" fill="#d4fcff" opacity=".8"/>`;
   }
-  if (stage >= 1) {
-    frontOrnaments += `
-      <g transform="translate(76 76)">
-        <circle r="10.5" fill="#1a2444" stroke="#f5cb6e" stroke-width="1.8"/>
-        <path d="M0-6.5L1.9-1.9L6.5 0L1.9 1.9L0 6.5L-1.9 1.9L-6.5 0L-1.9-1.9Z" fill="#ffe694"/>
-      </g>`;
-  }
+
+  // 3 阶（传说）：按星灵专属头顶锚点精准佩戴鎏金宝石皇冠
   if (stage >= 3) {
+    const c = PET_CROWN[id];
     frontOrnaments += `
-      <g transform="translate(0 -2)">
-        <path d="M37 16 L34 6 L45 12 L50 3 L55 12 L66 6 L63 16 Q50 19.5 37 16 Z" fill="url(#${p}-cr)" stroke="#7a4510" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M50 8.5 L52.2 12.2 L50 15.2 L47.8 12.2 Z" fill="#b4fcff"/>
+      <g transform="translate(${c.x} ${c.y}) rotate(${c.rot}) scale(${c.s})">
+        <path d="M-15 0 L-18 -11 L-6 -5 L0 -15 L6 -5 L18 -11 L15 0 Q0 4.5 -15 0 Z" fill="url(#${p}-cr)" stroke="#7a4510" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M-13.5 0 Q0 3.8 13.5 0 L12.5 3.2 Q0 6.5 -12.5 3.2 Z" fill="#d9922c" stroke="#7a4510" stroke-width="1.2"/>
+        <path d="M0 -8.5 L2.6 -4.5 L0 -1.2 L-2.6 -4.5 Z" fill="#aef9ff" stroke="#fff9d8" stroke-width=".9"/>
+        <circle cx="-18" cy="-12" r="2" fill="#fff8d4" stroke="#8f5112" stroke-width="1"/>
+        <circle cx="0" cy="-16.2" r="2.4" fill="#fffef0" stroke="#8f5112" stroke-width="1"/>
+        <circle cx="18" cy="-12" r="2" fill="#fff8d4" stroke="#8f5112" stroke-width="1"/>
       </g>`;
   }
 
-  const artY = stage >= 3 ? 11 : 6;
-  const artSize = stage >= 3 ? 82 : 88;
-  const artX = (100 - artSize) / 2;
+  // 四个阶段统一构图尺寸与基线，升级时主体不会突然缩小跳动
+  const artSize = 84;
+  const artX = 8;
+  const artY = 10;
 
   return `<defs>${defs.join('')}</defs>
     <ellipse cx="50" cy="54" rx="44" ry="42" fill="url(#${p}-au)"/>
-    <ellipse cx="50" cy="90" rx="28" ry="6.2" fill="url(#${p}-sh)"/>
+    <ellipse cx="50" cy="90" rx="28" ry="6" fill="url(#${p}-sh)"/>
     ${backOrnaments}
     <image href="${PET_ART[id]}" x="${artX}" y="${artY}" width="${artSize}" height="${artSize}" preserveAspectRatio="xMidYMid meet"/>
     ${frontOrnaments}`;

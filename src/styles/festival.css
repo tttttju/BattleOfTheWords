@@ -123,16 +123,20 @@
 .ft-suit-back { z-index: -1; }
 .ft-suit-front { z-index: 5; }
 .ft-suit-0, .ft-suit-6 {
-  top: var(--hood-top, 0%);
-  left: var(--hood-shift, 0%);
+  top: var(--hood-y, -5%);
+  left: var(--hood-x, 26%);
   right: auto;
-  width: 100%;
-  bottom: 0;
-  filter: drop-shadow(0 6px 12px rgba(8, 12, 32, .42));
+  bottom: auto;
+  width: var(--hood-w, 46%);
+  height: var(--hood-h, 28%);
+  filter: drop-shadow(0 5px 10px rgba(8, 12, 32, .48));
 }
 .ft-suit-3 {
-  top: var(--suit-img-top, 0%);
-  bottom: 0;
+  top: var(--cape-top, 10%);
+  left: var(--cape-x, 0%);
+  right: auto;
+  width: var(--cape-w, 100%);
+  bottom: 2%;
   filter: drop-shadow(0 6px 12px rgba(8, 12, 32, .42));
 }
 .ft-suit-1 {
@@ -163,12 +167,15 @@
   filter: drop-shadow(0 4px 10px rgba(84, 44, 8, .5)) drop-shadow(0 0 12px rgba(255, 216, 102, .5));
 }
 .ft-suit-5 {
-  top: calc(var(--suit-img-top, 0%) + 8%);
-  left: -30%;
-  right: -30%;
+  top: var(--wings-top, 10%);
+  left: var(--wings-x, -26%);
+  right: auto;
+  width: var(--wings-w, 152%);
   bottom: 14%;
   filter: drop-shadow(0 0 14px rgba(255, 214, 152, .42));
 }
+/* 穿戴头部服饰时自动隐藏 Lv.20 星耀桂冠，保留背后鎏金星盘光环，避免双冠或穿模 */
+.ft-headwear-on .look-fx-royal-crown { display: none; }
 .bt-actor-inner.ft-dressed { isolation: isolate; }
 html.low-fx :is(.ft-scene i,.ft-fusion,.ft-fusion i) { animation: none; }
 @media (prefers-reduced-motion: reduce) {

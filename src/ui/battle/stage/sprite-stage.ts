@@ -88,6 +88,7 @@ export class SpriteStage implements StageRenderer {
     if (setup.costume) {
       a.inner.classList.add('ft-dressed');
       a.inner.appendChild(setup.costume);
+      if (setup.costume.classList.contains('ft-suit-headwear')) a.actor.classList.add('ft-headwear-on');
     }
     if (setup.fxColor) a.actor.style.setProperty('--fx-color', setup.fxColor);
     a.actor.dataset.growth = heroGrowthKind(setup.heroId, setup.char.tangCat);
