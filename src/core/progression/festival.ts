@@ -21,9 +21,28 @@ export function canWear(index: number, correct: number) {
 }
 
 const moves: [CharacterId, CharacterId, string, string][] = [
+  // 奇幻伙伴
   ['blaze','frost','冰火双龙','🐉'], ['volt','tide','雷霆海啸','🌊'],
   ['sprout','nova','星光森林','🌳'], ['luna','nova','银河降临','🐋'],
-  ['ink','breeze','神龙卷轴','🐲'],
+  ['ink','breeze','神龙卷轴','🐲'], ['titan','dune','铜墙流砂','🛡️'],
+  ['chime','luna','月下金铃','🔔'],
+  // 西游记
+  ['wukong','bajie','金箍钉耙','🔥'], ['wukong','nezha','齐天风火','💫'],
+  ['wukong','erlang','天眼金箍','⚡'], ['wujing','bailong','沧海白龙','🌊'],
+  ['tieshan','bullking','飓风平天','🌪️'],
+  // 山海经
+  ['jingwei','luoyu','东海飞潮','🌊'], ['kui','bifang','雷火流波','⚡'],
+  ['luwu','dijiang','昆仑天舞','✨'], ['bo','huan','独角回谷','🌟'],
+  // 萌趣伙伴 & 超能战队
+  ['tuantuan','paopao','滚滚泡泡','🫧'], ['tangtang','dou','功夫糖心','🍬'],
+  ['bao','zero','远古机甲','🦖'], ['shark','falcon','海空急袭','🦈'],
+  // 幻兽骑士 & 传说神兽
+  ['dream','fang','星月幻骑','🦄'], ['stripe','jade','虎啸千羽','🪶'],
+  ['azure','vermilion','龙凤呈祥','🐉'], ['basalt','emperor','万古星穹','👑'],
+  // 上古瑞兽 & 深海奇兵
+  ['pixiu','qilin','瑞兽呈祥','✨'], ['baize','jiuwei','灵卷幻月','🌙'],
+  ['suanni','yinglong','烈焰雷云','⚡'], ['xiezhi','diting','明镜回音','🔔'],
+  ['otter','pearl','浪花珍珠','🐚'], ['penguin','crab','冰钳破浪','❄️'],
 ];
 export function fusionMove(a: CharacterId, b: CharacterId) {
   const pair = moves.find(([x,y]) => (x === a && y === b) || (x === b && y === a));

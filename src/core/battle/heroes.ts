@@ -14,14 +14,35 @@ export const BEAST_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
   suanni: 'tide', xiezhi: 'xiezhi', diting: 'dune', yinglong: 'chime',
   otter: 'breeze', pearl: 'sprout', penguin: 'frost', crab: 'dune',
 };
+// 西游记、山海经与早期十六位传说守护者按角色定位映射到已验证的天赋，避免进阶局全部回退到同一被动。
+export const EXTRA_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
+  // 西游记（8）
+  wukong: 'blaze', bajie: 'titan', wujing: 'frost', bailong: 'breeze',
+  tieshan: 'sprout', bullking: 'dune', erlang: 'ink', nezha: 'volt',
+  // 山海经（8）
+  jingwei: 'tide', kui: 'volt', luwu: 'titan', bifang: 'blaze',
+  dijiang: 'breeze', bo: 'xiezhi', huan: 'chime', luoyu: 'luna',
+  // 萌趣伙伴（4）
+  tuantuan: 'blaze', paopao: 'sprout', tangtang: 'chime', dou: 'breeze',
+  // 超能战队（4）
+  bao: 'titan', shark: 'tide', falcon: 'volt', zero: 'ink',
+  // 幻兽骑士（4）
+  dream: 'nova', fang: 'luna', stripe: 'blaze', jade: 'sprout',
+  // 传说神兽（4）
+  azure: 'volt', vermilion: 'luna', basalt: 'frost', emperor: 'chime',
+};
+const TALENT_MAP: Partial<Record<CharacterId, CharacterId>> = { ...BEAST_TALENTS, ...EXTRA_TALENTS };
 export const PIERCE = 80;
-export const trait = (hero: CharacterId) => hero === 'xiezhi' ? '破盾额外消耗 ' + PIERCE + ' 护盾' : HERO_TRAITS[BEAST_TALENTS[hero] ?? hero] || '每答对三题加 55 伤害';
+export const trait = (hero: CharacterId) => {
+  const resolved = TALENT_MAP[hero] ?? hero;
+  return resolved === 'xiezhi' ? '破盾额外消耗 ' + PIERCE + ' 护盾' : HERO_TRAITS[resolved] || '每答对三题加 55 伤害';
+};
 export const GUARD_MS = 8000;
 export const GUARD_HP = 420;
 
 export function createTalent(hero: CharacterId) {
   return {
-    hero: BEAST_TALENTS[hero] ?? (HERO_TRAITS[hero] ? hero : 'tide'), used: false, reserve: 0, previous: 0,
+    hero: TALENT_MAP[hero] ?? (HERO_TRAITS[hero] ? hero : 'tide'), used: false, reserve: 0, previous: 0,
     barrier: 0, until: 0, ice: 0, counter: false,
   };
 }

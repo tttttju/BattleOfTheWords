@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import { CHARACTER_IDS } from '../src/characters';
 import { createBattle } from '../src/core/battle/engine';
 import { createAiPlayer } from '../src/core/battle/ai';
-import { BEAST_TALENTS, HERO_TRAITS } from '../src/core/battle/heroes';
+import { BEAST_TALENTS, EXTRA_TALENTS, HERO_TRAITS, createTalent, trait } from '../src/core/battle/heroes';
 import { mulberry32 } from '../src/core/rng';
 import { DEFAULT_CONFIG, PLAYERS, type CharacterId } from '../src/core/types';
 
@@ -64,3 +65,23 @@ it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率并校验 D10 平�
     console.log(id, wins, (100*rate).toFixed(1)+'%',(seconds/rounds).toFixed(1)+'s');
   });
 }, 20000);
+
+it('全部 56 位已发布英雄均有显式进阶天赋配置且文案与内核一致', () => {
+  const validArchetypes = new Set<string>([...Object.keys(HERO_TRAITS), 'xiezhi']);
+  const explicit = new Set<string>([
+    ...Object.keys(HERO_TRAITS),
+    ...Object.keys(BEAST_TALENTS),
+    ...Object.keys(EXTRA_TALENTS),
+  ]);
+  expect(CHARACTER_IDS).toHaveLength(56);
+  for (const id of CHARACTER_IDS) {
+    expect(explicit.has(id), `${id} 缺少显式进阶天赋映射`).toBe(true);
+    const resolved = createTalent(id).hero;
+    expect(validArchetypes.has(resolved), `${id} 映射的天赋 ${resolved} 无效`).toBe(true);
+    expect(trait(id)).toBeTruthy();
+  }
+  expect(trait('bo')).toContain('破盾');
+  expect(createTalent('wukong').hero).toBe('blaze');
+  expect(createTalent('vermilion').hero).toBe('luna');
+  expect(createTalent('basalt').hero).toBe('frost');
+});

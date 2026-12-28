@@ -34,9 +34,13 @@ describe('幻兽合体', () => {
     game.joinHands('p2', 2);
     expect(game.state.hitsLanded).toBe(game.state.targetHits);
   });
-  it('换边保留技能，其他组合有通用技能', () => {
+  it('换边保留技能，各系列热门组合均有专属合击，其他组合有通用技能', () => {
     expect(fusionMove('frost','blaze')).toEqual(fusionMove('blaze','frost'));
     expect(fusionMove('tide','volt').name).toBe('雷霆海啸');
+    expect(fusionMove('bajie','wukong').name).toBe('金箍钉耙');
+    expect(fusionMove('vermilion','azure').name).toBe('龙凤呈祥');
+    expect(fusionMove('qilin','pixiu').name).toBe('瑞兽呈祥');
+    expect(fusionMove('pearl','otter').name).toBe('浪花珍珠');
     expect(fusionMove('ink','ink').name).toBe('双星闪耀');
   });
   it('装扮按答对数解锁并保留穿脱状态', () => {

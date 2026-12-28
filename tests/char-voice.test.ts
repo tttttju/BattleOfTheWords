@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 // 角色语音单通道运行时门禁（docs/character-voice.md「验收与门禁」）：
 // 抢占顺序、name 连点重播、其余槽同 id 忽略、muted 静默、缺文件不抛错、lite 空实现。
@@ -26,7 +26,13 @@ class FakeAudio {
   }
 }
 
-const mod = () => import('../src/audio/char-voice');
+let cachedMod: typeof import('../src/audio/char-voice');
+const mod = async () => cachedMod || (cachedMod = await import('../src/audio/char-voice'));
+
+beforeAll(async () => {
+  // 224 条角色语音资产首次 import.meta.glob 加载较慢，在测试前预热避免首条用例触发 5s 超时及跨用例竞态。
+  cachedMod = await import('../src/audio/char-voice');
+}, 30000);
 
 beforeEach(() => {
   (globalThis as unknown as { Audio: unknown }).Audio = FakeAudio;
@@ -37,10 +43,11 @@ beforeEach(() => {
     clearInterval: () => undefined,
   };
   FakeAudio.instances = [];
-  void import('../src/audio/char-voice').then(v => v.stopAll());
+  cachedMod.stopAll();
 });
 
 afterEach(() => {
+  cachedMod.stopAll();
   delete (globalThis as unknown as { Audio?: unknown }).Audio;
   delete (globalThis as unknown as { window?: unknown }).window;
 });
