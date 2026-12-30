@@ -9,6 +9,9 @@ import {
   hashFileSha256,
   readCodeVoiceData,
   readSourcesMap,
+  readPoetCodeData,
+  readPoetSourcesMap,
+  evaluatePoetVoiceGate,
   evaluateManifestGate,
   verifyVoiceReleaseGate,
 } from '../scripts/voice/voice-gate.mjs';
@@ -35,7 +38,65 @@ function makeSnapshot() {
   };
 }
 
-import {poetFor} from '../src/poets/catalog';
+import {poetFor, POETS, speechText} from '../src/poets/catalog';
+
+function makePoetSnapshot() {
+  const { poetIds, poetNameById, poetTextBySlot } = readPoetCodeData(root);
+  const poetSources = readPoetSourcesMap(root);
+  const manifest = JSON.parse(readFileSync(join(root, 'production/voice/manifest.json'), 'utf8'));
+  const outDir = join(root, 'src/assets/poet-voice');
+  const poetMp3Files = readdirSync(outDir).filter((f: string) => f.endsWith('.mp3')).sort();
+  const poetFileHashes: Record<string, string> = {};
+  for (const f of poetMp3Files) poetFileHashes[f] = hashFileSha256(join(outDir, f));
+  return {
+    poetIds, poetNameById, poetTextBySlot, poetSources,
+    poetLines: JSON.parse(JSON.stringify(manifest.poetLines || [])),
+    poetMp3Files, poetFileHashes,
+  };
+}
+
+describe('S05 诗人系列两槽语音门禁', () => {
+  it('8 位诗人源码解析文本与 catalog speechText 完全一致，16 句全量通过门禁', () => {
+    const { poetIds, poetTextBySlot } = readPoetCodeData(root);
+    expect(poetIds).toEqual(POETS.map(p => p.id).sort());
+    expect(poetIds).toHaveLength(8);
+    const expectedTexts: Record<string, string> = {};
+    for (const p of POETS) {
+      expectedTexts[`${p.id}-name`] = speechText(p, 'name');
+      expectedTexts[`${p.id}-end`] = speechText(p, 'end');
+    }
+    expect(poetTextBySlot).toEqual(expectedTexts);
+    const result = verifyVoiceReleaseGate(root);
+    expect(result.problems).toEqual([]);
+    expect(result.poetSlotCount).toBe(16);
+    expect(evaluatePoetVoiceGate(makePoetSnapshot())).toEqual([]);
+  });
+
+  it('负向：诗人名字/名句文案改了未重录、漏 mp3、孤儿 mp3、漏登或哈希不符均被拦截', () => {
+    const s1 = makePoetSnapshot();
+    s1.poetTextBySlot['libai-end'] = '静夜思！';
+    expect(evaluatePoetVoiceGate(s1).some(p => p.includes('libai-end') && p.includes('文案已改未重录'))).toBe(true);
+
+    const s2 = makePoetSnapshot();
+    s2.poetTextBySlot['sushi-name'] = '我是苏东坡！';
+    expect(evaluatePoetVoiceGate(s2).some(p => p.includes('sushi-name') && p.includes('文案已改未重录'))).toBe(true);
+
+    const s3 = makePoetSnapshot();
+    s3.poetMp3Files = s3.poetMp3Files.filter(f => f !== 'liqingzhao-name.mp3');
+    s3.poetMp3Files.push('orphan-poet-end.mp3');
+    const p3 = evaluatePoetVoiceGate(s3);
+    expect(p3.some(p => p.includes('缺 liqingzhao-name.mp3'))).toBe(true);
+    expect(p3.some(p => p.includes('孤儿/多余 orphan-poet-end.mp3'))).toBe(true);
+
+    const s4 = makePoetSnapshot();
+    s4.poetLines = s4.poetLines.filter((s: { id: string; kind: string }) => !(s.id === 'xinqiji' && s.kind === 'name'));
+    expect(evaluatePoetVoiceGate(s4).some(p => p.includes('poetLines 两槽条目不完整'))).toBe(true);
+
+    const s5 = makePoetSnapshot();
+    s5.poetFileHashes['yangwanli-end.mp3'] = '0'.repeat(64);
+    expect(evaluatePoetVoiceGate(s5).some(p => p.includes('yangwanli-end.mp3') && p.includes('mp3Sha256 不符'))).toBe(true);
+  });
+});
 
 describe('O05 角色语音文本哈希与清单门禁', () => {
   it('56 位内嵌配音角色与音色族名单一致，源码解析文本与 CHARACTERS 真值完全对齐', () => {

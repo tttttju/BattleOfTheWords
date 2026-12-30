@@ -9,9 +9,10 @@ const FFMPEG_BIN = 'ffmpeg';
 const FFPROBE_BIN = 'ffprobe';
 
 const OUT = join(process.cwd(), 'src', 'assets', 'char-voice');
+const POET_OUT = join(process.cwd(), 'src', 'assets', 'poet-voice');
 const LIMITS = { name: 0.8, call: 1.8, super: 1.15, end: 1.6 };
-// 已知豁免（有记录，不无限豁免）：当前 O05 已清零瑞兽迁移名与钢两条超限豁免，全部走标准分槽上限。
-const EXEMPT = {};
+// 诗人 name 为「我是＋名字！」整句（4～5 字），上限 1.5s；end 名句（5～7 字）上限 1.6s。
+const POET_LIMITS = { name: 1.5, end: 1.6 };
 
 function probe(file) {
   return new Promise((resolve, reject) => {
@@ -48,36 +49,41 @@ async function main() {
     for (const p of gate.problems) console.error('  - ' + p);
     process.exit(1);
   }
-  console.log(`✅ 文本哈希与清单门禁通过（${gate.roleCount} 位可选角色四槽 = ${gate.slotCount} 槽，音文哈希与成品哈希一致、无孤儿、无 beast-voice 残档）`);
+  console.log(`✅ 文本哈希与清单门禁通过（${gate.roleCount} 位非诗人角色四槽 = ${gate.slotCount} 槽 + ${gate.poetSlotCount} 位诗人两槽 = ${gate.poetSlotCount * 2} 槽，音文哈希与成品哈希一致、无孤儿、无 beast-voice 残档）`);
 
-  if (!existsSync(OUT)) throw new Error('缺少 ' + OUT);
-  const files = readdirSync(OUT).filter(f => f.endsWith('.mp3')).sort();
-  if (!files.length) throw new Error('char-voice 目录为空');
   const problems = [];
-  for (const f of files) {
-    const kind = f.replace(/\.mp3$/, '').split('-').pop();
-    const limit = LIMITS[kind];
-    const info = (await probe(join(OUT, f))).streams[0];
-    const dur = parseFloat(info.duration);
-    const rate = parseInt(info.sample_rate, 10);
-    const ch = parseInt(info.channels, 10);
-    const br = parseInt(info.bit_rate || '0', 10);
-    if (!limit) problems.push(`${f}: 未知槽位「${kind}」`);
-    if (limit && dur > limit && !EXEMPT[f.replace(/\.mp3$/, '')]) problems.push(`${f}: 时长 ${dur.toFixed(2)}s 超 ${kind} 上限 ${limit}s`);
-    if (ch !== 1) problems.push(`${f}: 不是单声道（${ch} ch）`);
-    if (rate !== 22050) problems.push(`${f}: 采样率 ${rate} ≠ 22050`);
-    if (br && Math.abs(br - 32000) > 4000) problems.push(`${f}: 码率 ${br} 偏离 32k`);
-    const pk = await peak(join(OUT, f));
-    if (pk !== null && pk > -0.9) problems.push(`${f}: 峰值 ${pk.toFixed(1)} dBFS 超 −1 dBFS`);
-    if (pk !== null && pk <= -60) problems.push(`${f}: 疑似全静音`);
-    console.log(`${f}\t${dur.toFixed(2)}s\t${ch}ch\t${rate}Hz\t峰值 ${pk === null ? '?' : pk.toFixed(1)} dBFS`);
+  async function checkDir(dir, limits, label) {
+    if (!existsSync(dir)) throw new Error('缺少 ' + dir);
+    const files = readdirSync(dir).filter(f => f.endsWith('.mp3')).sort();
+    if (!files.length) throw new Error(label + ' 目录为空');
+    for (const f of files) {
+      const kind = f.replace(/\.mp3$/, '').split('-').pop();
+      const limit = limits[kind];
+      const info = (await probe(join(dir, f))).streams[0];
+      const dur = parseFloat(info.duration);
+      const rate = parseInt(info.sample_rate, 10);
+      const ch = parseInt(info.channels, 10);
+      const br = parseInt(info.bit_rate || '0', 10);
+      if (!limit) problems.push(`${f}: 未知槽位「${kind}」`);
+      if (limit && dur > limit) problems.push(`${f}: 时长 ${dur.toFixed(2)}s 超 ${kind} 上限 ${limit}s`);
+      if (ch !== 1) problems.push(`${f}: 不是单声道（${ch} ch）`);
+      if (rate !== 22050) problems.push(`${f}: 采样率 ${rate} ≠ 22050`);
+      if (br && Math.abs(br - 32000) > 4000) problems.push(`${f}: 码率 ${br} 偏离 32k`);
+      const pk = await peak(join(dir, f));
+      if (pk !== null && pk > -0.9) problems.push(`${f}: 峰值 ${pk.toFixed(1)} dBFS 超 −1 dBFS`);
+      if (pk !== null && pk <= -60) problems.push(`${f}: 疑似全静音`);
+      console.log(`${label}/${f}\t${dur.toFixed(2)}s\t${ch}ch\t${rate}Hz\t峰值 ${pk === null ? '?' : pk.toFixed(1)} dBFS`);
+    }
+    return files.length;
   }
+  const n1 = await checkDir(OUT, LIMITS, 'char-voice');
+  const n2 = await checkDir(POET_OUT, POET_LIMITS, 'poet-voice');
   console.log('---');
   if (problems.length) {
     for (const p of problems) console.error('❌ ' + p);
     process.exit(1);
   }
-  console.log('✅ ' + files.length + ' 条全部通过机械校验');
+  console.log(`✅ ${n1 + n2} 条（${n1} 四槽 + ${n2} 诗人两槽）全部通过机械校验，零豁免`);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

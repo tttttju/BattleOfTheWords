@@ -40,17 +40,34 @@ const {rows}=require(join(root,'dist-poets/results.json'));
  await p.waitForSelector('.sc-user-card,.sc-home');
  if(await p.locator('.sc-user-guest').count())await p.tap('.sc-user-guest');
  };
- await p.addInitScript(prefix=>{
+ const {readFileSync}=require('node:fs');
+ const audioMap=[];
+ for(const row of rows){
+  for(const [j,kind] of ['name','end'].entries()){
+   const b64=readFileSync(join(__dirname,'../../src/assets/poet-voice',row.id+'-'+kind+'.mp3')).toString('base64');
+   audioMap.push({text:row.clips[j].text,tail:b64.slice(-1200)});
+  }
+ }
+ await p.addInitScript(({prefix,audioMap})=>{
  const muted=!!sessionStorage.getItem('quiet');
  localStorage.setItem(prefix+'settings.v1',JSON.stringify({chars:{p1:'tuantuan',p2:'tuantuan'},muted,charVoice:true}));
- window.calls=[];window.ends=[];
+ window.calls=[];window.ends=[];window.sysCalls=[];
  const speak=speechSynthesis.speak.bind(speechSynthesis);
  speechSynthesis.speak=u=>{
-  if(u.voice?.localService)window.calls.push(u.text);
-  u.addEventListener('end',()=>window.ends.push(u.text));
-  speak(u);
+  window.sysCalls.push(u.text);
+  return speak(u);
  };
- },prefix);
+ const origPlay=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  const src=this.src||'';
+  const hit=audioMap.find(m=>src.endsWith(m.tail));
+  if(hit){
+   window.calls.push(hit.text);
+   this.addEventListener('ended',()=>{window.ends.push(hit.text);},{once:true});
+  }
+  return origPlay.apply(this,arguments);
+ };
+ },{prefix,audioMap});
  await open();
  const book=async()=>{
  await tap('收藏室');await p.tap('.gg-open');if(ver==='dist-capacity'){
@@ -84,6 +101,7 @@ const {rows}=require(join(root,'dist-poets/results.json'));
   if(ver!=='dist-capacity')await p.waitForFunction(q=>window.ends.includes(q),row.clips[1].text);
  }
  assert.deepEqual(await p.evaluate(()=>window.calls),rows.flatMap(r=>r.clips.map(c=>c.text)));
+ assert.deepEqual(await p.evaluate(()=>window.sysCalls),[]);
  const save=()=>p.evaluate(prefix=>localStorage.getItem(prefix+'unlocks.v1'),prefix);
  const before=await save();
  await tap('免费练习');await p.locator('.gg-panel .gg-row:last-child button').first().tap();await tap('结束练习');
@@ -91,6 +109,7 @@ const {rows}=require(join(root,'dist-poets/results.json'));
  await p.evaluate(prefix=>{sessionStorage.setItem('quiet','1');localStorage.setItem(prefix+'unlocks.v1',JSON.stringify({v:1,profiles:{p1:{glory:{v:1,total:5200}},p2:{glory:{v:1,total:5200}}}}));},prefix);
  await p.reload();await open();await book();await tap('听名字');await tap('听名句');
  assert.deepEqual(await p.evaluate(()=>window.calls),[]);
+ assert.deepEqual(await p.evaluate(()=>window.sysCalls),[]);
  await p.locator('.gg-panel button').first().tap();await p.tap('.cl-head-left > button');
  await tap('选题·选角色');
  if(!await p.locator('.sc-char-row-guardians').count())await tap('传说守护者');

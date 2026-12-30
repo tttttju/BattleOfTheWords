@@ -1,4 +1,4 @@
-import { sayPoem, stopPoem } from './poet-voice';
+import { sayPoem, stopPoem, hasPoetVoice, preloadPoem } from './poet-voice';
 import { poetFor } from '../poets/catalog';
 // 角色语音单通道运行时（docs/character-voice.md「运行时接入」）。
 // 四槽 name/call/super/end；任何时刻只允许一条在播；跨槽高优先级抢占，
@@ -31,6 +31,7 @@ function key(id: string, kind: CharVoiceKind): string {
 }
 
 export function hasVoice(id: string, kind: CharVoiceKind): boolean {
+  if (poetFor(id)) return hasPoetVoice(id, kind);
   return Boolean(clips[key(id, kind)]);
 }
 
@@ -94,7 +95,7 @@ export function speak(
   if(poetFor(id)){
     if(kind!=='name' && kind!=='end')return false;
     stopAll();
-    return sayPoem(id,kind);
+    return sayPoem(id,kind,opts?.muted);
   }
   stopPoem();
 
@@ -140,6 +141,7 @@ export function speak(
 /** 预载：进选人预 name+call（约 19 KB），进对局再补 super+end。只建实例触发缓存，不播放。 */
 export function preload(ids: string[], kinds: CharVoiceKind[] = ['name', 'call']): void {
   if (typeof Audio === 'undefined') return;
+  preloadPoem(ids, kinds.filter(k => k === 'name' || k === 'end'));
   for (const id of ids) {
     for (const kind of kinds) {
       const src = clips[key(id, kind)];
