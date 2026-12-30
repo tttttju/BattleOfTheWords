@@ -10,3 +10,4 @@ declare const __FEAT_COLORING__: boolean;
 declare const __FEAT_CAMP__: boolean;
 declare const __FEAT_3D__: boolean;
 declare const __FEAT_TEACHER__: boolean;
+declare const __WATERMARK__: boolean;
