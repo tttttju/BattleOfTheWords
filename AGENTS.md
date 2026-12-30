@@ -16,3 +16,9 @@
 - 功能完成、提交、合并或发布前，在仓库根目录运行 `npm run lint`、`npm run typecheck`、`npm test`、`npm run build`。涉及多版本交付时验证相应构建与预算。重要改动独立复核，模拟结果与真机、亲子验收分别记录。
 - 构建产物只写入 `dist*/`，不进 git。在线版仅在明确要求时手动运行 `.github/workflows/pages.yml`，试用期间填冻结包版本。日常验证优先在隔离副本构建，保护已有改动和冻结试玩包。试用期间遵守项目计划中的版本约定。
 - 提交前用 `git var GIT_AUTHOR_IDENT` 核对作者 `tttttju <13072494+tttttju@users.noreply.github.com>`，配置仅限本仓库。
+
+## 分支与并发（Vibe Coding）
+- `main` 保持随时可构建、可试玩；里程碑或家庭试玩包打 tag（如 `trial-YYYY-MM-DD`）。
+- 新功能、美术升级、实验改动从 `main` 切短生命周期分支（`feat/*`、`art/*`、`fix/*`、`exp/*`），一事一分支；并行开发或隔离验证用仓库外同级 `git worktree`（如 `../BattleOfTheWords-wt-<名>`），严禁建在仓库内。
+- 特性分支迭代期允许小步 checkpoint 提交与按影响快测；合并回 `main` 前必须通过全量 `lint / typecheck / test / build`，建议压缩为清晰提交，合完即删分支与 worktree。
+- 防并发冲突：`项目计划.md` 与 `docs/img/plan-progress.svg` 仅在合并回 `main` 时统一更新；公共入口（`app.ts`、`main.ts`、`types.ts`、`home.ts`）只做最小追加，不顺手格式化无关代码。
