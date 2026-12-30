@@ -30,6 +30,23 @@ it('远征图鉴与战场使用相同首领，宝箱与云海巨龙保留专属�
   expect(all[4]).toBeUndefined();
   expect(LESSONS.forest.cards.map(c => bossArt(c.level!,c.world))).toEqual(all);
 });
+it('星光宝箱与云海巨龙统一为透明立体 WebP 资产且全端同步引用', () => {
+  for (const name of ['starlight-chest.webp', 'cloud-dragon.webp']) {
+    const buf = readFileSync(resolve('src/assets/coop', name));
+    expect(buf.toString('ascii', 0, 4)).toBe('RIFF');
+    expect(buf.toString('ascii', 8, 12)).toBe('WEBP');
+    const chunk = buf.toString('ascii', 12, 16);
+    const hasAlpha = chunk === 'VP8X' ? Boolean(buf.readUInt32LE(20) & 0x10) : chunk === 'VP8L' ? Boolean((buf.readUInt32LE(21) >> 28) & 1) : false;
+    expect(hasAlpha).toBe(true);
+  }
+  for (const file of ['src/ui/screens/forest.ts', 'src/ui/battle/battle.ts', 'src/ui/common/guide.ts', 'src/ui/screens/spark-run.ts']) {
+    const src = readFileSync(resolve(file), 'utf8');
+    expect(src).toContain('assets/coop/starlight-chest.webp');
+    expect(src).toContain('assets/coop/cloud-dragon.webp');
+    expect(src).not.toContain('chest.svg');
+    expect(src).not.toContain('cloud-dragon.svg');
+  }
+});
 it('奇偶目标都在半程亮环，击败后收起', () => {
   for (const n of [5,6,15,24]) {
     expect(bossPhase(Math.ceil(n/2)-1,n)).toBe('calm');

@@ -5,8 +5,8 @@ import { ACADEMY_SIZE, FOREST_ACCURACY, FOREST, forestProgress, stageView, unloc
 import { h, onTap } from '../common/dom';
 import { backButton } from '../common/back-button';
 import { icon } from '../common/icons';
-import chest from '../battle/chest.svg';
-import dragon from '../battle/cloud-dragon.svg';
+import chest from '../../assets/coop/starlight-chest.webp';
+import dragon from '../../assets/coop/cloud-dragon.webp';
 import campMapUrl from '../../assets/forest-camp-map.webp';
 import { campStage, loadCampKeepsakes, loadCampRun, restartCampRun } from '../../core/modes/forest-camp';
 import { FEAT_CAMP } from '../../core/platform/features';
