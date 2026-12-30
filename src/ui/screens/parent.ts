@@ -1,4 +1,5 @@
 import { classroom } from '../../core/progression/guardians';
+import { parentFooterText } from '../../core/platform/brand';
 import { FEAT_3D, FEAT_TEACHER } from '../../core/platform/features';
 import type { MountFn } from '../../app';
 import { IS_LITE_BUILD } from '../../audio/word-clips';
@@ -217,6 +218,11 @@ export const mountParent: MountFn = (root, ctx) => {
     });
     gTeacher.add('双人试玩', 'usersDuo', () => ctx.go('trial'));
     bodyCards.push(gTeacher.card);
+  }
+
+  const footerText = parentFooterText(IS_LITE_BUILD);
+  if (footerText) {
+    bodyCards.push(h('footer', { class: 'sc-parent-foot', 'aria-label': '作品信息' }, footerText));
   }
 
   root.appendChild(header);

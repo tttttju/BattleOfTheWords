@@ -320,6 +320,9 @@ const STICKER_RARITY: Record<StickerDef['rarity'], string> = {
 };
 
 /** 渲染「36 张百兽星图鉴」页签 */
+import {POETS} from '../../poets/catalog';
+import {BOOK_ORDER} from '../../core/progression/guardians';
+import {heroBook} from './guardian-book';
 export function renderStickersTab(
   container: HTMLElement,
   root: HTMLElement,
@@ -371,6 +374,8 @@ export function renderStickersTab(
         ),
       ),
     );
+    const author=POETS.find(p=>p.stickers.some(id=>id===s.id));
+    if(owned && author)detail.appendChild(makeBtn('诗卷',()=>heroBook(root,ctx,key,BOOK_ORDER.findIndex(g=>g.id===author.id)),'gg-btn'));
     if (announce) {
       if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
       else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸会自动变成新卡！');

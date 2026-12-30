@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>星火学院 · 听声找伙伴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10182f;color:#f4f7ff;font:600 32px/1.3 "PingFang SC",sans-serif}
+main{width:1920px;height:1080px;position:absolute;top:50%;left:50%;padding:46px 84px;background:radial-gradient(ellipse at 50% 40%,#234b77,#0c1631 82%);text-align:center}
+header,footer,nav,section{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:54px;margin:0}strong{color:#ffda87}p{margin:18px 0}button{font:700 36px/1.2 "PingFang SC",sans-serif;color:white;background:#233e62;border:2px solid #6a92bf;border-radius:25px;min-height:96px;min-width:110px;padding:8px 30px;cursor:pointer;box-shadow:0 5px #0a152a}
+button[aria-pressed=true],button.correct,#play{background:#ffda85;border-color:#fff1c8;color:#33220a}button:disabled{opacity:.5;cursor:default}button:focus{outline:4px solid #8eeaff;outline-offset:3px}
+nav{margin:30px auto 22px;width:960px}nav button{width:220px}#play{font-size:46px;min-width:470px;height:110px}
+section{margin:28px 0}section button{width:410px;height:396px;background:linear-gradient(#33547d,#162742)}img{display:block;width:290px;height:290px;object-fit:contain;margin:0 auto 10px}#status{height:74px;font-size:42px;color:#ffe7ab}footer{border-top:2px solid #48648b;padding-top:18px}small{font-size:28px;color:#bfd7ed}
+</style><body><main>
+<header><h1><strong>✦</strong> 听声找伙伴</h1><span id="count"></span><button id="stop">停止播放</button></header>
+<nav></nav><button id="play">▶　听一听</button><section></section>
+<p id="status" role="status">听完再点头像，猜猜是谁。</p>
+<footer><button id="skip">没听清</button><button id="next">下一题</button><small>只记第一次选择 · 关闭页面后清空</small><button id="save">导出记录</button></footer>
+</main>

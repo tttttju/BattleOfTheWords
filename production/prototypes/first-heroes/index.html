@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>星火学院 · 新伙伴见面会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10162d;font:600 30px/1.3 "PingFang SC","Microsoft YaHei",sans-serif;color:#edf5ff}
+main{width:1920px;height:1080px;position:absolute;left:50%;top:50%;padding:34px 54px;transform-origin:center;background:radial-gradient(ellipse at 25% 20%,#254574,#101a38 74%);overflow:hidden}
+button{cursor:pointer;font:700 36px/1.14 "PingFang SC",sans-serif;padding:0 28px;min-width:96px;min-height:94px;border:2px solid #50678d;border-radius:23px;background:#223759;color:white;box-shadow:0 5px #0a142b}
+button[aria-pressed=true],#cast{background:linear-gradient(#ffe7a3,#ffbf57);color:#42290e;border-color:#fff1c1}
+button:active{box-shadow:inset 0 4px 8px #080d2266}button:focus{outline:4px solid #7ce2ff;outline-offset:3px}
+header,nav,footer,.row,.tabs,.choices,.voices,.name{display:flex;align-items:center;justify-content:space-between}
+h1,h2,p,figure{margin:0}h1{font-size:53px}h1 span,.tag{color:#ffda83}nav button{margin-left:18px}
+#stage{height:772px;margin:24px 0;display:flex;justify-content:space-between}
+.panel,.land,.tile{border-radius:38px;border:2px solid #52678c;background:#172948;overflow:hidden}
+.land{width:855px;position:relative;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 48% 42%,#427e9c,#152e55 76%)}
+.land:before{content:"";position:absolute;top:58px;width:601px;height:601px;border:3px solid #ffd99567;border-radius:50%;box-shadow:0 0 0 16px #fff1,0 0 0 18px #ffe9aa44}
+.land:after{content:"";position:absolute;width:590px;height:58px;bottom:118px;border-radius:50%;background:#0b162c55;box-shadow:0 0 36px #7eeeff59;border:2px solid #b9f8ff66}
+img{display:block;object-fit:contain}#model{width:736px;height:600px;position:relative;z-index:1;object-position:50% 100%;margin-bottom:90px}
+#caption{position:absolute;bottom:21px;left:0;right:0;text-align:center;color:#fff;font-size:36px;text-shadow:0 2px 7px #080d22;background:#0e1d39e8;padding:12px}
+.panel{width:928px;padding:30px 32px;display:flex;flex-direction:column;justify-content:space-between}
+.tabs button{width:275px;display:flex;align-items:center;justify-content:center;padding:0}
+.tabs img{width:85px;height:85px;margin-right:12px}
+.name{justify-content:flex-start}h2{font-size:64px;letter-spacing:4px}.name span{margin-left:24px;font-size:36px;color:#a5dfff}
+#info{line-height:1.55;color:#c4dcf1}.choices{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:14px}
+.choices button{display:flex;align-items:center;justify-content:space-evenly;padding:0 12px;height:110px}
+.choices img{width:90px;height:98px}
+.voices button{font-size:36px;padding:0 16px;min-width:200px}
+footer button{padding:0 24px}small{font-size:28px;color:#bdd1ec}
+#stage.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:14px}
+.tile{position:relative;display:flex;align-items:center;padding:8px 22px;justify-content:space-evenly;border-radius:24px}
+.tile img{width:220px;height:220px;object-position:50% 100%}.tile b{font-size:36px}
+.tile:first-child{border:4px solid #ffda83}.faces{display:flex;align-items:flex-end}
+.faces img{margin-left:18px}.faces span{display:block;text-align:center;margin-top:14px;font-size:28px}
+.light .tile,.light .land,.light .pick{background:#f4efdf;color:#162542}.rust .tile,.rust .land,.rust .pick{background:#913f30}
+.flip .subject{transform:scaleX(-1)}.sil .subject{filter:brightness(0)}
+#stage.quiz{display:block;text-align:center}.quiz h2{font-size:46px;line-height:88px}.quiz .row{margin:25px auto}
+.pick{width:570px;height:446px}.pick img{width:100%;height:372px}.quiz .row>img{width:154px;height:154px}
+.quiz .row.top{justify-content:center;height:160px;margin:0}.quiz .row.top img{margin-right:36px}
+#stage.facesMode .tile{justify-content:space-between}
+[hidden]{display:none!important}
+.side.panel{width:892px;padding:18px 32px}.side .row button{width:260px}.side>img{width:100%;height:389px;object-position:center bottom}
+.side:last-child>img{transform:scaleX(-1)}.flip .side:last-child>img{transform:none}
+.light .side{background:#f4efdf}.rust .side{background:#913f30}
+</style><body><main>
+<header><h1><span>✦</span> 新伙伴见面会</h1><nav></nav></header>
+<div id="stage"></div>
+<footer><button id="bg">换背景</button><button id="flip">左右翻转</button><button id="sil">看剪影</button><button id="mute">静音</button><small id="message" role="status">本机朗读 · 独立样板</small><button id="export">导出记录</button></footer>
+</main>

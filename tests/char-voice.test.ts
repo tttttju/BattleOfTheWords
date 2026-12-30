@@ -111,10 +111,11 @@ describe('char-voice 单通道与抢占', () => {
     expect(t.CHAR_VOICE_CAP).toEqual({ name: 0.8, call: 1.8, super: 1.15, end: 1.6 });
   });
 
-  it('音色族覆盖全部内建角色，无遗漏无多余（同族撞声判定依赖）', async () => {
+  it('音色族覆盖全部内嵌录音角色，无遗漏无多余（同族撞声判定依赖）', async () => {
     const t = await import('../src/audio/char-voice-types');
     const { CHARACTERS } = await import('../src/characters');
-    expect(Object.keys(t.CHAR_VOICE_FAMILY).sort()).toEqual(Object.keys(CHARACTERS).sort());
+    const { POETS } = await import('../src/poets/catalog');
+    expect([...Object.keys(t.CHAR_VOICE_FAMILY), ...POETS.map(p=>p.id)].sort()).toEqual(Object.keys(CHARACTERS).sort());
     expect(t.sameVoiceFamily('blaze', 'volt')).toBe(true);
     expect(t.sameVoiceFamily('blaze', 'frost')).toBe(false);
     expect(t.sameVoiceFamily('blaze', 'nonexistent')).toBe(false);
@@ -129,5 +130,58 @@ describe('char-voice lite 空实现', () => {
     expect(lite.speak('blaze', 'name')).toBe(false); // 无 speechSynthesis 环境：静默
     expect(lite.preload(['blaze'])).toBeUndefined();
     expect(lite.speakName('blaze', true)).toBe(false);
+  });
+});
+
+describe('精简版只用本机普通话读名字', () => {
+  it('重播只保留最后一个名字，迟到回调不影响新朗读，结束后不误停听力题', async () => {
+    const lite = await import('../src/audio/char-voice.lite');
+    const spoken: SpeechSynthesisUtterance[] = [];
+    let stops = 0;
+    const local = {lang:'zh-Hans-CN', localService:true};
+    Object.assign(window, {
+      SpeechSynthesisUtterance: class { constructor(public text:string) {} },
+      speechSynthesis: {
+        getVoices: () => [{lang:'zh-CN',localService:false},{lang:'en-US',localService:true},local],
+        speak: (u: SpeechSynthesisUtterance) => spoken.push(u),
+        cancel: () => { stops++; },
+      },
+    });
+    lite.stopAll();
+    expect(stops).toBe(0);
+    expect(lite.speakName('blaze',false)).toBe(true);
+    expect(lite.speakName('frost',false)).toBe(true);
+    expect(spoken.map(u=>u.text)).toEqual(['焰','霜']);
+    expect(spoken[1].voice).toBe(local);
+    spoken[0].onend!({} as SpeechSynthesisEvent);
+    lite.stopAll();
+    expect(stops).toBe(2);
+    lite.speakName('frost',false);
+    spoken[2].onerror!({} as SpeechSynthesisErrorEvent);
+    lite.stopAll();
+    expect(stops).toBe(2);
+    expect(lite.speakName('blaze',true)).toBe(false);
+    expect(lite.speak('blaze','call')).toBe(false);
+    expect(spoken).toHaveLength(3);
+  });
+
+  it('远程、空清单、异常与迟加载均安全回退，恢复后只响应新点击', async () => {
+    const lite = await import('../src/audio/char-voice.lite');
+    let calls = 0;
+    const synth = {
+      getVoices:()=>[{lang:'zh-CN',localService:false}],
+      speak:()=>{calls++;}, cancel:()=>{},
+    };
+    Object.assign(window,{speechSynthesis:synth,SpeechSynthesisUtterance:class {}});
+    expect(lite.speakName('blaze',false)).toBe(false);
+    synth.getVoices=()=>[];
+    expect(lite.speakName('blaze',false)).toBe(false);
+    synth.getVoices=()=>{throw Error('disabled');};
+    expect(lite.speakName('blaze',false)).toBe(false);
+    synth.getVoices=()=>[{lang:'zh_CN',localService:true}];
+    expect(calls).toBe(0);
+    expect(lite.speakName('blaze',false)).toBe(true);
+    lite.stopAll();
+    expect(calls).toBe(1);
   });
 });

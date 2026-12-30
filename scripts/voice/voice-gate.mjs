@@ -14,6 +14,8 @@ import { join } from 'node:path';
 
 export const SLOT_KINDS = ['name', 'call', 'super', 'end'];
 export const EXPECTED_OPTIONAL_COUNT = 56;
+export const POET_SLOT_KINDS = ['name', 'end'];
+export const EXPECTED_POET_COUNT = 8;
 
 export function normalizeVoiceText(text) {
   return String(text || '').replace(/[^一-龥A-Za-z0-9]/g, '');
@@ -88,6 +90,100 @@ export function readSourcesMap(root) {
   let m;
   while ((m = re.exec(block)) !== null) out[m[1]] = m[2];
   return out;
+}
+
+/** 读取 8 位诗人源码真值文本：name=「我是＋name！」、end=「quote！」（与 speechText 完全一致）。 */
+export function readPoetCodeData(root) {
+  const src = readFileSync(join(root, 'src/poets/catalog.ts'), 'utf8');
+  const poetNameById = {};
+  const poetTextBySlot = {};
+  for (const line of src.split('\n')) {
+    if (!line.includes('id:') || !line.includes('quote:')) continue;
+    const id = matchField(line, 'id');
+    const name = matchField(line, 'name');
+    const quote = matchField(line, 'quote');
+    if (id && name && quote) {
+      poetNameById[id] = name;
+      poetTextBySlot[`${id}-name`] = `我是${name}！`;
+      poetTextBySlot[`${id}-end`] = `${quote}！`;
+    }
+  }
+  return { poetIds: Object.keys(poetNameById).sort(), poetNameById, poetTextBySlot };
+}
+
+export function readPoetSourcesMap(root) {
+  const src = readFileSync(join(root, 'scripts/voice/build-poet-voice.mjs'), 'utf8');
+  const block = src.split('export const POET_SOURCES = {')[1].split('\n};')[0];
+  const out = {};
+  const re = /'([^']+)':\s*'([^']+)'/g;
+  let m;
+  while ((m = re.exec(block)) !== null) out[m[1]] = m[2];
+  return out;
+}
+
+/** 诗人两槽纯函数门禁：名单、POET_SOURCES、poet-voice/*.mp3、manifest.poetLines 四方一致，codeHash 绑定 speechText 真值。 */
+export function evaluatePoetVoiceGate(input) {
+  const { poetIds, poetNameById, poetTextBySlot, poetSources, poetLines, poetMp3Files, poetFileHashes } = input;
+  const problems = [];
+  if (poetIds.length !== EXPECTED_POET_COUNT || new Set(poetIds).size !== EXPECTED_POET_COUNT) {
+    problems.push(`诗人数量异常：期望 ${EXPECTED_POET_COUNT} 位，读到 ${poetIds.length} 位（去重后 ${new Set(poetIds).size} 位）`);
+  }
+  const expectedSlots = [];
+  for (const id of poetIds) {
+    for (const k of POET_SLOT_KINDS) expectedSlots.push(`${id}-${k}`);
+  }
+  const srcKeys = Object.keys(poetSources || {});
+  const srcDiff = diffSets(expectedSlots, srcKeys);
+  if (srcDiff.missing.length || srcDiff.extra.length || srcKeys.length !== expectedSlots.length) {
+    problems.push(`build-poet-voice.mjs POET_SOURCES 槽位不齐：缺 ${srcDiff.missing.join(',') || '无'}，多/重复 ${srcDiff.extra.join(',') || '无'}`);
+  }
+  const wantFiles = expectedSlots.map(s => `${s}.mp3`);
+  const files = poetMp3Files || [];
+  const fileDiff = diffSets(wantFiles, files);
+  if (fileDiff.missing.length || fileDiff.extra.length || files.length !== wantFiles.length) {
+    problems.push(`poet-voice 目录 mp3 清单不符：缺 ${fileDiff.missing.join(',') || '无'}，孤儿/多余 ${fileDiff.extra.join(',') || '无'}`);
+  }
+  const hex64 = /^[0-9a-f]{64}$/;
+  const lines = Array.isArray(poetLines) ? poetLines : [];
+  const bySlot = new Map();
+  for (const s of lines) {
+    const key = `${s.id}-${s.kind}`;
+    if (bySlot.has(key)) problems.push(`manifest.poetLines 槽位重复登记：${key}`);
+    bySlot.set(key, s);
+  }
+  const manDiff = diffSets(expectedSlots, Array.from(bySlot.keys()));
+  if (manDiff.missing.length || manDiff.extra.length || lines.length !== expectedSlots.length) {
+    problems.push(`manifest.poetLines 两槽条目不完整：缺 ${manDiff.missing.join(',') || '无'}，多/重复 ${manDiff.extra.join(',') || '无'}`);
+  }
+  for (const key of expectedSlots) {
+    const s = bySlot.get(key);
+    if (!s) continue;
+    const sep = key.lastIndexOf('-');
+    const id = key.slice(0, sep);
+    if (s.release !== `src/assets/poet-voice/${key}.mp3`) {
+      problems.push(`${key}: manifest.poetLines.release 字段应为 src/assets/poet-voice/${key}.mp3，实为 ${s.release}`);
+    }
+    if (s.buildSource !== poetSources[key]) {
+      problems.push(`${key}: manifest.poetLines.buildSource 与 POET_SOURCES 不一致`);
+    }
+    if (!s.codeHash || !hex64.test(s.codeHash) || hashVoiceText(s.text || '') !== s.codeHash) {
+      problems.push(`${key}: manifest.poetLines.text 与 codeHash 不匹配`);
+    }
+    const codeText = poetTextBySlot[key];
+    if (typeof codeText !== 'string' || !codeText) {
+      problems.push(`${key}: 诗人代码中找不到对应 speechText 文本源`);
+    } else if (hashVoiceText(codeText) !== s.codeHash) {
+      problems.push(`${key}: 文案已改未重录——诗人代码文案「${codeText}」与录音文本「${s.text}」不一致，请重录并同步哈希`);
+    }
+    const actualMp3 = poetFileHashes[`${key}.mp3`];
+    if (!s.mp3Sha256 || !hex64.test(s.mp3Sha256)) {
+      problems.push(`${key}: manifest.poetLines.mp3Sha256 缺失或格式非法`);
+    } else if (actualMp3 !== s.mp3Sha256) {
+      problems.push(`${key}.mp3: 诗人成品文件字节与 manifest.poetLines.mp3Sha256 不符`);
+    }
+  }
+  void poetNameById;
+  return problems;
 }
 
 function diffSets(expected, actual) {
@@ -189,15 +285,39 @@ export function verifyVoiceReleaseGate(root) {
   const mp3Files = existsSync(outDir) ? readdirSync(outDir).filter(f => f.endsWith('.mp3')).sort() : [];
   const fileHashes = {};
   for (const f of mp3Files) fileHashes[f] = hashFileSha256(join(outDir, f));
-  const problems = evaluateManifestGate({
-    expectedIds: Object.keys(codeRoster).sort(),
-    familyIds,
-    codeTextBySlot,
-    sources,
-    manifest,
-    mp3Files,
-    fileHashes,
-    beastVoiceDirExists: existsSync(join(root, 'src/assets/beast-voice')),
+  const poetProblems = evaluatePoetVoiceGate({
+    ...readPoetCodeData(root),
+    poetSources: readPoetSourcesMap(root),
+    poetLines: manifest.poetLines || [],
+    poetMp3Files: existsSync(join(root, 'src/assets/poet-voice'))
+      ? readdirSync(join(root, 'src/assets/poet-voice')).filter(f => f.endsWith('.mp3')).sort()
+      : [],
+    poetFileHashes: (() => {
+      const dir = join(root, 'src/assets/poet-voice');
+      const out = {};
+      if (existsSync(dir)) {
+        for (const f of readdirSync(dir).filter(x => x.endsWith('.mp3'))) out[f] = hashFileSha256(join(dir, f));
+      }
+      return out;
+    })(),
   });
-  return { problems, slotCount: Object.keys(sources).length, roleCount: Object.keys(codeRoster).length };
+  const problems = [
+    ...evaluateManifestGate({
+      expectedIds: Object.keys(codeRoster).sort(),
+      familyIds,
+      codeTextBySlot,
+      sources,
+      manifest,
+      mp3Files,
+      fileHashes,
+      beastVoiceDirExists: existsSync(join(root, 'src/assets/beast-voice')),
+    }),
+    ...poetProblems,
+  ];
+  return {
+    problems,
+    slotCount: Object.keys(sources).length,
+    roleCount: Object.keys(codeRoster).length,
+    poetSlotCount: Object.keys(readPoetSourcesMap(root)).length,
+  };
 }

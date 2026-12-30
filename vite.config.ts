@@ -93,6 +93,46 @@ function hostedAssets(include3d: boolean): Plugin {
   };
 }
 
+// 品牌元数据与 HTML 注释暗水印（从 config/brand.json 读取，WATERMARK=off 可关闭）。
+function brandWatermark(opts: { enabled: boolean; target: string; edition: string }): Plugin {
+  const brand = JSON.parse(readFileSync(resolve(__dirname, 'config/brand.json'), 'utf8')) as {
+    projectName: string;
+    projectNameEn: string;
+    author: string;
+    authorUrl: string;
+  };
+  const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version?: string };
+  const version = pkg.version || '0.1.0';
+  const authorMeta = `<meta name="author" content="${brand.author} (${brand.authorUrl})" />`;
+  const banner = [
+    '<!--',
+    `  ${brand.projectName} · ${brand.projectNameEn}`,
+    `  Author: ${brand.authorUrl}`,
+    `  Build: ${opts.target} / ${opts.edition} (v${version})`,
+    '-->',
+  ].join('\n');
+  return {
+    name: 'wa-brand-watermark',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (!opts.enabled) {
+          return html.replace(/^[ \t]*<meta\s+name="author"[^>]*>\r?\n?/im, '');
+        }
+        let out = /<meta\s+name="author"/i.test(html)
+          ? html.replace(/<meta\s+name="author"[^>]*>/i, authorMeta)
+          : html.replace('</head>', `    ${authorMeta}\n  </head>`);
+        if (out.indexOf(banner) === -1) {
+          out = /^<!doctype html>/i.test(out)
+            ? out.replace(/^<!doctype html>/i, (m) => m + '\n' + banner)
+            : banner + '\n' + out;
+        }
+        return out;
+      },
+    },
+  };
+}
+
 // 默认产物是一个自包含的单文件 HTML（脚本、样式、图片全内嵌），
 // 双击本地文件即可离线运行，也可以直接放到任意静态网站上。
 // --mode lite 构建精简版：不内嵌 mp3 发音、配乐与角色语音，改用设备本机语音。
@@ -137,6 +177,7 @@ export default defineConfig(({ mode }) => {
   }
   if (!flags.rosterExtra) {
     aliases.push(
+      { find: /^(?:\.\/|\.\.\/\.\.\/)poets\/art$/, replacement: resolve(__dirname, 'src/poets/art.stub.ts') },
       { find: /^\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
       { find: /^\.\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
     );
@@ -150,12 +191,15 @@ export default defineConfig(({ mode }) => {
 
   const defaultOutDir = hosted ? 'dist-hosted' : lite ? 'dist-lite' : 'dist';
   const outDir = process.env.OUT_DIR || (edition === 'full' ? defaultOutDir : `dist-${edition}`);
+  const watermark = !/^(0|false|off|no)$/i.test((process.env.WATERMARK || '').trim());
+  const buildTarget = hosted ? 'hosted' : lite ? 'lite' : 'singlefile';
 
-  const plugins: Plugin[] = hosted
+  const basePlugins: Plugin[] = hosted
     ? [hostedAssets(flags.stage3d)]
     : flags.stage3d
       ? [glbModels(), viteSingleFile()]
       : [viteSingleFile()];
+  const plugins: Plugin[] = [...basePlugins, brandWatermark({ enabled: watermark, target: buildTarget, edition })];
 
   return {
     base: './',
@@ -170,6 +214,7 @@ export default defineConfig(({ mode }) => {
       __FEAT_CAMP__: JSON.stringify(flags.camp),
       __FEAT_3D__: JSON.stringify(flags.stage3d),
       __FEAT_TEACHER__: JSON.stringify(flags.teacherTools),
+      __WATERMARK__: JSON.stringify(watermark),
     },
     plugins,
     resolve: aliases.length ? { alias: aliases } : undefined,

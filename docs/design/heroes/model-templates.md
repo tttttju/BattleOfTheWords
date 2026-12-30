@@ -18,7 +18,7 @@ Pelvis（根，站立时高度 1.22）
 │   ├── BrowR / BrowL
 │   └── Smile
 ├── Armor（胸甲，战甲节点，静止缩放 0.001）
-├── Cape（披风）
+│   └── Cape（觉醒披风）
 ├── ShoulderR → ElbowR → WristR（拳套） / MantleR（肩甲，战甲节点）
 ├── ShoulderL → ElbowL → WristL（拳套） / MantleL（肩甲，战甲节点）
 ├── FootR
@@ -85,16 +85,34 @@ v4 把 v3 的 29 个纯色/毛绒材质合并成 4 个，颜色全部烘进顶�
 6. **登记与验证**：在 `src/ui/battle/stage/model-source.ts` 的 `MODEL_BY_CHAR` 登记角色 → 模型 id；`npm run typecheck && npm run lint && npm test && npm run build`（构建自动过 `check-models`）。
 7. **派生 2D**：用与游戏相同的灯光（Hemisphere 0.89 + 主光 1.39 + 轮廓光 4 + 补光 0.64 + 程序环境贴图）从 v4 渲染 1024×1024 透明底姿态图，再用 `cwebp -q 88 -alpha_q 90` 转 WebP。团团 v4 的七张派生图在 `docs/img/tuantuan-v4/`（idle / run / attack / win / awaken / ultimate / ko）。
 
-## 六、T2 模板当前交付与待办
+## 六、T2 空白骨架与动作复用
 
-已交付：
-- 本规格文档（骨架、材质槽、八段动作、预算、门禁、流水线）；
-- 可运行参考实现：`scripts/models/build-tuantuan-v4.py`（Blender 5.2 无头）、`scripts/models/compress-models.mjs`、`scripts/check/check-models.mjs`；
-- v3 样板备份 `production/prototypes/tuantuan/output/tuantuan-v3.glb`，v4 资产 `src/assets/models/tuantuan.glb`；
-- 三方同屏对比与派生 2D 姿态图：`docs/img/tuantuan-v4/`。
+从仓库根目录运行下列命令。需要 Node 22.2 及以上版本的 zlib.crc32、仓库开发依赖和 Blender 5.2。输出在 `dist-t2/`，与正式游戏隔离。
 
-待补（需要美术/真机，程序无法替代）：
-- 真正的「空白 T2 模板 .blend / .glb」与六段共享动作库（当前共享动作仍来自 v3 团团的动作，下一位 T2 角色复制后改写 `Ultimate/Awaken` 即可，但尚未抽出不含角色特征的公共动作文件）；
-- 人工 Blender 修形与重拓扑（v4 是程序化减面 + 材质合并，没有手工修形）；
-- 2K 贴图与 KTX2 压缩（需要源贴图与托管版解码器安排）；
-- M 系列 iPad 真机的最慢帧实测（本机只有 M3 Mac 的 Metal GPU 数据）。
+```sh
+node scripts/models/t2-kit.mjs
+node scripts/models/t2-transfer.mjs
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python scripts/models/t2-blender.py
+node production/prototypes/t2/build.mjs
+node scripts/acceptance/t2.cjs
+```
+
+最后一步使用仓库外的 playwright-core，CHROMIUM_PATH 指向 Chrome 可执行文件。无浏览器自动化环境时可直接打开 index.html 和 webgpu.html。两页均内嵌模型，不读写玩家数据。浏览器没有 WebGPU 时，实验页可能显示 WebGL2 兼容后端，不能算作 WebGPU 样本。
+
+|文件|用途|
+|---|---|
+|T2.blend|绑定新角色用。一个骨架对象，24 根骨，无角色网格。动作编辑器中选六段动作，必要时指定动作槽。脚本保存后重新打开并逐帧检查变化。|
+|rig.glb|仅 T2 根节点和 24 个关节节点，不含网格、蒙皮、贴图、动画或缓冲。用于比对本地坐标，不当作带蒙皮角色加载。|
+|motions.glb|同层级节点及六段通用轨道。按名字匹配。没有团团的外形、觉醒和大招。|
+|source.glb、retarget.glb|解压后的输入与回填例子，供美术编辑和数据检查，不能直接发布。|
+|plush.png、normal.png、tuantuan-2k.glb|程序生成的绒面明暗与法线、内嵌两张 2048² PNG 的候选。保留原模型压缩几何和八段动作。|
+|index.html、webgpu.html|左侧正式贴图，右侧候选贴图。同屏比较动作与装扮，暂停后「保存姿态」导出右侧透明 PNG。|
+|frames.json、index-装扮名.png|离线自动化输出。含帧间隔和装扮待机姿态，不能替代游戏战斗测量。|
+
+新角色在 Blender 里保留骨名、父子关系和局部轴，按体型调节肢长，绑定自己的网格。用未压缩 GLB 运行 `node scripts/models/t2-transfer.mjs 新角色.glb`。输出覆盖 dist-t2/retarget.glb。只替换同名六段，保留角色已有专属动作。位移按目标静止位置加源动画位移差乘根高比例计算，缩放相对静止值换算。局部轴不同、骨骼缺失或重名时停止，先在 Blender 对齐。跨体型、足部接地和拳套穿插仍需单独复核。压缩和发布前按第五节检查。
+
+## 七、装扮挂点与材质取舍
+
+[装扮样板](../../../production/prototypes/t2/gear.ts)沿用游戏的 COSTUMES 顺序和头饰判定。坐标为 glTF 的 Y 向上局部坐标。头部五套挂 Head 的 (0, 0.99, 0.08)，披风与翅膀挂 Pelvis 的 (0, 0.21, -0.54)。Cape 从属于 Armor，常态缩放极小，不适合日常背饰。两侧各自创建装扮，换装移除旧节点并释放几何体和材质。觉醒期间战甲优先，离开觉醒恢复选中的装扮。正式接入前还需对照 2D 造型、处理熟练度皇冠互斥和压缩绘制次数。
+
+候选纹理以两层尺度合成。远景保留绒面明暗，近景用细纤维法线。未改原模型的 UV，Armor 图元没有 TEXCOORD_0，不能直接加独立战甲图。两张 2K 图按 RGBA8 和完整 mip 链估算约 42.7 MiB，与压缩文件体积不同。正式包继续用 256px。仓库现有 Three.js 附带 Basis 转码器，缺少编码工具，且当前 GLB 门禁不允许 KHR_texture_basisu。未扩大扩展白名单，未引入 KTX2 运行时代码。后续在托管版独立测显存、转码耗时、断网缓存与降级，保留 PNG 回退。

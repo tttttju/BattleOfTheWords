@@ -1,0 +1,8 @@
+.poet-stage {display:flex;align-items:center;justify-content:center}
+.poet-stage img {max-width:370px}
+.poet-paper {width:960px;padding:16px 26px;background:#fff3d6;color:#183e45;border-left:14px solid #ce9449;border-right:14px solid #ce9449;border-radius:12px;font-size:30px}
+.poet-paper b{display:block;font-size:48px;letter-spacing:6px}
+.poet-paper button{margin:8px 10px 0;background:#155963}
+.poet-banner{font-size:38px;color:#153843;background:#fff3d6;padding:16px 60px;border-left:10px solid var(--halo);border-right:10px solid var(--halo)}
+.gg-summon:not(.gg-still) .poet-banner{animation:poem-open .55s ease-out}
+@keyframes poem-open{from{transform:scaleX(.1);opacity:0}to{transform:scaleX(1);opacity:1}}

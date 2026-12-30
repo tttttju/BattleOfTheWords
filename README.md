@@ -2,6 +2,10 @@
 
 面向小学全科、亲子与双人同屏互动的离线学习游戏。支持**英语、数学、语文、科学**四个学科，可以双人对战、双人合作，也可以单人挑战 AI。双方各答各的四选一题，答对就出招；对战时先把对方血条打空的一方获胜，合作时可以一起打倒恶魔或挑战云海巨龙。
 
+## 诗韵千年
+
+完整版与精简版共 64 位内置英雄。在「收藏室 → 英雄图鉴」翻到最后一页，可查看唐诗四友和宋词四友的诗卷、跟读名句或免费练习。八位诗人按个人荣耀解锁，共有 40 张涂色卡。朗读使用本机普通话语音，设备没有可用语音时仍可看拼音。
+
 ## 超燃觉醒
 
 十二位初始英雄和十六位传说守护者连对 5 题换上战甲。大厅点「新手指引 → 上手练习」，攒满能量自动放出大招后点「预览觉醒」。星火远征的十二关包含八套独立战场，单人和双人均可体验。[查看战甲、首领和场景图集](docs/img/legend.png)
@@ -110,7 +114,7 @@ npm run preview      # 本地预览构建成品
 
 五预设回归前依次运行 `npm run build`、`npm run build:core`、`npm run build:classroom`、`npm run build:social` 和 `npm run build:family`。测试为每个版本创建独立的临时浏览器档案，从完整版经基础版、教室版、分享版、家庭版回到完整版，通过家长中心的 JSON 导入导出验证名单、玩家、远征星数和探索进度。分享版仅在本机托管。
 
-`npm run build` 生成 `dist/index.html`，并复制到 `dist/星火学院.html`（完整版约 64 MB，含 1,156 词发音与 285 张涂色画稿；`npm run build:lite` 约 54 MB；`npm run build:core` 约 11.4 MB）。在线版由「发布在线版」工作流手动构建分文件托管版（默认 `social` 预设，首屏 gzip 约 0.42 MB，按需加载图片与音频并支持 PWA 离线缓存），见[部署说明](docs/guides/部署说明.md)与版本开关定义 [config/editions.mjs](config/editions.mjs)。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放（窄屏手机竖屏自动展示横屏/平板引导）。
+`npm run build` 生成 `dist/index.html`，并复制到 `dist/星火学院.html`（完整版约 76 MB，含 1,156 词发音与 325 张涂色画稿；`npm run build:lite` 约 62 MB；`npm run build:core` 约 11.4 MB）。在线版由「发布在线版」工作流手动构建分文件托管版（默认 `social` 预设，首屏 gzip 约 0.42 MB，按需加载图片与音频并支持 PWA 离线缓存），见[部署说明](docs/guides/部署说明.md)与版本开关定义 [config/editions.mjs](config/editions.mjs)。JavaScript 构建目标为 ES2017，CSS 目标为 Chrome 61，画面按 1920 × 1080 等比缩放（窄屏手机竖屏自动展示横屏/平板引导）。
 
 ## 项目文档
 

@@ -952,6 +952,23 @@
   font-size: 36px;
   border-radius: 18px;
 }
+.sc-parent-foot {
+  width: 100%;
+  margin: 14px 10px 6px;
+  text-align: center;
+  font-size: 28px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  opacity: 0.8;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  user-select: none;
+}
+.academy .sc-parent-foot {
+  color: #1f3d36;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.85);
+}
 .sc-parent-modal {
   width: 1120px;
   max-width: 92%;

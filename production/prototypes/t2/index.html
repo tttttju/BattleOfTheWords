@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>团团 · 造型工坊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09142b;color:#effaff;font:600 30px "PingFang SC",sans-serif}
+main{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;background:radial-gradient(ellipse at 50% 38%,#225276,#122944 61%,#0c1b33);padding:32px 60px}
+header,nav,footer,section{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:52px;margin:0}b{color:#ffdd88}output{color:#a8e2ee}
+nav,footer{margin:14px 0}button{border-radius:24px;height:94px;min-width:110px;border:2px solid #507596;background:#203c5a;color:white;font:700 36px "PingFang SC",sans-serif;cursor:pointer;padding:0 24px}
+nav button{width:214px}button[aria-pressed=true]{color:#3b2607;background:#ffd47b;border-color:#fff3ae}
+button:focus-visible{outline:5px solid #86fff9}button:active{transform:translateY(3px)}
+section{height:557px;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%}
+label{align-self:flex-start;position:relative;color:#b5d6ea;padding:22px 48px}img{height:440px;margin:auto}
+footer{border-top:2px solid #49708a;padding-top:16px}small{font-size:28px;color:#b5d6ea}
+</style><body><main>
+<header><h1>团团 <b>·</b> 造型工坊</h1><output>正在准备骨架…</output></header>
+<section><img alt="团团" src="data:image/webp;base64,STATIC_IMAGE"><canvas></canvas><label hidden>原版 · 256</label><label hidden>短绒 · 2K</label></section>
+<nav id="actions"></nav><nav id="suits"></nav>
+<footer><button id="pause">暂停</button><button id="detail">看细节</button><button id="low">低特效</button><button id="measure">测帧时</button><button id="save">保存姿态</button><small>独立样板 · 不读取玩家存档</small></footer>
+</main>

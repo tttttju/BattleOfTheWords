@@ -1,5 +1,7 @@
 # 星火学院 · 角色发音方案
 
+[离线模拟与盲听方法](../../acceptance/voice-mechanics.md)
+
 [项目计划与验收进度](../../../项目计划.md) · [角色配置](../../../src/characters.ts) · [配音工作区](../../../production/voice/README.md) · [现有发音流水线](../../../scripts/pronunciation/README.md)
 
 **一句话结论**　角色只念屏幕上已有的字：名字、招式名、一句性格报名词。全部用套餐内置的文生音频生成，离线内嵌，32 kbps 单声道 mp3，56 位全量约 1.0 MB；第一批先做 8 位常用角色，约 141 KB。2026-12-22 焰的音色母带经真人试听通过，音色方向定调。
@@ -230,7 +232,7 @@
 - **同族撞声**　对阵双方同族时，P2 侧 `playbackRate = 1.06`、`preservesPitch = false`；跟随玩家侧，换边后重算。
 - **静音与开关**　家长中心新增「角色语音」（默认开，与音效开关同屏）；`muted` 全关；`lowFx` 不关声音；护眼暂停、休息锁、偷看答案弹窗期间不播。
 - **首屏**　不预载。进选人或大厅只预载当前选中与对手 2 位的 `name`+`call`（约 19 KB）；进入对局再 preload 双方全部 8 条，第一题本来就还有 4 s 空档。
-- **降级**　`char-voice.lite.ts` 空实现（同 `word-clips.lite.ts` 的别名做法）；精简版保留 `speakName` 走 `speechSynthesis` 读中文名兜底，台词静默。Web Audio 不可用不影响——语音走 `<audio>`，与合成音效解耦。
+- **降级**　`char-voice.lite.ts` 对其余 56 位角色仅使用本机普通话语音，清单为空时保留文字且不补播；精简版保留 `speakName` 走 `speechSynthesis` 读中文名兜底，台词静默。八位诗人的 16 句专属预录两槽（`name`「我是＋名字！」／`end` 名句）由 `src/audio/poet-voice.ts` 内嵌于完整版与精简版，统一走 `<audio>` 预录 mp3 播放，不走 `speechSynthesis`。Web Audio 不可用不影响——语音走 `<audio>`，与合成音效解耦。
 - **音文同源**　`voiceLine` 是一个字符串，既渲染到卡片小字，也送进 TTS。改了文案而没重录，`check-voice` 用 manifest 里的文本哈希直接报错，杜绝"语音和文字对不上"。
 
 ## 数据与改动清单

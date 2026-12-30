@@ -17,7 +17,7 @@ it('每页四位同系列，八位瑞兽均有独立的内嵌音频与进阶天�
   for (let i=0; i<BOOK_ORDER.length; i+=4) {
     expect(new Set(BOOK_ORDER.slice(i,i+4).map(g => g.series)).size).toBe(1);
   }
-  for (const g of BOOK_ORDER) if ('pinyin' in g) {
+  for (const g of BOOK_ORDER) if (g.series.startsWith('上古瑞兽')) {
     expect(clips['../src/assets/char-voice/'+g.id+'-name.mp3']).toBeTruthy();
     expect(createTalent(g.id).hero).toBe(BEAST_TALENTS[g.id]);
   }

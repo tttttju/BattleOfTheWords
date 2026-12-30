@@ -1,3 +1,4 @@
+import { POETS } from '../../poets/catalog';
 import type { BattleEvent, CharacterId, PlayerState } from '../types';
 
 export const HERO_TRAITS: Partial<Record<CharacterId, string>> = {
@@ -16,6 +17,7 @@ export const BEAST_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
 };
 // 西游记、山海经与早期十六位传说守护者按角色定位映射到已验证的天赋，避免进阶局全部回退到同一被动。
 export const EXTRA_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
+  ...POETS.reduce<Partial<Record<CharacterId, CharacterId>>>((map,p)=>{ map[p.id]=p.talent; return map; },{}),
   // 西游记（8）
   wukong: 'blaze', bajie: 'titan', wujing: 'frost', bailong: 'breeze',
   tieshan: 'sprout', bullking: 'dune', erlang: 'ink', nezha: 'volt',

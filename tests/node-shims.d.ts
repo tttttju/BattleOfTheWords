@@ -25,6 +25,23 @@ declare module '*/check-models.mjs' {
 declare module '*/voice-gate.mjs' {
   export const SLOT_KINDS: string[];
   export const EXPECTED_OPTIONAL_COUNT: number;
+  export const POET_SLOT_KINDS: string[];
+  export const EXPECTED_POET_COUNT: number;
+  export function readPoetCodeData(root: string): {
+    poetIds: string[];
+    poetNameById: Record<string, string>;
+    poetTextBySlot: Record<string, string>;
+  };
+  export function readPoetSourcesMap(root: string): Record<string, string>;
+  export function evaluatePoetVoiceGate(input: {
+    poetIds: string[];
+    poetNameById: Record<string, string>;
+    poetTextBySlot: Record<string, string>;
+    poetSources: Record<string, string>;
+    poetLines: Record<string, unknown>[];
+    poetMp3Files: string[];
+    poetFileHashes: Record<string, string>;
+  }): string[];
   export function normalizeVoiceText(text: string): string;
   export function hashVoiceText(text: string): string;
   export function hashFileSha256(filePath: string): string;
@@ -34,7 +51,7 @@ declare module '*/voice-gate.mjs' {
     familyIds: string[];
   };
   export function readSourcesMap(root: string): Record<string, string>;
-  export function verifyVoiceReleaseGate(root: string): { problems: string[]; slotCount: number; roleCount: number };
+  export function verifyVoiceReleaseGate(root: string): { problems: string[]; slotCount: number; roleCount: number; poetSlotCount: number };
   export function evaluateManifestGate(input: {
     expectedIds: string[];
     familyIds: string[];
@@ -45,4 +62,7 @@ declare module '*/voice-gate.mjs' {
     fileHashes: Record<string, string>;
     beastVoiceDirExists: boolean;
   }): string[];
+}
+declare module 'node:child_process' {
+  export function execFileSync(file: string, args: string[]): unknown;
 }

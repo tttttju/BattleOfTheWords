@@ -10,12 +10,13 @@ export const BASE_HERO_IDS: readonly BuiltinCharacterId[] = [
   'blaze', 'frost', 'volt', 'titan', 'sprout', 'nova', 'tide', 'breeze', 'dune', 'ink', 'chime', 'luna',
 ];
 
+import {poetArt} from './poets/art';
 function poses(id: BuiltinCharacterId | ReturnType<typeof tangSuit>) {
   const image = (state: string) =>
     baseCharArtwork[`../assets/chars/${id}-${state}.webp`]
     || extraCharArtwork[`../assets/chars/${id}-${state}.webp`]
     || extraCharArtwork[`../assets/chars/presets/${id}-${state}.webp`]
-    || '';
+    || poetArt(id,state);
   return { idle: image('idle'), attack: image('attack'), hit: image('hit'), win: image('win'), portrait: image('portrait') };
 }
 

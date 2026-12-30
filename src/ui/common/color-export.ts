@@ -1,3 +1,4 @@
+import { coloringCreditText } from '../../core/platform/brand';
 import type { ColoringCard } from '../../core/progression/coloring';
 
 function loadArt(doc: Document, card: ColoringCard): Promise<HTMLImageElement> {
@@ -38,6 +39,12 @@ export async function saveCard(card: ColoringCard, words: boolean): Promise<void
   ctx.drawImage(img, (2480 - w) / 2, 400 + (height - h) / 2, w, h);
   if (words) line(card.words.join('　　 '), 3170, 72, 700);
   line(signature, 3340, 60);
+  const credit = coloringCreditText();
+  if (credit) {
+    ctx.fillStyle = '#777';
+    line(credit, 3436, 36);
+    ctx.fillStyle = '#000';
+  }
   const blob = await new Promise<Blob>((resolve, reject) => {
     page.toBlob(data => data ? resolve(data) : reject(new Error('图片生成失败')), 'image/png');
   });
@@ -67,6 +74,8 @@ export async function printCards(cards: readonly ColoringCard[], words: boolean)
     const win = frame.contentWindow;
     if (!doc || !win) throw new Error('无法打开打印页');
     doc.title = cards.length === 1 ? heading(cards[0]) : cards[0].heroName + ' · 英雄涂色册';
+    const credit = coloringCreditText();
+    const imgHeightMm = words ? (credit ? 218 : 224) : (credit ? 229 : 235);
     const style = doc.createElement('style');
     style.textContent = `
       @page { size: A4 portrait; margin: 12mm }
@@ -75,9 +84,10 @@ export async function printCards(cards: readonly ColoringCard[], words: boolean)
       section + section { page-break-before: always }
       header { font-size: 4mm; line-height: 7mm }
       h1 { margin: 0; font-size: 8mm; line-height: 14mm }
-      img { display: block; width: 100%; height: ${words ? 224 : 235}mm; object-fit: contain }
+      img { display: block; width: 100%; height: ${imgHeightMm}mm; object-fit: contain }
       strong { display: block; font-size: 6mm; line-height: 11mm }
       footer { line-height: 14mm }
+      small { display: block; font-size: 3.2mm; line-height: 6mm; color: #777 }
     `;
     doc.head.appendChild(style);
     const images = await Promise.all(cards.map(card => loadArt(doc, card)));
@@ -93,6 +103,7 @@ export async function printCards(cards: readonly ColoringCard[], words: boolean)
       sheet.appendChild(images[i]);
       if (words) line('strong', card.words.join('　　 '));
       line('footer', signature);
+      if (credit) line('small', credit);
       doc.body.appendChild(sheet);
     });
     // 部分浏览器异步打印，等待对话框关闭后再移除页面。

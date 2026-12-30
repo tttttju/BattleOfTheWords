@@ -53,3 +53,14 @@
 3. **成品哈希绑定**：`mp3Sha256` 必须与磁盘上 `src/assets/char-voice/<id>-<kind>.mp3` 实际字节一致，`release` 与 `buildSource` 与 `SOURCES` 对齐；重编码或替换 mp3 未同步 manifest 即失败。
 
 **重录后的同步顺序**：替换源 WAV 并确认 manifest 条目的 `text` 等于实际录音文本后，依次执行 `npm run voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（自带防误刷保护：若 `text` 与代码字词不一致会拒绝写哈希）→ `npm run voice:check` 与内部 ASR 自检 → 用户试听验收。未获用户验收的条目不得标为验收通过。
+
+## 诗人系列两槽专属配音（16 句，已验收并两版内嵌）
+
+八位诗人（`src/poets/catalog.ts` 编号 101～108）按 `docs/design/heroes/poet-heroes.md` §四 为**两槽**：`name`＝「我是＋名字！」、`end`＝胜利名句，共 16 句，与 56 位四槽分开存放与打包：
+
+- 资产在 `src/assets/poet-voice/<id>-name|end.mp3`（32 kbps / 22.05 kHz 单声道，合计约 84 KB），`src/audio/poet-voice.ts` 通过独立 `import.meta.glob` 内嵌，因此**完整版与精简版都包含这 16 句预录 mp3**，而精简版其余 56 位仍走 `speechSynthesis` 兜底，不会把 224 条 mp3 拖进精简包。
+- 每位一个专属音色母带（`raw/poet-<id>-master.wav`）同源续写两槽；源 WAV 为 `raw/poet-<id>-<kind>-release.wav`（`production/voice/raw/` 已 gitignore，不进 git）。
+- 构建脚本：`npm run poet-voice:build`（`scripts/voice/build-poet-voice.mjs` 的 `POET_SOURCES`，转码参数与 `build-voice.mjs` 一致）。
+- 清单与门禁：清单写在 `manifest.poetLines`（不放 `samples` 四槽集合，避免混入 224 槽四方核对）。`voice-gate.mjs` 的 `evaluatePoetVoiceGate` 核对 8 人名单、`POET_SOURCES`、`poet-voice/*.mp3` 与 `poetLines` 四方恰好 16 条，且 **`name` 与 `end` 的 `codeHash` 都绑定代码 `speechText` 真值**（与 `poets.test.ts` 同源）。
+- 机械校验：`npm run voice:check` 在 224 条四槽后接着校验 16 条诗人两槽（时长上限 `name` ≤1.5s、`end` ≤1.6s，峰值 ≤ −0.9 dBFS 等同一套指标），共 240 条零豁免。
+- 诗人重录同步：替换 `raw/poet-<id>-<kind>-release.wav` 并同步 `manifest.poetLines` 对应条目的 `text` 后，执行 `npm run poet-voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（会一并刷新 `poetLines` 并校验 `text` 与代码 `speechText` 一致）→ `npm run voice:check` → 用户试听验收。

@@ -7,8 +7,9 @@ function asset(key: string): string | undefined {
   return art['../../assets/legend/' + key + '.webp'];
 }
 
+import {poetArt} from '../../poets/art';
 export function awakened(id: CharacterId) {
-  return asset(id);
+  return asset(id) || poetArt(id,'awaken') || undefined;
 }
 
 export function bossArt(level: number, world?: World) {
