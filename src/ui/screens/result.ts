@@ -521,8 +521,9 @@ export const mountResult: MountFn = (root, ctx, params) => {
 
   ctx.audio.playStinger(isDraw ? 'lose' : 'win');
   // O04 结算收尾：号角起音后 320ms 进胜者 end 槽，短句不抢奖励带
+  let voiceTimer:number|undefined;
   if (!isDraw && winner) {
-    window.setTimeout(() => {
+    voiceTimer=window.setTimeout(() => {
       speakCharVoice(data.battle.chars[winner], 'end', { muted: ctx.settings.muted || ctx.settings.charVoice === false });
     }, 320);
   }
@@ -645,6 +646,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const stopOverflowHint = markOverflowHint(root); // 截图返修：奖励带/错题清单可下滑时给出提示
 
   return () => {
+    window.clearTimeout(voiceTimer);
     window.clearTimeout(bgmTimer);
     stopFills();
     stopOverflowHint();

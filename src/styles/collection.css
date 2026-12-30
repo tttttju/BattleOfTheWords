@@ -231,3 +231,10 @@ html.low-fx .tang > [class^="tang-"] { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .tang > [class^="tang-"] { animation: none !important; }
 }
+.cl-series-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-gap: 18px;
+  margin: 28px 0;
+}
+.cl-series-list .cl-btn, .cl-line .cl-series { min-height: 94px; font-size: 36px; padding: 6px; }

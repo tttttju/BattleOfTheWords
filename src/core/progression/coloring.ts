@@ -19,6 +19,14 @@ export interface ColoringCard {
 // 首张为问候，第三张取英雄大招名。新增英雄必须提供其余三张的主题和两个标志词。
 type Series = [play: string, adventure: string, crown: string, noun: string, motif: string];
 const themes: Record<BuiltinCharacterId | CharacterPresetId, Series> = {
+  menghaoran: ['春日初醒','背包踏青','百鸟花冠','bird 鸟','hat 帽子'],
+  wangwei: ['画笔与山水','背画远行','青山入画','brush 毛笔','mountain 山'],
+  dufu: ['草堂读书','雨后新苗','草堂之盾','book 书','rain 雨'],
+  libai: ['提笔望月','小舟远行','星河长卷','moon 月亮','star 星星'],
+  yangwanli: ['荷塘观察','追蜻蜓','荷花盛开','leaf 叶子','dragonfly 蜻蜓'],
+  liqingzhao: ['花间读书','追白鹭','荷叶小舟','basket 篮子','boat 小船'],
+  xinqiji: ['灯下读书','提灯登山','天灯飞舞','lantern 灯笼','hill 山丘'],
+  sushi: ['尝点心','泛舟江上','赤壁明月','wave 海浪','cake 糕点'],
   blaze: ['火花派对','火山探险','烈焰拳王','fire 火','fist 拳头'],
   frost: ['雪花飞舞','冰原之旅','冰雪之冠','ice 冰','snow 雪'],
   volt: ['闪电赛跑','雷云探险','雷霆冠军','lightning 闪电','thunder 雷声'],
@@ -89,7 +97,7 @@ const hamsterWords = [
 export function coloringCards(hero: CharacterId): ColoringCard[] {
   // 自定义槽位可能换成上传照片，不能根据基础英雄推断当前图案。
   const key = hero === 'pet-p1' || hero === 'pet-p2' ? loadCharacterPreset(hero)?.id : hero;
-  if (!key) return [];
+  if (!key || !themes[key]) return [];
   const [play, adventure, crown, noun, motif] = themes[key];
   const heroName = key === 'tang-cat' ? '小猫糖糖' : CHARACTERS[key].nameZh;
   const titles = [

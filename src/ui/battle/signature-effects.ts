@@ -777,7 +777,7 @@ export function animateSignature(canvas: HTMLCanvasElement, signature: Signature
     const count = hero.id === 'jiuwei' ? 9 : 8;
     for (let i = 0; i < count; i++) {
       const a = angle + tau * i / count;
-      if ('pinyin' in hero) {
+      if (hero.series.startsWith('上古瑞兽')) {
         beastMotif(c, hero.id, t, a, i);
         continue;
       }

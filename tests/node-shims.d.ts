@@ -46,3 +46,6 @@ declare module '*/voice-gate.mjs' {
     beastVoiceDirExists: boolean;
   }): string[];
 }
+declare module 'node:child_process' {
+  export function execFileSync(file: string, args: string[]): unknown;
+}

@@ -1,3 +1,4 @@
+import { series } from '../common/hero-series';
 import { coloringCards } from '../../core/progression/coloring';
 import { FEAT_COLORING } from '../../core/platform/features';
 import { coloringButton } from './coloring';
@@ -54,8 +55,8 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
   const seats = { p1: profileKey(pair,'p1'), p2: profileKey(pair,'p2') };
   const baseGroups: { label: string; ids: CharacterId[] }[] = CHARACTER_GROUPS.filter(g => g.id !== 'guardians')
     .map(g => ({ label: g.label, ids: [...g.ids] }));
-  for (let i = 0; i < GUARDIANS.length; i += 4) {
-    baseGroups.push({ label: GUARDIANS[i].series, ids: GUARDIANS.slice(i,i+4).map(g => g.id) });
+  for (const team of series) {
+    baseGroups.push({ label: team[0].series, ids: team.map(g => g.id) });
   }
   let ids: CharacterId[] = [];
   let groups: { label: string; ids: CharacterId[] }[] = [];
@@ -157,6 +158,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
 
     roster.textContent = '';
     function turn(delta: number) {
+      stopAll();
       group = (group + delta + groups.length) % groups.length;
       select(groups[group].ids[0]);
     }
@@ -191,8 +193,25 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     const next = button('›', () => turn(1), 'cl-arrow');
     previous.setAttribute('aria-label','上一组英雄');
     next.setAttribute('aria-label','下一组英雄');
-    roster.appendChild(h('div', { class:'cl-line' }, previous,
-      h('strong', null, groups[group].label, ' · ', groups[group].ids.length), next));
+    const picker = button(groups[group].label + ' ▾', () => {
+      stopAll();
+      const menu = h('section', { class: 'gg-mask', role: 'dialog', 'aria-label': '选择系列' });
+      function close() {
+        menu.remove();
+        picker.focus();
+      }
+      const choices = groups.map((entry, i) => button(entry.label, () => {
+        close();
+        if (i !== group) turn(i - group);
+        roster.querySelector<HTMLButtonElement>('.cl-series')!.focus();
+      }, i === group ? 'is-on' : ''));
+      menu.appendChild(h('div', { class: 'gg-panel' }, h('strong', null, '选择系列'),
+        h('div', { class: 'cl-series-list' }, choices), button('返回', close)));
+      root.appendChild(menu);
+      choices[group].focus();
+    }, 'cl-series');
+    picker.setAttribute('aria-label', '选择系列，当前' + groups[group].label);
+    roster.appendChild(h('div', { class:'cl-line' }, previous, picker, next));
     roster.appendChild(button('英雄图鉴 · ' + progress(prof.glory.total).rank,
       () => openHeroBook(key, GUARDIANS.findIndex(g => g.id === hero)), 'gg-open'));
     roster.appendChild(h('div', { class:'cl-heroes' }, groups[group].ids.map(id => {

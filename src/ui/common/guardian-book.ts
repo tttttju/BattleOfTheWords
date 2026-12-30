@@ -1,3 +1,4 @@
+import { series, seriesPage, TEAM_SIZE } from './hero-series';
 import { portraitStyle } from '../common/portrait';
 import { speakName, stopAll } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel, PALETTE } from './pixiu';
@@ -15,6 +16,10 @@ import { h, onTap } from './dom';
 import { decorateBackButton } from './back-button';
 import { awakened, simpleFx } from './legend';
 import '../../styles/guardians.css';
+import '../../poets/scroll.css';
+import { scroll } from '../../poets/scroll';
+import { sayPoem } from '../../audio/poet-voice';
+import {poetFor} from '../../poets/catalog';
 
 function button(label: string, run: () => void, css = '') {
   const b = h('button', { type: 'button', class: 'gg-btn ' + css }, label);
@@ -33,7 +38,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     const g = GUARDIANS[index];
     const ch = characterFor(g.id);
     const canUse = available(g.id, score);
-    const group = Math.floor(index / 4);
+    const group = Math.floor(index / TEAM_SIZE);
     const pic = h('img', { src: ch.idle, alt: g.name });
     let level = g.id === 'pixiu' ? pixiuLevel(key) : 1;
     const showPose = (src: string) => {
@@ -50,11 +55,22 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       decorateBackButton(button('返回', () => { stopAll(); book.remove(); })),
       h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
       h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀')));
-    panel.appendChild(h('div', { class: 'gg-row' }, Array.from({length: GUARDIANS.length / 4}, (_,i) =>
-      button(GUARDIANS[i*4].series, () => { stopAll(); browse(i*4); }, i === group ? 'gg-on' : ''))));
-    panel.appendChild(h('div', { class: 'gg-row' }, GUARDIANS.slice(group*4, group*4+4).map((hero,i) => {
+    const page = seriesPage(series.length, group);
+    function turn(team: number) {
+      stopAll();
+      browse(team * TEAM_SIZE);
+      book.querySelector<HTMLButtonElement>('.gg-series.gg-on')!.focus();
+    }
+    panel.appendChild(h('div', { class: 'gg-row' },
+      page.pages > 1 ? button('上一页', () => turn(page.previous)) : null,
+      series.slice(page.start, page.end).map(([first], offset) => {
+        const team = page.start + offset;
+        return button(first.series, () => turn(team), 'gg-series' + (team === group ? ' gg-on' : ''));
+      }),
+      page.pages > 1 ? button('下一页', () => turn(page.next)) : null));
+    panel.appendChild(h('div', { class: 'gg-row' }, series[group].map((hero,i) => {
       const locked = !available(hero.id, score);
-      const b = button('', () => { speakName(hero.id, ctx.settings.muted || ctx.settings.charVoice === false); browse(group*4+i); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
+      const b = button('', () => { speakName(hero.id, ctx.settings.muted || ctx.settings.charVoice === false); browse(group * TEAM_SIZE + i); book.querySelector<HTMLButtonElement>('.gg-card.gg-on')!.focus(); }, 'gg-card' + (hero === g ? ' gg-on' : ''));
       b.appendChild(h('img', { src: characterFor(hero.id).portrait, style: portraitStyle(hero.id), alt: '', class: locked ? 'gg-shadow' : '' }));
       if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!, pixiuLevel(key));
       b.appendChild(h('span', null, hero.name, 'pinyin' in hero ? h('small', null, hero.pinyin) : null, h('small', null, locked ?
@@ -62,6 +78,11 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       return b;
     })));
     panel.appendChild(stage);
+    const poet=poetFor(g.id);
+    function attach(){
+      if(poet)scroll(stage,poet,()=>{stopAll();sayPoem(g.id,'end',ctx.settings.muted || ctx.settings.charVoice===false);},stopAll);
+    }
+    attach();
     const caption = h('strong', null, g.name, ' · ', g.move);
     panel.appendChild(h('div', { class: 'gg-row' }, caption, h('span', null, info.hint)));
     panel.appendChild(controls);
@@ -81,7 +102,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
           requestAnimationFrame(frame);
         } else {
           canvas.remove();
-          stage.appendChild(pic);
+          stage.appendChild(pic);attach();
         }
       }
       requestAnimationFrame(frame);
@@ -115,6 +136,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       change.textContent = armor ? '看原貌' : '看觉醒';
     });
     controls.appendChild(change);
+    controls.appendChild(button('听名字', () => speakName(g.id, ctx.settings.muted || ctx.settings.charVoice === false)));
     if (g.id === 'pixiu') controls.appendChild(button('试试升级', () => {
       level = nextPracticeLevel(level);
       showPose(armor ? awakened(g.id)! : ch.idle);
@@ -216,7 +238,9 @@ export function summonScene(root: HTMLElement, layer: HTMLElement, ctx: AppConte
       button('查看英雄', () => heroBook(root, ctx, key, GUARDIANS.indexOf(hero))),
       fight ? button('立即出战', fight, 'gg-on') : null,
       button(label, () => { scene.remove(); next(); })));
-  scene.style.setProperty('--halo', characterFor(hero.id).color);
+  const poem=poetFor(hero.id);
+  if(poem)scene.insertBefore(h('div',{class:'poet-banner'},poem.quote),scene.firstChild);
+  scene.style.setProperty('--halo', poem?(poem.number<105?'#ffcf69':'#62e3cb'):characterFor(hero.id).color);
   ctx.audio.play('summon');
   layer.appendChild(scene);
 }

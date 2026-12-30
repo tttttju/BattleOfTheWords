@@ -454,7 +454,7 @@ async function runFullBuild(chromePath, fullHtml) {
     await tapSelector(cdp, '.gg-panel .gg-row:last-child button');
     await tapButtonByText(cdp, '结束练习');
     await tapSelector(cdp, '.gg-panel .gg-row:first-child button');
-    await tapSelector(cdp, '.cl-head > button:last-child');
+    await tapSelector(cdp, '.cl-head-left > button');
     assert.equal(await cdp.eval("localStorage.getItem('wordarena.unlocks.v1')"), unlocks);
     checks.push('guardian-preview-free-practice');
 

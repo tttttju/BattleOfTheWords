@@ -1,3 +1,4 @@
+import {POETS} from '../../poets/catalog';
 export const BOOK_ORDER = [
   { id: 'tuantuan', name: '团团', score: 20, series: '萌趣伙伴', move: '无敌滚滚球', element: 'pebble', line: '戴拳套的圆滚滚仓鼠', voice: '团团，抱抱！' },
   { id: 'paopao', name: '泡泡', score: 50, series: '萌趣伙伴', move: '七彩泡泡雨', element: 'water', line: '穿雨衣的青蛙魔法师', voice: '泡泡！咕噜咕噜！' },
@@ -27,6 +28,7 @@ export const BOOK_ORDER = [
   { id: 'pearl', name: '小珍珠', score: 480, series: '深海奇兵', move: '珍珠泡泡阵', element: 'water', line: '章鱼公主，挥杖起泡', color: '#ff83b2', voice: '小珍珠，冒个泡吧。' },
   { id: 'penguin', name: '冰羽', score: 900, series: '深海奇兵', move: '冰川一剑', element: 'ice', line: '企鹅骑士，踏冰冲锋', color: '#60ceff', voice: '冰羽。踏冰，一剑。' },
   { id: 'crab', name: '蟹船长', score: 1800, series: '深海奇兵', move: '双钳破浪', element: 'claw', line: '双钳一合，劈开巨浪', color: '#ff6048', voice: '蟹船长！双钳开道！' },
+  ...POETS,
 ] as const;
 export const GUARDIANS = [...BOOK_ORDER].sort((a,b) => a.score - b.score);
 export type GuardianId = typeof GUARDIANS[number]['id'];

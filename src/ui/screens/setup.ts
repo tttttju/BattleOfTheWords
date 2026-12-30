@@ -1,5 +1,6 @@
+import { series, seriesPage } from '../common/hero-series';
 import { portraitStyle } from '../common/portrait';
-import { speakName } from '../../audio/char-voice';
+import { stopAll } from '../../audio/char-voice';
 import { paintPixiu, pixiuLevel } from '../common/pixiu';
 import { appearanceLevel, profileKey } from '../../core/progression/collection';
 import { BOOK_ORDER as GUARDIANS, progress, available } from '../../core/progression/guardians';
@@ -817,7 +818,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       class: 'sc-time-toggle sc-custom-btn', type: 'button', 'aria-label': `${player.toUpperCase()} 自定义角色`,
       hidden: !FEAT_ROSTER_EXTRA,
     });
-    const render = () => {
+    const render = (target?: number) => {
       const group = CHARACTER_GROUPS.find(g => g.id === activeGroup) || CHARACTER_GROUPS[0];
       row.className = 'sc-char-row sc-char-row-' + group.id;
       row.innerHTML = '';
@@ -825,16 +826,27 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         const key = profileKey({ names: { p1: nameP1, p2: nameP2 }, ai: aiMode }, player);
         const score = getUnlockProfile(key).glory.total;
         const info = progress(score);
-        row.appendChild(h('strong', null, info.rank, ' · ', score, ' 分　', info.hint));
-        for (let i = 0; i < GUARDIANS.length; i += 4) {
-          const group = GUARDIANS.slice(i, i+4);
+        const page = seriesPage(series.length, target ?? series.findIndex(team => team.some(g => g.id === get())));
+        row.appendChild(h('strong', null, info.rank, ' · ', score, ' 分　', info.hint,
+          page.pages > 1 ? '　' + (page.page + 1) + '/' + page.pages : ''));
+        function turn(label: string, index: number) {
+          const b = h('button', { type: 'button', class: 'gg-btn', 'aria-label': label + '页系列' }, label, h('br'), '页');
+          onTap(b, () => {
+            stopAll();
+            render(index);
+            row.querySelector<HTMLButtonElement>('.gg-series')!.focus();
+          });
+          row.appendChild(b);
+        }
+        if (page.pages > 1) turn('上', page.previous);
+        for (const group of series.slice(page.start, page.end)) {
           const hero = group.find(g => g.id === get()) ?? group[0];
-          const b = h('button', { type: 'button', class: 'gg-btn' + (hero.id === get() ? ' gg-on' : '') },
+          const b = h('button', { type: 'button', class: 'gg-btn gg-series' + (hero.id === get() ? ' gg-on' : '') },
             h('img', { src: CHARACTERS[hero.id].portrait, style: portraitStyle(hero.id), alt: '', class: !available(hero.id,score) ? 'gg-shadow' : '' }),
             hero.series.slice(0,2), h('br'), hero.series.slice(2));
           if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!,pixiuLevel(key));
           onTap(b, () => {
-            speakName(hero.id, ctx.settings.muted || ctx.settings.charVoice === false);
+            stopAll();
             heroBook(root, ctx, key, GUARDIANS.indexOf(hero), id => {
               set(id);
               persist();
@@ -843,6 +855,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           });
           row.appendChild(b);
         }
+        if (page.pages > 1) turn('下', page.next);
       } else for (let i = 0; i < group.ids.length; i++) {
         (function (id: BuiltinCharacterId) {
           const ch = CHARACTERS[id];

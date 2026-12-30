@@ -1,3 +1,5 @@
+import { sayPoem, stopPoem } from './poet-voice';
+import { poetFor } from '../poets/catalog';
 // 角色语音单通道运行时（docs/character-voice.md「运行时接入」）。
 // 四槽 name/call/super/end；任何时刻只允许一条在播；跨槽高优先级抢占，
 // name 同 id 在播重头播（认字连点复读），其余槽同 id 在播忽略。
@@ -74,6 +76,7 @@ function cleanup(self: ActiveVoice): void {
 }
 
 export function stopAll(): void {
+  stopPoem();
   stopCurrent();
 }
 
@@ -87,7 +90,14 @@ export function speak(
   kind: CharVoiceKind,
   opts?: { muted?: boolean; rate?: number },
 ): boolean {
-  if (opts?.muted) return false;
+  if(opts?.muted)return false;
+  if(poetFor(id)){
+    if(kind!=='name' && kind!=='end')return false;
+    stopAll();
+    return sayPoem(id,kind);
+  }
+  stopPoem();
+
   const src = clips[key(id, kind)];
   if (!src || typeof Audio === 'undefined') return false;
   if (current) {

@@ -35,9 +35,12 @@ function makeSnapshot() {
   };
 }
 
+import {poetFor} from '../src/poets/catalog';
+
 describe('O05 角色语音文本哈希与清单门禁', () => {
-  it('56 位可选角色与音色族名单一致，源码解析文本与 CHARACTERS 真值完全对齐', () => {
-    const ids = Object.keys(CHARACTERS).sort();
+  it('56 位内嵌配音角色与音色族名单一致，源码解析文本与 CHARACTERS 真值完全对齐', () => {
+    const ids = Object.keys(CHARACTERS).filter(id=>!poetFor(id)).sort();
+    expect(Object.keys(CHARACTERS)).toHaveLength(64);
     const { codeTextBySlot, familyIds } = readCodeVoiceData(root);
     expect(ids).toHaveLength(56);
     expect([...familyIds].sort()).toEqual(ids);

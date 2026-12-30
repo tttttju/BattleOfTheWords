@@ -19,6 +19,7 @@ export const BATTLE_BOX_ASPECT = 370 / 438;
 export const DEFAULT_HEAD_ANCHOR: HeadAnchor = [52, 12, 38, 30, 1];
 
 export const HEAD_ANCHORS: Record<HeadAnchorKey, HeadAnchor> = {
+menghaoran:[51,13,43,34,1], wangwei:[51,10,33,30,1], dufu:[55,9,32,30,1], libai:[55,10,35,31,1], yangwanli:[45,27,33,28,1], liqingzhao:[51,9,39,31,1], xinqiji:[54,10,33,28,1], sushi:[51,14,40,30,1],
   // 奇幻伙伴（12）
   blaze: [62, 12, 46, 34, 0.665],
   frost: [62, 8, 40, 26, 0.793],

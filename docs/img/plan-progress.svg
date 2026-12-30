@@ -3,18 +3,18 @@
 <rect width="100%" height="100%" fill="#f5f8fc"/>
 <rect width="100%" height="146" fill="#102b43"/>
 <text x="40" y="56" font-size="32" fill="white" text-anchor="start">星火学院   /   项目进度</text>
-<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  72     ·     未勾选  52     ·     共  124  项</text>
-<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">58.1%</text>
+<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  74     ·     未勾选  50     ·     共  124  项</text>
+<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">59.7%</text>
 <rect x="40" y="168" width="18" height="18" rx="4" fill="#088675"/>
-<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 72</text>
+<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 74</text>
 <rect x="233" y="168" width="18" height="18" rx="4" fill="#f4a526"/>
-<text x="259" y="184" font-size="20" fill="#18354b" text-anchor="start">待验收 16</text>
+<text x="259" y="184" font-size="20" fill="#18354b" text-anchor="start">待验收 18</text>
 <rect x="426" y="168" width="18" height="18" rx="4" fill="#4478d4"/>
-<text x="452" y="184" font-size="20" fill="#18354b" text-anchor="start">进行中 4</text>
+<text x="452" y="184" font-size="20" fill="#18354b" text-anchor="start">进行中 8</text>
 <rect x="619" y="168" width="18" height="18" rx="4" fill="#9971ba"/>
-<text x="645" y="184" font-size="20" fill="#18354b" text-anchor="start">待验证 12</text>
+<text x="645" y="184" font-size="20" fill="#18354b" text-anchor="start">待验证 14</text>
 <rect x="812" y="168" width="18" height="18" rx="4" fill="#bac6d4"/>
-<text x="838" y="184" font-size="20" fill="#18354b" text-anchor="start">未开发 20</text>
+<text x="838" y="184" font-size="20" fill="#18354b" text-anchor="start">未开发 10</text>
 <text x="40" y="228" font-size="21" fill="#08786b" text-anchor="start">A</text>
 <text x="88" y="228" font-size="21" fill="#18354b" text-anchor="start">焰与霜可玩样板</text>
 <rect x="386" y="207" width="214" height="28" rx="4" fill="#088675"/>
@@ -64,12 +64,12 @@
 <text x="88" y="550" font-size="21" fill="#18354b" text-anchor="start">双渲染与 3D 角色</text>
 <rect x="386" y="529" width="142.33333333333334" height="28" rx="4" fill="#088675"/>
 <text x="457.6666666666667" y="550" font-size="17" fill="white" text-anchor="middle">2</text>
-<rect x="529.3333333333334" y="529" width="70.66666666666667" height="28" rx="4" fill="#4478d4"/>
-<text x="565.1666666666667" y="550" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="601" y="529" width="70.66666666666667" height="28" rx="4" fill="#9971ba"/>
-<text x="636.8333333333334" y="550" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="672.6666666666666" y="529" width="142.33333333333334" height="28" rx="4" fill="#bac6d4"/>
-<text x="744.3333333333333" y="550" font-size="17" fill="#102b43" text-anchor="middle">2</text>
+<rect x="529.3333333333334" y="529" width="142.33333333333334" height="28" rx="4" fill="#4478d4"/>
+<text x="601" y="550" font-size="17" fill="white" text-anchor="middle">2</text>
+<rect x="672.6666666666667" y="529" width="70.66666666666667" height="28" rx="4" fill="#9971ba"/>
+<text x="708.5000000000001" y="550" font-size="17" fill="white" text-anchor="middle">1</text>
+<rect x="744.3333333333334" y="529" width="70.66666666666667" height="28" rx="4" fill="#bac6d4"/>
+<text x="780.1666666666667" y="550" font-size="17" fill="#102b43" text-anchor="middle">1</text>
 <text x="954" y="550" font-size="21" fill="#18354b" text-anchor="end">2 / 6</text>
 <text x="40" y="596" font-size="21" fill="#08786b" text-anchor="start">N</text>
 <text x="88" y="596" font-size="21" fill="#18354b" text-anchor="start">学习效果升级</text>
@@ -103,12 +103,12 @@
 <text x="88" y="780" font-size="21" fill="#18354b" text-anchor="start">百位英雄与统一美术</text>
 <rect x="386" y="759" width="121.85714285714286" height="28" rx="4" fill="#088675"/>
 <text x="447.42857142857144" y="780" font-size="17" fill="white" text-anchor="middle">4</text>
-<rect x="508.8571428571429" y="759" width="91.14285714285714" height="28" rx="4" fill="#f4a526"/>
-<text x="554.9285714285714" y="780" font-size="17" fill="#102b43" text-anchor="middle">3</text>
-<rect x="601" y="759" width="29.714285714285715" height="28" rx="4" fill="#4478d4"/>
-<text x="616.3571428571429" y="780" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="631.7142857142857" y="759" width="183.28571428571428" height="28" rx="4" fill="#bac6d4"/>
-<text x="723.8571428571428" y="780" font-size="17" fill="#102b43" text-anchor="middle">6</text>
+<rect x="508.8571428571429" y="759" width="152.57142857142858" height="28" rx="4" fill="#f4a526"/>
+<text x="585.6428571428572" y="780" font-size="17" fill="#102b43" text-anchor="middle">5</text>
+<rect x="662.4285714285714" y="759" width="29.714285714285715" height="28" rx="4" fill="#4478d4"/>
+<text x="677.7857142857143" y="780" font-size="17" fill="white" text-anchor="middle">1</text>
+<rect x="693.1428571428571" y="759" width="121.85714285714286" height="28" rx="4" fill="#bac6d4"/>
+<text x="754.5714285714286" y="780" font-size="17" fill="#102b43" text-anchor="middle">4</text>
 <text x="954" y="780" font-size="21" fill="#18354b" text-anchor="end">4 / 14</text>
 <text x="40" y="826" font-size="21" fill="#08786b" text-anchor="start">R</text>
 <text x="88" y="826" font-size="21" fill="#18354b" text-anchor="start">上古瑞兽与深海奇兵</text>
@@ -117,19 +117,17 @@
 <text x="954" y="826" font-size="21" fill="#18354b" text-anchor="end">4 / 4</text>
 <text x="40" y="872" font-size="21" fill="#08786b" text-anchor="start">S</text>
 <text x="88" y="872" font-size="21" fill="#18354b" text-anchor="start">诗韵千年</text>
-<rect x="386" y="851" width="70.66666666666667" height="28" rx="4" fill="#088675"/>
-<text x="421.8333333333333" y="872" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="457.6666666666667" y="851" width="70.66666666666667" height="28" rx="4" fill="#9971ba"/>
-<text x="493.5" y="872" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="529.3333333333334" y="851" width="285.6666666666667" height="28" rx="4" fill="#bac6d4"/>
-<text x="672.6666666666667" y="872" font-size="17" fill="#102b43" text-anchor="middle">4</text>
-<text x="954" y="872" font-size="21" fill="#18354b" text-anchor="end">1 / 6</text>
+<rect x="386" y="851" width="214" height="28" rx="4" fill="#088675"/>
+<text x="493.5" y="872" font-size="17" fill="white" text-anchor="middle">3</text>
+<rect x="601" y="851" width="214" height="28" rx="4" fill="#9971ba"/>
+<text x="708.5" y="872" font-size="17" fill="white" text-anchor="middle">3</text>
+<text x="954" y="872" font-size="21" fill="#18354b" text-anchor="end">3 / 6</text>
 <text x="40" y="918" font-size="21" fill="#08786b" text-anchor="start">M</text>
 <text x="88" y="918" font-size="21" fill="#18354b" text-anchor="start">机制提升</text>
 <rect x="386" y="897" width="106.5" height="28" rx="4" fill="#088675"/>
 <text x="439.75" y="918" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="493.5" y="897" width="321.5" height="28" rx="4" fill="#bac6d4"/>
-<text x="654.75" y="918" font-size="17" fill="#102b43" text-anchor="middle">3</text>
+<rect x="493.5" y="897" width="321.5" height="28" rx="4" fill="#4478d4"/>
+<text x="654.75" y="918" font-size="17" fill="white" text-anchor="middle">3</text>
 <text x="954" y="918" font-size="21" fill="#18354b" text-anchor="end">1 / 4</text>
 <text x="40" y="964" font-size="21" fill="#08786b" text-anchor="start">O</text>
 <text x="88" y="964" font-size="21" fill="#18354b" text-anchor="start">角色发音</text>

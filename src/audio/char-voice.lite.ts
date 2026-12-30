@@ -1,3 +1,5 @@
+import { sayPoem, stopPoem } from './poet-voice';
+import { poetFor } from '../poets/catalog';
 // 精简版构建：不内嵌角色语音 mp3，台词槽静默；name 槽走设备本机 speechSynthesis 读中文名兜底
 // （音文同源：名字取 characters.ts 的 nameZh）。文档见 docs/character-voice.md「运行时接入 · 降级」。
 import { CHARACTERS } from '../characters';
@@ -13,6 +15,9 @@ export function hasVoice(_id: string, _kind: CharVoiceKind): boolean {
 }
 
 export function stopAll(): void {
+  stopPoem();
+  // 系统朗读通道与听力题共用，角色未占用时不能清空别人的队列。
+  if (!utter) return;
   utter = undefined;
   try {
     const synth = (window as unknown as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
@@ -25,21 +30,40 @@ export function speak(
   kind: CharVoiceKind,
   opts?: { muted?: boolean },
 ): boolean {
-  if (opts?.muted || kind !== 'name') return false;
+  if(opts?.muted)return false;
+  if(poetFor(id)){
+    if(kind!=='name' && kind!=='end')return false;
+    stopAll();
+    return sayPoem(id,kind);
+  }
+  stopPoem();
+  if(kind!=='name') return false;
   const ch = (CHARACTERS as Record<string, { nameZh?: string }>)[id]?.nameZh;
   if (!ch) return false;
   try {
     const g = window as unknown as { speechSynthesis?: SpeechSynthesis; SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance };
     if (!g.speechSynthesis || typeof g.speechSynthesis.speak !== 'function' || !g.SpeechSynthesisUtterance) return false;
     stopAll();
+    const voice = g.speechSynthesis.getVoices().find(v => v.localService && /^zh[-_](CN|Hans)([-_]|$)/i.test(v.lang));
+    if (!voice) return false;
     const u = new g.SpeechSynthesisUtterance(ch);
     u.lang = 'zh-CN';
+    u.voice = voice;
+    const release = () => { if (utter === u) utter = undefined; };
+    u.onend = release;
+    u.onerror = release;
     utter = u;
     g.speechSynthesis.speak(u);
     return true;
   } catch {
+    utter = undefined;
     return false;
   }
+}
+
+// Chrome 可能异步填充声音清单。预热不排队、不播放，也不自动补播过期点击。
+if (typeof window !== 'undefined') {
+  try { window.speechSynthesis?.getVoices(); } catch { /* 不支持时保留文字 */ }
 }
 
 export function preload(_ids: string[], _kinds?: CharVoiceKind[]): void {

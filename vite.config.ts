@@ -137,6 +137,7 @@ export default defineConfig(({ mode }) => {
   }
   if (!flags.rosterExtra) {
     aliases.push(
+      { find: /^(?:\.\/|\.\.\/\.\.\/)poets\/art$/, replacement: resolve(__dirname, 'src/poets/art.stub.ts') },
       { find: /^\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
       { find: /^\.\.\/data\/char-art-extra$/, replacement: resolve(__dirname, 'src/data/char-art-extra.stub.ts') },
     );

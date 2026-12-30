@@ -66,14 +66,14 @@ it('初始英雄与瑞兽轮换左右，记录标准 AI 胜率并校验 D10 平�
   });
 }, 20000);
 
-it('全部 56 位已发布英雄均有显式进阶天赋配置且文案与内核一致', () => {
+it('全部 64 位已发布英雄均有显式进阶天赋配置且文案与内核一致', () => {
   const validArchetypes = new Set<string>([...Object.keys(HERO_TRAITS), 'xiezhi']);
   const explicit = new Set<string>([
     ...Object.keys(HERO_TRAITS),
     ...Object.keys(BEAST_TALENTS),
     ...Object.keys(EXTRA_TALENTS),
   ]);
-  expect(CHARACTER_IDS).toHaveLength(56);
+  expect(CHARACTER_IDS).toHaveLength(64);
   for (const id of CHARACTER_IDS) {
     expect(explicit.has(id), `${id} 缺少显式进阶天赋映射`).toBe(true);
     const resolved = createTalent(id).hero;
