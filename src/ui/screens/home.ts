@@ -394,18 +394,18 @@ export const mountHome: MountFn = (root, ctx) => {
     guarded(() => ctx.go('battle', quickBattle(ctx.settings, 2)));
   });
 
-  /* 第二行入口：今日复习 / 每日修炼 / 星火远征 / 双人合作 / 收藏室 */
+  /* 第二行入口：选题·选角色 / 今日复习 / 星火奇遇 / 每日修炼 / 星火远征 / 双人合作 / 收藏室 */
   const reviewInfo = reviewStatus(ctx.settings);
   const reviewBtn = h('button', { class: 'btn sc-home-sub-btn sc-home-review', type: 'button' }) as HTMLButtonElement;
   if (reviewInfo.due.length >= REVIEW_MIN) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = false;
-    reviewBtn.appendChild(icon('reviewLoop', 34));
+    reviewBtn.appendChild(icon('reviewLoop', 30));
     reviewBtn.appendChild(document.createTextNode('今日复习 · ' + reviewInfo.due.length));
   } else if (reviewInfo.done && reviewInfo.due.length === 0) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = true;
-    reviewBtn.appendChild(icon('check', 34));
+    reviewBtn.appendChild(icon('check', 30));
     reviewBtn.appendChild(document.createTextNode('今日复习 · 完成'));
   } else {
     reviewBtn.hidden = true;
@@ -418,14 +418,14 @@ export const mountHome: MountFn = (root, ctx) => {
   });
 
   const daily = () => ctx.go('daily');
-  const dailyBtn = h('button', { class: 'btn sc-home-sub-btn dy-open', type: 'button' }, icon('dailyFlame', 34), '每日修炼');
+  const dailyBtn = h('button', { class: 'btn sc-home-sub-btn dy-open', type: 'button' }, icon('dailyFlame', 30), '每日修炼');
   onTap(dailyBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'daily' });
     daily();
   });
 
-  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('compass', 34), '星火远征');
+  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('compass', 30), '星火远征');
   onTap(forestBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'forest' });
@@ -436,8 +436,8 @@ export const mountHome: MountFn = (root, ctx) => {
   const sparkRunBtn = h(
     'button',
     { class: 'btn sc-home-sub-btn sr-open', type: 'button', title: activeSparkRun ? `继续第 ${activeSparkRun.stage} 关星火奇遇` : '5 分钟 3 关轻肉鸽大冒险' },
-    icon('sparkle', 34),
-    activeSparkRun ? `星火奇遇 · 第${activeSparkRun.stage}关` : '星火奇遇',
+    icon('sparkle', 30),
+    activeSparkRun ? `星火奇遇·第${activeSparkRun.stage}关` : '星火奇遇',
   );
   onTap(sparkRunBtn, () => {
     ctx.audio.play('tap');
@@ -449,13 +449,13 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.audio.play('tap');
     guarded(() => ctx.go('setup', { mode }));
   };
-  const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('coopHands', 34), '双人合作');
+  const coopBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('coopHands', 30), '双人合作');
   onTap(coopBtn, () => { track({ e: 'entry', btn: 'coop' }); setup('coop'); });
-  const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('sliders', 34), '选题·选角色');
+  const duelSetupBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('sliders', 30), '选题·选角色');
   onTap(duelSetupBtn, () => { track({ e: 'entry', btn: 'duel-setup' }); setup('duel'); });
 
   const collection = () => openCollection(root, ctx, ctx.settings, 'p1', () => ctx.go('home'));
-  const roomBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('trophy', 34), '收藏室');
+  const roomBtn = h('button', { class: 'btn sc-home-sub-btn', type: 'button' }, icon('trophy', 30), '收藏室');
   onTap(roomBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'collection' });
@@ -614,11 +614,11 @@ export const mountHome: MountFn = (root, ctx) => {
         h('div', { class: 'sc-home-quick-row' }, soloBtn, duoBtn),
         h(
           'div',
-          { class: 'sc-home-sub-row' },
+          { class: 'sc-home-sub-row' + (!reviewBtn.hidden ? ' is-wide' : '') },
           duelSetupBtn,
           reviewBtn,
-          dailyBtn,
           sparkRunBtn,
+          dailyBtn,
           FEAT_EXPEDITION ? forestBtn : null,
           FEAT_COOP ? coopBtn : null,
           FEAT_COLLECTION ? roomBtn : null,

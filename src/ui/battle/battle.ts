@@ -539,9 +539,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (!ul) return;
     const rank = root.querySelector('.bt-hud-' + side + ' .bt-char-en');
     if (rank) rank.textContent = progress(ul.glory.total).rank;
-    const hud = root.querySelector('.bt-hud-' + side);
-    if (hud && ul.equipped.frame && ul.equipped.frame !== 'wood') {
-      hud.classList.add('hud-frame-' + ul.equipped.frame);
+    const hudHealth = root.querySelector('.bt-hud-' + side + ' .bt-health');
+    if (hudHealth && ul.equipped.frame && ul.equipped.frame !== 'wood') {
+      hudHealth.classList.add('hud-frame-' + ul.equipped.frame);
     }
     if (ul.equipped.title) {
       const tName = TITLES.find(t => t.id === ul.equipped.title)?.name;

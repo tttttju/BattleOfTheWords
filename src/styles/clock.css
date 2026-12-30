@@ -130,20 +130,26 @@
   fill: rgba(255, 255, 255, 0.72);
 }
 
-/* 对战题板（T04）：钟面在左，题干与选项在右；题干独占一行可换行，不再固定 60px 裁字 */
-.bt-question-panel.bt-panel-clock {
+/* 对战题板（T04）：钟面在左，题干与选项在右；题干独占一行可换行，不再固定 60px 裁字。
+   用 .bt-root .bt-question-panel.bt-panel-clock 提高权重，避免被后加载的 star-arena / battle-craft 覆盖 */
+.bt-root .bt-question-panel.bt-panel-clock {
   display: grid;
   grid-template-columns: 300px 1fr;
-  grid-template-rows: 56px auto 1fr;
+  grid-template-rows: 64px auto 1fr;
   column-gap: 24px;
   row-gap: 6px;
-  padding-bottom: 14px;
+  padding: 6px 24px 12px;
 }
-.bt-panel-clock .bt-panel-head {
+.bt-root .bt-question-panel.bt-panel-clock .bt-panel-head {
   grid-column: 1 / 3;
   grid-row: 1;
+  height: 64px;
 }
-.bt-panel-clock .bt-clock-slot {
+.bt-root .bt-question-panel.bt-panel-clock .bt-skip {
+  margin-top: -26px;
+  padding-top: 26px;
+}
+.bt-root .bt-question-panel.bt-panel-clock .bt-clock-slot {
   grid-column: 1;
   grid-row: 2 / 4;
   display: flex;
@@ -152,7 +158,7 @@
   min-width: 0;
   min-height: 0;
 }
-.bt-panel-clock .bt-prompt {
+.bt-root .bt-question-panel.bt-panel-clock .bt-prompt {
   grid-column: 2;
   grid-row: 2;
   display: block;
@@ -167,7 +173,7 @@
   overflow-wrap: break-word;
   text-align: center;
 }
-.bt-panel-clock .bt-options {
+.bt-root .bt-question-panel.bt-panel-clock .bt-options {
   grid-column: 2;
   grid-row: 3;
   align-self: end;
@@ -177,48 +183,55 @@
   grid-gap: 12px;
   gap: 12px;
 }
-.bt-panel-clock .bt-option {
-  padding: 0 32px 0 24px;
+.bt-root .bt-question-panel.bt-panel-clock .bt-option {
+  padding: 0 12px 0 48px;
 }
-.bt-panel-clock .bt-option::before {
+.bt-root .bt-question-panel.bt-panel-clock .bt-key {
+  left: 14px;
+  min-width: 26px;
+  padding: 2px 6px;
+  font-size: 18px;
+}
+.bt-root .bt-question-panel.bt-panel-clock .bt-option::before {
   left: 5px;
   width: 4px;
 }
-.bt-panel-clock .bt-option-copy {
+.bt-root .bt-question-panel.bt-panel-clock .bt-option-copy {
   font-size: 36px;
+  line-height: 1.25;
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.bt-panel-clock .bt-feedback {
+.bt-root .bt-question-panel.bt-panel-clock .bt-feedback {
   bottom: 6px;
 }
-.bt-panel-clock .bt-coop-combo-hint {
+.bt-root .bt-question-panel.bt-panel-clock .bt-coop-combo-hint {
   display: none;
 }
-.bt-question-panel.bt-panel-clock-double {
+.bt-root .bt-question-panel.bt-panel-clock-double {
   grid-template-columns: 536px 1fr;
   column-gap: 12px;
 }
-.bt-panel-clock-double .bt-prompt {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-prompt {
   font-size: 32px;
   line-height: 1.2;
   text-align: left;
 }
-.bt-panel-clock-double .bt-options {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-options {
   grid-gap: 10px;
   gap: 10px;
 }
-.bt-panel-clock-double .bt-option {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-option {
   padding: 0 5px 0 11px;
 }
-.bt-panel-clock-double .bt-option::before {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-option::before {
   left: 4px;
   width: 4px;
 }
-.bt-panel-clock-double .bt-key {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-key {
   display: none;
 }
-.bt-panel-clock-double .bt-option-copy {
+.bt-root .bt-question-panel.bt-panel-clock-double .bt-option-copy {
   font-size: 36px;
 }
 
@@ -355,49 +368,54 @@
   margin-top: 12px;
 }
 
-/* T06 看时间选钟面：对战四宫格选项（保持 440px 与另一侧对齐不挡底注，每格钟面 144px，整格 422×155px） */
-.bt-question-panel.bt-panel-clock-options {
-  height: 440px;
-  padding: 10px 20px 10px;
+/* T06 看时间选钟面：对战四宫格选项（保持 454px 与另一侧对齐不挡底注，每格钟面 144px，整格 422×158px） */
+.bt-root .bt-question-panel.bt-panel-clock-options {
+  height: 454px;
+  padding: 8px 20px 10px;
 }
-.bt-panel-clock-options .bt-panel-head {
-  height: 40px;
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-panel-head {
+  height: 50px;
 }
-.bt-panel-clock-options .bt-prompt.bt-prompt-clock-pick {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-skip {
+  margin-top: -40px;
+  padding-top: 40px;
+}
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-prompt.bt-prompt-clock-pick {
   height: 44px;
-  margin-top: 2px;
+  margin-top: 4px;
   font: 900 36px/44px var(--font-cn);
   text-align: center;
   white-space: nowrap;
 }
-.bt-panel-clock-options .bt-options {
-  height: 320px;
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-options {
+  height: 326px;
   margin-top: 6px;
   grid-gap: 10px;
   gap: 10px;
 }
-.bt-panel-clock-options .bt-option.bt-option-clock {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-option.bt-option-clock {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px 48px;
 }
-.bt-panel-clock-options .bt-option-clock .bt-option-copy {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-option-clock .bt-option-copy {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   height: 100%;
+  max-height: none;
   overflow: visible;
 }
-.bt-panel-clock-options .bt-option-clock .clock-face {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-option-clock .clock-face {
   width: 144px;
   height: 144px;
 }
-.bt-panel-clock-options .bt-feedback {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-feedback {
   bottom: 4px;
 }
-.bt-panel-clock-options .bt-coop-combo-hint {
+.bt-root .bt-question-panel.bt-panel-clock-options .bt-coop-combo-hint {
   display: none;
 }
 

@@ -252,9 +252,9 @@
 /* 中央典藏标题与主次按钮 */
 .sc-home-center {
   position: absolute;
-  left: 490px;
+  left: 460px;
   top: 136px;
-  width: 940px;
+  width: 1000px;
   z-index: 3;
   text-align: center;
 }
@@ -394,7 +394,7 @@
 .sc-home-char {
   position: absolute;
   bottom: 24px;
-  width: 470px;
+  width: 432px;
   height: 790px;
   z-index: 4;
   cursor: pointer;
@@ -424,16 +424,16 @@
   opacity: 0.86;
 }
 .sc-home-char-p1 {
-  left: 28px;
+  left: 20px;
   animation: sc-char-enter-l 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .sc-home-char-p2 {
-  right: 28px;
+  right: 20px;
   animation: sc-char-enter-r 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .sc-home-char-img {
   position: absolute;
-  left: 15px;
+  left: -4px;
   bottom: 72px;
   width: 440px;
   height: 590px;
@@ -705,6 +705,16 @@
 }
 .sc-study-grades {
   grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-gap: 8px;
+}
+.sc-setup .sc-study-grades .chip.sc-study-pick {
+  padding: 4px 2px;
+  letter-spacing: -0.04em;
+}
+.sc-setup .sc-study-grades .chip.sc-study-pick.on::before {
+  content: '✓';
+  margin-right: 1px;
+  font-size: 26px;
 }
 .sc-study-terms {
   grid-template-columns: repeat(4, minmax(0, 1fr));

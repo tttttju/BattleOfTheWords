@@ -717,7 +717,7 @@ html.low-fx .ul-spark-dot {
 
 .ul-banner {
   position: fixed;
-  top: 28px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 980;
@@ -733,7 +733,7 @@ html.low-fx .ul-spark-dot {
 }
 .ul-banner.is-out {
   opacity: 0;
-  transform: translateX(-50%) translateY(-16px);
+  transform: translateX(-50%) translateY(16px);
 }
 
 .ul-quest-entry {
@@ -830,13 +830,15 @@ html.low-fx .ul-spark-dot {
 .ul-title-pill {
   display: inline-block;
   margin-left: 12px;
-  padding: 4px 14px;
+  padding: 6px 16px;
   border-radius: 999px;
   background: rgba(255, 218, 110, 0.22);
   border: 1px solid rgba(255, 218, 110, 0.6);
   color: #ffe699;
   font-style: normal;
   font-size: 26px;
+  line-height: 1.25;
+  vertical-align: 6px;
 }
 .ul-tabs-wrap {
   flex-wrap: wrap;

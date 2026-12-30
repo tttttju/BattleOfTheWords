@@ -1057,7 +1057,9 @@ html.academy .sc-home-sub-btn.sr-open {
 }
 
 .fr-head .fr-spark-open {
-  width: 240px;
+  width: auto;
+  min-width: 204px;
+  padding: 0 22px;
   margin-right: 12px;
   color: #ffe694;
   border-color: #f2be49;

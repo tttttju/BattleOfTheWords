@@ -209,10 +209,10 @@ export const mountForest: MountFn = (root, ctx, params) => {
   root.appendChild(storyLayer);
   renderStory();
   map.append(
-    h('div', { class: 'fr-head cn-strong' }, back,
+    h('div', { class: 'fr-head cn-strong' },
+      h('div', { class: 'fr-head-left' }, back, guideButton(root, ctx, 'forest', { get level() { return Math.max(0, level); } })),
       heading,
-      h('div', { class: 'fr-head-right' }, sparkRunBtn, storyBtn, h('span', null, '★ ' + total + ' / ' + FOREST.length * 3))),
-    guideButton(root, ctx, 'forest', { get level() { return Math.max(0, level); } }),
+      h('div', { class: 'fr-head-right' }, sparkRunBtn, storyBtn, h('span', { class: 'fr-star-count' }, '★ ' + total + ' / ' + FOREST.length * 3))),
     ...nodes, prev, more,
     h('div', { class: 'fr-info' },
       h('div', { class: 'fr-info-copy' }, title, goal, tasks),

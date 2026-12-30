@@ -107,11 +107,14 @@ html.low-fx .fx-ambient-canvas {
   box-shadow: none;
 }
 .sc-home-review {
-  min-width: 170px;
-  margin: 7px 9px;
+  min-width: 148px;
+  margin: 6px 5px;
   border: 1.5px solid var(--gold);
   background: var(--panel-2);
   color: var(--gold);
+}
+.sc-home-sub-row.is-wide .sc-home-review {
+  margin: 6px 4px;
 }
 
 /* 顶部工具坞与世界切换：去掉厚底边与扫光，当前主题用细线与选中标记 */
@@ -312,6 +315,16 @@ html.low-fx .sc-result-band .ul-banner {
 }
 
 /* V09：让成绩卡在 516px 内容纳错题区——立绘与主要字段再收一档 */
+.sc-result .sc-score-pose {
+  min-height: 256px;
+}
+.sc-result .cl-gain .sc-score-pose {
+  min-height: 300px;
+}
+.sc-result .sc-score-win .sc-score-who,
+.sc-result .sc-score-win .sc-score-name {
+  margin-right: 168px;
+}
 .sc-result .sc-score-img {
   width: 210px;
   height: 200px;
@@ -331,7 +344,7 @@ html.low-fx .sc-result-band .ul-banner {
   height: 208px;
 }
 .sc-result-sub {
-  margin-top: 0;
+  margin-top: 6px;
   padding: 4px 32px;
 }
 .sc-result:not(.fr-result) .sc-result-big {
@@ -358,8 +371,11 @@ html.low-fx .sc-result-band .ul-banner {
 .sc-result .sc-score-card .sc-miss-row .sc-miss-grid {
   flex: 1;
   min-width: 0;
-  max-height: 64px; /* 错题区可视高约 76px − 区块上内距 12px：单行错词完整可见，更多在卡内下滑 */
+  max-height: 118px; /* 516px 卡内立绘区收至 256px 后，错题区可完整展示 2 行（4 词），更多在卡内下滑 */
   overflow-y: auto;
+}
+.sc-result .sc-score-card.cl-gain .sc-miss-row .sc-miss-grid {
+  max-height: 76px;
 }
 /* 截图返修：零答题空态盒在 516px 卡内也要完整可见（原 20px 内距 + 32px 字超高 30px） */
 .sc-result .sc-score-card .sc-miss-empty {
@@ -385,4 +401,12 @@ html.low-fx .sc-result-band .ul-banner {
   font-size: 24px;
   font-weight: 800;
   pointer-events: none;
+}
+/* 2 列错题网格中提示条必须跨满两列且置底，避免负上边距压住首行错词 */
+.sc-miss-grid.is-overflow::after {
+  grid-column: 1 / -1;
+  bottom: 0;
+  margin: 4px auto 0;
+  padding: 3px 16px;
+  font-size: 22px;
 }
