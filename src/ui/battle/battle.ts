@@ -19,9 +19,9 @@ import { GUARD_HP, GUARD_MS } from '../../core/battle/heroes';
 import { guideFor } from '../../core/guide/guide';
 import { guideButton } from '../common/guide';
 import { stageView } from '../../core/modes/forest';
-import chestArt from './chest.svg';
+import chestArt from '../../assets/coop/starlight-chest.webp';
 import { actionCounts, finishTrial } from '../../core/modes/trial';
-import dragonArt from './cloud-dragon.svg';
+import dragonArt from '../../assets/coop/cloud-dragon.webp';
 import { DRAGON_SOLO_STAGES, DRAGON_STAGES, dragonTask } from '../../core/battle/dragon';
 import { trait } from '../../core/battle/heroes';
 import { isStarDuel, moveName } from './star-duel';
@@ -311,6 +311,7 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
       h('div', { class: 'bt-coop-demon-light' }),
     );
     if (model) coopDemon.classList.add('lg-chief');
+    else if (art) coopDemon.classList.add('bt-coop-figurine');
     arena.appendChild(coopDemon);
   }
   const p1 = makePanel('p1', chars.p1, params, isCoop, shortcutLabels.p1); const p2 = makePanel('p2', chars.p2, params, isCoop, shortcutLabels.p2);

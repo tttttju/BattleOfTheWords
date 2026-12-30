@@ -460,9 +460,23 @@
   border: 6px double #a6faff;
   box-shadow: inset 0 0 52px #70ecff, 0 0 20px #75abff;
 }
+.bt-coop-figurine .bt-coop-demon-stage { bottom: 16px; }
+.bt-coop-figurine .bt-coop-demon-img { object-position: center bottom; }
+.bt-coop-figurine::before {
+  content: '';
+  position: absolute;
+  width: 94%;
+  height: 62px;
+  bottom: 0;
+  left: 3%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(23, 12, 37, 0.7), transparent 70%);
+}
+.bt-coop-figurine .bt-coop-demon-hitimg { filter: brightness(1.23) saturate(1.45); }
+.bt-coop-figurine .bt-coop-demon-down { filter: saturate(.5); }
 .bt-dragon [data-stage="2"] .bt-coop-demon-stage::after,
 .bt-dragon [data-stage="3"] .bt-coop-demon-stage::after {
-  top: 324px; left: 172px; width: 56px; height: 56px;
+  top: 284px; left: 172px; width: 56px; height: 56px;
   box-shadow: 0 0 32px 15px #bc85ff;
 }
 .bt-dragon [data-stage="3"] .bt-coop-demon-stage::after {
@@ -490,7 +504,7 @@
   position: absolute;
   z-index: 6;
   left: 130px;
-  top: 282px;
+  top: 242px;
   width: 140px;
   height: 140px;
   border-radius: 50%;

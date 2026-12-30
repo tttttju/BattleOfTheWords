@@ -41,8 +41,8 @@ import {
 } from '../../core/progression/unlocks';
 import { SUBJECT_LABELS, type BattleParams, type CoopSummary, type Subject } from '../../core/types';
 import { PETS } from '../../data/unlock-catalog';
-import chestArt from '../battle/chest.svg';
-import dragonArt from '../battle/cloud-dragon.svg';
+import chestArt from '../../assets/coop/starlight-chest.webp';
+import dragonArt from '../../assets/coop/cloud-dragon.webp';
 import { backButton } from '../common/back-button';
 import { h, onTap } from '../common/dom';
 import { guideButton } from '../common/guide';
