@@ -11,24 +11,26 @@ const MAX_START_SEC = 300; // 超过 5 分钟视为挂机，不计入开局耗�
 const MAX_ERR_MSG = 120;
 const UNASSIGNED_PID = 'unassigned';
 
-export type MetricAfterAction = 'rematch' | 'review' | 'setup' | 'home' | 'next';
+export type MetricAfterAction = 'rematch' | 'review' | 'setup' | 'home' | 'next' | 'swap-hero' | 'next-pack';
 
 type MetricEventBody =
-  | { e: 'open' }
+  | { e: 'open'; ver?: string }
   | { e: 'home' }
   | { e: 'screen'; name: string; from: string | null }
   | { e: 'entry'; btn: string }
-  | { e: 'start'; mode: string; subject: string; ai: boolean; quick: boolean }
+  | { e: 'start'; mode: string; subject: string; ai: boolean; quick: boolean; pack?: string; src?: string }
   | { e: 'first-q' }
   | {
       e: 'end'; mode: string; ms: number; done: boolean; acc: [number, number]; missed: number;
       reason?: string; winner?: 0 | 1 | null; heroes?: [string, string]; dur?: string; sec?: number;
       ai?: string | null; sudden?: boolean;
+      answered?: [number, number]; aiTakeover?: boolean;
       /** M01 机制观测字段：跳过与连跳、护盾/红血翻盘、合作倒地旁观时长、匿名/公平与双人作答数差 */
       skips?: number; maxSkipStreak?: number; comeback?: boolean; downWaitMs?: number;
       anon?: boolean; fair?: boolean; ansGap?: number;
     }
   | { e: 'after'; act: MetricAfterAction }
+  | { e: 'feature'; name: string; act: string; detail?: string }
   | { e: 'daily-stamp' }
   | { e: 'backup'; dir: 'out' | 'in' | 'export'; kind?: string }
   | { e: 'guide'; step: string; act: 'show' | 'done' | 'skip' }
@@ -124,6 +126,7 @@ const VALID_EVENTS = new Set([
   'first-q',
   'end',
   'after',
+  'feature',
   'daily-stamp',
   'backup',
   'guide',
@@ -220,6 +223,10 @@ export function clearEvents(): void {
   removeKey(METRICS_KEY);
 }
 
+function currentBuildHash(): string {
+  return typeof __BUILD_HASH__ === 'undefined' ? 'dev' : __BUILD_HASH__;
+}
+
 export function track(ev: MetricEventInput, now = Date.now()): void {
   try {
     const events = currentEvents();
@@ -227,6 +234,9 @@ export function track(ev: MetricEventInput, now = Date.now()): void {
     if (copy.pid === undefined) {
       const cur = loadCurrentUser();
       if (cur) copy.pid = pidForName(userProfileName(cur));
+    }
+    if (copy.e === 'open' && copy.ver === undefined) {
+      copy.ver = currentBuildHash();
     }
     if (copy.e === 'err' && typeof copy.msg === 'string' && copy.msg.length > MAX_ERR_MSG) {
       copy.msg = copy.msg.slice(0, MAX_ERR_MSG);

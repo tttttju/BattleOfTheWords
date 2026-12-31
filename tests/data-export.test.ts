@@ -127,6 +127,9 @@ describe('游戏数据记录与导出（F09）', () => {
     expect(pkg.schema).toBe(2);
     expect(pkg.appVersion).toBeTruthy();
     expect(pkg.build).toBe('full');
+    expect(typeof pkg.buildHash).toBe('string');
+    expect(pkg.buildHash.length).toBeGreaterThan(0);
+    expect(pkg.edition).toBe('full');
     expect(pkg.install.id).toBe(install.id);
     expect(pkg.install.salt).toBeUndefined();
     expect(Object.keys(pkg.mastery.profiles)).toEqual([pidForName('小明', install)]);

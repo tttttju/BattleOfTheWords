@@ -5,10 +5,15 @@ import { ensureInstall, pidForName, type InstallInfo } from './install';
 import { loadMatchLogs, packIdFor, type MatchLog } from './match-log';
 import { loadEvents, summarize, formatSummaryText, type MetricEvent, type MetricSummary } from './metrics';
 import { loadMastery, type L7Check, type MasteryStore } from '../learning/mastery';
+import { EDITION } from '../platform/features';
 import { utf8Bytes } from '../platform/zip';
 
 export const ANALYSIS_SCHEMA = 2;
 export const APP_VERSION = '0.1.0';
+
+function currentBuildHash(): string {
+  return typeof __BUILD_HASH__ === 'undefined' ? 'dev' : __BUILD_HASH__;
+}
 
 export interface AnalysisUnitSummary {
   k: string;
@@ -35,6 +40,8 @@ export interface AnalysisPackage {
   schema: number;
   appVersion: string;
   build: 'full' | 'lite';
+  buildHash?: string;
+  edition?: string;
   exportedAt: number;
   days: number;
   install: { id: string };
@@ -52,6 +59,8 @@ export interface BuildInput {
   days: number;
   includeAnswers: boolean;
   build: 'full' | 'lite';
+  buildHash?: string;
+  edition?: string;
   install: InstallInfo;
   events: readonly MetricEvent[];
   matches: readonly MatchLog[];
@@ -160,6 +169,8 @@ export function buildAnalysisPackageData(input: BuildInput): AnalysisPackage {
     schema: ANALYSIS_SCHEMA,
     appVersion: APP_VERSION,
     build: input.build,
+    buildHash: input.buildHash || currentBuildHash(),
+    edition: input.edition || EDITION,
     exportedAt: input.now,
     days: input.days > 0 ? input.days : 0,
     install: { id: input.install.id },

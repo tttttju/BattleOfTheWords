@@ -73,19 +73,27 @@ function mergeProfileAgg(prev, next) {
   };
 }
 
+function normTag(v, fallback = 'legacy') {
+  return typeof v === 'string' && v.trim() ? v.trim() : fallback;
+}
+
 export function normalizeInput(obj) {
   if (!obj || typeof obj !== 'object') return null;
   if (Array.isArray(obj)) {
     return {
       kind: 'metrics', schema: 1, installId: 'legacy', exportedAt: 0,
+      buildHash: 'legacy', edition: 'legacy',
       events: obj, matches: [], daily: {}, mastery: null,
     };
   }
+  const buildHash = normTag(obj.buildHash);
+  const edition = normTag(obj.edition);
   if (obj.kind === 'analysis' && (obj.schema === 1 || obj.schema === 2)) {
     const installId = (obj.install && obj.install.id) || 'unknown';
     return {
       kind: 'analysis', schema: obj.schema, installId,
       exportedAt: num(obj.exportedAt),
+      buildHash, edition,
       events: Array.isArray(obj.metrics) ? obj.metrics : [],
       matches: Array.isArray(obj.matches) ? obj.matches : [],
       daily: obj.daily && typeof obj.daily === 'object' ? obj.daily : {},
@@ -97,6 +105,7 @@ export function normalizeInput(obj) {
       kind: 'metrics', schema: num(obj.v) || 1,
       installId: (obj.install && obj.install.id) || obj.installId || 'legacy',
       exportedAt: num(obj.exportedAt),
+      buildHash, edition,
       events: Array.isArray(obj.events) ? obj.events : [],
       matches: [], daily: {}, mastery: obj.mastery || null,
     };
@@ -107,6 +116,7 @@ export function normalizeInput(obj) {
       kind: 'analysis', schema: obj.schema,
       installId: obj.installId || (obj.install && obj.install.id) || 'unknown',
       exportedAt: num(obj.exportedAt),
+      buildHash, edition,
       events: Array.isArray(obj.events) ? obj.events : Array.isArray(obj.metrics) ? obj.metrics : [],
       matches: Array.isArray(obj.matches) ? obj.matches : [],
       daily: obj.daily && typeof obj.daily === 'object' ? obj.daily : {},
@@ -126,6 +136,7 @@ export function mergePackages(inputs) {
   const dailyByInstall = {};
   const masteryByInstall = {};
   const installIds = new Set();
+  const builds = [];
   let packages = 0;
   let skippedDuplicates = 0;
 
@@ -140,6 +151,14 @@ export function mergePackages(inputs) {
     pkgKeys.add(pk);
     packages += 1;
     installIds.add(p.installId);
+    builds.push({
+      installId: p.installId,
+      buildHash: p.buildHash || 'legacy',
+      edition: p.edition || 'legacy',
+      exportedAt: p.exportedAt,
+      events: p.events.length,
+      matches: p.matches.length,
+    });
     for (let j = 0; j < p.events.length; j++) {
       const ev = p.events[j];
       if (!ev || typeof ev !== 'object') continue;
@@ -199,6 +218,7 @@ export function mergePackages(inputs) {
     matchInstallMap,
     dailyByInstall,
     masteryByInstall,
+    builds,
   };
 }
 
@@ -421,11 +441,112 @@ export function analyzeData(merged) {
     afterActs,
   };
 
-  // —— 逐题、干扰项、计时 ——
+  // —— 构建版本摘要 ——
+  const buildMap = {};
+  const rawBuilds = Array.isArray(merged.builds) ? merged.builds : [];
+  for (let i = 0; i < rawBuilds.length; i++) {
+    const b = rawBuilds[i];
+    const buildHash = normTag(b && b.buildHash);
+    const edition = normTag(b && b.edition);
+    const bk = buildHash + '|' + edition;
+    if (!buildMap[bk]) buildMap[bk] = { buildHash, edition, packages: 0, installs: new Set(), events: 0, matches: 0 };
+    const rec = buildMap[bk];
+    rec.packages += 1;
+    if (b && b.installId) rec.installs.add(b.installId);
+    rec.events += num(b && b.events);
+    rec.matches += num(b && b.matches);
+  }
+  const openVersions = {};
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (ev.e === 'open') {
+      const ver = normTag(ev.ver);
+      openVersions[ver] = (openVersions[ver] || 0) + 1;
+    }
+  }
+  const builds = {
+    packages: Object.keys(buildMap).map(k => {
+      const r = buildMap[k];
+      return {
+        buildHash: r.buildHash,
+        edition: r.edition,
+        packages: r.packages,
+        installs: r.installs.size,
+        events: r.events,
+        matches: r.matches,
+      };
+    }).sort((a, b) => b.packages - a.packages || a.buildHash.localeCompare(b.buildHash) || a.edition.localeCompare(b.edition)),
+    openVersions,
+  };
+
+  // —— 秒退归因（≤15 秒退局） ——
+  const QUICK_EXIT_MS = 15000;
+  const qeState = {};
+  const qeByEntry = {};
+  const ensureQeEntry = (entry) => {
+    if (!qeByEntry[entry]) qeByEntry[entry] = { entry, starts: 0, quickExits: 0, zeroAnswerExits: 0 };
+    return qeByEntry[entry];
+  };
+  let qeTotalStarts = 0;
+  let qeTotalQuickExits = 0;
+  let qeZeroAnswerExits = 0;
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const pid = typeof ev.pid === 'string' && ev.pid.trim() ? ev.pid.trim() : '_default';
+    if (!qeState[pid]) qeState[pid] = { lastTs: null, day: null, pendingStart: null };
+    const st = qeState[pid];
+    const dk = dayKeyOf(num(ev.t));
+    if (ev.e === 'open' || st.day !== dk || (st.lastTs !== null && num(ev.t) - st.lastTs >= SESSION_GAP_MS)) {
+      st.day = dk;
+      st.pendingStart = null;
+    }
+    st.lastTs = num(ev.t);
+    if (ev.e === 'start') {
+      const src = typeof ev.src === 'string' && ev.src.trim() ? ev.src.trim() : '';
+      const entry = src || ((ev.quick ? 'quick:' : 'setup:') + (ev.mode || 'unknown'));
+      ensureQeEntry(entry).starts += 1;
+      qeTotalStarts += 1;
+      st.pendingStart = { entry, mode: ev.mode || 'unknown', t: num(ev.t) };
+    } else if (ev.e === 'end') {
+      let entry = st.pendingStart ? st.pendingStart.entry : '';
+      if (!entry) {
+        entry = 'unknown:' + (ev.mode || 'unknown');
+        ensureQeEntry(entry).starts += 1;
+        qeTotalStarts += 1;
+      }
+      st.pendingStart = null;
+      if (!ev.done && num(ev.ms) <= QUICK_EXIT_MS) {
+        const rec = ensureQeEntry(entry);
+        rec.quickExits += 1;
+        qeTotalQuickExits += 1;
+        if (Array.isArray(ev.answered) && ev.answered.length >= 2 && num(ev.answered[0]) + num(ev.answered[1]) === 0) {
+          rec.zeroAnswerExits += 1;
+          qeZeroAnswerExits += 1;
+        }
+      }
+    }
+  }
+  const quickExits = {
+    thresholdMs: QUICK_EXIT_MS,
+    totalStarts: qeTotalStarts,
+    totalQuickExits: qeTotalQuickExits,
+    zeroAnswerExits: qeZeroAnswerExits,
+    quickExitRate: pct(qeTotalQuickExits, qeTotalStarts),
+    byEntry: Object.keys(qeByEntry).map(k => {
+      const r = qeByEntry[k];
+      return { ...r, rate: pct(r.quickExits, r.starts) };
+    }).sort((a, b) => b.quickExits - a.quickExits || b.starts - a.starts || a.entry.localeCompare(b.entry)),
+  };
+
+  // —— 逐题、干扰项、计时（仅统计真人作答，过滤 AI 侧并单独做真人 vs AI 对照） ——
   const players = {};
   const itemMap = {};
   const distractorMap = {};
   const timingMap = {};
+  const humanVsAiRaw = {
+    human: { total: 0, correct: 0, wrong: 0, timeout: 0, skip: 0, rtSum: 0, rtN: 0 },
+    ai: { total: 0, correct: 0, wrong: 0, timeout: 0, skip: 0, rtSum: 0, rtN: 0 },
+  };
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i];
     const answers = Array.isArray(m.answers) ? m.answers : [];
@@ -438,6 +559,18 @@ export function analyzeData(merged) {
       const rt = num(a[4]);
       const res = num(a[5]);
       if (!key) continue;
+      const isAiSide = Boolean(m.cfg && m.cfg.ai) && side === 1;
+      const cmp = isAiSide ? humanVsAiRaw.ai : humanVsAiRaw.human;
+      cmp.total += 1;
+      if (res === 0) cmp.correct += 1;
+      else if (res === 1) cmp.wrong += 1;
+      else if (res === 2) cmp.timeout += 1;
+      else if (res === 3) cmp.skip += 1;
+      if (res === 0 || res === 1) {
+        cmp.rtSum += rt;
+        cmp.rtN += 1;
+      }
+      if (isAiSide) continue;
       const pid = m.players && m.players[side] ? m.players[side].pid : '?';
       if (!players[pid]) players[pid] = { answered: 0, correct: 0 };
       players[pid].answered += 1;
@@ -472,6 +605,19 @@ export function analyzeData(merged) {
       }
     }
   }
+  const finalizeAnswerSide = (b) => ({
+    total: b.total,
+    correct: b.correct,
+    wrong: b.wrong,
+    timeout: b.timeout,
+    skip: b.skip,
+    acc: pct(b.correct, b.total),
+    avgRt: b.rtN ? Math.round(b.rtSum / b.rtN) : null,
+  });
+  const answerComparison = {
+    human: finalizeAnswerSide(humanVsAiRaw.human),
+    ai: finalizeAnswerSide(humanVsAiRaw.ai),
+  };
   const pidList = Object.keys(players);
   const accList = pidList.map(p => players[p].answered ? players[p].correct / players[p].answered : 0);
   const medAcc = accList.length ? median(accList) : 0;
@@ -482,10 +628,12 @@ export function analyzeData(merged) {
     for (let j = 0; j < answers.length; j++) {
       const a = answers[j];
       if (!Array.isArray(a) || a.length < 10) continue;
+      const side = a[1] === 1 ? 1 : 0;
+      if (Boolean(m.cfg && m.cfg.ai) && side === 1) continue;
       const key = String(a[2] || '');
       const it = itemMap[key];
       if (!it) continue;
-      const pid = m.players && m.players[a[1] === 1 ? 1 : 0] ? m.players[a[1] === 1 ? 1 : 0].pid : '?';
+      const pid = m.players && m.players[side] ? m.players[side].pid : '?';
       const isHigh = highPids.has(pid);
       if (isHigh) {
         it.hiN += 1;
@@ -623,6 +771,50 @@ export function analyzeData(merged) {
   coop.modes = Object.keys(coop.byMode).map(k => ({
     ...coop.byMode[k], clearRate: pct(coop.byMode[k].cleared, coop.byMode[k].games),
   }));
+
+  // —— 合作单刷观测（coop / dragon 完赛局中 P2 零作答与 AI 托管） ——
+  const coopSoloByMode = {};
+  let coopSoloDoneGames = 0;
+  let coopSoloP2ZeroGames = 0;
+  let coopSoloAiTakeoverGames = 0;
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (ev.e !== 'end' || !ev.done) continue;
+    if (ev.mode !== 'coop' && ev.mode !== 'dragon') continue;
+    coopSoloDoneGames += 1;
+    if (!coopSoloByMode[ev.mode]) {
+      coopSoloByMode[ev.mode] = { mode: ev.mode, doneGames: 0, p2ZeroGames: 0, aiTakeoverGames: 0 };
+    }
+    const rec = coopSoloByMode[ev.mode];
+    rec.doneGames += 1;
+    const hasAnswered = Array.isArray(ev.answered) && ev.answered.length >= 2;
+    const p2Zero = hasAnswered
+      ? num(ev.answered[1]) === 0
+      : Array.isArray(ev.acc) && ev.acc.length >= 2 && num(ev.acc[1]) === 0;
+    if (p2Zero) {
+      coopSoloP2ZeroGames += 1;
+      rec.p2ZeroGames += 1;
+    }
+    if (ev.aiTakeover === true) {
+      coopSoloAiTakeoverGames += 1;
+      rec.aiTakeoverGames += 1;
+    }
+  }
+  const coopSolo = {
+    doneGames: coopSoloDoneGames,
+    p2ZeroGames: coopSoloP2ZeroGames,
+    p2ZeroRate: pct(coopSoloP2ZeroGames, coopSoloDoneGames),
+    aiTakeoverGames: coopSoloAiTakeoverGames,
+    aiTakeoverRate: pct(coopSoloAiTakeoverGames, coopSoloDoneGames),
+    modes: Object.keys(coopSoloByMode).sort().map(k => {
+      const r = coopSoloByMode[k];
+      return {
+        ...r,
+        p2ZeroRate: pct(r.p2ZeroGames, r.doneGames),
+        aiTakeoverRate: pct(r.aiTakeoverGames, r.doneGames),
+      };
+    }),
+  };
 
   // —— 记忆曲线 ——
   const targets = [0.6, 0.75, 0.82, 0.88, 0.92, 0.96];
@@ -1026,12 +1218,16 @@ export function analyzeData(merged) {
     retention,
     funnel,
     postGame,
+    builds,
+    quickExits,
+    answerComparison,
     items,
     distractors,
     timing: timingGroups,
     balance,
     aiCalibration,
     coop,
+    coopSolo,
     memory,
     growth,
     learning,
@@ -1060,6 +1256,20 @@ export function renderMarkdown(report) {
   if (!report.topActions.length) lines.push('暂无明显问题（样本不足或指标正常）。');
   report.topActions.forEach((a, i) => lines.push(`${i + 1}. ${a.text}`));
   lines.push('');
+  lines.push('## 构建版本摘要');
+  lines.push('');
+  if (report.builds && report.builds.packages.length) {
+    lines.push(mdTable(
+      ['buildHash', 'edition', '分析包数', '装机数', '事件数', '对局数'],
+      report.builds.packages.map(b => [b.buildHash, b.edition, b.packages, b.installs, b.events, b.matches]),
+    ));
+  } else {
+    lines.push('暂无分析包版本信息。');
+  }
+  if (report.builds && Object.keys(report.builds.openVersions || {}).length) {
+    lines.push(`- 启动事件版本分布（open.ver）：${JSON.stringify(report.builds.openVersions)}`);
+  }
+  lines.push('');
   lines.push('## 留存与习惯');
   lines.push('');
   lines.push(`- 活跃天数：${report.retention.activeDays} 天｜近 7 天活跃 ${report.retention.weekActive} 天（北极星达成率 ${report.retention.northStarRate ?? '—'}%）`);
@@ -1071,6 +1281,18 @@ export function renderMarkdown(report) {
   lines.push(`- 打开→首题耗时 P50/P90：${report.funnel.startDelayP50 ?? '—'} / ${report.funnel.startDelayP90 ?? '—'} 秒`);
   lines.push(`- 入口点击：${JSON.stringify(report.funnel.entryCounts)}`);
   lines.push(`- 页面访问：${JSON.stringify(report.funnel.screenCounts)}`);
+  lines.push('');
+  lines.push('## 秒退归因（≤15 秒退局）');
+  lines.push('');
+  if (report.quickExits) {
+    lines.push(`- 总开局 ${report.quickExits.totalStarts} 局｜秒退 ${report.quickExits.totalQuickExits} 局（秒退率 ${report.quickExits.quickExitRate ?? '—'}%${report.quickExits.zeroAnswerExits ? '，其中 0 题秒退 ' + report.quickExits.zeroAnswerExits + ' 局' : ''}）`);
+    if (report.quickExits.byEntry.length) {
+      lines.push(mdTable(
+        ['入口', '开局数', '秒退数', '秒退率'],
+        report.quickExits.byEntry.map(e => [e.entry, e.starts, e.quickExits, e.rate !== null ? e.rate + '%' : '—']),
+      ));
+    }
+  }
   lines.push('');
   lines.push('## 局后行为');
   lines.push('');
@@ -1092,7 +1314,21 @@ export function renderMarkdown(report) {
     ));
   }
   lines.push('');
-  lines.push('## 题目难度');
+  lines.push('## 真人 vs AI 答题对照');
+  lines.push('');
+  if (report.answerComparison) {
+    const h = report.answerComparison.human;
+    const a = report.answerComparison.ai;
+    lines.push(mdTable(
+      ['答题方', '总题数', '答对', '正确率', '平均反应时(ms)'],
+      [
+        ['真人', h.total, h.correct, h.acc !== null ? h.acc + '%' : '—', h.avgRt ?? '—'],
+        ['AI', a.total, a.correct, a.acc !== null ? a.acc + '%' : '—', a.avgRt ?? '—'],
+      ],
+    ));
+  }
+  lines.push('');
+  lines.push('## 题目难度（仅真人作答）');
   lines.push('');
   lines.push(mdTable(['题目', '作答', '正确率', '平均反应时(ms)', '超时率', '区分度'], report.items.slice(0, 15).map(it => [it.key, it.n, Math.round(it.acc * 100) + '%', it.avgRt ?? '—', Math.round(it.timeoutRate * 100) + '%', it.discrimination ?? '—'])));
   lines.push('');
@@ -1125,6 +1361,18 @@ export function renderMarkdown(report) {
   lines.push('');
   lines.push(`- 共 ${report.coop.games} 局，通关率 ${report.coop.clearRate ?? '—'}%`);
   lines.push(mdTable(['模式', '局数', '通关率'], report.coop.modes.map(m => [m.mode, m.games, m.clearRate + '%'])));
+  lines.push('');
+  lines.push('## 合作单刷观测');
+  lines.push('');
+  if (report.coopSolo) {
+    lines.push(`- 合作/巨龙完赛 ${report.coopSolo.doneGames} 局｜P2 零作答 ${report.coopSolo.p2ZeroGames} 局（${report.coopSolo.p2ZeroRate ?? '—'}%）｜AI 托管 ${report.coopSolo.aiTakeoverGames} 局（${report.coopSolo.aiTakeoverRate ?? '—'}%）`);
+    if (report.coopSolo.modes.length) {
+      lines.push(mdTable(
+        ['模式', '完赛局数', 'P2 零作答', '单刷占比', 'AI 托管'],
+        report.coopSolo.modes.map(m => [m.mode, m.doneGames, m.p2ZeroGames, m.p2ZeroRate !== null ? m.p2ZeroRate + '%' : '—', m.aiTakeoverGames]),
+      ));
+    }
+  }
   lines.push('');
   lines.push('## 记忆曲线');
   lines.push('');
@@ -1227,6 +1475,15 @@ export function renderHtml(report) {
   const itemRows = report.items.slice(0, 30).map(it => [it.key, it.n, Math.round(it.acc * 100) + '%', it.avgRt ?? '—', Math.round(it.timeoutRate * 100) + '%', it.discrimination ?? '—']);
   const distRows = report.distractors.slice(0, 20).map(d => [d.key, d.distractor, d.n]);
   const errRows = report.stability.errors.map(e => [e.msg, e.n]);
+  const buildRows = (report.builds && report.builds.packages ? report.builds.packages : []).map(b => [b.buildHash, b.edition, b.packages, b.installs, b.events, b.matches]);
+  const quickExitRows = (report.quickExits && report.quickExits.byEntry ? report.quickExits.byEntry : []).map(e => [e.entry, e.starts, e.quickExits, e.rate !== null ? e.rate + '%' : '—']);
+  const cmpHuman = report.answerComparison ? report.answerComparison.human : { total: 0, correct: 0, acc: null, avgRt: null };
+  const cmpAi = report.answerComparison ? report.answerComparison.ai : { total: 0, correct: 0, acc: null, avgRt: null };
+  const cmpRows = [
+    ['真人', cmpHuman.total, cmpHuman.correct, cmpHuman.acc !== null ? cmpHuman.acc + '%' : '—', cmpHuman.avgRt ?? '—'],
+    ['AI', cmpAi.total, cmpAi.correct, cmpAi.acc !== null ? cmpAi.acc + '%' : '—', cmpAi.avgRt ?? '—'],
+  ];
+  const coopSoloRows = (report.coopSolo && report.coopSolo.modes ? report.coopSolo.modes : []).map(m => [m.mode, m.doneGames, m.p2ZeroGames, m.p2ZeroRate !== null ? m.p2ZeroRate + '%' : '—', m.aiTakeoverGames]);
   const meta = report.meta;
   return `<!doctype html>
 <html lang="zh-CN">
@@ -1271,6 +1528,10 @@ ${svgBars('记忆曲线：各档位正确率', memoryItems, { color: '#c58cff', 
 <section class="card"><h2>合作 / 巨龙</h2><p class="note">共 ${report.coop.games} 局，通关率 ${report.coop.clearRate ?? '—'}%<br>${report.coop.modes.map(m => escHtml(m.mode + '：' + m.games + ' 局 / ' + m.clearRate + '%')).join('；') || '暂无'}</p></section>
 <section class="card"><h2>成长节奏</h2><p class="note">档案 ${report.growth.profiles} 个｜均练习 ${report.growth.avgDays ?? '—'} 天｜均题数 ${report.growth.avgItems ?? '—'}｜已掌握 ${report.growth.mastered}｜待复习 ${report.growth.due}</p></section>
 <section class="card"><h2>稳定性</h2><p class="note">FPS P10：${report.stability.perfP10 ?? '—'}｜语音缺失事件 ${report.stability.audioSpeechNone}｜音频片段缺失 ${report.stability.audioClipMiss}</p></section>
+<section class="card"><h2>构建版本摘要</h2>${htmlTable(['buildHash', 'edition', '包数', '装机', '事件', '对局'], buildRows)}${report.builds && Object.keys(report.builds.openVersions || {}).length ? '<p class="note">open.ver：' + escHtml(JSON.stringify(report.builds.openVersions)) + '</p>' : ''}</section>
+<section class="card"><h2>真人 vs AI 答题对照</h2>${htmlTable(['答题方', '总题数', '答对', '正确率', '均反应时(ms)'], cmpRows)}<p class="note">题目难度、干扰项质量、计时与区分度均已过滤 AI 侧作答。</p></section>
+<section class="card"><h2>秒退归因（≤15 秒退局）</h2><p class="note">总开局 ${report.quickExits ? report.quickExits.totalStarts : 0} 局｜秒退 ${report.quickExits ? report.quickExits.totalQuickExits : 0} 局（${report.quickExits && report.quickExits.quickExitRate !== null ? report.quickExits.quickExitRate + '%' : '—'}）</p>${htmlTable(['入口', '开局数', '秒退数', '秒退率'], quickExitRows)}</section>
+<section class="card"><h2>合作单刷观测</h2><p class="note">合作/巨龙完赛 ${report.coopSolo ? report.coopSolo.doneGames : 0} 局｜P2 零作答 ${report.coopSolo ? report.coopSolo.p2ZeroGames : 0} 局（${report.coopSolo && report.coopSolo.p2ZeroRate !== null ? report.coopSolo.p2ZeroRate + '%' : '—'}%）｜AI 托管 ${report.coopSolo ? report.coopSolo.aiTakeoverGames : 0} 局</p>${htmlTable(['模式', '完赛', 'P2 零作答', '单刷占比', 'AI 托管'], coopSoloRows)}</section>
 </div>
 <section class="card" style="margin:8px 0 0"><h2>题目明细</h2>${htmlTable(['题目', '作答', '正确率', '平均反应时(ms)', '超时率', '区分度'], itemRows)}</section>
 <section class="card" style="margin:8px 0 0"><h2>干扰项被选记录</h2>${htmlTable(['题目', '干扰项', '次数'], distRows)}</section>

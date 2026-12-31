@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -6,6 +7,17 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { resolveEdition } from './config/editions.mjs';
 
 const MODELS_DIR = resolve(__dirname, 'src/assets/models');
+
+function resolveBuildHash(): string {
+  try {
+    const out = execSync('git rev-parse --short HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString('utf8')
+      .trim();
+    return out || 'dev';
+  } catch {
+    return 'dev';
+  }
+}
 
 // 3D 模型以 base64 写进单文件 HTML 的 <script type="text/plain" data-model="...">，
 // 运行时按需解码成 ArrayBuffer 交给 GLTFLoader；磁盘上仍是普通 .glb。
@@ -205,6 +217,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     define: {
       __EDITION__: JSON.stringify(edition),
+      __BUILD_HASH__: JSON.stringify(resolveBuildHash()),
       __FEAT_COOP__: JSON.stringify(flags.coop),
       __FEAT_ADV_RULES__: JSON.stringify(flags.advRules),
       __FEAT_EXPEDITION__: JSON.stringify(flags.expedition),

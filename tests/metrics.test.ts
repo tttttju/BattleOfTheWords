@@ -209,4 +209,44 @@ describe('本机匿名度量（F01）', () => {
     expect(s.byPlayer['pA'].continuePlay).toEqual({ rate: 0.5, num: 2, den: 4 });
     expect(formatSummaryText(s)).toContain('5 分钟内连续再玩：50%（2/4）');
   });
+
+  it('支持 V2.1 扩展字段与 feature 事件，并向后兼容旧版日志', () => {
+    const t0 = new Date(2026, 11, 22, 19, 0, 0).getTime();
+    track({ e: 'open' }, t0);
+    track({ e: 'open', ver: 'abc1234' }, t0 + 500);
+    track({ e: 'start', mode: 'coop', subject: 'math', ai: false, quick: true, pack: 'math-add-10', src: 'today-plan' }, t0 + 1000);
+    track({ e: 'end', mode: 'coop', ms: 42000, done: true, acc: [0.95, 0], missed: 1, answered: [20, 0], aiTakeover: true }, t0 + 43000);
+    track({ e: 'after', act: 'swap-hero' }, t0 + 45000);
+    track({ e: 'feature', name: 'ai-takeover', act: 'accept', detail: 'coop-p2-idle' }, t0 + 46000);
+    track({ e: 'start', mode: 'duel', subject: 'math', ai: true, quick: false, pack: 'math-add-20', src: 'setup' }, t0 + 60000);
+    track({ e: 'end', mode: 'duel', ms: 50000, done: true, acc: [0.9, 0.7], missed: 1, answered: [10, 8] }, t0 + 110000);
+    track({ e: 'after', act: 'next-pack' }, t0 + 112000);
+
+    const events = loadEvents();
+    expect(events).toHaveLength(9);
+    const openAuto = events[0] as Extract<MetricEvent, { e: 'open' }>;
+    const openExplicit = events[1] as Extract<MetricEvent, { e: 'open' }>;
+    expect(typeof openAuto.ver).toBe('string');
+    expect(openAuto.ver!.length).toBeGreaterThan(0);
+    expect(openExplicit.ver).toBe('abc1234');
+
+    const startEv = events[2] as Extract<MetricEvent, { e: 'start' }>;
+    expect(startEv.pack).toBe('math-add-10');
+    expect(startEv.src).toBe('today-plan');
+
+    const endEv = events[3] as Extract<MetricEvent, { e: 'end' }>;
+    expect(endEv.answered).toEqual([20, 0]);
+    expect(endEv.aiTakeover).toBe(true);
+
+    const featEv = events[5] as Extract<MetricEvent, { e: 'feature' }>;
+    expect(featEv.name).toBe('ai-takeover');
+    expect(featEv.act).toBe('accept');
+    expect(featEv.detail).toBe('coop-p2-idle');
+
+    // swap-hero 后 15 秒内再开下一局计入 5 分钟内连续再玩
+    const s = summarize(events, t0 + 200000);
+    expect(s.gamesTotal).toBe(2);
+    expect(s.continuePlayNum).toBe(1);
+    expect(s.continuePlayDen).toBe(2);
+  });
 });
