@@ -259,3 +259,21 @@ export const STREAK_MILESTONES: readonly { day: number; sparks: number; chest?: 
   { day: 5, sparks: 45, chest: true, label: '第 5 天 · 45 星火 + 1 宝箱' },
   { day: 7, sparks: 80, chest: true, label: '第 7 天 · 80 星火 + 1 宝箱' },
 ];
+
+export type DailyTaskId = 'correct8' | 'streak3' | 'play1' | 'science1' | 'sparkRun1';
+
+export interface DailyTaskDef {
+  id: DailyTaskId;
+  label: string;
+  goal: number;
+  kind: 'core' | 'explore';
+}
+
+/** 每日任务池：3 条核心任务 + 2 条轻引导尝鲜任务（科学题包、星火奇遇）。 */
+export const DAILY_TASKS: readonly DailyTaskDef[] = [
+  { id: 'correct8', label: '任意学科答对 8 题', goal: 8, kind: 'core' },
+  { id: 'streak3', label: '单局达成 3 连击', goal: 3, kind: 'core' },
+  { id: 'play1', label: '完成 1 局对战或合作', goal: 1, kind: 'core' },
+  { id: 'science1', label: '体验 1 局科学题包', goal: 1, kind: 'explore' },
+  { id: 'sparkRun1', label: '挑战 1 次星火奇遇', goal: 1, kind: 'explore' },
+];

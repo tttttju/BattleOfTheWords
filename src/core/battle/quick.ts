@@ -1,7 +1,7 @@
 import { characterFor } from '../../characters';
 import { CAMBRIDGE_LEVELS, cambridgeLevelToWordList, cambridgeTopicToWordList } from '../../data/cambridge';
 import { choicePackById, choicePackFor, isBuiltinChoicePack, studyForPack } from '../../data/choice-packs';
-import { ENGLISH_GRADE_LISTS } from '../../data/english-grades';
+import { ENGLISH_GRADE_LISTS, ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
 import { SAMPLE_LISTS } from '../../data/samples';
 import { AI_PROFILES, adaptiveAiFromProfile } from './ai';
 import { profileKey } from '../progression/collection';
@@ -16,15 +16,29 @@ import {
   CHOICE_SUBJECTS,
   DEFAULT_CONFIG,
   HP_PRESETS,
+  SUBJECT_LABELS,
   type BattleConfig,
   type BattleParams,
   type CharacterId,
   type ChoicePack,
   type ChoiceSubject,
   type Settings,
+  type Subject,
+  type WordEntry,
   type WordList,
 } from '../types';
+import { selectedPack } from '../questions/study';
 import { mergeWordLists, validateForBattle } from '../questions/wordlist';
+
+export interface QuickBattlePreview {
+  subject: Subject;
+  subjectLabel: string;
+  packLabel: string;
+  /** 短标题，如「数学 · 10以内加法」「英语 · 一年级」 */
+  title: string;
+  /** 首页一键开打副标题，如「AI · 数学 10以内加法」「双人 · 语文 拼音声调」 */
+  subtitle: string;
+}
 
 function allEnglishLists(): Map<string, WordList> {
   const map = new Map<string, WordList>();
@@ -33,6 +47,15 @@ function allEnglishLists(): Map<string, WordList> {
   };
   for (let i = 0; i < SAMPLE_LISTS.length; i++) add(SAMPLE_LISTS[i]);
   for (let i = 0; i < ENGLISH_GRADE_LISTS.length; i++) add(ENGLISH_GRADE_LISTS[i]);
+  for (let i = 0; i < ENGLISH_STUDY_GRADES.length; i++) {
+    const grade = ENGLISH_STUDY_GRADES[i];
+    add(grade.list);
+    for (let t = 0; t < grade.terms.length; t++) {
+      const term = grade.terms[t];
+      add(term.list);
+      for (let j = 0; j < term.topics.length; j++) add(term.topics[j].list);
+    }
+  }
   for (let i = 0; i < CAMBRIDGE_LEVELS.length; i++) {
     const lv = CAMBRIDGE_LEVELS[i];
     add(cambridgeLevelToWordList(lv, false));
@@ -55,9 +78,8 @@ function resolveChoicePack(subject: ChoiceSubject, settings: Settings): {
   difficulty?: BattleParams['choiceDifficulty'];
 } | null {
   const id = settings.choicePackIds?.[subject];
-  if (!id) return null;
-  let found = choicePackById(id);
-  if (!found) {
+  let found = id ? choicePackById(id) : null;
+  if (id && !found) {
     const custom = loadCustomChoicePacks();
     for (let i = 0; i < custom.length; i++) {
       if (custom[i].id === id && custom[i].subject === subject) {
@@ -66,6 +88,9 @@ function resolveChoicePack(subject: ChoiceSubject, settings: Settings): {
       }
     }
   }
+  if (!found || found.subject !== subject || !found.questions.length) {
+    found = selectedPack(subject);
+  }
   if (!found || !found.questions.length) return null;
   if (isBuiltinChoicePack(found) && !studyForPack(found.id)?.term) {
     const difficulty = settings.choiceDifficulties?.[subject] || 'intermediate';
@@ -73,6 +98,147 @@ function resolveChoicePack(subject: ChoiceSubject, settings: Settings): {
     if (filtered && filtered.questions.length) return { pack: filtered, difficulty };
   }
   return { pack: found };
+}
+
+function compactLabel(raw: string, maxUnits = 8): string {
+  const text = raw.trim().replace(/\s+/g, ' ');
+  let units = 0;
+  let cut = text.length;
+  let overflow = false;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    const w = code <= 0x7f ? 0.55 : 1;
+    if (units + w > maxUnits) {
+      overflow = true;
+      break;
+    }
+    units += w;
+    cut = i + 1;
+  }
+  if (!overflow) return text;
+  // 留出省略号宽度，保证 1920×1080 按钮内单行不溢出
+  let trimmed = '';
+  let used = 0;
+  const limit = Math.max(2, maxUnits - 0.85);
+  for (let i = 0; i < cut; i++) {
+    const ch = text[i];
+    const w = ch.charCodeAt(0) <= 0x7f ? 0.55 : 1;
+    if (used + w > limit) break;
+    trimmed += ch;
+    used += w;
+  }
+  return (trimmed.trim() || text.slice(0, 1)) + '…';
+}
+
+function shortChoicePackLabel(pack: ChoicePack): string {
+  const study = studyForPack(pack.id);
+  if (study?.topic) return compactLabel(study.topic.name, 8);
+  const sep = pack.name.indexOf(' · ');
+  const base = sep >= 0 ? pack.name.slice(sep + 3) : pack.name;
+  return compactLabel(base || pack.name, 8);
+}
+
+function shortWordListLabel(list: WordList): string {
+  const study = englishStudyForList(list.id);
+  if (study?.topic) return compactLabel(study.topic.name, 8);
+  let name = list.name.trim();
+  if (name.indexOf(' 整册综合') >= 0) {
+    name = name.replace(' 整册综合', '综合');
+  } else if (name.indexOf(' · ') >= 0) {
+    name = name.replace(' · ', ' ');
+  }
+  return compactLabel(name, 8);
+}
+
+type ResolvedQuickSource =
+  | {
+      subject: ChoiceSubject;
+      listId: string;
+      listName: string;
+      pack: ChoicePack;
+      difficulty?: BattleParams['choiceDifficulty'];
+      shortPackLabel: string;
+    }
+  | {
+      subject: 'english';
+      listId: string;
+      listName: string;
+      words: WordEntry[];
+      shortPackLabel: string;
+    };
+
+function resolveQuickSource(settings: Settings, saved: Settings | null): ResolvedQuickSource {
+  const useSaved = Boolean(saved);
+  const src = saved || settings;
+
+  // 尝试沿用非英语学科
+  if (useSaved && src.subject && src.subject !== 'english' && CHOICE_SUBJECTS.includes(src.subject)) {
+    const resolved = resolveChoicePack(src.subject, src);
+    if (resolved) {
+      return {
+        subject: src.subject,
+        listId: resolved.pack.id,
+        listName: resolved.pack.name,
+        pack: resolved.pack,
+        difficulty: resolved.difficulty,
+        shortPackLabel: shortChoicePackLabel(resolved.pack),
+      };
+    }
+  }
+
+  // 英语词表
+  if (useSaved) {
+    const byId = allEnglishLists();
+    const ids = src.selectedListIds && src.selectedListIds.length ? src.selectedListIds : [src.lastListId];
+    const picked: WordList[] = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const found = id ? byId.get(id) : undefined;
+      if (found) picked.push(found);
+    }
+    const merged = picked.length > 1 ? mergeWordLists(picked) : picked[0]?.words || [];
+    if (picked.length > 0 && !validateForBattle(merged)) {
+      const listId = picked.length === 1 ? picked[0].id : 'merged:' + JSON.stringify(picked.map((l) => l.id));
+      const listName = picked.length === 1 ? picked[0].name : picked[0].name + '等 ' + picked.length + ' 份词表';
+      const shortPackLabel = picked.length === 1
+        ? shortWordListLabel(picked[0])
+        : `${compactLabel(shortWordListLabel(picked[0]), 5)}等${picked.length}份`;
+      return { subject: 'english', listId, listName, words: merged, shortPackLabel };
+    }
+  }
+
+  const def = defaultEnglishList();
+  return {
+    subject: 'english',
+    listId: def.id,
+    listName: def.name,
+    words: def.words,
+    shortPackLabel: shortWordListLabel(def),
+  };
+}
+
+/**
+ * 首页一键开打副标题预览（纯函数，与 quickBattle 解析逻辑共享同一题源判定）：
+ * - 返回短标题（如「数学 · 10以内加法」「英语 · 一年级」）和单行副标题（如「AI · 数学 10以内加法」「双人 · 语文 拼音声调」）。
+ */
+export function quickBattlePreview(
+  settings: Settings,
+  players: 1 | 2,
+  saved: Settings | null = lastGame(),
+): QuickBattlePreview {
+  const resolved = resolveQuickSource(settings, saved);
+  const subjectLabel = SUBJECT_LABELS[resolved.subject] || '英语';
+  const packLabel = resolved.shortPackLabel;
+  const title = `${subjectLabel} · ${packLabel}`;
+  const modeTag = players === 1 ? 'AI' : '双人';
+  const subtitle = `${modeTag} · ${subjectLabel} ${packLabel}`;
+  return {
+    subject: resolved.subject,
+    subjectLabel,
+    packLabel,
+    title,
+    subtitle,
+  };
 }
 
 function resolveHero(id: CharacterId | undefined, fallback: CharacterId): CharacterId {
@@ -135,62 +301,28 @@ export function quickBattle(
   const p2Name = ai ? AI_PROFILES[ai].label : (src.names?.p2 || '').trim();
   const fairPlay = players === 2 && Boolean(src.fairPlay);
 
-  // 尝试沿用非英语学科
-  if (useSaved && src.subject && src.subject !== 'english' && CHOICE_SUBJECTS.includes(src.subject)) {
-    const resolved = resolveChoicePack(src.subject, src);
-    if (resolved) {
-      return {
-        listId: resolved.pack.id,
-        listName: resolved.pack.name,
-        words: [],
-        choicePack: resolved.pack,
-        choiceDifficulty: resolved.difficulty,
-        config: baseConfig,
-        chars: { p1: p1Char, p2: p2Char },
-        names: { p1: p1Name, p2: p2Name },
-        ai,
-        playMode: 'duel',
-        fairPlay,
-        quick: true,
-      };
-    }
-  }
-
-  // 英语词表
-  let listId: string;
-  let listName: string;
-  let words = defaultEnglishList().words;
-  if (useSaved) {
-    const byId = allEnglishLists();
-    const ids = src.selectedListIds && src.selectedListIds.length ? src.selectedListIds : [src.lastListId];
-    const picked: WordList[] = [];
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
-      const found = id ? byId.get(id) : undefined;
-      if (found) picked.push(found);
-    }
-    const merged = picked.length > 1 ? mergeWordLists(picked) : picked[0]?.words || [];
-    if (picked.length > 0 && !validateForBattle(merged)) {
-      listId = picked.length === 1 ? picked[0].id : 'merged:' + JSON.stringify(picked.map((l) => l.id));
-      listName = picked.length === 1 ? picked[0].name : picked[0].name + '等 ' + picked.length + ' 份词表';
-      words = merged;
-    } else {
-      const def = defaultEnglishList();
-      listId = def.id;
-      listName = def.name;
-      words = def.words;
-    }
-  } else {
-    const def = defaultEnglishList();
-    listId = def.id;
-    listName = def.name;
-    words = def.words;
+  const resolved = resolveQuickSource(settings, saved);
+  if (resolved.subject !== 'english') {
+    return {
+      listId: resolved.listId,
+      listName: resolved.listName,
+      words: [],
+      choicePack: resolved.pack,
+      choiceDifficulty: resolved.difficulty,
+      config: baseConfig,
+      chars: { p1: p1Char, p2: p2Char },
+      names: { p1: p1Name, p2: p2Name },
+      ai,
+      playMode: 'duel',
+      fairPlay,
+      quick: true,
+    };
   }
 
   return {
-    listId,
-    listName,
-    words,
+    listId: resolved.listId,
+    listName: resolved.listName,
+    words: resolved.words,
     config: baseConfig,
     chars: { p1: p1Char, p2: p2Char },
     names: { p1: p1Name, p2: p2Name },

@@ -93,6 +93,7 @@ function defaultSettings(): Settings {
     muted: false,
     charVoice: true,
     bgm: true,
+    nightQuiet: false,
   };
 }
 
@@ -247,6 +248,7 @@ export function parseSettings(raw: string | null): Settings {
     if (typeof p.advancedRules === 'boolean') d.advancedRules = p.advancedRules;
     if (typeof p.muted === 'boolean') d.muted = p.muted;
     if (typeof p.bgm === 'boolean') d.bgm = p.bgm;
+    if (typeof p.nightQuiet === 'boolean') d.nightQuiet = p.nightQuiet;
     const tracks = normalizeBgmTracks(p.bgmTracks);
     if (Object.keys(tracks).length) d.bgmTracks = tracks;
     if (typeof p.charVoice === 'boolean') d.charVoice = p.charVoice;

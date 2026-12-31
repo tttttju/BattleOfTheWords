@@ -50,6 +50,9 @@ export interface IAudio {
   /** 静音：同时影响音效和音乐。 */
   setMuted(muted: boolean): void;
   setBgmEnabled(enabled: boolean): void;
+  /** 夜间轻音：压低背景音乐与打击音效，保留清晰朗读。 */
+  setNightQuiet(on: boolean): void;
+  isNightQuiet(): boolean;
   /** 切换内置合成音效风格（街机热血 / 童趣柔和 / 安静专注）。 */
   setStyle(style: SoundStyle): void;
   /** 分层背景音乐：普通 / 紧张（红血、决胜时刻、狂暴）/ 首领合作。 */

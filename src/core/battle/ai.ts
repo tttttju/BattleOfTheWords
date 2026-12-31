@@ -2,7 +2,7 @@ import type { CoopState } from './coop';
 import { coopSmashReady } from './coop';
 import { getTimeLimit } from './engine';
 import { dayKey, type MasteryProfile } from '../learning/mastery';
-import type { AiDifficulty, BattleState } from '../types';
+import type { AiDifficulty, BattleState, QuestionMode } from '../types';
 
 export interface AiProfile {
   label: string;
@@ -17,6 +17,69 @@ export const AI_PROFILES: Record<AiDifficulty, AiProfile> = {
   normal: { label: 'AI 标准', minMs: 2000, maxMs: 3600, accuracy: 0.82, superDelayMs: 900 },
   hard: { label: 'AI 学霸', minMs: 1200, maxMs: 2400, accuracy: 0.93, superDelayMs: 500 },
 };
+
+export interface AiScaleQuestion {
+  mode?: string;
+  prompt?: string;
+  entry?: { clock?: unknown };
+}
+
+const SHORT_PROMPT_MAX = 10;
+const LONG_PROMPT_MIN = 20;
+const SHORT_SCALE_BY_DIFF: Record<AiDifficulty, number> = {
+  easy: 0.75,
+  normal: 0.78,
+  hard: 0.72,
+};
+
+/**
+ * 按题干长度与题型校准 AI 反应延时系数：
+ * - 听力题（listen）、钟面题、长句（≥20 字符）保持 1.0，不误伤高年级与英语听力；
+ * - 极短题干（≤10 字符，如口算/短词/拼音声调）缩短至 0.72～0.78，贴合熟练孩子手速；
+ * - 11～19 字符线性过渡到 1.0。
+ */
+export function aiDelayScaleForQuestion(
+  q: AiScaleQuestion | null | undefined,
+  configMode?: QuestionMode,
+  difficulty?: AiDifficulty,
+): number {
+  if (!q) return 1;
+  if (q.mode === 'listen' || (configMode === 'listen' && q.mode !== 'choice')) return 1;
+  if (q.mode === 'choice' && q.entry && q.entry.clock) return 1;
+  const len = typeof q.prompt === 'string' ? q.prompt.trim().length : 0;
+  if (len === 0 || len >= LONG_PROMPT_MIN) return 1;
+  const shortScale = difficulty ? SHORT_SCALE_BY_DIFF[difficulty] : 0.76;
+  if (len <= SHORT_PROMPT_MAX) return shortScale;
+  const ratio = (len - SHORT_PROMPT_MAX) / (LONG_PROMPT_MIN - SHORT_PROMPT_MAX);
+  return shortScale + (1 - shortScale) * ratio;
+}
+
+export const COOP_AI_TAKEOVER_DELAY_MS = 18000;
+export const COOP_AI_TAKEOVER_MIN_P1_ANSWERS = 2;
+
+/** 合作关 P2 零操作 AI 托管兜底触发判断（纯函数）。 */
+export function shouldOfferCoopAiTakeover(opts: {
+  isCoop: boolean;
+  isSolo: boolean;
+  aiControlled: boolean;
+  status: CoopState['status'];
+  elapsedMs: number;
+  p1Answered: number;
+  p2Answered: number;
+  p2Phase: CoopState['players']['p2']['phase'];
+}): boolean {
+  return (
+    opts.isCoop &&
+    !opts.isSolo &&
+    !opts.aiControlled &&
+    opts.status === 'fighting' &&
+    opts.elapsedMs >= COOP_AI_TAKEOVER_DELAY_MS &&
+    opts.p1Answered >= COOP_AI_TAKEOVER_MIN_P1_ANSWERS &&
+    opts.p2Answered === 0 &&
+    opts.p2Phase !== 'down' &&
+    opts.p2Phase !== 'done'
+  );
+}
 
 /** 结合近 7 天正确率估算自适应 AI 难度，样本不足回退 normal，目标让新学正确率保持在 75%～85%。 */
 export function adaptiveAiFromProfile(profile: MasteryProfile | undefined, now = Date.now()): AiDifficulty {
@@ -94,7 +157,8 @@ export function createAiPlayer(
       const q = p2.question;
       if (plannedQid !== q.id) {
         plannedQid = q.id;
-        plannedDelay = profile.minMs + rng() * (profile.maxMs - profile.minMs);
+        const scale = aiDelayScaleForQuestion(q, state.config.mode, difficulty);
+        plannedDelay = (profile.minMs + rng() * (profile.maxMs - profile.minMs)) * scale;
         const right = rng() < profile.accuracy;
         plannedChoice = right
           ? q.answerIndex
@@ -134,8 +198,8 @@ export function createCoopAiPlayer(
       const me = state.players.p2;
       // 倒地后不再接题，引擎也会把 question 清空，这里双重保险。
       if (me.phase !== 'answering' || !me.question) return null;
-      // 战意满格先放重击：留 500ms 让玩家看清是 AI 出的手，再继续答题。
-      if (coopSmashReady(me) && now - me.questionStartedAt >= 500) return { type: 'smash' };
+      // 战意满格先放重击：留 500ms 让玩家看清是 AI 出的手，再继续答题（巨龙战无重击）。
+      if (!state.dragon && coopSmashReady(me) && now - me.questionStartedAt >= 500) return { type: 'smash' };
       const q = me.question;
       if (plannedQid !== q.id) {
         plannedQid = q.id;

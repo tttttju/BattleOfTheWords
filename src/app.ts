@@ -134,7 +134,7 @@ function reportPerformance(bootMs: number): void {
 }
 
 const ENUM_SETTING_KEYS = [
-  'theme', 'soundStyle', 'lowFx', 'renderMode', 'muted', 'bgm', 'charVoice', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
+  'theme', 'soundStyle', 'lowFx', 'renderMode', 'muted', 'bgm', 'nightQuiet', 'charVoice', 'advancedRules', 'fairPlay', 'ai', 'playMode', 'subject',
 ] as const;
 
 export function startApp(host: HTMLElement): AppContext {
@@ -251,6 +251,7 @@ export function startApp(host: HTMLElement): AppContext {
   const audio = createAudio();
   audio.setMuted(settings.muted);
   audio.setBgmEnabled(settings.bgm);
+  audio.setNightQuiet(Boolean(settings.nightQuiet));
   audio.setBgmTracks(settings.bgmTracks);
   audio.setLowFx(Boolean(settings.lowFx));
   setSpeechDuckHandler((ducked) => audio.setBgmDuck(ducked, 'speech'));
@@ -338,6 +339,7 @@ export function startApp(host: HTMLElement): AppContext {
       if (patch.charVoice === false) stopCharVoice();
       if (patch.muted !== undefined) audio.setMuted(settings.muted);
       if (patch.bgm !== undefined) audio.setBgmEnabled(settings.bgm);
+      if (patch.nightQuiet !== undefined) audio.setNightQuiet(Boolean(settings.nightQuiet));
       if (patch.bgmTracks !== undefined) audio.setBgmTracks(settings.bgmTracks);
       if (patch.lowFx !== undefined) audio.setLowFx(Boolean(settings.lowFx));
       if (patch.soundStyle !== undefined) audio.setStyle(patch.soundStyle);

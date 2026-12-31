@@ -7,7 +7,7 @@ import { syncLastGame } from '../../core/battle/last-game';
 import { REVIEW_MIN } from '../../core/battle/modes';
 import { formatRemainingBadge, getPlaytimeStatus } from '../../core/learning/playtime';
 import { track } from '../../core/analytics/metrics';
-import { quickBattle } from '../../core/battle/quick';
+import { quickBattle, quickBattlePreview } from '../../core/battle/quick';
 import { buildTodayPlan, resolveTodayPlanLaunch } from '../../core/learning/today-plan';
 import {
   getUnlockProfile,
@@ -26,7 +26,7 @@ import { openHistoryModal } from '../modals/history-modal';
 import { icon, titleCrestSvg, type IconName } from '../common/icons';
 import { petSvg } from '../common/pet-art';
 import { openParentGateModal, openPlaytimeModal, openRestLockModal } from '../modals/playtime-modal';
-import { buildReviewBattle, reviewStatus } from '../common/review';
+import { buildChoiceReviewBattle, buildReviewBattle, subjectReviewStatus } from '../common/review';
 import { openDailyQuestModal, showUnlockBanner } from '../modals/unlock-modals';
 import { openCollection } from './collection';
 import { selectPlayer } from './roster';
@@ -363,25 +363,29 @@ export const mountHome: MountFn = (root, ctx) => {
       daily();
     } else if (launch.kind === 'review') {
       guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, launch.dueWords)));
+    } else if (launch.kind === 'choice-review') {
+      guarded(() => ctx.go('battle', buildChoiceReviewBattle(ctx.settings, launch.subject, launch.dueChoices)));
     } else {
       guarded(() => ctx.go('battle', launch.params));
     }
   });
 
   /* 孩子主操作：一个人打 / 两个人打（直接进战斗） */
+  const soloPreview = quickBattlePreview(ctx.settings, 1);
+  const duoPreview = quickBattlePreview(ctx.settings, 2);
   const soloBtn = h(
     'button',
-    { class: 'btn btn-primary sc-home-quick sc-home-solo', type: 'button' },
+    { class: 'btn btn-primary sc-home-quick sc-home-solo', type: 'button', title: `挑战 AI 对手 · ${soloPreview.title}` },
     icon('soloDuel', 46),
     h('span', { class: 'sc-home-quick-title' }, '一个人打'),
-    h('small', { class: 'sc-home-quick-sub' }, '挑战 AI 对手'),
+    h('small', { class: 'sc-home-quick-sub' }, soloPreview.subtitle),
   );
   const duoBtn = h(
     'button',
-    { class: 'btn btn-primary sc-home-quick sc-home-duo', type: 'button' },
+    { class: 'btn btn-primary sc-home-quick sc-home-duo', type: 'button', title: `亲子同屏对战 · ${duoPreview.title}` },
     icon('swords', 46),
     h('span', { class: 'sc-home-quick-title' }, '两个人打'),
-    h('small', { class: 'sc-home-quick-sub' }, '亲子同屏对战'),
+    h('small', { class: 'sc-home-quick-sub' }, duoPreview.subtitle),
   );
   onTap(soloBtn, () => {
     ctx.audio.play('tap');
@@ -395,14 +399,15 @@ export const mountHome: MountFn = (root, ctx) => {
   });
 
   /* 第二行入口：选题·选角色 / 今日复习 / 星火奇遇 / 每日修炼 / 星火远征 / 双人合作 / 收藏室 */
-  const reviewInfo = reviewStatus(ctx.settings);
+  const reviewInfo = subjectReviewStatus(ctx.settings);
+  const reviewCount = reviewInfo.due.length;
   const reviewBtn = h('button', { class: 'btn sc-home-sub-btn sc-home-review', type: 'button' }) as HTMLButtonElement;
-  if (reviewInfo.due.length >= REVIEW_MIN) {
+  if (reviewCount >= REVIEW_MIN) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = false;
     reviewBtn.appendChild(icon('reviewLoop', 30));
-    reviewBtn.appendChild(document.createTextNode('今日复习 · ' + reviewInfo.due.length));
-  } else if (reviewInfo.done && reviewInfo.due.length === 0) {
+    reviewBtn.appendChild(document.createTextNode('今日复习 · ' + reviewCount));
+  } else if (reviewInfo.done && reviewCount === 0) {
     reviewBtn.hidden = false;
     reviewBtn.disabled = true;
     reviewBtn.appendChild(icon('check', 30));
@@ -411,10 +416,14 @@ export const mountHome: MountFn = (root, ctx) => {
     reviewBtn.hidden = true;
   }
   onTap(reviewBtn, () => {
-    if (reviewBtn.disabled || reviewInfo.due.length < REVIEW_MIN) return;
+    if (reviewBtn.disabled || reviewCount < REVIEW_MIN) return;
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'review' });
-    guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due)));
+    if (reviewInfo.kind === 'choice') {
+      guarded(() => ctx.go('battle', buildChoiceReviewBattle(ctx.settings, reviewInfo.subject, reviewInfo.due)));
+    } else {
+      guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due)));
+    }
   });
 
   const daily = () => ctx.go('daily');
