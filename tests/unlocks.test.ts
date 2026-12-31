@@ -6,6 +6,7 @@ import {
   DUP_SPARKS_WHEN_FULL,
   SHARDS_PER_SYNTH,
   UNLOCKS_KEY,
+  buildDailyTasks,
   buyUnlockItem,
   canAffordPet,
   canAffordWorkshop,
@@ -19,7 +20,8 @@ import {
   recordUnlockLogin,
   settleUnlocks,
 } from '../src/core/progression/unlocks';
-import { ACHIEVEMENTS, HIT_EFFECTS, HUD_FRAMES, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
+import { ACHIEVEMENTS, DAILY_TASKS, HIT_EFFECTS, HUD_FRAMES, PETS, STICKERS, TITLES, UNLOCK_THEMES } from '../src/data/unlock-catalog';
+import { SCIENCE_PACK } from '../src/data/science';
 import { DEFAULT_CONFIG, type BattleParams, type BattleSummary } from '../src/core/types';
 
 function makeBattle(over: Partial<BattleParams> = {}): BattleParams {
@@ -255,5 +257,77 @@ describe('解锁与收藏扩展系统（U1～U3）', () => {
     expect(baseCss).toContain('.ul-chest-tap.is-knock-2');
     expect(baseCss).toContain('.ul-chest-burst.is-foil');
     expect(baseCss).toContain('html.low-fx .ul-chest-burst-icon');
+  });
+
+  it('每日任务池含科学题包与星火奇遇轻引导任务，钩子准确、可领奖且兼容旧存档', () => {
+    expect(DAILY_TASKS.map((t) => t.id)).toEqual(['correct8', 'streak3', 'play1', 'science1', 'sparkRun1']);
+
+    // Day 1 首局完成经典 3 项（games=0 -> play1）
+    const d1 = new Date(2026, 11, 14, 10, 0, 0).getTime();
+    const key = 'n:乐乐';
+    settleUnlocks(makeBattle({ names: { p1: '乐乐', p2: '' } }), makeDuelSummary(8, 3), d1);
+
+    // Day 2（2026-12-15，偶数序日）回流：第 3 槽出现星火奇遇引导任务
+    const d2 = new Date(2026, 11, 15, 10, 0, 0).getTime();
+    const prof2 = getUnlockProfile(key, d2);
+    expect(prof2.daily.tasks.map((t) => t.id)).toEqual(['correct8', 'streak3', 'sparkRun1']);
+
+    // 普通非奇遇局不会误触发 sparkRun1
+    settleUnlocks(makeBattle({ names: { p1: '乐乐', p2: '' } }), makeDuelSummary(8, 4), d2);
+    expect(getUnlockProfile(key, d2).daily.tasks.find((t) => t.id === 'sparkRun1')?.progress).toBe(0);
+
+    // 完成 1 次星火奇遇节点 -> sparkRun1 完成并可领奖 + 全领赠宝箱
+    settleUnlocks(
+      makeBattle({
+        names: { p1: '乐乐', p2: '' },
+        sparkRun: { runId: 1, stage: 1, nodeKind: 'guard', bossIndex: 0 },
+      }),
+      makeDuelSummary(5, 2),
+      d2,
+    );
+    expect(getUnlockProfile(key, d2).daily.tasks.find((t) => t.id === 'sparkRun1')?.progress).toBe(1);
+    expect(claimDailyTask(key, 'correct8', d2).ok).toBe(true);
+    expect(claimDailyTask(key, 'streak3', d2).ok).toBe(true);
+    const claimSpark = claimDailyTask(key, 'sparkRun1', d2);
+    expect(claimSpark.ok).toBe(true);
+    expect(claimSpark.sparks).toBe(15);
+    expect(claimSpark.bonusChest).toBe(true);
+
+    // Day 3（2026-12-16，奇数序日）回流：第 3 槽出现科学题包引导任务
+    const d3 = new Date(2026, 11, 16, 10, 0, 0).getTime();
+    const prof3 = getUnlockProfile(key, d3);
+    expect(prof3.daily.tasks.map((t) => t.id)).toEqual(['correct8', 'streak3', 'science1']);
+
+    // 英语局不会误触发 science1，科学题包局准确推进至 1/1 并可领奖
+    settleUnlocks(makeBattle({ names: { p1: '乐乐', p2: '' } }), makeDuelSummary(8, 3), d3);
+    expect(getUnlockProfile(key, d3).daily.tasks.find((t) => t.id === 'science1')?.progress).toBe(0);
+    settleUnlocks(
+      makeBattle({ names: { p1: '乐乐', p2: '' }, choicePack: SCIENCE_PACK }),
+      makeDuelSummary(4, 2),
+      d3,
+    );
+    expect(getUnlockProfile(key, d3).daily.tasks.find((t) => t.id === 'science1')?.progress).toBe(1);
+    expect(claimDailyTask(key, 'science1', d3).ok).toBe(true);
+
+    // 旧存档兼容：手写旧版 3 任务（含未领进度与已领状态），当日读档完整保留，不丢进度与统计
+    const raw = JSON.parse(readKey(UNLOCKS_KEY)!);
+    raw.profiles[key].daily = {
+      day: '2026-12-16',
+      tasks: [
+        { id: 'correct8', label: '任意学科答对 8 题', goal: 8, progress: 5, claimed: false },
+        { id: 'streak3', label: '单局达成 3 连击', goal: 3, progress: 3, claimed: true },
+        { id: 'play1', label: '完成 1 局对战或合作', goal: 1, progress: 1, claimed: false },
+      ],
+      bonusClaimed: false,
+    };
+    writeKey(UNLOCKS_KEY, JSON.stringify(raw));
+    const loaded = getUnlockProfile(key, d3);
+    expect(loaded.daily.tasks.map((t) => [t.id, t.progress, t.claimed])).toEqual([
+      ['correct8', 5, false],
+      ['streak3', 3, true],
+      ['play1', 1, false],
+    ]);
+    expect(claimDailyTask(key, 'play1', d3).ok).toBe(true);
+    expect(buildDailyTasks('2026-12-17', loaded.counters)).toHaveLength(3);
   });
 });

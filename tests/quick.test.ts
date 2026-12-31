@@ -3,9 +3,12 @@ import { AI_PROFILES } from '../src/core/battle/ai';
 import { lastGame, rememberGame, syncLastGame } from '../src/core/battle/last-game';
 import { MASTERY_KEY, dayKey, defaultMasteryStore, ensureProfile, saveMastery } from '../src/core/learning/mastery';
 import { removeKey } from '../src/core/platform/kv';
-import { quickBattle, quickForestBattle } from '../src/core/battle/quick';
-import { parseSettings } from '../src/core/platform/storage';
+import { quickBattle, quickBattlePreview, quickForestBattle } from '../src/core/battle/quick';
+import { deleteChoicePack, parseSettings, saveChoicePack } from '../src/core/platform/storage';
+import { CHINESE_STUDY_GRADES } from '../src/data/chinese-grade-packs';
 import { ENGLISH_GRADE_LISTS } from '../src/data/english-grades';
+import { MATH_STUDY_GRADES } from '../src/data/math-grade-packs';
+import { SCIENCE_PACK } from '../src/data/science';
 import { choicePacksForSubject } from '../src/data/choice-packs';
 
 describe('快速开局 quickBattle（F02 / A3）', () => {
@@ -149,5 +152,79 @@ describe('快速开局 quickBattle（F02 / A3）', () => {
     const quick = quickBattle(base, 2);
     expect(quick.names.p2).toBe('爸爸');
     expect(quick.chars.p1).toBe('volt');
+  });
+
+  it('quickBattlePreview 动态生成学科与题包副标题，并与 quickBattle 解析一致', () => {
+    // 无上次记录 -> 默认英语一年级
+    const defSolo = quickBattlePreview(base, 1, null);
+    const defDuo = quickBattlePreview(base, 2, null);
+    expect(defSolo.title).toBe('英语 · 一年级');
+    expect(defSolo.subtitle).toBe('AI · 英语 一年级');
+    expect(defDuo.subtitle).toBe('双人 · 英语 一年级');
+
+    // 数学专项：一年级上册 · 10以内加法 -> 数学 · 10以内加法
+    const mathTopic = MATH_STUDY_GRADES[0].terms[0].topics[0].pack;
+    const mathSaved = {
+      ...base,
+      subject: 'math' as const,
+      choicePackIds: { ...base.choicePackIds, math: mathTopic.id },
+    };
+    const mathPreview = quickBattlePreview(base, 1, mathSaved);
+    expect(mathPreview.subject).toBe('math');
+    expect(mathPreview.title).toBe('数学 · 10以内加法');
+    expect(mathPreview.subtitle).toBe('AI · 数学 10以内加法');
+    expect(quickBattle(base, 1, mathSaved).choicePack?.id).toBe(mathTopic.id);
+
+    // 语文专项：一年级上册 · 辨认声母 -> 语文 · 辨认声母
+    const zhTopic = CHINESE_STUDY_GRADES[0].terms[0].topics[0].pack;
+    const zhSaved = {
+      ...base,
+      subject: 'chinese' as const,
+      choicePackIds: { ...base.choicePackIds, chinese: zhTopic.id },
+    };
+    const zhPreview = quickBattlePreview(base, 2, zhSaved);
+    expect(zhPreview.subject).toBe('chinese');
+    expect(zhPreview.title).toBe('语文 · 辨认声母');
+    expect(zhPreview.subtitle).toBe('双人 · 语文 辨认声母');
+    expect(quickBattle(base, 2, zhSaved).choicePack?.id).toBe(zhTopic.id);
+
+    // 科学：物态变化
+    const sciSaved = {
+      ...base,
+      subject: 'science' as const,
+      choicePackIds: { ...base.choicePackIds, science: SCIENCE_PACK.id },
+    };
+    expect(quickBattlePreview(base, 1, sciSaved).title).toBe('科学 · 物态变化');
+
+    // 超长自建题包名称会被截断为简洁单行，不溢出按钮宽度
+    saveChoicePack({
+      id: 'custom-long-math',
+      subject: 'math',
+      name: '小学数学期末综合冲刺复习超长题库',
+      grade: '小学',
+      builtin: false,
+      questions: [
+        { id: 'q1', difficulty: 'basic', prompt: '1+1=?', answer: '2', distractors: ['1', '3', '4'] },
+      ],
+    });
+    const longSaved = {
+      ...base,
+      subject: 'math' as const,
+      choicePackIds: { ...base.choicePackIds, math: 'custom-long-math' },
+    };
+    const longPreview = quickBattlePreview(base, 2, longSaved);
+    expect(longPreview.packLabel.endsWith('…')).toBe(true);
+    expect(longPreview.packLabel.length).toBeLessThanOrEqual(8);
+    expect(longPreview.subtitle.startsWith('双人 · 数学 ')).toBe(true);
+    deleteChoicePack('custom-long-math');
+
+    // 失效英语词表与 quickBattle 同步回退一年级
+    const broken = {
+      ...base,
+      subject: 'english' as const,
+      lastListId: 'non-existent-list-id',
+      selectedListIds: ['non-existent-list-id'],
+    };
+    expect(quickBattlePreview(base, 1, broken).title).toBe('英语 · 一年级');
   });
 });

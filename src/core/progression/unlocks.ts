@@ -3,6 +3,7 @@ import { awardGlory, readGlory, POINTS, type Glory, type Participation } from '.
 import { canWear } from './festival';
 import {
   ACHIEVEMENTS,
+  DAILY_TASKS,
   HIT_EFFECTS,
   HUD_FRAMES,
   PETS,
@@ -10,6 +11,8 @@ import {
   STREAK_MILESTONES,
   TITLES,
   UNLOCK_THEMES,
+  type DailyTaskDef,
+  type DailyTaskId,
   type EffectId,
   type FrameId,
   type PetId,
@@ -38,7 +41,7 @@ export const SHARDS_PER_SYNTH = 3;
 export const DUP_SPARKS_WHEN_FULL = 10;
 
 export interface DailyTask {
-  id: 'correct8' | 'streak3' | 'play1';
+  id: DailyTaskId;
   label: string;
   goal: number;
   progress: number;
@@ -113,16 +116,76 @@ export interface UnlockSettlement {
   players: Partial<Record<PlayerId, PlayerUnlockGain>>;
 }
 
-function defaultDaily(day: string): UnlockProfile['daily'] {
+function dailyTaskDef(id: DailyTaskId): DailyTaskDef {
+  for (let i = 0; i < DAILY_TASKS.length; i++) {
+    if (DAILY_TASKS[i].id === id) return DAILY_TASKS[i];
+  }
+  return DAILY_TASKS[0];
+}
+
+function isDailyTaskId(id: unknown): id is DailyTaskId {
+  if (typeof id !== 'string') return false;
+  for (let i = 0; i < DAILY_TASKS.length; i++) {
+    if (DAILY_TASKS[i].id === id) return true;
+  }
+  return false;
+}
+
+function dayOrdinal(day: string): number {
+  const ms = Date.parse(day + 'T00:00:00Z');
+  return Number.isFinite(ms) ? Math.floor(ms / 86400000) : 0;
+}
+
+/**
+ * 按日期与历史进度生成当日 3 条每日任务：
+ * - 新手首日保持经典 3 项（答对 8 题 / 3 连击 / 完成 1 局），零门槛拿到首日宝箱。
+ * - 已完成过对局的回流日，第 3 槽位温和轮换「体验 1 局科学题包」「挑战 1 次星火奇遇」与「完成 1 局对战或合作」。
+ */
+export function buildDailyTasks(day: string, counters?: UnlockCounters): DailyTask[] {
+  const thirdId: DailyTaskId = (() => {
+    if (!counters || counters.games < 1) return 'play1';
+    const ord = Math.abs(dayOrdinal(day));
+    if (counters.bySubject.science === 0) {
+      return ord % 2 === 0 ? 'sparkRun1' : 'science1';
+    }
+    const pool: readonly DailyTaskId[] = ['sparkRun1', 'science1', 'play1'];
+    return pool[ord % pool.length];
+  })();
+  const ids: readonly DailyTaskId[] = ['correct8', 'streak3', thirdId];
+  return ids.map((id) => {
+    const def = dailyTaskDef(id);
+    return { id: def.id, label: def.label, goal: def.goal, progress: 0, claimed: false };
+  });
+}
+
+function defaultDaily(day: string, counters?: UnlockCounters): UnlockProfile['daily'] {
   return {
     day,
-    tasks: [
-      { id: 'correct8', label: '任意学科答对 8 题', goal: 8, progress: 0, claimed: false },
-      { id: 'streak3', label: '单局达成 3 连击', goal: 3, progress: 0, claimed: false },
-      { id: 'play1', label: '完成 1 局对战或合作', goal: 1, progress: 0, claimed: false },
-    ],
+    tasks: buildDailyTasks(day, counters),
     bonusClaimed: false,
   };
+}
+
+function sanitizeDailyTasks(raw: unknown, day: string, counters: UnlockCounters): DailyTask[] {
+  if (!Array.isArray(raw)) return buildDailyTasks(day, counters);
+  const seen = new Set<DailyTaskId>();
+  const out: DailyTask[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object' || !isDailyTaskId(item.id) || seen.has(item.id)) continue;
+    const def = dailyTaskDef(item.id);
+    const goal = num(item.goal, def.goal) || def.goal;
+    const progress = Math.min(goal, num(item.progress, 0));
+    seen.add(item.id);
+    out.push({
+      id: item.id,
+      label: typeof item.label === 'string' && item.label.trim() ? item.label : def.label,
+      goal,
+      progress,
+      claimed: Boolean(item.claimed),
+    });
+  }
+  return out.length ? out : buildDailyTasks(day, counters);
 }
 
 export function defaultUnlockProfile(now = Date.now()): UnlockProfile {
@@ -186,31 +249,32 @@ export function loadUnlockStore(now = Date.now()): UnlockStore {
       const base = defaultUnlockProfile(now);
       const c = p.counters && typeof p.counters === 'object' ? p.counters : {};
       const bySub = c.bySubject && typeof c.bySubject === 'object' ? c.bySubject : {};
+      const counters: UnlockCounters = {
+        totalCorrect: num(c.totalCorrect),
+        bySubject: {
+          english: num(bySub.english),
+          math: num(bySub.math),
+          chinese: num(bySub.chinese),
+          science: num(bySub.science),
+        },
+        games: num(c.games),
+        bestStreak: num(c.bestStreak),
+        perfectGames: num(c.perfectGames),
+        flawlessGames: num(c.flawlessGames),
+        comebackWins: num(c.comebackWins),
+        shieldWins: num(c.shieldWins),
+        coopWins: num(c.coopWins),
+        dragonWins: num(c.dragonWins),
+        noDownCoopWins: num(c.noDownCoopWins),
+        dailyStamps: num(c.dailyStamps),
+        chestRemainder: num(c.chestRemainder),
+      };
       const prof: UnlockProfile = {
-        glory: readGlory(p.glory, num(c.totalCorrect), num(c.games)),
+        glory: readGlory(p.glory, counters.totalCorrect, counters.games),
         sparks: num(p.sparks),
         shards: num(p.shards),
         chests: num(p.chests),
-        counters: {
-          totalCorrect: num(c.totalCorrect),
-          bySubject: {
-            english: num(bySub.english),
-            math: num(bySub.math),
-            chinese: num(bySub.chinese),
-            science: num(bySub.science),
-          },
-          games: num(c.games),
-          bestStreak: num(c.bestStreak),
-          perfectGames: num(c.perfectGames),
-          flawlessGames: num(c.flawlessGames),
-          comebackWins: num(c.comebackWins),
-          shieldWins: num(c.shieldWins),
-          coopWins: num(c.coopWins),
-          dragonWins: num(c.dragonWins),
-          noDownCoopWins: num(c.noDownCoopWins),
-          dailyStamps: num(c.dailyStamps),
-          chestRemainder: num(c.chestRemainder),
-        },
+        counters,
         loginDays: uniq<string>(p.loginDays).slice(-60),
         streakDays: num(p.streakDays),
         streakClaimed: uniq<number>(p.streakClaimed),
@@ -226,12 +290,16 @@ export function loadUnlockStore(now = Date.now()): UnlockStore {
           pet: typeof p.equipped?.pet === 'string' ? p.equipped.pet : undefined,
           title: typeof p.equipped?.title === 'string' ? p.equipped.title : undefined,
           effect: typeof p.equipped?.effect === 'string' ? p.equipped.effect : 'default',
-          costume: typeof p.equipped?.costume === 'number' && canWear(p.equipped.costume, num(c.totalCorrect)) ? p.equipped.costume : undefined,
+          costume: typeof p.equipped?.costume === 'number' && canWear(p.equipped.costume, counters.totalCorrect) ? p.equipped.costume : undefined,
           frame: typeof p.equipped?.frame === 'string' ? p.equipped.frame : 'wood',
         },
         daily:
           p.daily && typeof p.daily.day === 'string' && Array.isArray(p.daily.tasks)
-            ? p.daily
+            ? {
+                day: p.daily.day,
+                tasks: sanitizeDailyTasks(p.daily.tasks, p.daily.day, counters),
+                bonusClaimed: Boolean(p.daily.bonusClaimed),
+              }
             : base.daily,
       };
       profiles[key] = prof;
@@ -251,7 +319,7 @@ export function getUnlockProfile(key: string, now = Date.now(), store = loadUnlo
   const prof = store.profiles[key];
   const today = dayKey(now);
   if (prof.daily.day !== today) {
-    prof.daily = defaultDaily(today);
+    prof.daily = defaultDaily(today, prof.counters);
   }
   return prof;
 }
@@ -539,13 +607,16 @@ export function settleUnlocks(
       }
     }
 
-    // 推进每日 3 任务
+    // 推进每日 3 任务（含科学题包 / 星火奇遇轻引导任务）
+    const isSparkRun = Boolean(battle.sparkRun || battle.config.sparkRun);
     for (let j = 0; j < prof.daily.tasks.length; j++) {
       const t = prof.daily.tasks[j];
       const wasDone = t.progress >= t.goal;
       if (t.id === 'correct8') t.progress = Math.min(t.goal, t.progress + correct);
       else if (t.id === 'streak3') t.progress = Math.min(t.goal, Math.max(t.progress, stat.maxCombo));
       else if (t.id === 'play1') t.progress = Math.min(t.goal, t.progress + 1);
+      else if (t.id === 'science1' && subject === 'science') t.progress = Math.min(t.goal, t.progress + 1);
+      else if (t.id === 'sparkRun1' && isSparkRun) t.progress = Math.min(t.goal, t.progress + 1);
       if (!wasDone && t.progress >= t.goal) gain.completedTasks.push(t.label);
     }
 

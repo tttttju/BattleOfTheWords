@@ -6,17 +6,24 @@ import {
   wordKey,
   type MasteryStore,
 } from '../../core/learning/mastery';
+import { REVIEW_MIN } from '../../core/battle/modes';
+import { dueChoiceEntries, usableChoiceEntries } from '../../core/learning/today-plan';
 import { averageLevel, boxAccuracy, fairTargets, type SelectableItem } from '../../core/questions/selection';
+import { selectedPack } from '../../core/questions/study';
 import { loadLists } from '../../core/platform/storage';
 import { CAMBRIDGE_LEVELS, cambridgeLevelToWordList, cambridgeTopicToWordList } from '../../data/cambridge';
-import type {
-  BattleConfig,
-  BattleParams,
-  ChoiceEntry,
-  ItemSelector,
-  PlayerId,
-  Settings,
-  WordEntry,
+import {
+  CHOICE_SUBJECTS,
+  SUBJECT_LABELS,
+  type BattleConfig,
+  type BattleParams,
+  type ChoiceEntry,
+  type ChoicePack,
+  type ChoiceSubject,
+  type ItemSelector,
+  type PlayerId,
+  type Settings,
+  type WordEntry,
 } from '../../core/types';
 
 export interface BattleSelectors {
@@ -177,11 +184,79 @@ export function buildReviewBattle(settings: Settings, due: readonly WordEntry[])
   };
 }
 
+/** 非英语学科今日复习局：用该学科到期选择题构造完整四选一题包（不足 REVIEW_MIN 时从当前学科题包补足防空包）。 */
+export function buildChoiceReviewBattle(
+  settings: Settings,
+  subject: ChoiceSubject,
+  due: readonly ChoiceEntry[],
+): BattleParams {
+  const fallbackPack = selectedPack(subject, settings.choicePackIds?.[subject]);
+  let questions = usableChoiceEntries(due);
+  if (questions.length < REVIEW_MIN) {
+    questions = usableChoiceEntries(questions.concat(fallbackPack.questions)).slice(
+      0,
+      Math.max(REVIEW_MIN, questions.length),
+    );
+  }
+  const label = SUBJECT_LABELS[subject] || '专项';
+  const packName = `今日${label}复习`;
+  const choicePack: ChoicePack = {
+    id: `review-today-${subject}`,
+    subject,
+    name: packName,
+    grade: fallbackPack.grade,
+    questions,
+    builtin: false,
+  };
+  return {
+    listId: choicePack.id,
+    listName: packName,
+    words: [],
+    choicePack,
+    config: copyConfig(settings.config, settings.config.mode),
+    chars: { p1: settings.chars.p1, p2: settings.chars.p2 },
+    names: { p1: settings.names.p1, p2: settings.names.p2 },
+    ai: null,
+    playMode: 'duel',
+    fairPlay: false,
+    review: true,
+  };
+}
+
 export function reviewStatus(settings: Settings): { due: WordEntry[]; done: boolean } {
   const store = loadMastery();
   const names: [string, string] = [settings.names.p1 || '', settings.names.p2 || ''];
   return {
     due: usableReviewWords(dueWordEntries(store, names)),
     done: reviewDoneToday(store, names),
+  };
+}
+
+export type SubjectReviewStatus =
+  | { kind: 'english'; subject: 'english'; due: WordEntry[]; done: boolean }
+  | { kind: 'choice'; subject: ChoiceSubject; due: ChoiceEntry[]; done: boolean };
+
+/** 按当前选中学科（settings.subject）查询今日可复习题目与完成状态。 */
+export function subjectReviewStatus(
+  settings: Settings,
+  store: MasteryStore = loadMastery(),
+  now = Date.now(),
+): SubjectReviewStatus {
+  const names: [string, string] = [settings.names.p1 || '', settings.names.p2 || ''];
+  const done = reviewDoneToday(store, names, now);
+  const subject = settings.subject || 'english';
+  if (subject !== 'english' && CHOICE_SUBJECTS.includes(subject)) {
+    return {
+      kind: 'choice',
+      subject,
+      due: dueChoiceEntries(store, names, subject, settings, now),
+      done,
+    };
+  }
+  return {
+    kind: 'english',
+    subject: 'english',
+    due: usableReviewWords(dueWordEntries(store, names, now)),
+    done,
   };
 }
