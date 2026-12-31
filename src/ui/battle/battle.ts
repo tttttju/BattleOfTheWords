@@ -44,7 +44,7 @@ import { track } from '../../core/analytics/metrics';
 import { choiceKey, isDue, loadMastery, MasterySession, wordKey } from '../../core/learning/mastery';
 import { formatLiveRemaining, getPlaytimeStatus, recordPlaytime } from '../../core/learning/playtime';
 import { openRestLockModal } from '../modals/playtime-modal';
-import { matchModeFor, MatchRecorder, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/analytics/match-log';
+import { matchModeFor, MatchRecorder, packIdFor, type AnswerContext, type MatchEndReason, type RecorderActions } from '../../core/analytics/match-log';
 import { recordDailyGame } from '../../core/learning/daily-summary';
 import { isBattlePackGraduated, tierForBattleQuestion } from '../../core/learning/tier';
 import { mulberry32 } from '../../core/rng';
@@ -405,8 +405,25 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     clutch: { p1: false, p2: false } as Record<PlayerId, boolean>,
     firstDownElapsedMs: null as number | null,
   };
+  const metricPack = packIdFor(params.choicePack ? params.choicePack.id : params.listId);
+  const metricSrc = params.launchSrc || (
+    params.sparkRun ? 'spark-run'
+      : params.config.forest !== undefined ? 'forest'
+        : params.review ? 'review'
+          : params.quick ? (params.ai ? 'solo' : 'duo')
+            : 'setup'
+  );
   if (!params.trial) {
-    track({ e: 'start', mode: metricMode, subject: metricSubject, ai: Boolean(params.ai), quick: Boolean(params.quick), pid: metricPid });
+    track({
+      e: 'start',
+      mode: metricMode,
+      subject: metricSubject,
+      ai: Boolean(params.ai),
+      quick: Boolean(params.quick),
+      ...(metricPack ? { pack: metricPack } : {}),
+      src: metricSrc,
+      pid: metricPid,
+    });
   }
   const complete = (summary: BattleSummary | CoopSummary) => {
     if (metricEnded) return;
@@ -445,6 +462,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         ms: summary.durationMs,
         done: true,
         acc: [p1.accuracy, p2.accuracy],
+        answered: [p1.answered, p2.answered],
         missed,
         reason,
         winner: winnerIdx,
@@ -453,6 +471,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         sec: log.cfg.secPerQ,
         ai: params.ai ?? null,
         sudden: log.end.sudden,
+        ...(takeoverJoinedNotice ? { aiTakeover: true } : {}),
         ...(obs.skips > 0 ? { skips: obs.skips, maxSkipStreak: obs.maxSkipStreak } : {}),
         ...(comeback !== undefined ? { comeback } : {}),
         ...(downWaitMs !== undefined ? { downWaitMs } : {}),
@@ -485,6 +504,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const aiEnabled = Boolean(params.ai) && !isSolo;
   let p2AiControlled = aiEnabled;
   let p2ManualInteracted = false;
+  let takeoverOffered = false;
   let takeoverJoinedNotice = false;
   const autoSuper = !isCoop && autoSuperEnabled(params.config);
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
@@ -1778,7 +1798,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       p2Answered: p2ManualInteracted ? 1 : p2.correct + p2.wrong,
       p2Phase: p2.phase,
     });
-    if (coopAiHelpBtn.hidden === show) coopAiHelpBtn.hidden = !show;
+    if (coopAiHelpBtn.hidden === show) {
+      coopAiHelpBtn.hidden = !show;
+      if (show && !takeoverOffered && !params.trial) {
+        takeoverOffered = true;
+        track({ e: 'feature', name: 'coop_ai_takeover', act: 'show', pid: metricPid });
+      }
+    }
   };
   if (coopAiHelpBtn) {
     unbinds.push(onTap(coopAiHelpBtn, () => {
@@ -1786,6 +1812,9 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       p2AiControlled = true;
       coopAi = createCoopAiPlayer('normal');
       takeoverJoinedNotice = true;
+      if (!params.trial) {
+        track({ e: 'feature', name: 'coop_ai_takeover', act: 'activate', pid: metricPid });
+      }
       ui.players.p2.panel.classList.add('bt-panel-ai');
       const badge = ui.players.p2.panel.querySelector('.bt-panel-badge');
       if (badge) badge.textContent = 'AI';
@@ -2048,15 +2077,20 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
     }
     if (!metricEnded && !params.trial) {
-      const ms = coop ? coop.summary().durationMs : (engine ? engine.summary().durationMs : 0);
+      const quitSummary = coop ? coop.summary() : (engine ? engine.summary() : null);
+      const ms = quitSummary ? quitSummary.durationMs : 0;
+      const quitAnswered: [number, number] = quitSummary
+        ? [quitSummary.players.p1.answered, quitSummary.players.p2.answered]
+        : [0, 0];
       track({
-        e: 'end', mode: metricMode, ms, done: false, acc: [0, 0], missed: 0,
+        e: 'end', mode: metricMode, ms, done: false, acc: [0, 0], answered: quitAnswered, missed: 0,
         reason: 'quit', winner: null,
         heroes: [params.chars.p1, params.chars.p2],
         dur: quitLog ? quitLog.cfg.duration : undefined,
         sec: quitLog ? quitLog.cfg.secPerQ : params.config.timePerQuestion,
         ai: params.ai ?? null,
         sudden: recorder.enteredSudden,
+        ...(takeoverJoinedNotice ? { aiTakeover: true } : {}),
         pid: metricPid,
       });
     }

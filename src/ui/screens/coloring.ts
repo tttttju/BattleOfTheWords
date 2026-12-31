@@ -1,6 +1,7 @@
 import { characterFor } from '../../characters';
 import { levelOf, profileName, XP_PER_LEVEL } from '../../core/progression/collection';
 import { coloringCards } from '../../core/progression/coloring';
+import { track } from '../../core/analytics/metrics';
 import { readKey, writeKey } from '../../core/platform/kv';
 import type { CharacterId } from '../../core/types';
 import { printCards, saveCard } from '../common/color-export';
@@ -71,6 +72,7 @@ export function coloringButton(room: HTMLElement, key: string, hero: CharacterId
       try {
         if (mode === 'save') await saveCard(cards[selected], words);
         else await printCards(mode === 'set' ? cards : [cards[selected]], words);
+        track({ e: 'feature', name: 'coloring_export', act: mode, detail: hero });
         status.textContent = mode === 'save' ? '图片已保存，请在下载记录里查看' : '';
       } catch {
         status.textContent = '保存没成功，请重试，或改点「打印涂色纸 / 存 PDF」';

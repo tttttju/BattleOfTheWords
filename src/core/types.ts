@@ -381,6 +381,8 @@ export interface BattleParams {
   progress?: BattleProgress; // 本局结算用的学习进度
   review?: boolean; // 今日复习局：结束后标记复习完成
   quick?: boolean; // 首页一键快速开局
+  /** 启动入口标识（用于匿名日志归因，如 today-plan / solo / duo / setup / rematch / next-pack）。 */
+  launchSrc?: string;
   /** 星火奇遇对局标记：结束后回到星火奇遇地图结算。 */
   sparkRun?: { runId: number; stage: 1 | 2 | 3; nodeKind: 'guard' | 'camp' | 'chest' | 'boss'; bossIndex: number };
 }

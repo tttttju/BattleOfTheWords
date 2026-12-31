@@ -362,11 +362,11 @@ export const mountHome: MountFn = (root, ctx) => {
     if (launch.kind === 'daily') {
       daily();
     } else if (launch.kind === 'review') {
-      guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, launch.dueWords)));
+      guarded(() => ctx.go('battle', { ...buildReviewBattle(ctx.settings, launch.dueWords), launchSrc: 'today-plan' }));
     } else if (launch.kind === 'choice-review') {
-      guarded(() => ctx.go('battle', buildChoiceReviewBattle(ctx.settings, launch.subject, launch.dueChoices)));
+      guarded(() => ctx.go('battle', { ...buildChoiceReviewBattle(ctx.settings, launch.subject, launch.dueChoices), launchSrc: 'today-plan' }));
     } else {
-      guarded(() => ctx.go('battle', launch.params));
+      guarded(() => ctx.go('battle', { ...launch.params, launchSrc: 'today-plan' }));
     }
   });
 
@@ -390,12 +390,12 @@ export const mountHome: MountFn = (root, ctx) => {
   onTap(soloBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'solo' });
-    guarded(() => ctx.go('battle', quickBattle(ctx.settings, 1)));
+    guarded(() => ctx.go('battle', { ...quickBattle(ctx.settings, 1), launchSrc: 'solo' }));
   });
   onTap(duoBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'duo' });
-    guarded(() => ctx.go('battle', quickBattle(ctx.settings, 2)));
+    guarded(() => ctx.go('battle', { ...quickBattle(ctx.settings, 2), launchSrc: 'duo' }));
   });
 
   /* 第二行入口：选题·选角色 / 今日复习 / 星火奇遇 / 每日修炼 / 星火远征 / 双人合作 / 收藏室 */
@@ -420,9 +420,9 @@ export const mountHome: MountFn = (root, ctx) => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'review' });
     if (reviewInfo.kind === 'choice') {
-      guarded(() => ctx.go('battle', buildChoiceReviewBattle(ctx.settings, reviewInfo.subject, reviewInfo.due)));
+      guarded(() => ctx.go('battle', { ...buildChoiceReviewBattle(ctx.settings, reviewInfo.subject, reviewInfo.due), launchSrc: 'review' }));
     } else {
-      guarded(() => ctx.go('battle', buildReviewBattle(ctx.settings, reviewInfo.due)));
+      guarded(() => ctx.go('battle', { ...buildReviewBattle(ctx.settings, reviewInfo.due), launchSrc: 'review' }));
     }
   });
 

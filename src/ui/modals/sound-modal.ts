@@ -1,5 +1,6 @@
 import { icon } from '../common/icons';
 import type { AppContext } from '../../app';
+import { track } from '../../core/analytics/metrics';
 import type { AudioSlot, BgmScene, BgmTrackMap, SfxName, SoundStyle } from '../../audio/types';
 import {
   BGM_SCENE_LABELS,
@@ -484,6 +485,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
     const next = !ctx.settings.nightQuiet;
     ctx.updateSettings({ nightQuiet: next });
     ctx.audio.setNightQuiet(next);
+    track({ e: 'feature', name: 'night_quiet', act: next ? 'on' : 'off' });
     ctx.audio.play('tap');
     setStatus(next ? '已开启夜间轻音：睡前轻柔音乐与音效，保留清晰朗读' : '已关闭夜间轻音，恢复正常音量');
     renderTop();

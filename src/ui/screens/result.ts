@@ -228,6 +228,8 @@ function renderMissPreviewStrip(
       ),
     );
     onTap(card, () => {
+      const pid = pidForName((battle.names?.p1 || '').trim());
+      track({ e: 'feature', name: 'wrong_preview', act: 'click', pid });
       const targetGroups = groups.length > 1 && item.group.side !== null ? [item.group] : groups;
       startReview(root, ctx, battle, targetGroups, reviewLabel, card);
     });
@@ -283,7 +285,8 @@ function renderNextPackBar(
       };
     }
     ctx.updateSettings(patch);
-    ctx.go('battle', isCoop ? { ...nextBattle, playMode: 'coop' } : nextBattle);
+    const nextParams = isCoop ? { ...nextBattle, playMode: 'coop' as const } : nextBattle;
+    ctx.go('battle', { ...nextParams, launchSrc: 'next-pack' });
   };
 
   const btn = h(
@@ -294,7 +297,8 @@ function renderNextPackBar(
   );
   onTap(btn, () => {
     ctx.audio.play('tap');
-    track({ e: 'after', act: 'next', pid: metricPid });
+    track({ e: 'after', act: 'next-pack', pid: metricPid });
+    track({ e: 'feature', name: 'next_pack', act: 'launch', detail: rec.packId, pid: metricPid });
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onStatusChange: syncRestBanner,
@@ -720,14 +724,14 @@ export const mountResult: MountFn = (root, ctx, params) => {
         onStatusChange: syncRestBanner,
         onUnlocked: () => {
           syncRestBanner();
-          ctx.go('battle', { ...data.battle, defender: undefined });
+          ctx.go('battle', { ...data.battle, defender: undefined, launchSrc: 'rematch' });
         },
         restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
     }
-    ctx.go('battle', { ...data.battle, defender: undefined });
+    ctx.go('battle', { ...data.battle, defender: undefined, launchSrc: 'rematch' });
   });
   onTap(setup, () => {
     ctx.audio.play('tap');
