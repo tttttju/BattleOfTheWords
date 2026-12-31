@@ -60,7 +60,7 @@
 - 选人页与英雄图鉴点角色卡，立即执行原有选中或查看操作，同时播放“我是＋名字！”。未解锁也能听，保留锁定提示与试练入口。再点同一角色可重播；翻页、自动聚焦和恢复上次选择保持安静。
 - 名字旁显示带声调拼音，静音时仍可读。共用一条报名字音轨，以最后一次点击为准，双人抢点互不影响；离开页面或进入答题即停播，不盖住单词音频与听力朗读。音频缺失仍可选人。
 - 胜利短句在结算演出播放一次，可被点击打断，遵守静音与低特效设置；失败方不播放，不嘲讽对手。
-- 专属预录配音已完成并内嵌（2026-12-31 用户分两批试听验收通过）：沿用角色配音流程制作专属音色母带＋同源续写，共 8 句报名字＋8 句名句。音色性格：李白清亮洒脱、杜甫温厚、孟浩然慵懒轻快、王维安静清朗、辛弃疾洪亮干脆、苏轼豁达爽朗、杨万里童声好奇、李清照伶俐清脆。已核对声调（辛弃疾 qì jí、李清照 zhào、孟 mèng、长风 cháng、松间 jiān、苏轼 shì、好雨 hǎo）并经强制中文 ASR 逐字核验与频谱声调复核。统一响度目标 −16 LUFS、32 kbps / 22.05 kHz 单声道 mp3、裁去首尾空白，16 条约 84 KB（`src/assets/poet-voice/<id>-name|end.mp3`），完整版与精简版均内嵌（`src/audio/poet-voice.ts` 直接 `<audio>` 播放，不再走 `speechSynthesis`，也不占用听力题朗读队列）。构建用 `npm run poet-voice:build`，文本哈希与成品哈希门禁接入 `npm run voice:check`。运行时无需账号与联网，实测包体增量见[验证记录](../../acceptance/poets.md)。
+- 专属预录配音已完成并内嵌（2026-12-31 用户分批试听验收通过）：沿用角色配音流程制作专属音色母带＋同源续写，先交付 8 句报名字＋8 句名句；同日用户实测反馈「新增诗人放大招没有语音」并追加报名词后，补齐 `call`（开场报名词，取 `voice` 字段）与 `super`（大招招式名，取 `move` 字段）各 8 句，两批新增录音均获用户亲耳「验收通过」，现为四槽共 32 句：`name`＝「我是＋名字！」、`call`＝报名词、`super`＝招式名、`end`＝名句。音色性格：李白清亮洒脱、杜甫温厚、孟浩然慵懒轻快、王维安静清朗、辛弃疾洪亮干脆、苏轼豁达爽朗、杨万里童声好奇、李清照伶俐清脆。已核对声调（辛弃疾 qì jí、李清照 zhào、孟 mèng、长风 cháng、松间 jiān、苏轼 shì、好雨 hǎo，以及大招同音字「荷」「鹭」「挑」频谱声调）并经强制中文 ASR 核验。统一响度目标 −16 LUFS、32 kbps / 22.05 kHz 单声道 mp3、裁去首尾空白，32 条时长 0.88～1.59s、合计 170.2 KB（`src/assets/poet-voice/<id>-name|call|super|end.mp3`），完整版与精简版均内嵌（`src/audio/poet-voice.ts` 直接 `<audio>` 播放，不走 `speechSynthesis`，不占听力题朗读队列；`call`/`super` 播放期间按全库统一口径压低背景音乐 `beginSpeechDuck()`）。构建用 `npm run poet-voice:build`，四槽文本哈希（分别绑定 `speechText(name/end)`、`voice`、`move`）与成品哈希门禁接入 `npm run voice:check`。运行时无需账号与联网，实测包体增量见[验证记录](../../acceptance/poets.md)。
 
 ## 五、诗卷卡与古诗联动
 
@@ -77,7 +77,7 @@
 |[heroes.ts](../../../src/core/battle/heroes.ts)|进阶天赋引用：李白/辛弃疾→焰，杜甫/苏轼→霜，孟浩然/杨万里→雷，王维/李清照→风；经典局不创建|
 |素材|src/assets/chars/{id}-{portrait,idle,attack,hit,win}.webp 与 src/assets/legend/{id}.webp，id 为 libai、dufu、haoran、wangwei、sushi、qingzhao、wanli、qiji|
 |element 与主色|李白 star #9fc6ff、杜甫 leaf #8fbf5f、孟浩然 wind #ffb45e、王维 ink #5ec2b0、辛弃疾 thunder #e8a23c、苏轼 surge #4f9fe0、杨万里 water #6fd694、李清照 lotus #f28fb4|
-|音频|8 句报名字＋8 句胜利名句，按角色标识内嵌两版构建|
+|音频|32 句四槽（8 句报名字 name＋8 句开场报名词 call＋8 句大招 super＋8 句胜利名句 end），按角色标识内嵌完整版与精简版，战斗四槽触发均已接通|
 |图鉴与选人|新增两个四人组分页，沿用 K07 分页规范，不把标签挤进一行；诗卷卡随第二批|
 |指引与测试|同步 [guide.ts](../../../src/core/guide/guide.ts)、guide-practice 与相关测试；名册检查 tests/hero-design.test.ts 增补 101～108；平衡模拟走 D10 门禁（新英雄对 20 位轮换胜率 45%～55%）|
 

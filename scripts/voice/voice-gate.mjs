@@ -14,7 +14,7 @@ import { join } from 'node:path';
 
 export const SLOT_KINDS = ['name', 'call', 'super', 'end'];
 export const EXPECTED_OPTIONAL_COUNT = 56;
-export const POET_SLOT_KINDS = ['name', 'end'];
+export const POET_SLOT_KINDS = ['name', 'call', 'super', 'end'];
 export const EXPECTED_POET_COUNT = 8;
 
 export function normalizeVoiceText(text) {
@@ -92,19 +92,23 @@ export function readSourcesMap(root) {
   return out;
 }
 
-/** 读取 8 位诗人源码真值文本：name=「我是＋name！」、end=「quote！」（与 speechText 完全一致）。 */
+/** 读取 8 位诗人源码真值文本：name=「我是＋name！」、call=voice 报名词、super=move 招式名、end=「quote！」（name/end 与 speechText 完全一致）。 */
 export function readPoetCodeData(root) {
   const src = readFileSync(join(root, 'src/poets/catalog.ts'), 'utf8');
   const poetNameById = {};
   const poetTextBySlot = {};
   for (const line of src.split('\n')) {
-    if (!line.includes('id:') || !line.includes('quote:')) continue;
+    if (!line.includes('id:') || !line.includes('quote:') || !line.includes('move:')) continue;
     const id = matchField(line, 'id');
     const name = matchField(line, 'name');
     const quote = matchField(line, 'quote');
-    if (id && name && quote) {
+    const voice = matchField(line, 'voice');
+    const move = matchField(line, 'move');
+    if (id && name && quote && voice && move) {
       poetNameById[id] = name;
       poetTextBySlot[`${id}-name`] = `我是${name}！`;
+      poetTextBySlot[`${id}-call`] = voice;
+      poetTextBySlot[`${id}-super`] = move;
       poetTextBySlot[`${id}-end`] = `${quote}！`;
     }
   }
@@ -121,7 +125,7 @@ export function readPoetSourcesMap(root) {
   return out;
 }
 
-/** 诗人两槽纯函数门禁：名单、POET_SOURCES、poet-voice/*.mp3、manifest.poetLines 四方一致，codeHash 绑定 speechText 真值。 */
+/** 诗人四槽纯函数门禁：名单、POET_SOURCES、poet-voice/*.mp3、manifest.poetLines 四方一致，codeHash 绑定 catalog 代码文案真值。 */
 export function evaluatePoetVoiceGate(input) {
   const { poetIds, poetNameById, poetTextBySlot, poetSources, poetLines, poetMp3Files, poetFileHashes } = input;
   const problems = [];
@@ -153,7 +157,7 @@ export function evaluatePoetVoiceGate(input) {
   }
   const manDiff = diffSets(expectedSlots, Array.from(bySlot.keys()));
   if (manDiff.missing.length || manDiff.extra.length || lines.length !== expectedSlots.length) {
-    problems.push(`manifest.poetLines 两槽条目不完整：缺 ${manDiff.missing.join(',') || '无'}，多/重复 ${manDiff.extra.join(',') || '无'}`);
+    problems.push(`manifest.poetLines 四槽条目不完整：缺 ${manDiff.missing.join(',') || '无'}，多/重复 ${manDiff.extra.join(',') || '无'}`);
   }
   for (const key of expectedSlots) {
     const s = bySlot.get(key);

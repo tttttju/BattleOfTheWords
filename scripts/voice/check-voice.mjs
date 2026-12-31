@@ -11,8 +11,8 @@ const FFPROBE_BIN = 'ffprobe';
 const OUT = join(process.cwd(), 'src', 'assets', 'char-voice');
 const POET_OUT = join(process.cwd(), 'src', 'assets', 'poet-voice');
 const LIMITS = { name: 0.8, call: 1.8, super: 1.15, end: 1.6 };
-// 诗人 name 为「我是＋名字！」整句（4～5 字），上限 1.5s；end 名句（5～7 字）上限 1.6s。
-const POET_LIMITS = { name: 1.5, end: 1.6 };
+// 诗人 name 为「我是＋名字！」整句（4～5 字）上限 1.5s；call/super/end 与全库一致。
+const POET_LIMITS = { name: 1.5, call: 1.8, super: 1.15, end: 1.6 };
 
 function probe(file) {
   return new Promise((resolve, reject) => {
@@ -49,7 +49,7 @@ async function main() {
     for (const p of gate.problems) console.error('  - ' + p);
     process.exit(1);
   }
-  console.log(`✅ 文本哈希与清单门禁通过（${gate.roleCount} 位非诗人角色四槽 = ${gate.slotCount} 槽 + ${gate.poetSlotCount} 位诗人两槽 = ${gate.poetSlotCount * 2} 槽，音文哈希与成品哈希一致、无孤儿、无 beast-voice 残档）`);
+  console.log(`✅ 文本哈希与清单门禁通过（${gate.roleCount} 位非诗人角色四槽 = ${gate.slotCount} 槽 + 8 位诗人四槽 = ${gate.poetSlotCount} 槽，音文哈希与成品哈希一致、无孤儿、无 beast-voice 残档）`);
 
   const problems = [];
   async function checkDir(dir, limits, label) {
@@ -83,7 +83,7 @@ async function main() {
     for (const p of problems) console.error('❌ ' + p);
     process.exit(1);
   }
-  console.log(`✅ ${n1 + n2} 条（${n1} 四槽 + ${n2} 诗人两槽）全部通过机械校验，零豁免`);
+  console.log(`✅ ${n1 + n2} 条（${n1} 非诗人四槽 + ${n2} 诗人四槽）全部通过机械校验，零豁免`);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });

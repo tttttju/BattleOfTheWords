@@ -1,6 +1,6 @@
 import { sayPoem, stopPoem, hasPoetVoice, preloadPoem } from './poet-voice';
 import { poetFor } from '../poets/catalog';
-// 精简版构建：诗人内嵌 16 条专属预录 mp3（name/end 两槽）；其余 56 位角色不内嵌 mp3、台词槽静默，
+// 精简版构建：诗人内嵌 32 条专属预录 mp3（name/call/super/end 四槽）；其余 56 位角色不内嵌 mp3、台词槽静默，
 // name 槽走设备本机 speechSynthesis 读中文名兜底（音文同源：名字取 characters.ts 的 nameZh）。
 // 文档见 docs/design/heroes/character-voice.md「运行时接入 · 降级」与 poet-heroes.md §四。
 import { CHARACTERS } from '../characters';
@@ -29,13 +29,12 @@ export function stopAll(): void {
 export function speak(
   id: string,
   kind: CharVoiceKind,
-  opts?: { muted?: boolean },
+  opts?: { muted?: boolean; rate?: number },
 ): boolean {
   if(opts?.muted)return false;
   if(poetFor(id)){
-    if(kind!=='name' && kind!=='end')return false;
     stopAll();
-    return sayPoem(id,kind,opts?.muted);
+    return sayPoem(id,kind,opts?.muted,opts?.rate);
   }
   stopPoem();
   if(kind!=='name') return false;
@@ -68,9 +67,8 @@ if (typeof window !== 'undefined') {
 }
 
 export function preload(ids: string[], kinds?: CharVoiceKind[]): void {
-  // 精简版仅内嵌诗人 16 条 mp3，需要时预载诗人片段；其余角色无内嵌音频
-  const pk = (kinds || ['name', 'end']).filter((k): k is 'name' | 'end' => k === 'name' || k === 'end');
-  preloadPoem(ids, pk);
+  // 精简版仅内嵌诗人 32 条 mp3，需要时预载诗人片段；其余角色无内嵌音频
+  preloadPoem(ids, kinds || ['name', 'call', 'super', 'end']);
 }
 
 /** 图鉴/收藏室/选人点击的名字朗读：精简版走 speechSynthesis 兜底。 */

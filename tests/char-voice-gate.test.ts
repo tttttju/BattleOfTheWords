@@ -55,20 +55,22 @@ function makePoetSnapshot() {
   };
 }
 
-describe('S05 诗人系列两槽语音门禁', () => {
-  it('8 位诗人源码解析文本与 catalog speechText 完全一致，16 句全量通过门禁', () => {
+describe('S05 诗人系列四槽语音门禁', () => {
+  it('8 位诗人源码解析文本与 catalog name/voice/move/quote 完全一致，32 句全量通过门禁', () => {
     const { poetIds, poetTextBySlot } = readPoetCodeData(root);
     expect(poetIds).toEqual(POETS.map(p => p.id).sort());
     expect(poetIds).toHaveLength(8);
     const expectedTexts: Record<string, string> = {};
     for (const p of POETS) {
       expectedTexts[`${p.id}-name`] = speechText(p, 'name');
+      expectedTexts[`${p.id}-call`] = p.voice;
+      expectedTexts[`${p.id}-super`] = p.move;
       expectedTexts[`${p.id}-end`] = speechText(p, 'end');
     }
     expect(poetTextBySlot).toEqual(expectedTexts);
     const result = verifyVoiceReleaseGate(root);
     expect(result.problems).toEqual([]);
-    expect(result.poetSlotCount).toBe(16);
+    expect(result.poetSlotCount).toBe(32);
     expect(evaluatePoetVoiceGate(makePoetSnapshot())).toEqual([]);
   });
 
@@ -81,6 +83,10 @@ describe('S05 诗人系列两槽语音门禁', () => {
     s2.poetTextBySlot['sushi-name'] = '我是苏东坡！';
     expect(evaluatePoetVoiceGate(s2).some(p => p.includes('sushi-name') && p.includes('文案已改未重录'))).toBe(true);
 
+    const sSuper = makePoetSnapshot();
+    sSuper.poetTextBySlot['libai-super'] = '静夜思';
+    expect(evaluatePoetVoiceGate(sSuper).some(p => p.includes('libai-super') && p.includes('文案已改未重录'))).toBe(true);
+
     const s3 = makePoetSnapshot();
     s3.poetMp3Files = s3.poetMp3Files.filter(f => f !== 'liqingzhao-name.mp3');
     s3.poetMp3Files.push('orphan-poet-end.mp3');
@@ -90,7 +96,7 @@ describe('S05 诗人系列两槽语音门禁', () => {
 
     const s4 = makePoetSnapshot();
     s4.poetLines = s4.poetLines.filter((s: { id: string; kind: string }) => !(s.id === 'xinqiji' && s.kind === 'name'));
-    expect(evaluatePoetVoiceGate(s4).some(p => p.includes('poetLines 两槽条目不完整'))).toBe(true);
+    expect(evaluatePoetVoiceGate(s4).some(p => p.includes('poetLines 四槽条目不完整'))).toBe(true);
 
     const s5 = makePoetSnapshot();
     s5.poetFileHashes['yangwanli-end.mp3'] = '0'.repeat(64);

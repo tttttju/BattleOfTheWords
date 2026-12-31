@@ -64,4 +64,4 @@ if (errors.length) {
 }
 
 writeFileSync(mpPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-console.log(`✅ 已同步 ${updated} 条发布槽位（含诗人两槽）的 release / buildSource / codeHash / mp3Sha256`);
+console.log(`✅ 已同步 ${updated} 条发布槽位（含诗人四槽）的 release / buildSource / codeHash / mp3Sha256`);

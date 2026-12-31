@@ -201,7 +201,8 @@ class CdpClient {
       awaitPromise: true,
     });
     if (res.exceptionDetails) {
-      throw new Error('页面脚本异常: ' + (res.exceptionDetails.text || JSON.stringify(res.exceptionDetails)));
+      const desc = res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'Unknown exception';
+      throw new Error(`页面脚本异常: ${desc} [expr: ${String(expr).replace(/\s+/g, ' ').slice(0, 160)}]`);
     }
     return res.result ? res.result.value : undefined;
   }
@@ -238,15 +239,17 @@ async function tapSelector(cdp, selector) {
 }
 
 async function tapButtonByText(cdp, text) {
+  const labels = Array.isArray(text) ? text : [text];
   const ok = await cdp.eval(`(() => {
+    const labels = ${JSON.stringify(labels)};
     const btns = Array.from(document.querySelectorAll('button'));
-    const el = btns.find((b) => !b.hidden && !b.disabled && b.textContent && b.textContent.includes(${JSON.stringify(text)}));
+    const el = btns.find((b) => !b.hidden && !b.disabled && b.textContent && labels.some((t) => b.textContent.includes(t)));
     if (!el) return false;
     el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }));
     return true;
   })()`);
-  assert.equal(ok, true, `未找到按钮: ${text}`);
+  assert.equal(ok, true, `未找到按钮: ${labels.join('/')}`);
 }
 
 async function sampleFps(cdp, durationMs = 800) {
@@ -449,7 +452,7 @@ async function runFullBuild(chromePath, fullHtml) {
     await waitFor(cdp, "document.querySelector('.gg-stage img')?.naturalWidth > 0");
     assert.equal(await cdp.eval("document.querySelectorAll('.gg-card').length"), 4);
     const unlocks = await cdp.eval("localStorage.getItem('wordarena.unlocks.v1')");
-    await tapButtonByText(cdp, '看觉醒');
+    await tapButtonByText(cdp, ['看变身', '看觉醒']);
     await tapButtonByText(cdp, '免费练习');
     await tapSelector(cdp, '.gg-panel .gg-row:last-child button');
     await tapButtonByText(cdp, '结束练习');
@@ -484,7 +487,7 @@ async function runFullBuild(chromePath, fullHtml) {
     await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-entry'))", 8000, '回到首页');
     await tapSelector(cdp, '.ul-quest-entry');
     await waitFor(cdp, "Boolean(document.querySelector('.ul-quest-modal'))", 5000, '每日任务弹窗');
-    await tapButtonByText(cdp, '返回大厅');
+    await tapButtonByText(cdp, '回大厅');
     await sleep(150);
 
     await cdp.eval("localStorage.setItem('wordarena.forest.v1', JSON.stringify({ stars: [3, 2, 1] }))");
@@ -494,7 +497,7 @@ async function runFullBuild(chromePath, fullHtml) {
     await tapButtonByText(cdp, String(ans));
     await waitFor(cdp, "Boolean(document.querySelector('.sc-parent'))", 5000, '家长中心');
 
-    await tapButtonByText(cdp, '自动存档与恢复');
+    await tapButtonByText(cdp, '本机自动备份');
     await waitFor(cdp, "Boolean(document.querySelector('.sc-snap-modal'))", 5000, '自动存档弹窗');
     const snapRows = await waitFor(cdp, "document.querySelectorAll('.sc-snap-row').length", 5000, '自动存档列表');
     assert.ok(snapRows >= 1, '进入家长中心后应生成自动快照');
@@ -505,10 +508,10 @@ async function runFullBuild(chromePath, fullHtml) {
     checks.push('parent-gate-and-snapshots');
 
     console.log('[full 4/5] 本周战报、匿名分析包导出与低特效模式 ...');
-    await tapButtonByText(cdp, '开启低特效模式');
+    await tapButtonByText(cdp, ['省电流畅模式：关', '开启低特效模式']);
     assert.equal(await cdp.eval("document.documentElement.classList.contains('low-fx')"), true, '低特效模式未生效');
     await sleep(250);
-    await tapButtonByText(cdp, '关闭低特效模式');
+    await tapButtonByText(cdp, ['省电流畅模式：开', '关闭低特效模式']);
     assert.equal(await cdp.eval("document.documentElement.classList.contains('low-fx')"), false, '关闭低特效模式未生效');
 
     await tapButtonByText(cdp, '本周战报');
@@ -517,7 +520,7 @@ async function runFullBuild(chromePath, fullHtml) {
     await tapButtonByText(cdp, '关闭');
     await sleep(150);
 
-    await tapButtonByText(cdp, '匿名分析包');
+    await tapButtonByText(cdp, '匿名使用反馈');
     await waitFor(
       cdp,
       "(() => { const b = Array.from(document.querySelectorAll('.sc-de-mask button')).find(x => x.textContent?.includes('全选复制')); return Boolean(b && !b.disabled); })()",
@@ -537,7 +540,7 @@ async function runFullBuild(chromePath, fullHtml) {
 
     console.log('[full 5/5] 档案导出与清空后导入恢复 ...');
     await cdp.eval("localStorage.setItem('wordarena.forest.v1', JSON.stringify({ stars: [3, 2, 1] }))");
-    await tapButtonByText(cdp, '全量存档');
+    await tapButtonByText(cdp, ['导出进度备份', '全量存档']);
     const backupJson = await waitFor(cdp, "document.querySelector('.sc-parent-textarea')?.value", 5000, '存档 JSON');
     const parsedBackup = JSON.parse(backupJson);
     assert.equal(parsedBackup.kind, 'backup');
@@ -548,12 +551,12 @@ async function runFullBuild(chromePath, fullHtml) {
 
     await cdp.eval('localStorage.clear()');
     assert.equal(await cdp.eval("localStorage.getItem('wordarena.forest.v1')"), null);
-    await tapButtonByText(cdp, '从文件导入');
+    await tapButtonByText(cdp, ['恢复备份文件', '从文件导入']);
     await waitFor(cdp, "Boolean(document.querySelector('.sc-parent-textarea'))", 5000, '导入文本框');
     await cdp.eval(`(() => { const ta = document.querySelector('.sc-parent-textarea'); ta.value = ${JSON.stringify(backupJson)}; })()`);
-    await tapButtonByText(cdp, '检查并导入');
+    await tapButtonByText(cdp, '检查并恢复');
     await waitFor(cdp, "!document.querySelector('.sc-parent-confirm').hidden", 5000, '确认覆盖按钮');
-    await tapButtonByText(cdp, '确认覆盖并刷新');
+    await tapButtonByText(cdp, '确认替换并重启页面');
     await sleep(200);
     const restored = await cdp.eval("localStorage.getItem('wordarena.forest.v1')");
     assert.equal(restored, JSON.stringify({ stars: [3, 2, 1] }));

@@ -88,11 +88,11 @@ const {rows}=require(join(root,'dist-poets/results.json'));
   const source=()=>p.locator('.gg-stage img').evaluate(async e=>{await e.decode();return e.src;});
   const idle=await source();
   if(i===3)await p.screenshot({path:'dist-poets/'+ver+'.png'});
-  await tap('看觉醒');
+  await tap('看变身');
   assert.notEqual(await source(),idle);
   if(ver==='dist')await p.screenshot({path:'dist-poets/art/'+row.id+'-book.png'});
   await p.waitForTimeout(260);
-  await tap('看原貌');
+  await tap('看平时');
   assert.equal(await source(),idle);
   if(i===3){
    await tap('看贴纸');await tap('回诗卷');

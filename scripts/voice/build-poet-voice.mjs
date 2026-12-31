@@ -1,6 +1,6 @@
 // 诗人系列专属配音构建：production/voice/raw/poet-*-release.wav → src/assets/poet-voice/*.mp3。
-// 诗人按设计稿 docs/design/heroes/poet-heroes.md §四 为两槽：name=「我是＋名字！」、end=胜利名句，共 8 位 16 条。
-// 完整版与精简版均内嵌这 16 条（poet-voice.ts 直接 glob 加载，不走 char-voice.lite 的 speechSynthesis 兜底）。
+// 诗人四槽 32 条：name=「我是＋名字！」、call=报名词 voice、super=招式名 move、end=胜利名句 quote（name/end 见设计稿 §四，call/super 为战斗补齐）。
+// 完整版与精简版均内嵌这 32 条（poet-voice.ts 直接 glob 加载，不走 char-voice.lite 的 speechSynthesis 兜底）。
 // 转码与响度口径与 scripts/voice/build-voice.mjs 完全一致：-16 LUFS（受峰值 ≤ −1 dBFS 约束），32kbps / 22.05kHz 单声道。
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
@@ -12,20 +12,36 @@ const OUT = join(ROOT, 'src', 'assets', 'poet-voice');
 // <输出名> → 相对 production/voice 的发布源 WAV（母带与同源配音验收记录见 manifest.poetLines）。
 export const POET_SOURCES = {
   'menghaoran-name': 'raw/poet-menghaoran-name-release.wav',
+  'menghaoran-call': 'raw/poet-menghaoran-call-release.wav',
+  'menghaoran-super': 'raw/poet-menghaoran-super-release.wav',
   'menghaoran-end': 'raw/poet-menghaoran-end-release.wav',
   'wangwei-name': 'raw/poet-wangwei-name-release.wav',
+  'wangwei-call': 'raw/poet-wangwei-call-release.wav',
+  'wangwei-super': 'raw/poet-wangwei-super-release.wav',
   'wangwei-end': 'raw/poet-wangwei-end-release.wav',
   'dufu-name': 'raw/poet-dufu-name-release.wav',
+  'dufu-call': 'raw/poet-dufu-call-release.wav',
+  'dufu-super': 'raw/poet-dufu-super-release.wav',
   'dufu-end': 'raw/poet-dufu-end-release.wav',
   'libai-name': 'raw/poet-libai-name-release.wav',
+  'libai-call': 'raw/poet-libai-call-release.wav',
+  'libai-super': 'raw/poet-libai-super-release.wav',
   'libai-end': 'raw/poet-libai-end-release.wav',
   'yangwanli-name': 'raw/poet-yangwanli-name-release.wav',
+  'yangwanli-call': 'raw/poet-yangwanli-call-release.wav',
+  'yangwanli-super': 'raw/poet-yangwanli-super-release.wav',
   'yangwanli-end': 'raw/poet-yangwanli-end-release.wav',
   'liqingzhao-name': 'raw/poet-liqingzhao-name-release.wav',
+  'liqingzhao-call': 'raw/poet-liqingzhao-call-release.wav',
+  'liqingzhao-super': 'raw/poet-liqingzhao-super-release.wav',
   'liqingzhao-end': 'raw/poet-liqingzhao-end-release.wav',
   'xinqiji-name': 'raw/poet-xinqiji-name-release.wav',
+  'xinqiji-call': 'raw/poet-xinqiji-call-release.wav',
+  'xinqiji-super': 'raw/poet-xinqiji-super-release.wav',
   'xinqiji-end': 'raw/poet-xinqiji-end-release.wav',
   'sushi-name': 'raw/poet-sushi-name-release.wav',
+  'sushi-call': 'raw/poet-sushi-call-release.wav',
+  'sushi-super': 'raw/poet-sushi-super-release.wav',
   'sushi-end': 'raw/poet-sushi-end-release.wav',
 };
 

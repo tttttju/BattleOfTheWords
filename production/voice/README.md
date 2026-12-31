@@ -54,13 +54,14 @@
 
 **重录后的同步顺序**：替换源 WAV 并确认 manifest 条目的 `text` 等于实际录音文本后，依次执行 `npm run voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（自带防误刷保护：若 `text` 与代码字词不一致会拒绝写哈希）→ `npm run voice:check` 与内部 ASR 自检 → 用户试听验收。未获用户验收的条目不得标为验收通过。
 
-## 诗人系列两槽专属配音（16 句，已验收并两版内嵌）
+## 诗人系列四槽专属配音（32 句，已验收并两版内嵌）
 
-八位诗人（`src/poets/catalog.ts` 编号 101～108）按 `docs/design/heroes/poet-heroes.md` §四 为**两槽**：`name`＝「我是＋名字！」、`end`＝胜利名句，共 16 句，与 56 位四槽分开存放与打包：
+八位诗人（`src/poets/catalog.ts` 编号 101～108）原为 `name`/`end` 两槽 16 句；2026-12-31 用户反馈「新增诗人放大招没有语音」并追加「报名词也添加」后，补齐 `call`（`catalog` 的 `voice`）与 `super`（`move`）各 8 句，两批分别试听并获用户「验收通过」，现为完整四槽 32 句：
 
-- 资产在 `src/assets/poet-voice/<id>-name|end.mp3`（32 kbps / 22.05 kHz 单声道，合计约 84 KB），`src/audio/poet-voice.ts` 通过独立 `import.meta.glob` 内嵌，因此**完整版与精简版都包含这 16 句预录 mp3**，而精简版其余 56 位仍走 `speechSynthesis` 兜底，不会把 224 条 mp3 拖进精简包。
-- 每位一个专属音色母带（`raw/poet-<id>-master.wav`）同源续写两槽；源 WAV 为 `raw/poet-<id>-<kind>-release.wav`（`production/voice/raw/` 已 gitignore，不进 git）。
+- 槽位文本（`poetTextBySlot`）：`name`＝「我是＋名字！」（`speechText(p,'name')`）、`call`＝`p.voice`、`super`＝`p.move`、`end`＝名句＋「！」（`speechText(p,'end')`）。
+- 资产在 `src/assets/poet-voice/<id>-<kind>.mp3`（32 kbps / 22.05 kHz 单声道，32 条合计 170.2 KB，时长 0.88～1.59s），`src/audio/poet-voice.ts` 通过独立 `import.meta.glob` 内嵌，因此**完整版与精简版都包含这 32 句预录 mp3**；精简版其余 56 位角色仍仅 `name` 走 `speechSynthesis` 兜底，不会把 224 条角色 mp3 拖进精简包。
+- 每位一个专属音色母带（`raw/poet-<id>-master.wav`）同源续写四槽；发布源 WAV 为 `raw/poet-<id>-<kind>-release.wav`（`production/voice/raw/` 已 gitignore，不进 git），`build-poet-voice.mjs` 可从这 32 个源 WAV 确定性重建 32 个 mp3（新增 16 条与试听通过件 SHA-256 一致）。
 - 构建脚本：`npm run poet-voice:build`（`scripts/voice/build-poet-voice.mjs` 的 `POET_SOURCES`，转码参数与 `build-voice.mjs` 一致）。
-- 清单与门禁：清单写在 `manifest.poetLines`（不放 `samples` 四槽集合，避免混入 224 槽四方核对）。`voice-gate.mjs` 的 `evaluatePoetVoiceGate` 核对 8 人名单、`POET_SOURCES`、`poet-voice/*.mp3` 与 `poetLines` 四方恰好 16 条，且 **`name` 与 `end` 的 `codeHash` 都绑定代码 `speechText` 真值**（与 `poets.test.ts` 同源）。
-- 机械校验：`npm run voice:check` 在 224 条四槽后接着校验 16 条诗人两槽（时长上限 `name` ≤1.5s、`end` ≤1.6s，峰值 ≤ −0.9 dBFS 等同一套指标），共 240 条零豁免。
-- 诗人重录同步：替换 `raw/poet-<id>-<kind>-release.wav` 并同步 `manifest.poetLines` 对应条目的 `text` 后，执行 `npm run poet-voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（会一并刷新 `poetLines` 并校验 `text` 与代码 `speechText` 一致）→ `npm run voice:check` → 用户试听验收。
+- 清单与门禁：清单写在 `manifest.poetLines`（共 32 条，不放 `samples` 四槽集合）。`voice-gate.mjs` 的 `evaluatePoetVoiceGate` 核对 8 人名单、`POET_SOURCES`、`poet-voice/*.mp3` 与 `poetLines` 四方恰好 32 条，且四槽 `codeHash` 分别绑定上述代码槽位文本真值（与 `poets.test.ts` 同源），改任一句台词未重录即拦截。
+- 机械校验：`npm run voice:check` 校验 224 条角色四槽＋32 条诗人四槽共 **256 条零豁免**；诗人时长上限 `POET_LIMITS`：`name` ≤1.5s、`call` ≤1.8s、`super` ≤1.15s、`end` ≤1.6s，峰值 ≤ −0.9 dBFS 等指标与其余条一致。运行时 `poet-voice.ts` 用 `<audio>` 自然播完（不加墙钟定时器截尾），`call`/`super` 调用 `beginSpeechDuck()` 压低背景音乐，同名重播、跨诗人与跨角色互斥、静音拦截，`preload` 支持四槽预载。
+- 诗人重录同步：替换 `raw/poet-<id>-<kind>-release.wav` 并同步 `manifest.poetLines` 对应条目的 `text` 后，执行 `npm run poet-voice:build` → `node scripts/voice/refresh-voice-hashes.mjs`（会一并刷新 `poetLines` 与 `samples` 哈希并校验文本与代码一致）→ `npm run voice:check` → 用户试听验收。

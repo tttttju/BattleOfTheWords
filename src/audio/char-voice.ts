@@ -93,9 +93,8 @@ export function speak(
 ): boolean {
   if(opts?.muted)return false;
   if(poetFor(id)){
-    if(kind!=='name' && kind!=='end')return false;
     stopAll();
-    return sayPoem(id,kind,opts?.muted);
+    return sayPoem(id,kind,opts?.muted,opts?.rate);
   }
   stopPoem();
 
@@ -141,8 +140,9 @@ export function speak(
 /** 预载：进选人预 name+call（约 19 KB），进对局再补 super+end。只建实例触发缓存，不播放。 */
 export function preload(ids: string[], kinds: CharVoiceKind[] = ['name', 'call']): void {
   if (typeof Audio === 'undefined') return;
-  preloadPoem(ids, kinds.filter(k => k === 'name' || k === 'end'));
+  preloadPoem(ids, kinds);
   for (const id of ids) {
+    if (poetFor(id)) continue;
     for (const kind of kinds) {
       const src = clips[key(id, kind)];
       if (!src) continue;
