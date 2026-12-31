@@ -154,7 +154,7 @@ export function validateForBattle(words: WordEntry[]): string | null {
     zhs.add(words[i].zh);
   }
   if (ens.size < 4 || zhs.size < 4) {
-    return '至少要 4 个不同的词才能出 4 选 1';
+    return '至少要有 4 个不同英文和 4 个不同中文意思，才能出四选一';
   }
   return null;
 }
@@ -186,7 +186,7 @@ export function importWordText(text: string, extension: string): string {
     let row = line;
     if (extension === 'csv') {
       const match = csvRow.exec(line);
-      if (!match) throw new Error('第 ' + (index + 1) + ' 行格式有误，CSV 每行需有英文、中文两列');
+      if (!match) throw new Error('第 ' + (index + 1) + ' 行格式不对：每行需要「英文, 中文」两列（内容里不要多打英文逗号）');
       row = unquote(match[1]) + '\t' + unquote(match[2]);
     }
     if (first) {

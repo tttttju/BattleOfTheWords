@@ -455,7 +455,7 @@ export class WebGLStage implements StageRenderer {
     if (this.broken || this.disposed) return;
     this.broken = true;
     this.stopLoop();
-    if (this.hud) this.hud.textContent = '3D 已回退到 2D 精灵（WebGL 不可用或上下文丢失）';
+    if (this.hud) this.hud.textContent = '设备暂不支持立体画风，已自动切换为平面画风';
     for (const side of SIDES) {
       const slot = this.slots[side];
       if (slot.status === 'ready') {

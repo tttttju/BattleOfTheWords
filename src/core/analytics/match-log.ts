@@ -153,7 +153,7 @@ export function matchModeFor(params: BattleParams): MatchMode {
 
 function playerRef(name: string, guestHint: boolean): MatchPlayerRef {
   const trimmed = (name || '').trim();
-  const guest = guestHint || !trimmed || trimmed === '游客' || trimmed === '甲' || trimmed === '乙';
+  const guest = guestHint || !trimmed || trimmed === '游客' || trimmed === '甲' || trimmed === '乙' || trimmed === '1号' || trimmed === '2号';
   return { pid: pidForName(trimmed), guest };
 }
 

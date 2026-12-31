@@ -252,7 +252,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     traits.hidden = !advanced() && !dragon;
     traits.textContent = dragon
       ? solo
-        ? (p1Char === 'chime' ? '音 · 破盾后回 150 血' : '依次完成聚能、破盾、蓄力、绝杀')
+        ? (p1Char === 'chime' ? '音 · 破盾后回 150 血' : '按顺序完成 4 步：亮星 → 破盾 → 蓄力 → 终极一击')
         : (p1Char === 'chime' || p2Char === 'chime' ? '音 · 合力破盾后全队回 150 血' : '支援答对回 120 血 · 每两次支援回 240 血')
       : c1.nameZh + ' · ' + trait(c1.id) + '　｜　' + c2.nameZh + ' · ' + trait(c2.id);
     matchupMid.hidden = solo;
@@ -266,15 +266,15 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     matchupP1Card.style.setProperty('--vs-accent', c1.color);
     matchupP2Card.style.setProperty('--vs-accent', c2.color);
     matchupP1Name.textContent = nameP1.trim() || c1.nameZh;
-    matchupP1Sub.textContent = (nameP1.trim() ? c1.nameZh : '默认座位') + ' · 点换人';
+    matchupP1Sub.textContent = (nameP1.trim() ? c1.nameZh : '游客') + ' · 点换人';
     const p2Label = aiMode ? AI_PROFILES[aiMode].label : nameP2.trim() || c2.nameZh;
     matchupP2Name.textContent = p2Label;
     const p2Pickable = !aiMode && !solo;
     matchupP2Card.classList.toggle('is-pickable', p2Pickable);
     matchupP2Card.title = p2Pickable ? '点击切换 P2 玩家' : '';
     matchupP2Sub.textContent = aiMode
-      ? c2.nameZh + (playMode === 'coop' ? ' · AI 队友' : ' · 人机陪练')
-      : (nameP2.trim() ? c2.nameZh : '默认座位') + (p2Pickable ? ' · 点换人' : '');
+      ? c2.nameZh + (playMode === 'coop' ? ' · AI 队友' : ' · AI 对手')
+      : (nameP2.trim() ? c2.nameZh : '游客') + (p2Pickable ? ' · 点换人' : '');
     matchupP2Card.querySelector('.sc-vs-tag')!.textContent = aiMode ? 'AI' : 'P2';
     if (pulseSide) {
       const target = pulseSide === 'p1' ? matchupP1Card : matchupP2Card;
@@ -401,7 +401,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       studyTermButtons.appendChild(studyPick(term.name, study?.term === term, () => choosePack(term.pack)));
     }
     studyTermButtons.appendChild(studyPick('全年', Boolean(study && !study.term), () => choosePack(gradeToShow.pack)));
-    studyTermButtons.appendChild(studyPick('专项与自建', !study, () => {
+    studyTermButtons.appendChild(studyPick('专题与自建', !study, () => {
       const saved = lastStudyOtherId[packSubject];
       const other = saved ? choicePackById(saved) : null;
       choosePack(other?.subject === packSubject ? other : CHOICE_PACKS[packSubject].pack);
@@ -409,7 +409,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     const term = study?.term;
     studyTopicButtons.hidden = !term;
     if (!term) return;
-    studyTopicButtons.appendChild(studyPick('整册混练', !study.topic, () => choosePack(term.pack), term.pack.questions.length));
+    studyTopicButtons.appendChild(studyPick('整册综合', !study.topic, () => choosePack(term.pack), term.pack.questions.length));
     for (const topic of term.topics) {
       studyTopicButtons.appendChild(studyPick(topic.name, study.topic === topic, () => choosePack(topic.pack), topic.pack.questions.length));
     }
@@ -455,7 +455,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     const titleGrad = gradBadge(graduated);
     if (titleGrad) packTitle.appendChild(titleGrad);
     customHint.hidden = builtin;
-    customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · ×2 积分 · 直接开战';
+    customHint.textContent = builtin ? '' : '共 ' + pack.questions.length + ' 题 · 双倍荣耀分 · 直接开战';
+    const gradeSkills: Record<ChoiceDifficulty, string> = { basic: '基础练习', intermediate: '熟练提升', challenge: '综合挑战' };
     levelButtons.forEach(({ value, button, skill, count, tierEl }) => {
       button.hidden = !builtin;
       const active = value === difficulty;
@@ -463,8 +464,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       button.setAttribute('aria-pressed', String(active));
       const tier = tierForChoicePackDifficulty(pack, value);
       tierEl.hidden = tier <= 1;
-      tierEl.textContent = '×' + tier + ' 积分';
-      skill.textContent = CHOICE_PACKS[packSubject].skills[value];
+      tierEl.textContent = (tier === 2 ? '双倍' : tier + ' 倍') + '荣耀分';
+      skill.textContent = study ? gradeSkills[value] : CHOICE_PACKS[packSubject].skills[value];
       count.textContent = pack.questions.filter(entry => entry.difficulty === value).length + ' 题';
     });
   }
@@ -509,7 +510,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         type: 'button',
         disabled: !hasReview,
       },
-      hasReview ? (cambridgeNewOnly ? '仅新词：开' : '仅首次新词') : '本册均为新词',
+      hasReview ? (cambridgeNewOnly ? '只练新词：开' : '只练本级新词') : '本册均为新词',
     );
     if (hasReview) {
       onTap(newToggle, () => {
@@ -639,7 +640,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     multiBtn.textContent = multi ? '退出多选' : '多选词表';
     multiBtn.setAttribute('aria-pressed', String(multi));
     summary.hidden = usesPack || !multi;
-    summary.textContent = '已选 ' + selected.length + ' 份 · 去重后 ' + words.length + ' 词' +
+    summary.textContent = '已选 ' + selected.length + ' 份 · 合并共 ' + words.length + ' 词' +
       (mode === 'pic2en' ? ' · 有图 ' + countWordPics(words) + ' 词' : '');
     grid.innerHTML = '';
     if (usesPack) {
@@ -656,7 +657,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         fullList,
         true,
         wholeYear ? '全年' : term!.name,
-        wholeYear ? '上下册合计 · 全年混练' : `${term!.topics.length} 个主题 · 整册混练`,
+        wholeYear ? '上下册合计 · 全年综合' : `${term!.topics.length} 个主题 · 整册综合`,
       );
       if (term) {
         for (let i = 0; i < term.topics.length; i++) {
@@ -678,7 +679,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         fullList,
         true,
         level.cefr,
-        effectiveNewOnly ? `本册全部 ${level.topics.length} 个主题 · 仅首次收录新词` : `本册全部 ${level.topics.length} 个主题综合对战`,
+        effectiveNewOnly ? `本册全部 ${level.topics.length} 个主题 · 只练本级新词` : `本册全部 ${level.topics.length} 个主题综合对战`,
       );
       for (let i = 0; i < level.topics.length; i++) {
         const tp = level.topics[i];
@@ -686,7 +687,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         const tList = byId.get(tid)!;
         const tpNew = tp.words.filter((w) => w.isNew).length;
         const unitDesc = effectiveNewOnly
-          ? '首次收录新词'
+          ? '本级新词'
           : tpNew < tp.words.length
             ? `含 ${tpNew} 新词`
             : '主题精选';
@@ -827,7 +828,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         const score = getUnlockProfile(key).glory.total;
         const info = progress(score);
         const page = seriesPage(series.length, target ?? series.findIndex(team => team.some(g => g.id === get())));
-        row.appendChild(h('strong', null, info.rank, ' · ', score, ' 分　', info.hint,
+        row.appendChild(h('strong', null, info.rank, ' · ', score, ' 荣耀分　', info.hint,
           page.pages > 1 ? '　' + (page.page + 1) + '/' + page.pages : ''));
         function turn(label: string, index: number) {
           const b = h('button', { type: 'button', class: 'gg-btn', 'aria-label': label + '页系列' }, label, h('br'), '页');
@@ -882,7 +883,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       const customOn = !!custom && get() === slotId;
       customBtn.classList.toggle('on', customOn);
       customBtn.setAttribute('aria-pressed', String(customOn));
-      customBtn.textContent = customOn && custom ? `${player.toUpperCase()}\n${custom.name}` : `${player.toUpperCase()}\n自定义`;
+      customBtn.textContent = customOn && custom ? `${player.toUpperCase()}\n${custom.name}` : `${player.toUpperCase()}\n更多角色`;
     };
     onTap(customBtn, () => {
       tap();
@@ -905,24 +906,24 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const fairToggle = h(
     'button',
     { class: 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : ''), type: 'button' },
-    fairPlay ? '公平出题：开' : '公平出题：关',
+    fairPlay ? '平衡难度：开' : '平衡难度：关',
   ) as HTMLButtonElement;
-  const fairHint = h('div', { class: 'sc-fair-hint' }, '填上名字后才会生效');
+  const fairHint = h('div', { class: 'sc-fair-hint' }, '点上方头像选名字后生效');
   const advancedToggle = h(
     'button',
     { class: 'sc-time-toggle sc-fair-toggle sc-advanced' + (advancedRules ? ' on' : ''), type: 'button' },
-    advancedRules ? '进阶规则：开' : '进阶规则：关',
+    advancedRules ? '英雄技能：开' : '英雄技能：关',
   ) as HTMLButtonElement;
   const syncFairUi = () => {
     const hide = Boolean(aiMode);
     fairToggle.hidden = hide || playMode === 'coop';
     fairHint.hidden = hide || playMode === 'coop' || !!(nameP1.trim() || nameP2.trim());
     fairToggle.className = 'sc-time-toggle sc-fair-toggle' + (fairPlay ? ' on' : '');
-    fairToggle.textContent = fairPlay ? '公平出题：开' : '公平出题：关';
+    fairToggle.textContent = fairPlay ? '平衡难度：开' : '平衡难度：关';
     advancedToggle.disabled = junior();
     advancedToggle.hidden = !FEAT_ADV_RULES || playMode === 'coop';
     advancedToggle.className = 'sc-time-toggle sc-fair-toggle sc-advanced' + (advanced() ? ' on' : '');
-    advancedToggle.textContent = junior() ? '低年级 · 经典' : advancedRules ? '进阶规则：开' : '进阶规则：关';
+    advancedToggle.textContent = junior() ? '一二年级基础' : advancedRules ? '英雄技能：开' : '英雄技能：关';
     if (syncRulesSummary) syncRulesSummary();
   };
   onTap(fairToggle, () => {
@@ -973,7 +974,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
 
   const AI_ITEMS: { value: AiDifficulty | null; label: string }[] = [
     { value: null, label: '双人' },
-    { value: 'easy', label: 'AI 萌新' },
+    { value: 'easy', label: 'AI 新手' },
     { value: 'normal', label: 'AI 标准' },
     { value: 'hard', label: 'AI 学霸' },
   ];
@@ -1039,8 +1040,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     coopInfo.hidden = !!stage || playMode !== 'coop' || dragon;
     dragonInfo.hidden = !!stage || !dragon;
     coopHint.textContent = view ? view.goal + '　★ ' + view.challenge : dragon
-      ? '各答对 1 题聚能、2 题破盾 → 合力蓄力 → 各答对 1 题合击！有人倒地就得重来。'
-      : `一起击败恶魔！各答对一题自动合击，连对 ${COOP_RAGE_MAX} 题点亮重击。`;
+      ? '四步战胜巨龙：各答对 1 题亮星、2 题破盾 → 合力蓄力 → 各答对 1 题合击！有人没血倒下就得重来。'
+      : `一起击败恶魔！各答对一题自动联手，连对 ${COOP_RAGE_MAX} 题点亮重击。`;
     coopHint.hidden = playMode !== 'coop';
     matchupMid.textContent = playMode === 'coop' ? '联手' : 'VS';
     syncAiUi();
@@ -1052,21 +1053,21 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   localEnglishVoice(); // 提前触发系统语音列表加载，试听及开战时重新读取。
   let stopPreview: (() => void) | undefined;
   const preview = h('button', { type: 'button', class: 'sc-time-toggle', hidden: mode !== 'listen' }, '试听');
-  const compare = h('button', { type: 'button', class: 'sc-time-toggle' }, '对比系统音');
+  const compare = h('button', { type: 'button', class: 'sc-time-toggle' }, '试听设备朗读');
   const syncPreview = () => {
     const hasClip = !!words.length && !!wordClip(words[0].en);
     preview.hidden = mode !== 'listen';
-    preview.textContent = hasClip ? '试听样包' : '试听';
+    preview.textContent = hasClip ? '试听发音' : '试听';
     compare.hidden = mode !== 'listen' || !hasClip;
   };
-  const voiceHint = () => ctx.settings.muted ? '请先在主页开启声音' : '部分词未收录，请安装本地英语语音或选文字题';
+  const voiceHint = () => ctx.settings.muted ? '请先在大厅开启声音' : '部分单词暂无录音，这台设备也没找到英语朗读，请先换文字题';
   const ready = () => !ctx.settings.muted && (words.every(w => !!wordClip(w.en)) || !!localEnglishVoice());
   const previewWord = (system: boolean) => {
     stopPreview?.();
     const word = words[0]?.en;
     if (!word) { showToast('请先选词表'); return; }
     if (ctx.settings.muted) { showToast(voiceHint()); return; }
-    if ((system || !wordClip(word)) && !localEnglishVoice()) { showToast('此设备没有可用的本地英语语音'); return; }
+    if ((system || !wordClip(word)) && !localEnglishVoice()) { showToast('这台设备暂时没有英语朗读语音，请先选其他题型'); return; }
     showToast(word);
     stopPreview = (system ? readSystemWord : readLocalWord)(word, ok => { if (!ok) showToast('播放失败，请检查设备声音'); });
   };
@@ -1091,8 +1092,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   rulesRow.appendChild(hpCol);
   const coopTargetNum = h('strong', { class: 'sc-coop-target-num display' }, String(coopTargetHits));
   const presets: HTMLButtonElement[] = [];
-  const coopMinus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '减少 1 击' }, '−') as HTMLButtonElement;
-  const coopPlus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '增加 1 击' }, '＋') as HTMLButtonElement;
+  const coopMinus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '减少 1 下' }, '−') as HTMLButtonElement;
+  const coopPlus = h('button', { class: 'sc-coop-step', type: 'button', 'aria-label': '增加 1 下' }, '＋') as HTMLButtonElement;
   const syncCoopTarget = () => {
     coopTargetNum.textContent = String(coopTargetHits);
     coopMinus.disabled = coopTargetHits <= COOP_TARGET_HITS_MIN;
@@ -1115,8 +1116,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     h('div', { class: 'sc-sec-title cn-strong' }, '合作规则'),
     h('div', { class: 'sc-coop-target' },
       h('div', { class: 'sc-coop-target-copy' },
-        h('span', { class: 'sc-coop-target-label cn-strong' }, '击败需要几击'),
-        h('span', { class: 'sc-coop-target-range' }, `${COOP_TARGET_HITS_MIN}～${COOP_TARGET_HITS_MAX} 击`),
+        h('span', { class: 'sc-coop-target-label cn-strong' }, '打倒恶魔需要几下'),
+        h('span', { class: 'sc-coop-target-range' }, `${COOP_TARGET_HITS_MIN}～${COOP_TARGET_HITS_MAX} 下`),
       ),
       h('div', { class: 'sc-coop-stepper' }, coopMinus, coopTargetNum, coopPlus),
     ),
@@ -1125,7 +1126,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         const btn = h('button', {
           class: 'sc-time-toggle sc-coop-preset' + (coopTargetHits === value ? ' on' : ''),
           type: 'button',
-        }, `${value} 击`) as HTMLButtonElement;
+        }, `${value} 下`) as HTMLButtonElement;
         onTap(btn, () => {
           if (coopTargetHits === value) return;
           tap();
@@ -1138,29 +1139,29 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       }),
     ),
     h('div', { class: 'sc-coop-info' },
-      '答对打 1 击 · 合击再打 1 击',
+      '答对打 1 下 · 两人都答对再多打 1 下',
       h('br'),
-      `连对 ${COOP_RAGE_MAX} 题攒满战意，可主动重击打 ${COOP_SMASH_HITS} 击`,
+      `连对 ${COOP_RAGE_MAX} 题攒满能量，点重击一次打 ${COOP_SMASH_HITS} 下`,
       h('br'),
-      `答错会被反击 · 每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒偷袭，狂暴后 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒 · 重击打断`,
+      `答错会被反击 · 每 ${COOP_AMBUSH_INTERVAL_MS / 1000} 秒偷袭，血量减半后每 ${COOP_ENRAGED_INTERVAL_MS / 1000} 秒 · 重击可打断`,
       h('br'),
-      '血尽倒地，两人都倒就输了'),
+      '没血就会倒下，两人都倒下就输了'),
   );
   rulesRow.appendChild(coopInfo);
   const dragonDetail = h('div', { class: 'sc-dragon-detail' });
   function showDragon(mode: 'short' | 'long') {
     dragonLength = mode;
     const d = createDragon(mode);
-    dragonDetail.textContent = '全队 ' + d.left + ' 题 · 蓄力需 ' + d.goals[2] + ' 题。支援答对可回血、打断巨龙，不扣题。';
+    dragonDetail.textContent = '全队最多答 ' + d.left + ' 题（蓄力需答对 ' + d.goals[2] + ' 题）。点支援答对可回血、拦住巨龙，不占总题数。';
     if (syncRulesSummary) syncRulesSummary();
   }
   showDragon(dragonLength);
   const dragonInfo = h('div', { class: 'sc-rule-col sc-dragon' },
-    h('div', { class: 'sc-sec-title cn-strong' }, '巨龙挑战'),
+    h('div', { class: 'sc-sec-title cn-strong' }, '云海巨龙'),
     chipRow<'short' | 'long'>([{ value: 'short', label: '短局' }, { value: 'long', label: '长局' }],
       () => dragonLength, showDragon), dragonDetail);
   rulesRow.appendChild(dragonInfo);
-  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, `一起击败恶魔！各答对一题自动合击，连对 ${COOP_RAGE_MAX} 题点亮重击。`);
+  const coopHint = h('div', { class: 'sc-coop-hint cn-strong' }, `一起击败恶魔！各答对一题自动联手，连对 ${COOP_RAGE_MAX} 题点亮重击。`);
   rulesRow.appendChild(
     h('div', { class: 'sc-rule-col sc-rule-time' },
       h('div', { class: 'sc-sec-head' },
@@ -1212,16 +1213,16 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const rulesPanel = h('div', { class: 'sc-rules-panel', hidden: true }, rulesRow, coopHint);
   syncRulesSummary = () => {
     const timeSummary = !solo && splitTime
-      ? `P1 ${p1Time || '不限'}秒 / P2 ${p2Time || '不限'}秒`
+      ? `P1 ${p1Time ? p1Time + ' 秒' : '不限时'} / P2 ${p2Time ? p2Time + ' 秒' : '不限时'}`
       : timePerQuestion === 0 ? '不限时' : `每题 ${timePerQuestion} 秒`;
     let summary: string;
     if (dragon) {
       summary = `巨龙${dragonLength === 'long' ? '长局' : '短局'} · ${timeSummary}`;
     } else if (playMode === 'coop') {
-      summary = `目标 ${coopTargetHits} 击 · ${timeSummary}`;
+      summary = `目标 ${coopTargetHits} 下 · ${timeSummary}`;
     } else {
       const hpPreset = HP_PRESETS.find(p => p.hp === maxHp) ?? HP_PRESETS[1];
-      summary = `${hpPreset.name} · ${timeSummary}${advanced() ? ' · 进阶规则' : ''}${!aiMode && fairPlay ? ' · 公平出题' : ''}`;
+      summary = `${hpPreset.name} · ${timeSummary}${advanced() ? ' · 英雄技能' : ''}${!aiMode && fairPlay ? ' · 平衡难度' : ''}`;
     }
     rulesSummaryText.textContent = '规则调整：' + summary;
     rulesArrow.textContent = rulesExpanded ? '收起 ▴' : '展开 ▾';
@@ -1280,7 +1281,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   });
   const draw = rosterButton('随机抽 2 人', () => {
     const pair = drawPair(loadRoster());
-    if (!pair.length) { showToast('请在选人页编辑名单，至少添加两人'); return; }
+    if (!pair.length) { showToast('请先点上方玩家名片，在「编辑名单」里至少添加 2 个人'); return; }
     setName('p1', pair[0]);
     setName('p2', pair[1]);
   });
@@ -1324,7 +1325,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       }
     }
     if (nameP1.trim() && !aiMode && !solo && nameP1.trim() === nameP2.trim()) {
-      showToast('名字相同，右边按座位记分。试试不同的名字！');
+      showToast('两人名字一样，右边会单独记分，换个不同名字更好区分！');
     }
     let choiceDifficulty: ChoiceDifficulty | undefined;
     let choicePack: ChoicePack | undefined;
@@ -1349,7 +1350,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         const picWords = filterWordsWithPics(words);
         const picReason = validateForBattle(picWords);
         if (picReason) {
-          showToast('当前词表配图不足 4 词，可先选「动物」或「Starters · 动物」');
+          showToast('这份词表带图片的词不到 4 个，可先选「小学主题 → 动物」或「剑桥分级 → Starters · 动物」');
           return;
         }
         battleWords = picWords;
@@ -1397,7 +1398,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
           syncPlaytimeBtn();
           launchFight();
         },
-        restLabel: '好的，返回主页',
+        restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
@@ -1426,8 +1427,8 @@ export const mountSetup: MountFn = (root, ctx, request) => {
         ? (savedIds ?? [settings.lastListId]).some(id => !id || !byId.has(id))
         : currentPack(subject).id !== settings.choicePackIds?.[subject];
       const lostHero = characterFor(p1Char).id !== p1Char || characterFor(p2Char).id !== p2Char;
-      if (lostHero) showToast('自定义英雄已失效，请重新选角');
-      else if (missing) showToast('上次题库已失效，请重新选题');
+      if (lostHero) showToast('上次用的自定义角色找不到了，请重新选一个');
+      else if (missing) showToast('上次用的词表或题包找不到了，请重新选择');
       else start();
       replay = false;
     }, 0);

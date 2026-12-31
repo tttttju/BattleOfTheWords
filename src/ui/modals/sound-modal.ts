@@ -14,7 +14,7 @@ import {
 import { h, onTap } from '../common/dom';
 
 const STYLES: { value: SoundStyle; label: string }[] = [
-  { value: 'arcade', label: '街机热血' },
+  { value: 'arcade', label: '活力动感' },
   { value: 'playful', label: '童趣柔和' },
   { value: 'quiet', label: '安静专注' },
 ];
@@ -77,6 +77,8 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
   let activeRecorder: MediaRecorder | null = null;
   let activeStream: MediaStream | null = null;
   let recStopTimer = 0;
+  let resetConfirm = false;
+  let resetTimer = 0;
 
   const statusLine = h('div', { class: 'sc-sound-status' }, '');
   const setStatus = (msg: string) => {
@@ -108,8 +110,9 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
     }
   };
 
-  const mask = h('div', { class: 'modal-mask sc-sound-mask', role: 'dialog', 'aria-label': '音效设置' });
+  const mask = h('div', { class: 'modal-mask sc-sound-mask', role: 'dialog', 'aria-label': '音效与背景音乐' });
   const close = () => {
+    window.clearTimeout(resetTimer);
     stopRecording();
     previewScene = null;
     if (ctx.settings.bgm) ctx.audio.startBgm(initialBgmScene);
@@ -120,8 +123,8 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
   const bgmBtn = h('button', { class: 'btn btn-ghost sc-bgm-ctl', type: 'button' });
   const resetAllBtn = h('button', { class: 'btn btn-ghost sc-bgm-ctl', type: 'button' }, '全部恢复默认');
   const closeBtn = h('button', { class: 'btn btn-primary sc-bgm-ctl', type: 'button' }, '完成');
-  const bgmTabBtn = h('button', { class: 'bgm-tab', type: 'button' }, '主要背景音乐');
-  const sfxTabBtn = h('button', { class: 'bgm-tab', type: 'button' }, '音效音色');
+  const bgmTabBtn = h('button', { class: 'bgm-tab', type: 'button' }, '背景音乐');
+  const sfxTabBtn = h('button', { class: 'bgm-tab', type: 'button' }, '游戏音效');
   const bodyWrap = h('div', { class: 'sc-sound-body' });
 
   const renderTop = () => {
@@ -262,7 +265,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
             await ctx.audio.setCustomAudio(slot, buf, '我的录音');
             setStatus('「' + slotLabel(slot) + '」录音已保存，点「试听」听听看');
           } catch {
-            setStatus('录音解码失败，请重试或改用上传音频');
+            setStatus('录音保存失败，请重录一次或改选本地音频');
           }
         }
         renderBody();
@@ -302,7 +305,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
         h(
           'div',
           { class: 'bgm-legacy-banner' },
-          h('span', null, '旧版统一音乐「' + (ctx.audio.getCustomLabel('bgm') || '自定义音频') + '」正在覆盖所有场景。'),
+          h('span', null, '当前所有页面都在共用旧版自定义音乐「' + (ctx.audio.getCustomLabel('bgm') || '自定义音频') + '」。'),
           clearLegacyBtn,
         ),
       );
@@ -406,7 +409,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
       const kind = ctx.audio.getSourceKind(item.slot);
       const sourceText = kind === 'custom'
         ? '自定义 · ' + (ctx.audio.getCustomLabel(item.slot) || '自定义音频').slice(0, 10)
-        : kind === 'bundled' ? '项目采样' : '内置合成';
+        : '默认音效';
       slotGrid.appendChild(
         h(
           'div',
@@ -424,7 +427,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
     return h(
       'div',
       null,
-      h('div', { class: 'sc-sound-bar' }, h('span', { class: 'sc-sound-lab cn-strong' }, '合成音色风格'), styleRow),
+      h('div', { class: 'sc-sound-bar' }, h('span', { class: 'sc-sound-lab cn-strong' }, '音效风格'), styleRow),
       slotGrid,
       h(
         'div',
@@ -469,6 +472,20 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
 
   onTap(resetAllBtn, async () => {
     ctx.audio.play('tap');
+    if (!resetConfirm) {
+      resetConfirm = true;
+      resetAllBtn.textContent = '再点一次恢复默认';
+      setStatus('再点一次将清空全部自定义音乐与录音，恢复默认');
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        resetConfirm = false;
+        resetAllBtn.textContent = '全部恢复默认';
+      }, 4000);
+      return;
+    }
+    window.clearTimeout(resetTimer);
+    resetConfirm = false;
+    resetAllBtn.textContent = '全部恢复默认';
     await ctx.audio.clearAllCustomAudio();
     ctx.updateSettings({ bgmTracks: {} });
     ctx.audio.setBgmTracks({});

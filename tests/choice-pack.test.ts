@@ -61,9 +61,9 @@ describe('choice pack paste parser', () => {
     expect(result.entries).toHaveLength(0);
     expect(result.errors.map(error => error.line)).toEqual([1, 2, 3, 4, 5]);
     expect(result.errors[0].reason).toContain('5 列');
-    expect(result.errors[1].reason).toContain('题干');
+    expect(result.errors[1].reason).toContain('题目');
     expect(result.errors[2].reason).toContain('重复');
-    expect(result.errors[3].reason).toContain('干扰项 3');
+    expect(result.errors[3].reason).toContain('错误选项 3');
     expect(result.errors[4].reason).toContain('最多 6 列');
   });
 
@@ -140,7 +140,7 @@ describe('custom choice pack storage', () => {
       { id: 'q1', difficulty: 'basic', prompt: '钟面上是几时？', answer: '3时', distractors: ['4时', '5时', '6时'],
         clock: { skill: 'read-hour', faces: [{ hour: 3, minute: 0 }], kinds: ['a', 'b', 'c'] } },
     ] }];
-    expect(choicePackForbiddenFieldError(raw)).toContain('clock');
+    expect(choicePackForbiddenFieldError(raw)).toContain('钟表');
     expect(choicePackForbiddenFieldError(pack('cp-plain'))).toBeNull();
     // 结构合法的钟面数据（来自内置专题的错题包）可以存档往返；损坏的 clock 整题丢弃
     (globalThis as any).localStorage.setItem('wordarena.choicepacks.v1', JSON.stringify([

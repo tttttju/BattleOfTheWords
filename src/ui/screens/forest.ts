@@ -90,11 +90,11 @@ export const mountForest: MountFn = (root, ctx, params) => {
     const loaded = loadCampRun();
     const keepsake = loadCampKeepsakes()[0] || null;
     const cover = h('div', { class: 'fr-story-cover', style: { backgroundImage: `url(${campMapUrl})` } });
-    const close = actionBtn('关上封面', 'fr-story-close', closeStory);
+    const close = actionBtn('关闭', 'fr-story-close', closeStory);
     if (storyConfirm) {
-      cover.appendChild(h('div', { class: 'fr-story-kicker' }, '星火探索 · 第一关'));
+      cover.appendChild(h('div', { class: 'fr-story-kicker' }, '探索故事 · 第一关'));
       cover.appendChild(h('h2', { class: 'fr-story-title cn-strong' }, '重新开始探索？'));
-      cover.appendChild(h('p', { class: 'fr-story-lead' }, '会另开一次尝试，不影响别的玩家；之前的营地回信纪念会保留下来。'));
+      cover.appendChild(h('p', { class: 'fr-story-lead' }, '会重新开始一轮，不影响别的玩家；之前的营地回信纪念会保留下来。'));
       cover.appendChild(h('div', { class: 'fr-story-actions' },
         actionBtn('取消', 'fr-story-cancel', () => { storyConfirm = false; renderStory(); }),
         actionBtn('确定重新开始', 'btn-primary fr-story-go', () => launchStory(true))));
@@ -102,14 +102,14 @@ export const mountForest: MountFn = (root, ctx, params) => {
       storyLayer.appendChild(cover);
       return;
     }
-    cover.appendChild(h('div', { class: 'fr-story-kicker' }, '星火探索 · 第一关'));
+    cover.appendChild(h('div', { class: 'fr-story-kicker' }, '探索故事 · 第一关'));
     cover.appendChild(h('h2', { class: 'fr-story-title cn-strong' }, '消失的森林营地'));
-    cover.appendChild(h('p', { class: 'fr-story-lead' }, '雾里有三座小屋，屋顶的灯轮流闪烁。芽的营地搬去了哪一座？找来证据，换件试灯，再把修灯的零件送到湖上。'));
+    cover.appendChild(h('p', { class: 'fr-story-lead' }, '雾里有三座小屋，屋顶的灯轮流闪烁。芽的营地搬去了哪一座？找来证据，换零件试灯，再把修灯的零件送到湖上。'));
     cover.appendChild(h('div', { class: 'fr-story-tags' },
       h('span', null, '找线索'),
-      h('span', null, '试灯换件'),
+      h('span', null, '换零件试灯'),
       h('span', null, '小船与吊篮'),
-      h('span', null, '新委托')));
+      h('span', null, '新任务')));
     if (keepsake) {
       cover.appendChild(h('div', { class: 'fr-story-keepsake' },
         h('strong', null, '营地回信 · 通关纪念'),
@@ -118,8 +118,8 @@ export const mountForest: MountFn = (root, ctx, params) => {
     }
     const actions = h('div', { class: 'fr-story-actions' });
     if (loaded) {
-      const stageText = campStage(loaded.run) === 'commission-done' ? '上次走完了主线和新委托。'
-        : loaded.run.transport.mainDelivered ? '上次塔灯已经亮了，新委托还在等你。'
+      const stageText = campStage(loaded.run) === 'commission-done' ? '上次已经走完了送修塔灯和新任务。'
+        : loaded.run.transport.mainDelivered ? '上次塔灯已经亮了，新任务还在等你。'
         : '上次的探索已经存好，接着找营地。';
       cover.appendChild(h('p', { class: 'fr-story-progress' }, stageText));
       actions.appendChild(actionBtn('继续探索', 'btn-primary fr-story-go', () => launchStory(false)));
@@ -199,7 +199,7 @@ export const mountForest: MountFn = (root, ctx, params) => {
     title.textContent = '第 ' + (level + 1) + ' 关　' + stage.name + (solo ? ' · 单人' : '');
     goal.textContent = stage.goal + (stage.world ? (progress[level][0] ? '　已收集 · ' : '　通关得 · ') + stage.world.prize : '');
     tasks.textContent = '';
-    ['通关', (solo ? '正确率 ≥ ' : '全队正确率 ≥ ') + FOREST_ACCURACY + '%', stage.challenge].forEach((task,i) => {
+    ['通关', (solo ? '正确率达到 ' : '全队正确率达到 ') + FOREST_ACCURACY + '%', stage.challenge].forEach((task,i) => {
       tasks.appendChild(h('span', { class: progress[level][i] ? 'earned' : '' }, (progress[level][i] ? '★ ' : '☆ ') + task));
     });
     start.textContent = progress[level][0] ? '再闯一次' : '直接出发';

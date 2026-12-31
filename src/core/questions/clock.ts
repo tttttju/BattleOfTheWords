@@ -113,7 +113,11 @@ export function clockAriaLabel(spec: ClockSpec): string {
   let longHand: string;
   if (minute === 0) longHand = '长针指着 12';
   else if (minute % 5 === 0) longHand = `长针指着 ${minute / 5}`;
-  else longHand = `长针在 ${Math.floor(minute / 5)} 和 ${Math.floor(minute / 5) + 1} 之间`;
+  else {
+    const prevMark = Math.floor(minute / 5) || 12;
+    const nextMark = prevMark === 12 ? 1 : prevMark + 1;
+    longHand = `长针在 ${prevMark} 和 ${nextMark} 之间`;
+  }
   const prefix = spec.caption ? `${spec.caption}的钟面` : '钟面';
   return `${prefix}，${shortHand}，${longHand}`;
 }

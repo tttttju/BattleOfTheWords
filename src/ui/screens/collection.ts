@@ -147,7 +147,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     }));
     head.appendChild(h('div', { class: 'cl-head-left' }, close, h('div', { class: 'cl-title cn-strong' }, icon('trophy',54), '英雄收藏室')));
     const prof = getUnlockProfile(key);
-    const chestQuick = button(`${prof.sparks} · 宝箱 ${prof.chests}`, () => {
+    const chestQuick = button(`星火 ${prof.sparks} · 宝箱 ${prof.chests}`, () => {
       ctx.audio.play('tap');
       openChestModal(root, ctx, key, render);
     }, 'ul-head-sparks' + (prof.chests > 0 ? ' is-on' : ''));
@@ -230,6 +230,8 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       if (id === 'pet-p1' || id === 'pet-p2') {
         b.appendChild(h('i', { class: 'cl-hero-slot' }, id === 'pet-p1' ? 'P1' : 'P2'));
         b.title = (id === 'pet-p1' ? 'P1' : 'P2') + ' 自定义角色';
+      } else if (/[a-z]/.test(c.nameEn)) {
+        b.title = `${c.nameZh}（${c.nameEn}）`;
       }
       return b;
     })));
@@ -250,17 +252,17 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     }
     decorateHero(art, shown, preview, char.tangCat);
     const msg = char.tangCat
-      ? (preview ? '预览 · ' : '糖糖 · ') + rewardName(REWARDS.filter(r => r.level <= shown).slice(-1)[0])
-      : hero === 'pixiu' && !preview && !original ? '貔貅 · ' + PALETTE[level-1][0] : preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '已装备解锁外观';
-    const caption = h('div', { class: 'cl-caption' }, temporary ? '本次有效 · 浏览器未保存' : msg);
-    const toggle = button(preview ? '结束预览' : original ? '穿上外观' : '换回原貌', () => {
+      ? (preview ? '预览 · ' : '奶糖 · ') + rewardName(REWARDS.filter(r => r.level <= shown).slice(-1)[0])
+      : hero === 'pixiu' && !preview && !original ? '貔貅 · ' + PALETTE[level-1][0] : preview ? '预览 · ' + preview.name : original || level < REWARDS[1].level ? '初始造型' : '升级特效已开启';
+    const caption = h('div', { class: 'cl-caption' }, temporary ? '仅本次有效（设备未记住）' : msg);
+    const toggle = button(preview ? '结束预览' : original ? '开启特效' : '变回原貌', () => {
       if (preview) preview = undefined;
       else if (level < REWARDS[1].level) preview = REWARDS[1];
       else if (!setOriginal(key, hero, !original)) temporary = true;
       render();
     }, 'cl-equip');
     if (!preview && level < REWARDS[1].level) {
-      toggle.textContent = '预览外观';
+      toggle.textContent = '预览特效';
     }
     const display = h('div', { class: 'cl-display' }, h('div', { class: 'cl-floor' }), art);
     if (prof.equipped.pet) {
@@ -268,7 +270,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       display.appendChild(h('div', { class: 'ul-stand-pet', title: petDef?.name || '' }, petSvg(prof.equipped.pet, 92, prof.counters.totalCorrect)));
     }
     const eqTitle = prof.equipped.title ? TITLES.find(t => t.id === prof.equipped.title)?.name : undefined;
-    stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh, h('span', null, level + ' 级'),
+    const hasPinyin = /[a-z]/.test(char.nameEn);
+    stand.appendChild(h('div', { class: 'cl-label cn-strong' }, char.nameZh,
+      hasPinyin ? h('span', { style: { fontSize: '28px', color: '#b7ddff', marginLeft: '12px' } }, char.nameEn) : null,
+      h('span', null, level + ' 级'),
       eqTitle ? h('em', { class: 'ul-title-pill' }, eqTitle) : null));
     stand.appendChild(display);
     if (cup) {
@@ -277,7 +282,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
       stand.appendChild(decorateBackButton(button('返回展台', () => { cup = undefined; render(); }, 'cl-equip')));
     } else {
       stand.appendChild(caption);
-      stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '熟练度 ' + xp),
+      stand.appendChild(h('div', { class: 'cl-xp' }, h('span', null, '已答对 ' + xp + ' 题'),
         h('span', null, last ? '已满级' : '再答对 ' + (level*XP_PER_LEVEL-xp) + ' 题升级')));
       stand.appendChild(h('div', { class: 'cl-track' }, h('i', { style: { width: (last ? 100 : xp % XP_PER_LEVEL / XP_PER_LEVEL * 100) + '%' } })));
       const unlockedForSeat = available(hero, getUnlockProfile(seats[deploySide]).glory.total);
@@ -324,10 +329,10 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
     }
     const stickerDot = prof.chests > 0 || (prof.shards >= SHARDS_PER_SYNTH && prof.stickers.length < STICKERS.length);
     rewards.appendChild(h('div', { class: 'cl-tabs ul-tabs-wrap' },
-      tab('rewards', '外观'),
+      tab('rewards', '造型'),
       tab('pets', '星灵', canAffordPet(prof)),
-      tab('workshop', '工坊', canAffordWorkshop(prof)),
-      tab('stickers', '图鉴', stickerDot),
+      tab('workshop', '装扮屋', canAffordWorkshop(prof)),
+      tab('stickers', '贴纸册', stickerDot),
       tab('honors', '荣誉')));
     if (active === 'pets') {
       renderPetsTab(rewards, root, ctx, key, render);
@@ -352,7 +357,7 @@ export function openCollection(root: HTMLElement, ctx: AppContext, pair: Pair, s
         })));
         if (!shelf.badges.length) {
           rewards.appendChild(h('div', { class: 'cl-empty' }, icon('medal', 104),
-            '打一局双人对战，答对至少一题，把结算称号收进来！'));
+            '打一局双人对战，答对至少一题，把单局小徽章收进来！'));
         }
       } else {
         TROPHIES.forEach(item => {
@@ -407,7 +412,7 @@ export function resultCollection(root: HTMLElement, ctx: AppContext, battle: Bat
     const count = FEAT_COLORING
       ? coloringCards(battle.chars[side]).filter(card => card.level > gain.before && card.level <= gain.level).length
       : 0;
-    const btn = button(gain.level + ' 级 · +' + gain.gained, () => openCollection(root,ctx,battle,side,undefined,count > 0), 'cl-result');
+    const btn = button(gain.level + ' 级 · +' + gain.gained + '题', () => openCollection(root,ctx,battle,side,undefined,count > 0), 'cl-result');
     btn.appendChild(h('span', null, !result.saved ? '仅本次有效' : count ? '涂色卡 +' + count : upgraded ? '升级啦！' + PALETTE[gain.level-1][0] : reward ? '解锁' + reward
       : gain.cups.length ? '新奖杯 ×' + gain.cups.length : '收藏室 ›'));
     btn.setAttribute('aria-label', side.toUpperCase() + ' 收藏室' + (count ? ' 新涂色卡 ' + count + ' 张' : ''));

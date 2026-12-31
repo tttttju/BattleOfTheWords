@@ -38,7 +38,7 @@ const ART: Record<string, string> = {
   tent: `${SVG_OPEN}<path d="M10 98 60 18l50 80Z" fill="#3f7f8a" stroke="#f3e3b5" stroke-width="4"/><path d="M60 40 42 98h36Z" fill="#0f2b33"/><path d="M60 18v-8" stroke="#e8b24b" stroke-width="5"/></svg>`,
 };
 
-const RESULT_LABEL: Record<string, string> = { missing: '还缺货', overload: '超载', success: '成功', 'need-reason': '待贴牌' };
+const RESULT_LABEL: Record<string, string> = { missing: '还没装齐', overload: '装不下', success: '成功', 'need-reason': '先选理由' };
 
 function goodNames(ids: readonly GoodsId[]): string {
   return ids.map((g) => C.GOODS[g].name).join('＋');
@@ -194,13 +194,13 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       render();
     }, 'top-back'));
 
-    const goal = h('div', { class: 'fc-goal' }, justDelivered ? '送到湖心营地啦！' : extra ? '营地回信 · 选玩' : C.currentGoal(run));
+    const goal = h('div', { class: 'fc-goal' }, justDelivered ? '送到湖心营地啦！' : extra ? '回信背面小游戏' : C.currentGoal(run));
     const noteCount = C.CLUES.filter((k) => run.evidence[k]).length;
     const noteBtn = btn('手记 ' + noteCount + '/2', 'fc-note-btn', () => { overlay = 'note'; render(); }, 'top-note');
     const pauseBtn = btn('暂停', 'fc-pause-btn', () => { overlay = 'pause'; render(); }, 'top-pause');
     const right = h('div', { class: 'fc-top-right' },
-      !storageOk || player === '_guest' ? h('span', { class: 'fc-temp' }, '本次暂存') : null,
-      view === 'scene' && run.location ? btn('找物件', 'fc-note-btn', () => {
+      !storageOk || player === '_guest' ? h('span', { class: 'fc-temp' }, '临时游玩') : null,
+      view === 'scene' && run.location ? btn('这里有什么', 'fc-note-btn', () => {
         overlay = 'objects'; render();
       }, 'find-objects') : null,
       guideEntry, noteBtn, pauseBtn);
@@ -223,7 +223,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
   function mapStatus(id: CampLocationId): string {
     if (id === 'camp') return run.evidence.note ? '便条已收好' : '邮筒在晃';
     if (id === 'lookout') return run.evidence.signal ? '看过灯号牌' : '三盏灯在闪';
-    if (id === 'shed') return run.boxPart ? '零件盒已封好' : run.located ? '可以试灯了' : '检修台';
+    if (id === 'shed') return run.boxPart ? '零件盒已封好' : run.located ? '可以试灯了' : '修灯台';
     if (id === 'dock') return '小船 · 7 格';
     if (id === 'cable') return '吊篮 · 每篮 4 格';
     return run.located ? (run.transport.mainDelivered ? '塔灯亮着' : '放大查看') : '雾里看不清';
@@ -236,7 +236,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       { id: 'lookout', x: 24.5, y: 28, art: 'telescope', label: '观景台' },
       { id: 'shed', x: 46.6, y: 77, art: 'bench', label: '修理棚' },
       { id: 'dock', x: 74.2, y: 76, art: 'boat', label: '芦苇码头' },
-      { id: 'cable', x: 79.5, y: 27, art: 'basket', label: '松树索站' },
+      { id: 'cable', x: 79.5, y: 27, art: 'basket', label: '松树吊篮站' },
       { id: 'island', x: 56.5, y: 39, art: 'tower', label: '湖心营地' },
     ];
     spots.forEach((s) => {
@@ -625,7 +625,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       }, 'obj-sign'));
     box.appendChild(objects);
     box.appendChild(h('div', { class: 'fc-plaque' },
-      h('strong', null, '设备牌 · 小船'), readButton('货物上限：每船 7 格。规则：一次送齐。只有一艘船，不能来回跑第二趟。'),
+      h('strong', null, '说明牌 · 小船'), readButton('货物上限：每船 7 格。规则：一次送齐。只有一艘船，不能来回跑第二趟。'),
       h('span', null, '货物上限：每船 7 格'),
       h('span', null, '规则：一次送齐'),
       h('span', null, '只有一艘船，不能来回跑第二趟。')));
@@ -653,7 +653,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       }, 'obj-crank', run.found.crankDemo && !lowFx ? 'crank-spin' : ''));
     box.appendChild(objects);
     box.appendChild(h('div', { class: 'fc-plaque' },
-      h('strong', null, '设备牌 · 吊篮'), readButton('货物上限：每篮 4 格。规则：两篮同时出发。一件货不能拆开。'),
+      h('strong', null, '说明牌 · 吊篮'), readButton('货物上限：每篮 4 格。规则：两篮同时出发。一件货不能拆开。'),
       h('span', null, '货物上限：每篮 4 格'),
       h('span', null, '规则：两篮同时出发'),
       h('span', null, '一件货不能拆开。')));
@@ -750,9 +750,9 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     else load.appendChild(renderBaskets());
     body.appendChild(load);
 
-    // 右：设备牌与上次试跑
+    // 右：说明牌与上次试跑
     const side = h('aside', { class: 'fc-desk-side' });
-    side.appendChild(h('div', { class: 'fc-panel-title' }, '设备牌'));
+    side.appendChild(h('div', { class: 'fc-panel-title' }, '说明牌'));
     (['boat', 'basket'] as DeviceId[]).forEach((d) => {
       const on = t.device === d;
       const card = h('button', { type: 'button', class: 'fc-dev-card' + (on ? ' on' : ''), 'data-focus': 'dev-' + d, 'aria-pressed': String(on) },
@@ -777,17 +777,17 @@ export const mountForestCamp: MountFn = (root, ctx) => {
           h('span', { class: 'fc-trial-badge' }, RESULT_LABEL[trial.status] || trial.status),
           h('span', { class: 'fc-trial-msg' }, trial.message),
           trial.formula ? h('span', { class: 'fc-trial-formula' }, trial.formula) : null)
-        : h('div', { class: 'fc-dim' }, '还没试跑。试跑用木偶模型走一遍，不会真的发货。')));
+        : h('div', { class: 'fc-dim' }, '还没试跑。点「试跑」先算算装不装得下，不会真的开船。')));
     if (t.order !== 'main') {
       side.appendChild(h('div', { class: 'fc-reason-box' },
         h('div', { class: 'fc-reason-title' }, '我考虑了……'),
-        h('div', { class: 'fc-dim' }, t.firstReason ? '第一次贴的牌已经记下，可以换一张。' : '首次完整装货后，试跑或出发前先贴一张牌。'),
+        h('div', { class: 'fc-dim' }, t.firstReason ? '已选好理由，也可以换一条。' : '装齐货后，出发前先选一条理由。'),
         h('div', { class: 'fc-reason-cards' }, C.REASON_ORDER.map((id) => {
           const b = h('button', { type: 'button', class: 'fc-reason-card' + (t.reason === id ? ' on' : ''), 'data-focus': 'reason-' + id, 'aria-pressed': String(t.reason === id) }, C.REASONS[id].label);
           bind(b, () => {
             ctx.audio.play('tap');
             C.submitReason(run, id);
-            dialog = { name: '团团', text: `贴好了：「${C.REASONS[id].label}」。` };
+            dialog = { name: '团团', text: `选好了：「${C.REASONS[id].label}」。` };
             save(); render();
           });
           return b;
@@ -884,7 +884,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       h('div', { class: 'fc-waterline-fill', style: { height: Math.min(100, pct) + '%' } }),
       h('div', { class: 'fc-waterline-mark', style: { bottom: '100%' } }));
     box.appendChild(water);
-    box.appendChild(h('div', { class: 'fc-boat-hint' }, '空手点货物能拿回。装货时可以先超一点，按「试跑」或「出发」才核算。'));
+    box.appendChild(h('div', { class: 'fc-boat-hint' }, '空手点货物能拿回。装货时可以先多放，点「试跑」或「出发」才会检查超没超格。'));
     return box;
   }
 
@@ -951,7 +951,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     const t = run.transport;
     if (t.order === 'main') { view = 'recap'; return h('div'); }
     const wrap = h('div', { class: 'fc-commission' });
-    wrap.appendChild(h('h2', { class: 'fc-commission-title' }, '新委托 · 还能照上次那样送吗？'));
+    wrap.appendChild(h('h2', { class: 'fc-commission-title' }, '新任务 · 还能照上次那样送吗？'));
     const lastPlan = t.deliveredPlan;
     const lastText = lastPlan
       ? stepText(lastPlan)
@@ -966,7 +966,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     const right = h('section', { class: 'fc-commission-col now' },
       h('div', { class: 'fc-panel-title' }, '这次的货物'),
       h('div', { class: 'fc-commission-goods' }, availableGoods().map((g) => h('span', { class: 'fc-goods-pill big' }, `${C.GOODS[g].name} ${C.GOODS[g].slots} 格${C.GOODS[g].note ? ' · ' + C.GOODS[g].note : ''}`))),
-      h('div', { class: 'fc-commission-ask' }, '点选「哪件货变了」（可以多选）：'),
+      h('div', { class: 'fc-commission-ask' }, '点出「哪件货变了」（可以多选）：'),
       h('div', { class: 'fc-changed-chips' }, C.commissionGoodsOptions(t.order).map((g) => {
         const on = t.changed.indexOf(g) >= 0;
         const b = h('button', { type: 'button', class: 'fc-changed-chip' + (on ? ' on' : ''), 'data-focus': 'changed-' + g, 'aria-pressed': String(on) }, C.GOODS[g].name);
@@ -978,7 +978,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         return b;
       })));
     wrap.appendChild(h('div', { class: 'fc-commission-cols' }, left, right));
-    wrap.appendChild(h('div', { class: 'fc-commission-foot' }, '先比一比上次和这次的货，再点「开始装货」。运单换了，船和篮子的格数没变。'));
+    wrap.appendChild(h('div', { class: 'fc-commission-foot' }, '先比一比上次和这次的货，再点「开始装货」。货单换了，船和篮子的格数没变。'));
     return wrap;
   }
 
@@ -989,7 +989,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     return `${used.length} 篮（${used.join(' / ')}）同时送到。`;
   }
 
-  const targetNames = { boat: '小船', left: '甲篮', right: '乙篮' };
+  const targetNames = { boat: '小船', left: '第 1 篮', right: '第 2 篮' };
   const price = C.CAMP_GAME;
   const baskets = [0, 1] as const;
 
@@ -1034,7 +1034,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     const e = run.extra;
     const paid = e.coins.every(n => n === price.fare);
     const stage = h('section', { class: 'fc-extra' },
-      h('h2', null, e.ticketDone ? '三件货都送到了！' : '买船票 · 把三件货送过湖'),
+      h('h2', null, e.ticketDone ? '三件货都送到了！' : '买票过湖 · 把三件货送过去'),
       h('p', null, '手里还剩 ' + C.remainingCoins(e) + ' 枚金币　', h('span', { class: 'fc-coins' }, '●'.repeat(C.remainingCoins(e)))));
     const row = h('div', { class: 'fc-extra-row' });
     const boat = btn('小船 · ' + price.boat + ' 枚', 'fc-ticket', () => {
@@ -1045,7 +1045,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     row.appendChild(boat);
     for (const i of baskets) {
       const n = e.coins[i];
-      const ticket = btn(h('span', null, (i ? '乙篮' : '甲篮') + ' · ' + price.fare + ' 枚',
+      const ticket = btn(h('span', null, (i ? '第 2 篮' : '第 1 篮') + ' · ' + price.fare + ' 枚',
         h('small', null, '●'.repeat(n) + '○'.repeat(price.fare - n) + (n === price.fare ? '　已买' : '　放 1 枚'))),
         'fc-ticket' + (n === price.fare ? ' solved' : ''), () => {
           if (!C.payCoin(e, i)) return;
@@ -1062,7 +1062,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         h('strong', null, C.GOODS[g].name + ' · ' + C.GOODS[g].slots + ' 格', renderGoodBlocks(C.GOODS[g].slots, g)));
       for (const i of baskets) {
         const inside = e.loads[i].includes(g);
-        const action = btn((inside ? '拿回 · ' : '放入') + (i ? '乙篮' : '甲篮'), inside ? 'solved' : '', () => {
+        const action = btn((inside ? '拿回 · ' : '放入') + (i ? '第 2 篮' : '第 1 篮'), inside ? 'solved' : '', () => {
           if (!C.moveTicketGood(e, g, i)) return;
           dialog = { name: '团团', text: '点另一篮可以换位置。每件货不能拆开。' };
           save(); render();
@@ -1073,7 +1073,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       table.appendChild(line);
     }
     table.appendChild(h('div', { class: 'fc-ticket-line' }, h('strong', null, '每篮最多 ' + C.CAMP_LIMITS.basketSlots + ' 格'),
-      baskets.map(i => h('strong', null, (i ? '乙篮 ' : '甲篮 ') + C.slotsOf(e.loads[i]) + ' 格',
+      baskets.map(i => h('strong', null, (i ? '第 2 篮 ' : '第 1 篮 ') + C.slotsOf(e.loads[i]) + ' 格',
         renderCapacityBar(e.loads[i], C.CAMP_LIMITS.basketSlots, true)))));
     stage.appendChild(table);
     if (paid && e.flipped) stage.appendChild(h('p', { class: 'fc-equation' },
@@ -1089,10 +1089,10 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         dialog = { name: '团团', text: '还有别的办法吗？换一种工具试试。' };
         save(); render();
       }, 'parcel-prompt'));
-      actions.appendChild(btn(e.routes.length ? '买船票' : '跳过，去买票', 'btn-primary', () => extraPage('tickets'), 'play-tickets'));
+      actions.appendChild(btn(e.routes.length ? '去买票' : '跳过，去买票', 'btn-primary', () => extraPage('tickets'), 'play-tickets'));
     } else {
       actions.appendChild(btn('再试一包', 'fc-btn', () => extraPage('parcel'), 'back-parcel'));
-      if (e.coins.every(n => n === price.fare)) actions.appendChild(btn(e.flipped ? '收起算式' : '翻票', 'fc-btn', () => {
+      if (e.coins.every(n => n === price.fare)) actions.appendChild(btn(e.flipped ? '收起算式' : '看背面算式', 'fc-btn', () => {
         e.flipped = !e.flipped; save(); render();
       }, 'ticket-flip'));
       if (!e.ticketDone) actions.appendChild(btn('出发', 'btn-primary', () => {
@@ -1129,12 +1129,12 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         h('span', { class: 'fc-anim-caption' }, t.commissionDone ? '路标亮了，回家的路看得见了！'
           : '芽装好灯座、' + C.PARTS[part].goodName + '和灯罩，塔灯亮了！'));
       anim.addEventListener('animationend', e => { if (e.target === anim) finish(); });
-      wrap.append(anim, btn('跳过演出', 'fc-small-btn fc-skip', finish, 'skip-anim'));
+      wrap.append(anim, btn('跳过动画', 'fc-small-btn fc-skip', finish, 'skip-anim'));
       return wrap;
     }
     const card = h('section', { class: 'fc-recap-card' });
     const done = t.commissionDone;
-    card.appendChild(h('div', { class: 'fc-recap-stamp' + (done ? ' done' : '') }, done ? '营地回信 · 新委托完成' : (t.mainDelivered ? '营地回信 · 塔灯亮了' : '营地回信')));
+    card.appendChild(h('div', { class: 'fc-recap-stamp' + (done ? ' done' : '') }, done ? '营地回信 · 新任务完成' : (t.mainDelivered ? '营地回信 · 塔灯亮了' : '营地回信')));
     card.appendChild(h('div', { class: 'fc-recap-letter' }, h('span', { class: 'fc-recap-art', html: ART.letter })));
 
     if (t.mainRoute === 'basket') card.appendChild(h('span', { class: 'fc-chime', role: 'img', 'aria-label': '芽送的小风铃', html: ART.chime }));
@@ -1150,18 +1150,18 @@ export const mountForestCamp: MountFn = (root, ctx) => {
           boat ? C.CAMP_LIMITS.boatSlots : C.CAMP_LIMITS.basketSlots, true)));
     }
     if (!t.commissionDone) {
-      lineBox.appendChild(h('p', { class: 'fc-dim' }, t.commissionStarted ? '新委托还没送到。继续把货装上吧。' : '塔灯照亮了湖边另一座黑着的路标。芽递来了一张新运单。'));
+      lineBox.appendChild(h('p', { class: 'fc-dim' }, t.commissionStarted ? '新任务还没送到。继续把货装上吧。' : '塔灯照亮了湖边另一座黑着的路标。芽递来了一张新货单。'));
     }
     card.appendChild(lineBox);
 
     if (done) {
-      card.appendChild(btn('翻到背面 · 再试一包', 'btn-primary fc-extra-open', () => extraPage('parcel'), 'play-parcel'));
+      card.appendChild(btn('翻到背面 · 运包裹小游戏', 'btn-primary fc-extra-open', () => extraPage('parcel'), 'play-parcel'));
     }
     const plans = h('div', { class: 'fc-recap-plans' });
     if (t.firstPlanMain) plans.appendChild(h('div', { class: 'fc-plan-card' + (t.firstPlanMain.result.ok ? ' ok' : ' no') },
-      h('strong', null, '主线首次方案'), h('span', null, planText(t.firstPlanMain)), h('small', null, t.firstPlanMain.result.status === 'success' ? '成功：' + t.firstPlanMain.result.message : '当时：' + t.firstPlanMain.result.message)));
+      h('strong', null, '第一次怎么装'), h('span', null, planText(t.firstPlanMain)), h('small', null, t.firstPlanMain.result.status === 'success' ? '成功：' + t.firstPlanMain.result.message : '当时：' + t.firstPlanMain.result.message)));
     if (t.firstPlanNew) plans.appendChild(h('div', { class: 'fc-plan-card' + (t.firstPlanNew.result.ok ? ' ok' : ' no') },
-      h('strong', null, '新委托首次方案'), h('span', null, planText(t.firstPlanNew)), h('small', null, t.firstPlanNew.result.status === 'success' ? '成功：' + t.firstPlanNew.result.message : '当时：' + t.firstPlanNew.result.message)));
+      h('strong', null, '新任务怎么装'), h('span', null, planText(t.firstPlanNew)), h('small', null, t.firstPlanNew.result.status === 'success' ? '成功：' + t.firstPlanNew.result.message : '当时：' + t.firstPlanNew.result.message)));
     if (plans.childNodes.length) card.appendChild(plans);
     wrap.appendChild(card);
     return wrap;
@@ -1185,10 +1185,10 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         actions.appendChild(btn('打开装货桌', 'btn-primary fc-btn', () => { ctx.audio.play('tap'); stationOpen(prefer); }, 'bottom-desk'));
       }
       if (run.location === 'lookout' && !run.located) {
-        actions.appendChild(h('span', { class: 'fc-bottom-tip' }, '找齐两张卡，选屋，点「发信」。'));
+        actions.appendChild(h('span', { class: 'fc-bottom-tip' }, '找齐便条和灯号牌，选好小屋再点「发信」。'));
       }
     } else if (view === 'desk') {
-      actions.appendChild(h('span', { class: 'fc-bottom-tip' }, `共 ${C.slotsOf(availableGoods())} 格 · 上限看设备牌`));
+      actions.appendChild(h('span', { class: 'fc-bottom-tip' }, `共 ${C.slotsOf(availableGoods())} 格 · 上限看说明牌`));
       actions.appendChild(btn('试跑', 'fc-btn fc-try', () => { ctx.audio.play('tap'); performAttempt('trial'); }, 'bottom-trial'));
       actions.appendChild(btn('出发', 'btn-primary fc-btn fc-go', () => { ctx.audio.play('tap'); performAttempt('depart'); }, 'bottom-depart'));
     } else if (view === 'commission') {
@@ -1260,7 +1260,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
   }
 
   function observationName(step: C.ObservationStep): string {
-    return step === 'review' ? '回信与选玩' : C.HINTS[step].name;
+    return step === 'review' ? '背面小游戏' : C.HINTS[step].name;
   }
 
   function observationPanel(modal: HTMLElement): void {
@@ -1269,7 +1269,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     const step = observedStep;
     const data = source.observations[step];
     const t = source.transport;
-    modal.appendChild(h('h2', null, '学习观察 · ' + (historyIndex ? '前 ' + historyIndex + ' 次' : '本次探索')));
+    modal.appendChild(h('h2', null, '伴玩记录 · ' + (historyIndex ? '上 ' + historyIndex + ' 次' : '本次探索')));
     const tabs = h('div', { class: 'fc-ob-tabs' });
     for (const id of C.OBSERVATION_STEPS) {
       if ((id === 'flag' || id === 'frame') && (!t.commissionStarted || id !== (t.mainRoute === 'boat' ? 'flag' : 'frame'))) continue;
@@ -1283,36 +1283,36 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     const stats = h('div', { class: 'fc-ob-stats' });
     const line = (text: string) => stats.appendChild(h('p', null, text));
     const total = C.OBSERVATION_STEPS.reduce((sum, id) => sum + source.observations[id].ms, 0);
-    line('本次共 ' + Math.floor(total / 1000) + ' 秒　这一步 ' + Math.floor(data.ms / 1000) + ' 秒　中文点读 ' + data.chinese + ' 次　英语点读 ' + data.english + ' 次　看图 ' + data.pictures + ' 次');
+    line('本次共 ' + Math.floor(total / 1000) + ' 秒　这一步 ' + Math.floor(data.ms / 1000) + ' 秒　听中文 ' + data.chinese + ' 次　听英文 ' + data.english + ' 次　看图 ' + data.pictures + ' 次');
     if (step !== 'review') {
-      line('最高提示 ' + C.hintLevel(source, step) + ' / 3　首次提交前提示 ' + (data.firstHint ?? '未记录') + '　提交 ' + data.submissions + ' 次　调整 ' + data.changes + ' 次');
+      line('看过提示 ' + C.hintLevel(source, step) + ' / 3　这一步前看提示：' + (data.firstHint ?? '未看') + '　尝试 ' + data.submissions + ' 次　调整 ' + data.changes + ' 次');
     }
     if (step === 'team') {
-      line('首次发信：' + (source.firstReply ? attemptSummary(source.firstReply) : '未观察'));
-      if (source.firstReply?.usedSignalGuide) line('首次发信前使用过圆点图，按借图理解记录。');
+      line('首次发信：' + (source.firstReply ? attemptSummary(source.firstReply) : '还没做到'));
+      if (source.firstReply?.usedSignalGuide) line('发信前看过圆点对照图。');
     } else if (step === 'lamp') {
-      line('首次装盒：' + (source.firstVerify ? C.PARTS[source.firstVerify].name : '未观察'));
-      source.lampTests.forEach((r, i) => line((i + 1) + '. ' + (r.source === 'box' ? '装盒复测' : '试灯') + ' · ' + lampText(r)));
+      line('首次装盒：' + (source.firstVerify ? C.PARTS[source.firstVerify].name : '还没做到'));
+      source.lampTests.forEach((r, i) => line((i + 1) + '. ' + (r.source === 'box' ? '装盒再试灯' : '试灯') + ' · ' + lampText(r)));
     } else if (step === 'review') {
       const e = source.extra;
-      line('四格包：' + (e.routes.map(r => targetNames[r]).join(' → ') || '未观察') +
-        (e.bothBeforePrompt ? '，提示前找到两种工具' : e.prompted ? '，用过提示' : ''));
-      line('买票：' + (e.ticketDone ? '已送达' : e.ticketsOpened ? '进行中' : '未观察') + '　出发 ' + e.attempts + ' 次');
+      line('四格包：' + (e.routes.map(r => targetNames[r]).join(' → ') || '还没做到') +
+        (e.bothBeforePrompt ? '，看提示前找到了两种工具' : e.prompted ? '，用过提示' : ''));
+      line('买票：' + (e.ticketDone ? '已送达' : e.ticketsOpened ? '进行中' : '还没做到') + '　出发 ' + e.attempts + ' 次');
     } else {
       const main = step === 'firstDelivery';
       const plan = main ? t.firstPlanMain : t.firstPlanNew;
-      line('首次完整方案：' + (plan ? planText(plan) + ' · ' + RESULT_LABEL[plan.result.status] : '未观察'));
-      if (main) line('首次送达：' + (t.deliveredPlan ? planText(t.deliveredPlan) : t.mainRoute ? C.DEVICES[t.mainRoute].name : '未观察'));
-      else line('第一次选的理由：' + (t.firstReason ? C.REASONS[t.firstReason].label : '未观察'));
+      line('第一次装法：' + (plan ? planText(plan) + ' · ' + RESULT_LABEL[plan.result.status] : '还没做到'));
+      if (main) line('第一次送到：' + (t.deliveredPlan ? planText(t.deliveredPlan) : t.mainRoute ? C.DEVICES[t.mainRoute].name : '还没做到'));
+      else line('第一次选的理由：' + (t.firstReason ? C.REASONS[t.firstReason].label : '还没做到'));
       if (plan) {
         const loads = plan.device === 'boat' ? [plan.boat] : plan.baskets;
         loads.forEach((goods, i) => stats.appendChild(h('div', { class: 'fc-ob-load' },
-          plan.device === 'boat' ? '船' : (i ? '乙篮' : '甲篮'),
+          plan.device === 'boat' ? '船' : (i ? '第 2 篮' : '第 1 篮'),
           renderCapacityBar(goods, plan.device === 'boat' ? C.CAMP_LIMITS.boatSlots : C.CAMP_LIMITS.basketSlots, true))));
       }
     }
     modal.appendChild(stats);
-    modal.appendChild(h('h3', null, '家长记录 · ' + (data.adult.map(k => C.ADULT_HELP[k]).join('、') || '未观察')));
+    modal.appendChild(h('h3', null, '家长陪伴方式 · ' + (data.adult.map(k => C.ADULT_HELP[k]).join('、') || '还没记录')));
     if (!historyIndex) {
       modal.appendChild(h('div', { class: 'fc-ob-tabs' }, (Object.keys(C.ADULT_HELP) as C.AdultHelp[]).map(kind => {
         const active = data.adult.includes(kind);
@@ -1323,7 +1323,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         return b;
       })));
     }
-    modal.appendChild(h('p', { class: 'fc-dim' }, '只记本机操作，未记录不代表独立完成。暂停、查看手记和切到后台不计时。'));
+    modal.appendChild(h('p', { class: 'fc-dim' }, '只记录这台设备上的操作，空白不代表完全没帮忙。暂停、看笔记或离开页面时不计时。'));
     modal.appendChild(h('div', { class: 'fc-modal-actions' },
       sessions.length > 1 && btn(historyIndex === sessions.length - 1 ? '回到本次' : '看上一次', '', () => {
         historyIndex = (historyIndex + 1) % sessions.length;
@@ -1372,7 +1372,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
     scrim.addEventListener('pointerdown', (e) => { if (e.target === scrim) closeOverlay(); });
 
     if (overlay === 'objects') {
-      modal.appendChild(h('h2', null, '找物件'));
+      modal.appendChild(h('h2', null, '这里有什么'));
       const list = h('div', { class: 'fc-ob-tabs' });
       root.querySelectorAll<HTMLButtonElement>('.fc-scene button:not(:disabled)').forEach((item, index) => {
         const label = item.querySelector('.fc-obj-name')?.textContent || item.getAttribute('aria-label') || item.innerText;
@@ -1382,7 +1382,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
           if (root.contains(scrim)) render();
         }, 'object-' + index));
       });
-      modal.append(list, btn('返回现场', 'btn-primary', closeOverlay, 'objects-close'));
+      modal.append(list, btn('回去看看', 'btn-primary', closeOverlay, 'objects-close'));
       return scrim;
     }
     if (overlay === 'info' && info) {
@@ -1396,10 +1396,10 @@ export const mountForestCamp: MountFn = (root, ctx) => {
 
     if (overlay === 'observe') { observationPanel(modal); return scrim; }
     if (overlay === 'note') {
-      modal.appendChild(btn('学习观察', 'btn-primary', () => {
+      modal.appendChild(btn('伴玩记录（家长）', 'btn-primary', () => {
         historyIndex = 0; observedStep = C.observationStep(run); overlay = 'observe'; render();
       }, 'note-observe'));
-      modal.appendChild(h('h2', null, '手记'));
+      modal.appendChild(h('h2', null, '冒险手记'));
       const cols = h('div', { class: 'fc-note-cols' });
       const col1 = h('div', { class: 'fc-note-col' });
       col1.appendChild(h('h3', null, '线索卡'));
@@ -1410,40 +1410,31 @@ export const mountForestCamp: MountFn = (root, ctx) => {
           h('span', null, run.evidence[id] ? C.EVIDENCE[id].text + (id === 'signal' ? ' ' + C.signalWord(run) : '') : '还没找到 · 去' + C.CAMP_LOCATIONS.filter((l) => l.id === C.EVIDENCE[id].source)[0].name)));
       });
       col1.appendChild(evList);
-      if (run.firstReply && run.firstReply.usedSignalGuide !== undefined) {
-        const first = run.firstReply;
-        const support = [first.heardSignal ? '听读' : '', first.usedSignalGuide ? '看图' : ''].filter(Boolean);
-        col1.appendChild(h('p', null, '首次发信前：' + (support.join('、') || '未用听读和图解')));
-      }
       col1.appendChild(h('h3', null, '给芽的信'));
-      col1.appendChild(h('p', null, run.firstReply ? '第一次完整回信：' + attemptSummary(run.firstReply) : '还没发出完整回信（要选一座屋、找齐两张卡）。'));
+      col1.appendChild(h('p', null, run.firstReply ? '寄出的信：' + attemptSummary(run.firstReply) : '还没寄出信（要先找齐便条和灯号牌，再选一座小屋）。'));
       if (run.located) col1.appendChild(h('p', null, '哪间灯一样，却在白塔左边？哪间在右边，灯却不一样？'));
       cols.appendChild(col1);
 
       const col2 = h('div', { class: 'fc-note-col' });
       col2.appendChild(h('h3', null, '试灯与零件盒'));
-      if (run.firstVerifyHint !== null) col2.appendChild(h('p', null, '首次装盒前的提示：' + run.firstVerifyHint + ' / 3'));
       if (run.lampTests.length) {
-        run.lampTests.forEach((rec, i) => col2.appendChild(h('p', null, `${i + 1}. ${rec.source === 'box' ? '装盒复测' : '试灯'} · ${lampText(rec)}`)));
+        run.lampTests.forEach((rec, i) => col2.appendChild(h('p', null, `${i + 1}. ${rec.source === 'box' ? '装盒再试灯' : '试灯'} · ${lampText(rec)}`)));
       } else col2.appendChild(h('p', { class: 'fc-dim' }, '还没试过灯。'));
-      col2.appendChild(h('p', null, '第一次装盒：' + (run.firstVerify ? C.PARTS[run.firstVerify].name : '还没选择') + '　零件盒：' + (run.boxPart ? '好' + C.PARTS[run.boxPart].name : '空着')));
-      col2.appendChild(h('h3', null, '运输记录'));
+      col2.appendChild(h('p', null, '装进零件盒：' + (run.boxPart ? '好' + C.PARTS[run.boxPart].name : '空着')));
+      col2.appendChild(h('h3', null, '送货小记'));
       const t = run.transport;
-      col2.appendChild(h('p', null, '主线首次完整方案：' + (t.firstPlanMain ? planText(t.firstPlanMain) + ' → ' + (t.firstPlanMain.result.ok ? '成功' : RESULT_LABEL[t.firstPlanMain.result.status]) : '还没试跑或出发')));
+      col2.appendChild(h('p', null, '第一次送货：' + (t.firstPlanMain ? planText(t.firstPlanMain) + ' → ' + (t.firstPlanMain.result.ok ? '成功' : RESULT_LABEL[t.firstPlanMain.result.status]) : '还没试跑或出发')));
       if (t.commissionStarted) {
-        col2.appendChild(h('p', null, '新委托首次标记：' + (t.firstChanged ? (t.firstChanged.length ? t.firstChanged.map((g) => C.GOODS[g].name).join('、') : '没有标记') : '还没确认')));
-        col2.appendChild(h('p', null, '第一次「我考虑了」：' + (t.firstReason ? C.REASONS[t.firstReason].label : '还没贴牌')));
-        col2.appendChild(h('p', null, '新委托首次完整方案：' + (t.firstPlanNew ? planText(t.firstPlanNew) + ' → ' + (t.firstPlanNew.result.ok ? '成功' : RESULT_LABEL[t.firstPlanNew.result.status]) : '还没试跑或出发')));
+        col2.appendChild(h('p', null, '新任务变化的货：' + (t.firstChanged ? (t.firstChanged.length ? t.firstChanged.map((g) => C.GOODS[g].name).join('、') : '没选') : '还没选')));
+        col2.appendChild(h('p', null, '我选的理由：' + (t.firstReason ? C.REASONS[t.firstReason].label : '还没选')));
+        col2.appendChild(h('p', null, '新任务送货：' + (t.firstPlanNew ? planText(t.firstPlanNew) + ' → ' + (t.firstPlanNew.result.ok ? '成功' : RESULT_LABEL[t.firstPlanNew.result.status]) : '还没试跑或出发')));
       }
       if (t.commissionDone) {
         const e = run.extra;
-        col2.appendChild(h('h3', null, '回信选玩'));
-        col2.appendChild(h('p', null, '四格包：' + (e.routes.map(r => targetNames[r]).join(' → ') || '未尝试') +
-          (e.bothBeforePrompt ? '（提示前找到两种工具）' : e.prompted ? '（用过提示）' : '')));
-        col2.appendChild(h('p', null, '买票：' + (e.ticketDone ? '已送达' : e.ticketsOpened ? '进行中' : '未尝试') + '，出发 ' + e.attempts + ' 次'));
+        col2.appendChild(h('h3', null, '背面小游戏'));
+        col2.appendChild(h('p', null, '运四格包：' + (e.routes.map(r => targetNames[r]).join(' → ') || '还没玩')));
+        col2.appendChild(h('p', null, '买票过湖：' + (e.ticketDone ? '已送达' : e.ticketsOpened ? '进行中' : '还没玩')));
       }
-      col2.appendChild(h('h3', null, '提示'));
-      col2.appendChild(h('p', null, '最高提示级别：' + C.maxHintLevel(run) + ' / 3'));
       cols.appendChild(col2);
       modal.appendChild(cols);
       modal.appendChild(h('div', { class: 'fc-modal-actions' }, btn('继续探索', 'btn-primary fc-btn', () => { overlay = null; render(); }, 'modal-close')));
@@ -1459,7 +1450,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
         [1, 2, 3].map((n) => h('span', { class: 'fc-hint-dot' + (n <= lv ? ' on' : '') }, n + ' ' + C.HINT_STEP_NAMES[n - 1]))));
       modal.appendChild(h('p', { class: 'fc-hint-text' }, infoHint.levels[lv - 1], readButton(infoHint.levels[lv - 1])));
       if (lv === 3) modal.appendChild(hintPicture(d));
-      modal.appendChild(h('p', { class: 'fc-dim' }, lv < 3 ? '可以先回现场试一试；关掉后再点开会停在这一条。' : '这是最后一级提示：照着做一步，再看看结果。'));
+      modal.appendChild(h('p', { class: 'fc-dim' }, lv < 3 ? '可以先回去试一试；关掉后再点开会停在这一条。' : '这是最后一条提示：照着做一步，再看看结果。'));
       const acts = h('div', { class: 'fc-modal-actions' },
         lv < 3 ? btn('再想一步', 'btn-primary fc-btn', () => { C.advanceHint(run, d); save(); render(); }, 'hint-next') : null,
         btn('关掉', 'fc-btn', () => { overlay = null; render(); }, 'hint-close'));
@@ -1469,14 +1460,14 @@ export const mountForestCamp: MountFn = (root, ctx) => {
 
     if (overlay === 'reason') {
       modal.appendChild(h('h2', null, '我考虑了……'));
-      modal.appendChild(h('p', null, '在试跑或出发前，把这次帮你做决定的那张牌贴上来（只能贴一张）。'));
+      modal.appendChild(h('p', null, '出发前，选一条帮你做决定的理由（选一条就行）。'));
       const cards = h('div', { class: 'fc-reason-cards modal' }, C.REASON_ORDER.map((id) => {
         const b = h('button', { type: 'button', class: 'fc-reason-card' + (run.transport.reason === id ? ' on' : ''), 'data-focus': 'modal-reason-' + id }, C.REASONS[id].label);
         bind(b, () => { ctx.audio.play('tap'); pickReason(id, true); });
         return b;
       }));
       modal.appendChild(cards);
-      modal.appendChild(h('div', { class: 'fc-modal-actions' }, btn('先不贴', 'fc-btn', () => { pendingAction = null; overlay = null; render(); }, 'reason-cancel')));
+      modal.appendChild(h('div', { class: 'fc-modal-actions' }, btn('先不选', 'fc-btn', () => { pendingAction = null; overlay = null; render(); }, 'reason-cancel')));
       return scrim;
     }
 
@@ -1494,7 +1485,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
 
     if (overlay === 'restart') {
       modal.appendChild(h('h2', null, '重新开始？'));
-      modal.appendChild(h('p', null, '会另开一次尝试。灯号和小屋位置会变，完成新委托后还会换故障；之前的营地回信纪念会保留。'));
+      modal.appendChild(h('p', null, '会重头再玩一遍。灯号和小屋位置会变，完成新任务后坏掉的零件也会换一种；之前的营地回信纪念会保留。'));
       modal.appendChild(h('div', { class: 'fc-modal-actions' },
         btn('取消', 'fc-btn', () => { overlay = 'pause'; render(); }, 'restart-cancel'),
         btn('确定重新开始', 'btn-primary fc-btn', () => requestRestart(), 'restart-ok')));
@@ -1505,7 +1496,7 @@ export const mountForestCamp: MountFn = (root, ctx) => {
       modal.appendChild(h('h2', null, '营地回信'));
       modal.appendChild(h('div', { class: 'fc-modal-art', html: ART.letter }));
       modal.appendChild(h('p', { class: 'fc-modal-line' }, C.campLetter(run.transport), readButton(C.campLetter(run.transport))));
-      if (run.transport.commissionDone) modal.appendChild(btn('翻到背面 · 再试一包', 'btn-primary', () => extraPage('parcel'), 'letter-parcel'));
+      if (run.transport.commissionDone) modal.appendChild(btn('翻到背面 · 运包裹小游戏', 'btn-primary', () => extraPage('parcel'), 'letter-parcel'));
       modal.appendChild(h('div', { class: 'fc-modal-actions' }, btn('收起回信', 'btn-primary fc-btn', () => { overlay = null; render(); }, 'letter-close')));
       return scrim;
     }

@@ -30,7 +30,7 @@ describe('pickPlayerBadge', () => {
 
   it('awards combo badge for 5+ max combo', () => {
     const b = pickPlayerBadge(sum({ correct: 6, wrong: 2, answered: 8, accuracy: 0.75, maxCombo: 5 }), false, false);
-    expect(b.title).toBe('连击小达人');
+    expect(b.title).toBe('连对小达人');
     expect(b.cheer).toContain('5');
   });
 

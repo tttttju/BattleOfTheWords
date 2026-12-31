@@ -282,11 +282,11 @@ describe('游戏数据记录与导出（F09）', () => {
     });
     expect(built.csv.charCodeAt(0)).toBe(0xFEFF);
     const lines = built.csv.replace('﻿', '').trim().split('\r\n');
-    expect(lines[0]).toContain('玩家,题包,局数,答题数,正确率');
+    expect(lines[0]).toContain('学生姓名,词表/题库,练习局数,答题数,正确率');
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('小明,builtin-animals,1,2,50%');
     expect(lines[1]).toContain(',1,1,');
-    expect(lines[1]).toContain('w:apple×1');
+    expect(lines[1]).toContain('apple×1');
     expect(built.byPack).toHaveLength(1);
     expect(built.byPack[0].pack).toBe('builtin-animals');
     expect(lines.join('\n')).not.toContain('trial-pack');

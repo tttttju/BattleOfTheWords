@@ -16,15 +16,15 @@ import {
 import { h, onTap } from '../common/dom';
 
 const ACTION_ROWS: ReadonlyArray<{ kind: ShortcutAction; label: string }> = [
-  { kind: 'super', label: '爆发 / 重击' },
+  { kind: 'super', label: '大招 / 重击' },
   { kind: 'boost', label: '强化' },
   { kind: 'ward', label: '守护' },
   { kind: 'speak', label: '朗读 / 重听' },
-  { kind: 'fusion', label: '合体' },
+  { kind: 'fusion', label: '击掌' },
   { kind: 'skip', label: '跳过' },
 ];
 
-const DEFAULT_HINT = '点一下键位再按新键即可改键（Esc 取消）。对战按 Esc 暂停；单人或打 AI 时也能用 1–4 答题。';
+const DEFAULT_HINT = '点一下键位再按新键就能修改按键（Esc 取消）。对战按 Esc 暂停；单人或挑战 AI 时也能用数字 1–4 答题。';
 
 function sameSlot(a: ShortcutSlot | null, b: ShortcutSlot): boolean {
   if (!a || a.player !== b.player || a.kind !== b.kind) return false;

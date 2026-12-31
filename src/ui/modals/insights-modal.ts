@@ -35,7 +35,7 @@ function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement 
 function buildHpChart(match: MatchLog): HTMLElement {
   const samples = match.hp || [];
   if (samples.length < 2) {
-    return h('div', { class: 'qi-empty' }, '本局没有足够的血量采样（需超过 5 秒）。');
+    return h('div', { class: 'qi-empty' }, '这局时间太短（不足 5 秒），暂未生成走势图。');
   }
   const W = 1040;
   const H = 280;
@@ -81,7 +81,7 @@ function buildHpChart(match: MatchLog): HTMLElement {
     h('div', { class: 'qi-legend' },
       h('span', null, h('i', { class: 'qi-dot', style: { background: P1_COLOR } }), 'P1'),
       h('span', null, h('i', { class: 'qi-dot', style: { background: P2_COLOR } }), 'P2'),
-      h('span', { class: 'dim' }, `共 ${samples.length} 个采样点 · 每 5 秒`),
+      h('span', { class: 'dim' }, '每 5 秒记录一次双方剩余血量'),
     ),
   );
   return wrap;
@@ -133,14 +133,14 @@ function buildDifficultyTable(matches: readonly MatchLog[], labels: Record<strin
     const bb = b.n ? b.correct / b.n : 1;
     return aa - bb || b.n - a.n;
   }).slice(0, 12);
-  if (!list.length) return h('div', { class: 'qi-empty' }, '还没有逐题记录，打完一局正式对战后会显示在这里。');
+  if (!list.length) return h('div', { class: 'qi-empty' }, '还没有答题记录，打完一局对战或合作后会显示在这里。');
   const tbody = h('tbody');
   for (let i = 0; i < list.length; i++) {
     const r = list[i];
     const fallback = r.key.indexOf('w:') === 0 ? r.key.slice(2) : r.key.indexOf('c:') === 0 ? r.key.slice(2) : r.key;
     const label = labels[r.key] || fallback;
     const acc = r.n ? Math.round((r.correct / r.n) * 100) + '%' : '—';
-    const rt = r.rtN ? Math.round(r.rtSum / r.rtN) + ' ms' : '—';
+    const rt = r.rtN ? (r.rtSum / r.rtN / 1000).toFixed(1) + ' 秒' : '—';
     tbody.appendChild(
       h('tr', null,
         h('td', null, String(i + 1) + '. ' + label),
@@ -153,7 +153,7 @@ function buildDifficultyTable(matches: readonly MatchLog[], labels: Record<strin
   return h(
     'table',
     { class: 'qi-table' },
-    h('thead', null, h('tr', null, h('th', null, '题目（越低越难）'), h('th', null, '作答'), h('th', null, '正确率'), h('th', null, '平均反应时'))),
+    h('thead', null, h('tr', null, h('th', null, '题目（按容易出错排序）'), h('th', null, '答过次数'), h('th', null, '正确率'), h('th', null, '平均用时'))),
     tbody,
   );
 }
@@ -162,15 +162,15 @@ export function openInsightsModal(root: HTMLElement, ctx: AppContext): () => voi
   const old = root.querySelector('.qi-mask');
   if (old && old.parentNode) old.parentNode.removeChild(old);
 
-  const mask = h('div', { class: 'modal-mask sc-parent-mask qi-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '血量曲线与题目难度榜' });
+  const mask = h('div', { class: 'modal-mask sc-parent-mask qi-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '对局走势与难题榜' });
   const modal = h('div', { class: 'modal sc-parent-modal qi-modal' });
   const remove = () => {
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
   const closeBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '关闭');
   onTap(closeBtn, () => { ctx.audio.play('tap'); remove(); });
-  modal.appendChild(h('div', { class: 'qi-head' }, h('h2', { class: 'cn-strong' }, '血量曲线与题目难度榜'), closeBtn));
-  const content = h('div', null, h('div', { class: 'qi-empty' }, '正在读取本机对局明细…'));
+  modal.appendChild(h('div', { class: 'qi-head' }, h('h2', { class: 'cn-strong' }, '对局走势与难题榜'), closeBtn));
+  const content = h('div', null, h('div', { class: 'qi-empty' }, '正在读取对局记录…'));
   modal.appendChild(content);
   mask.appendChild(modal);
   root.appendChild(mask);
@@ -185,17 +185,17 @@ export function openInsightsModal(root: HTMLElement, ctx: AppContext): () => voi
     const renderChart = () => {
       chartBox.textContent = '';
       if (!selected) {
-        chartBox.appendChild(h('div', { class: 'qi-empty' }, '还没有血量采样，完成一局超过 5 秒的对战后即可查看。'));
+        chartBox.appendChild(h('div', { class: 'qi-empty' }, '还没有对局走势记录，打完一局（超过 5 秒）后就能查看。'));
         return;
       }
       const end = selected.end;
-      const detail = `最近一局：${fmtDate(selected.at)} · ${modeLabel(selected.cfg.mode)} · ${Math.round(end.ms / 1000)} 秒` +
+      const detail = `当前查看：${fmtDate(selected.at)} · ${modeLabel(selected.cfg.mode)} · ${Math.round(end.ms / 1000)} 秒` +
         (end.winner !== null && end.winner !== undefined ? ' · 胜者 P' + (end.winner + 1) : '') +
         (end.sudden ? ' · 进入决胜时刻' : '') + (end.comeback ? ' · 翻盘' : '');
       chartBox.appendChild(h('div', { class: 'sc-parent-modal-msg dim' }, detail));
       chartBox.appendChild(buildHpChart(selected));
     };
-    content.appendChild(h('div', { class: 'qi-section' }, h('h3', { class: 'cn-strong' }, '最近对局血量曲线')));
+    content.appendChild(h('div', { class: 'qi-section' }, h('h3', { class: 'cn-strong' }, '对局血量走势')));
     if (hpMatches.length) {
       const chooser = h('div', { class: 'sc-parent-modal-actions' });
       for (let i = 0; i < hpMatches.length; i++) {
@@ -213,12 +213,12 @@ export function openInsightsModal(root: HTMLElement, ctx: AppContext): () => voi
     content.appendChild(chartBox);
     renderChart();
 
-    content.appendChild(h('div', { class: 'qi-section' }, h('h3', { class: 'cn-strong' }, '题目难度榜（最近全部对局）')));
+    content.appendChild(h('div', { class: 'qi-section' }, h('h3', { class: 'cn-strong' }, '最容易出错的题目')));
     content.appendChild(buildDifficultyTable(matches, masteryLabels()));
   }, () => {
     if (!mask.isConnected) return;
     content.textContent = '';
-    content.appendChild(h('div', { class: 'qi-empty' }, '读取对局明细失败，请稍后重试。'));
+    content.appendChild(h('div', { class: 'qi-empty' }, '读取对局记录失败，请稍后重试。'));
   });
 
   onTap(mask, e => {

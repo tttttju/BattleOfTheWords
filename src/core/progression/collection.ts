@@ -8,10 +8,10 @@ export const REWARDS = [
   { level: 1, id: 'base', name: '初始造型', kind: '基础' },
   { level: 3, id: 'smile', name: '星芒闪耀', kind: '星芒' },
   { level: 5, id: 'jump', name: '欢呼跳跃', kind: '胜利动作' },
-  { level: 8, id: 'trail', name: '流星穿梭', kind: '拖尾' },
+  { level: 8, id: 'trail', name: '流星穿梭', kind: '流星特效' },
   { level: 10, id: 'tint', name: '极光流彩', kind: '极光' },
-  { level: 15, id: 'entry', name: '星环绽放', kind: '入场' },
-  { level: 20, id: 'royal', name: '星耀桂冠', kind: '典藏' },
+  { level: 15, id: 'entry', name: '星环绽放', kind: '出场光环' },
+  { level: 20, id: 'royal', name: '星光王冠', kind: '满级王冠' },
 ] as const;
 export const MAX_LEVEL = REWARDS[REWARDS.length - 1].level;
 export const COLOR_LEVELS = [3, 5, 10, 15, MAX_LEVEL] as const;

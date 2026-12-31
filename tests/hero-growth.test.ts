@@ -24,7 +24,7 @@ describe('角色成长外观架构与 3D 同步（P2）', () => {
     expect(suitForHero(15, true)).toBe('tang-knight');
     expect(suitForHero(20, false)).toBeUndefined();
     expect(rewardTitleFor(REWARDS[6], true)).toBe('十二星盘');
-    expect(rewardTitleFor(REWARDS[6], false)).toBe('星耀桂冠');
+    expect(rewardTitleFor(REWARDS[6], false)).toBe('星光王冠');
   });
 
   it('按收藏室等级准确映射 2D 与 3D 共用的外观解锁开关', () => {

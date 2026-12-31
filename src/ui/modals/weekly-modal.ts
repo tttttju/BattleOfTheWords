@@ -10,7 +10,7 @@ import { buildReviewBattle, usableReviewWords } from '../common/review';
 
 function fmtDelta(n: number, unit = ''): string {
   if (n > 0) return `↑ +${n}${unit}`;
-  if (n < 0) return `↓ ${n}${unit}`;
+  if (n < 0) return `↓ ${Math.abs(n)}${unit}`;
   return '持平';
 }
 
@@ -47,7 +47,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
   const render = () => {
     modal.innerHTML = '';
     const profile = selected ? store.players[selected] : undefined;
-    const report = weeklyReport(profile, Date.now(), selected || '当前玩家');
+    const report = weeklyReport(profile, Date.now(), selected || '游客');
 
     const titleRow = h(
       'div',
@@ -112,7 +112,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
     }
 
     const missedList = h('div', { class: 'sc-wk-missed' });
-    missedList.appendChild(h('div', { class: 'sc-wk-sec-title cn-strong' }, '高频易错 Top 5'));
+    missedList.appendChild(h('div', { class: 'sc-wk-sec-title cn-strong' }, '本周最易错的 5 道题'));
     if (!report.topMissed.length) {
       missedList.appendChild(h('div', { class: 'sc-wk-none dim' }, '本周暂无错题，保持很棒！'));
     } else {
@@ -137,7 +137,7 @@ export function openWeeklyModal(root: HTMLElement, ctx: AppContext): () => void 
       'button',
       { class: 'btn btn-primary', type: 'button', ...(canReview ? {} : { disabled: 'true' }) },
       icon('swords', 32),
-      canReview ? `用易错词开一局（${usable.length} 词）` : `易错英语词不足 ${REVIEW_MIN} 词`,
+      canReview ? `用易错英语词开一局（${usable.length} 词）` : `错过的英语单词满 ${REVIEW_MIN} 个就能开专场复习`,
     );
     onTap(reviewBtn, () => {
       if (!canReview) return;

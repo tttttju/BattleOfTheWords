@@ -12,7 +12,7 @@ export const BOOK_ORDER = [
   { id: 'fang', name: '苍牙', score: 1300, series: '幻兽骑士', move: '狼王啸月', element: 'moon', line: '穿银甲的月光狼', voice: '苍牙！月下长啸！' },
   { id: 'stripe', name: '赤虎', score: 1650, series: '幻兽骑士', move: '烈焰虎啸', element: 'fire', line: '火焰条纹的圣兽白虎', voice: '赤虎！火在后面。' },
   { id: 'jade', name: '翡翠', score: 2000, series: '幻兽骑士', move: '千羽绽放', element: 'plume', line: '操纵羽毛的孔雀精灵', voice: '翡翠！千羽开花。' },
-  { id: 'azure', name: '青龙', score: 2500, series: '传说神兽', move: '苍龙出海', element: 'dragon', line: '青色鳞甲，祥云环绕', voice: '青龙！苍海起。' },
+  { id: 'azure', name: '青龙', score: 2500, series: '传说神兽', move: '苍龙出海', element: 'dragon', line: '青色鳞甲，祥云环绕', voice: '青龙！苍海起！' },
   { id: 'vermilion', name: '朱雀', score: 3200, series: '传说神兽', move: '凤凰涅槃', element: 'dance', line: '金红羽翼，浴火重生', voice: '朱雀！浴火重生。' },
   { id: 'basalt', name: '玄武', score: 4000, series: '传说神兽', move: '万古守护', element: 'ice', line: '水晶重甲，背负山岳', voice: '玄武。万古不移。' },
   { id: 'emperor', name: '星耀龙皇', score: 5000, series: '传说神兽', move: '宇宙星爆', element: 'echo', line: '金色龙甲、银河披风、星辰王冠', voice: '龙皇在此，星海开路。' },
@@ -46,7 +46,7 @@ export function progress(score: number) {
   const rank = ranks.filter(r => r[0] <= score).pop()![1];
   const promotion = ranks.find(r => r[0] > score);
   const goal = next?.score ?? promotion?.[0];
-  const hint = next ? '还差 ' + (next.score-score) + ' 分召唤' + next.name :
-    '英雄已集齐' + (promotion ? ' · 再得 ' + (promotion[0]-score) + ' 分升至' + promotion[1] : '');
+  const hint = next ? '还差 ' + (next.score-score) + ' 荣耀分解锁' + next.name :
+    '英雄已集齐' + (promotion ? ' · 再得 ' + (promotion[0]-score) + ' 荣耀分升至' + promotion[1] : '');
   return { next, rank, goal, hint, owned: GUARDIANS.filter(g => g.score <= score).length };
 }

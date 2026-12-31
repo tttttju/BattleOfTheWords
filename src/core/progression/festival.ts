@@ -12,8 +12,8 @@ export const WORLDS = [
 export type World = typeof WORLDS[number];
 
 export const COSTUMES = [
-  ['恐龙睡衣','🦖'], ['太空头盔','🪐'], ['海盗帽','☠'], ['魔法披风','✦'],
-  ['黄金皇冠','👑'], ['彩虹翅膀','🌈'], ['熊猫套装','🐼'],
+  ['恐龙萌帽','🦖'], ['太空头盔','🪐'], ['海盗帽','☠'], ['魔法披风','✦'],
+  ['黄金皇冠','👑'], ['彩虹翅膀','🌈'], ['熊猫耳帽','🐼'],
 ] as const;
 export const COSTUME_STEP = 5;
 export function canWear(index: number, correct: number) {

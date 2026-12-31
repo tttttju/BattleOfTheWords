@@ -18,8 +18,8 @@ it('试玩前两局固定角色，第三局换边，第四局沿用选角，未�
   for (let i = 0; i < 4; i++) {
     const g = loadTrial()!;
     const p = trialBattle(g)!;
-    expect(p.names.p1).toBe(i < 2 ? '甲' : '乙');
-    expect(p.names.p2).toBe(i < 2 ? '乙' : '甲');
+    expect(p.names.p1).toBe(i < 2 ? '1号' : '2号');
+    expect(p.names.p2).toBe(i < 2 ? '2号' : '1号');
     expect(p.chars.p1).toBe(i < 2 ? 'blaze' : 'volt');
     expect(Boolean(p.config.heroes)).toBe(i === 1 || i === 2);
     expect(p.config.boostMultiplier).toBe(i === 1 || i === 2 ? 1.5 : 1);

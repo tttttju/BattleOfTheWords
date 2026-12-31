@@ -1,7 +1,7 @@
 import { other, type PlayerId } from '../types';
 
-export const DRAGON_STAGES = ['聚能', '破盾', '蓄力', '合击'];
-export const DRAGON_SOLO_STAGES = ['聚能', '破盾', '蓄力', '绝杀'];
+export const DRAGON_STAGES = ['亮星', '破盾', '蓄力', '合击'];
+export const DRAGON_SOLO_STAGES = ['亮星', '破盾', '蓄力', '终极一击'];
 // 双人：前两阶段各答对 1、2 题，第三阶段共享进度，最后双方各点亮一颗核心。
 // 单人：依次答对 1、2、3、2 题，共 8 击，总题量 12 题。
 export function createDragon(mode: 'short' | 'long', solo = false) {
@@ -18,7 +18,7 @@ export function dragonTask(d: Dragon, id: PlayerId, solo = false) {
   const goal = d.goals[d.stage];
   if (solo) return '答对 ' + d.marks[id] + '/' + goal;
   if (d.stage === 2) return '合力 ' + (d.marks.p1 + d.marks.p2) + '/' + goal;
-  return d.marks[id] === goal / 2 ? '支援 ' + d.support[id] + '/2' : '答对 ' + d.marks[id] + '/' + goal / 2;
+  return d.marks[id] === goal / 2 ? '支援队友 ' + d.support[id] + '/2' : '答对 ' + d.marks[id] + '/' + goal / 2;
 }
 
 export function dragonStep(d: Dragon, id: PlayerId, solo = false) {

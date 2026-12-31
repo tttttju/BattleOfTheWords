@@ -397,7 +397,7 @@ export function importListsJson(
   try {
     data = JSON.parse(json);
   } catch {
-    return { added: 0, skipped: 0, error: '词表数据不是有效的 JSON' };
+    return { added: 0, skipped: 0, error: '这份词表文件格式不对，请确认是从星火学院导出的词表文件' };
   }
   let items: unknown[];
   if (Array.isArray(data)) {

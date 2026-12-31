@@ -179,8 +179,8 @@ export const mountDaily: MountFn = (root, ctx) => {
       planetScene(world, region), tabs,
       h('div', { class: 'dy-info' },
         h('div', null,
-          h('strong', null, target ? '再答对 ' + (target - current.count) + ' 道没答对过的题，解锁' + places[current.level + 1] : places[0] + '已建成！'),
-          h('span', null, '答对过 ' + current.count + ' 题　·　已掌握 ' + current.mastered + ' 题　·　到期 ' + current.due.length + ' 题')),
+          h('strong', null, target ? '再答对 ' + (target - current.count) + ' 道新题，解锁' + places[current.level + 1] : places[0] + '已建成！'),
+          h('span', null, '答对过 ' + current.count + ' 题　·　已掌握 ' + current.mastered + ' 题　·　待复习 ' + current.due.length + ' 题')),
         due ? button('去复习', () => quiz(source.review(profile.items[due])), 'dy-go') : null));
   }
 
@@ -223,16 +223,16 @@ export const mountDaily: MountFn = (root, ctx) => {
     const left = h('section', { class: 'dy-card dy-log' },
       h('div', { class: 'dy-row' }, h('strong', { class: 'dy-person' }, name || '大家一起练'), button('换玩家', switchName)),
       badge,
-      h('h2', { class: 'cn-strong' }, progress.earned ? `今日星章到手！荣耀 +${GLORY.daily}` : '今日星章'),
+      h('h2', { class: 'cn-strong' }, progress.earned ? `今日星章到手！荣耀分 +${GLORY.daily}` : '今日星章'),
       h('div', { class: 'dy-score' }, '答对 ' + progress.count + ' / ' + DAILY_GOAL + '　·　累计 ' + progress.total + ' 枚'),
       progressLine,
-      h('div', { class: 'dy-hint' }, '新题和复习题，每题每天算一次'),
-      h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道待充能' :
-        next ? '新题 · ' + source.label : progress.earned ? '到期题已练完，明天见！' : '没有新题了，去开局页换一组吧'),
+      h('div', { class: 'dy-hint' }, '同一道题每天只算 1 次今日星章进度'),
+      h('div', { class: 'dy-source' }, stats.due ? '优先复习 · ' + stats.due + ' 道待复习' :
+        next ? '新题 · ' + source.label : progress.earned ? '今天该复习的题都练完啦，明天见！' : '没有新题了，点「去选题」换一组吧'),
       next ? h('div', { class: 'dy-start' },
         button(stats.due ? '开始复习' : '开始修炼', () => quiz(next), 'dy-go'),
-        direct ? button(direct.kind === 'number' ? '直接算' : '直接拼', () => quiz(next, true)) : null) :
-        button(progress.earned ? '回到大厅' : '去选题', () => ctx.go(progress.earned ? 'home' : 'setup'), 'dy-go'));
+        direct ? button(direct.kind === 'number' ? '手算挑战' : '手拼挑战', () => quiz(next, true)) : null) :
+        button(progress.earned ? '回大厅' : '去选题', () => ctx.go(progress.earned ? 'home' : 'setup'), 'dy-go'));
     if (showPlanet) {
       body.appendChild(head);
       body.appendChild(h('div', { class: 'dy-columns' }, left, planetPanel()));
@@ -245,8 +245,8 @@ export const mountDaily: MountFn = (root, ctx) => {
     if (!slice.includes(selected)) selected = slice.find(k => isDue(items[k])) ?? slice[0] ?? '';
     const current = items[selected];
     const turn = (n: number) => { page += n; map(); };
-    const prev = button('上页', () => turn(-1));
-    const more = button('下页', () => turn(1));
+    const prev = button('上一页', () => turn(-1));
+    const more = button('下一页', () => turn(1));
     prev.disabled = !page;
     more.disabled = page + 1 >= pages;
     chart.appendChild(h('div', { class: 'dy-row' },
@@ -313,7 +313,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       score.textContent = '今日 ' + dailyProgress(store.players[name]).count + ' / ' + DAILY_GOAL;
     }
     syncScore();
-    const head = h('div', { class: 'dy-head' }, button('回星图', map),
+    const head = h('div', { class: 'dy-head' }, button(showPlanet ? '回知识星球' : '回知识星座', map),
       h('h1', { class: 'cn-strong' }, (name || '大家一起练') + ' · 每日修炼'), playtimePill(), score);
     const feedback = h('div', { class: 'dy-feedback', 'aria-live': 'polite' }, '点一下正确答案');
     const controls = h('div', { class: 'dy-controls' });
@@ -386,10 +386,10 @@ export const mountDaily: MountFn = (root, ctx) => {
       }
       const next = source.next(player, now);
       feedback.textContent = !correct ? (task ? '正确答案是 ' + task.answer : '星火变暗了，看看带星星的答案！') : reward && !reward.saved ? '本次进度未保存' :
-        reward ? (won ? '今日星章到手！' : '纠错成功！') + '荣耀 +' + reward.gained :
+        reward ? (won ? '今日星章到手！' : '纠错成功！') + '荣耀分 +' + reward.gained :
         starState(item) === 'lit' ? '答对了，星星点亮！' : '答对了，星火在闪耀！';
       explanation.textContent = q.mode === 'choice' && q.entry.explanation ? q.entry.explanation :
-        correct ? item.b + ' / ' + MASTERED_BOX + ' 档　·　' + schedule(item) : '再答对一次，找回这颗星火。';
+        correct ? '星火能量 ' + item.b + ' / ' + MASTERED_BOX + ' 颗　·　' + schedule(item) : '再答对一次，找回这颗星火。';
       if (before) {
         const after = buildPlanet(player, catalog);
         const grown = PLANET_SUBJECTS.find(s => after[s].level > before[s].level);
@@ -400,7 +400,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       }
       fitQuestion();
       controls.appendChild(!correct ? button('再试一次', () => quiz(source.review(item), direct), 'dy-go') :
-        next && !won ? button('下一题', () => quiz(next), 'dy-go') : button('看知识星座', map, 'dy-go'));
+        next && !won ? button('下一题', () => quiz(next), 'dy-go') : button(showPlanet ? '回知识星球' : '看知识星座', map, 'dy-go'));
     }
     const choices = q.options.map((option,i) => {
       const btn = button(option, () => answer(i), hasOptionFaces ? 'dy-option dy-option-clock' : 'dy-option');

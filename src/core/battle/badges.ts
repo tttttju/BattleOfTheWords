@@ -22,10 +22,10 @@ export function pickPlayerBadge(
     return { title: '绝地翻盘', cheer: '稳住关键一击！' };
   }
   if (sum.maxCombo >= 5) {
-    return { title: '连击小达人', cheer: '一口气连对 ' + sum.maxCombo + ' 题！' };
+    return { title: '连对小达人', cheer: '一口气连对 ' + sum.maxCombo + ' 题！' };
   }
   if (sum.answered >= 4 && sum.accuracy >= 0.85) {
-    return { title: '神准射手', cheer: '正确率 ' + Math.round(sum.accuracy * 100) + '%！' };
+    return { title: '神准射手', cheer: '答得又准又稳！' };
   }
   if (!isWinner && !isDraw && sum.correct >= 5) {
     return { title: '越战越勇', cheer: '答对 ' + sum.correct + ' 题，进步真大！' };

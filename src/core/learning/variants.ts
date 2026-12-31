@@ -42,13 +42,13 @@ export function diagnoseErrorCause(
   if (subject === 'english') {
     if (item.qmode === 'listen') {
       return {
-        tag: '听音辨词混淆',
-        tip: `听准「${item.en || ''}」的发音并联系释义「${item.zh || ''}」，换个考法再辨认一次。`,
+        tag: '听音记词意',
+        tip: `听准「${item.en || ''}」的发音并记住意思「${item.zh || ''}」，换种问法再认一次。`,
       };
     }
     return {
       tag: '词义混淆',
-      tip: `把「${item.en || ''}」和「${item.zh || ''}」配对记牢，下面换一种考法检验。`,
+      tip: `把「${item.en || ''}」和「${item.zh || ''}」配对记牢，下面换种问法再练一次。`,
     };
   }
 
@@ -80,27 +80,30 @@ export function diagnoseErrorCause(
     if (/[−-]/.test(p)) {
       return { tag: '退位计算步骤', tip: '个位不够减要向十位借 1，十位别忘先减 1 再算。' };
     }
-    return { tag: '运算顺序与口算', tip: '乘除优先于加减，同级从左往右算，算完顺手估算验算。' };
+    if (/[×÷]/.test(p) && /[+−-]/.test(p)) {
+      return { tag: '运算顺序', tip: '先算乘除、再算加减，同一级从左往右算，算完再检查一下。' };
+    }
+    return { tag: '口算与检查', tip: '看清运算符号，一步一步认真算，算完再检查一下。' };
   }
 
   if (subject === 'chinese') {
     if (/声母|韵母|读音|多音字|拼/.test(p) || /initials|finals|pinyin|polyphone/.test(id)) {
-      return { tag: '字音规则', tip: '读准声母韵母和词境读音，区分容易读混的平翘舌与多音字。' };
+      return { tag: '字音规则', tip: '读准声母、韵母和词语里的读音，注意平翘舌和多音字。' };
     }
     if (/诗|句|作者|朝代/.test(p) || /poem/.test(id)) {
       return { tag: '古诗理解', tip: '结合整句画面和关键字词来理解诗意，不只背单字。' };
     }
     if (/缩句|病句|修辞|描写|问题/.test(p) || /sentence|rhetorical|description/.test(id)) {
-      return { tag: '句式与表达', tip: '先抓句子主干或关键词，判断修辞手法与语病类型。' };
+      return { tag: '句式与表达', tip: '先抓住句子的主要意思或关键词，再看用的是什么表达方式。' };
     }
-    return { tag: '词义辨析', tip: '放回整句话的语境里辨析词义，注意近义词的搭配差异。' };
+    return { tag: '词义辨析', tip: '放进整句话里想想词语的意思，注意近义词的搭配。' };
   }
 
   // science
   if (/实验|两组|对比|暗箱|说明|条件|变化/.test(p)) {
-    return { tag: '实验条件与推理', tip: '对比实验每次只能改变一个变量，其余条件必须保持相同。' };
+    return { tag: '实验条件与推理', tip: '对比实验每次只能改一个条件，其余条件必须保持一样。' };
   }
-  return { tag: '科学原理与现象', tip: '把生活现象和背后的科学规律连起来记，注意适用条件。' };
+  return { tag: '科学原理与现象', tip: '把生活现象和背后的科学道理连起来记。' };
 }
 
 /** 认识钟表题的错因诊断：按 entry.clock.skill 细分为「钟面认读」与「时间单位与经过时间」。 */
@@ -198,7 +201,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
       const na = a + delta;
       const nb = b + 1;
       const ans = na + nb;
-      return buildMathEntry(id, orig.difficulty, `${na} + ${nb} = ?`, ans, [ans + 10, ans - 10, ans + 1], `相同题型变式：${na} + ${nb} = ${ans}。`);
+      return buildMathEntry(id, orig.difficulty, `${na} + ${nb} = ?`, ans, [ans + 10, ans - 10, ans + 1], `再算一题：${na} + ${nb} = ${ans}。`);
     }
     // 退位减法保持个位借位特征
     const needBorrow = a % 10 < b % 10;
@@ -206,7 +209,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const nb = needBorrow ? b : Math.max(1, b + 1);
     if (na > nb) {
       const ans = na - nb;
-      return buildMathEntry(id, orig.difficulty, `${na} − ${nb} = ?`, ans, [ans + 10, ans - 10, ans + 2], `相同题型变式：${na} − ${nb} = ${ans}。`);
+      return buildMathEntry(id, orig.difficulty, `${na} − ${nb} = ?`, ans, [ans + 10, ans - 10, ans + 2], `再算一题：${na} − ${nb} = ${ans}。`);
     }
   }
 
@@ -216,7 +219,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const na = Number(m[1]) + 1;
     const nb = Number(m[2]);
     const ans = na * nb;
-    return buildMathEntry(id, orig.difficulty, `${na} × ${nb} = ?`, ans, [ans + nb, ans - nb, na + nb], `相同题型变式：${na} × ${nb} = ${ans}。`);
+    return buildMathEntry(id, orig.difficulty, `${na} × ${nb} = ?`, ans, [ans + nb, ans - nb, na + nb], `再算一题：${na} × ${nb} = ${ans}。`);
   }
 
   // 3. 整除：a ÷ b = ?
@@ -227,7 +230,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     if (b > 1 && q * b === Number(m[1])) {
       const nq = q + delta;
       const na = nq * b;
-      return buildMathEntry(id, orig.difficulty, `${na} ÷ ${b} = ?`, nq, [nq + 1, Math.max(1, nq - 1), nq + 2], `相同题型变式：${na} ÷ ${b} = ${nq}。`);
+      return buildMathEntry(id, orig.difficulty, `${na} ÷ ${b} = ?`, nq, [nq + 1, Math.max(1, nq - 1), nq + 2], `再算一题：${na} ÷ ${b} = ${nq}。`);
     }
   }
 
@@ -238,7 +241,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const q = Math.floor(Number(m[1]) / b) + 1;
     const r = (Number(m[1]) % b) === b - 1 ? 1 : (Number(m[1]) % b) + 1;
     const na = q * b + r;
-    return buildMathEntry(id, orig.difficulty, `${na} ÷ ${b} 余几？`, r, [q, Math.max(0, b - r), r + 1], `相同题型变式：${b} × ${q} = ${b * q}，余 ${r}。`);
+    return buildMathEntry(id, orig.difficulty, `${na} ÷ ${b} 余几？`, r, [q, Math.max(0, b - r), r + 1], `再算一题：${b} × ${q} = ${b * q}，余 ${r}。`);
   }
 
   // 5. 未知加数：a + ? = c 或 ? + b = c
@@ -247,7 +250,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const na = Number(m[1]) + delta;
     const ans = Number(m[2]) - Number(m[1]) + 1;
     const nc = na + ans;
-    return buildMathEntry(id, orig.difficulty, `${na} + ? = ${nc}`, ans, [na, ans + 2, Math.max(1, ans - 2)], `相同题型变式：${nc} − ${na} = ${ans}。`);
+    return buildMathEntry(id, orig.difficulty, `${na} + ? = ${nc}`, ans, [na, ans + 2, Math.max(1, ans - 2)], `再算一题：${nc} − ${na} = ${ans}。`);
   }
 
   // 6. 长方形周长/面积
@@ -257,10 +260,10 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const nw = Number(m[2]) + 1;
     if (m[3] === '周长') {
       const ans = 2 * (nl + nw);
-      return buildMathEntry(id, orig.difficulty, `长方形 ${nl}×${nw} 的周长`, ans, [nl + nw, nl * nw, 2 * nl], `变式验算：（${nl} + ${nw}）× 2 = ${ans}。`);
+      return buildMathEntry(id, orig.difficulty, `长方形 ${nl}×${nw} 的周长`, ans, [nl + nw, nl * nw, 2 * nl], `验算看看：（${nl} + ${nw}）× 2 = ${ans}。`);
     }
     const ans = nl * nw;
-    return buildMathEntry(id, orig.difficulty, `长方形 ${nl}×${nw} 的面积`, ans, [2 * (nl + nw), nl + nw, ans + nl], `变式验算：${nl} × ${nw} = ${ans}。`);
+    return buildMathEntry(id, orig.difficulty, `长方形 ${nl}×${nw} 的面积`, ans, [2 * (nl + nw), nl + nw, ans + nl], `验算看看：${nl} × ${nw} = ${ans}。`);
   }
 
   // 7. 简易方程：ax + b = c
@@ -270,7 +273,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const b = Number(m[2]) + 1;
     const sol = Math.round((Number(m[3]) - Number(m[2])) / a) + 1;
     const c = a * sol + b;
-    return buildMathEntry(id, orig.difficulty, `${a}x + ${b} = ${c}`, sol, [c - b, sol + 1, Math.max(1, sol - 1)], `变式验算：(${c} − ${b}) ÷ ${a} = ${sol}。`);
+    return buildMathEntry(id, orig.difficulty, `${a}x + ${b} = ${c}`, sol, [c - b, sol + 1, Math.max(1, sol - 1)], `验算看看：(${c} − ${b}) ÷ ${a} = ${sol}。`);
   }
 
   // 8. 单位换算：a米b厘米 / a时b分
@@ -279,14 +282,14 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
     const nm = Number(m[1]) + 1;
     const ncm = (Number(m[2]) + 5) % 90 + 5;
     const ans = nm * 100 + ncm;
-    return buildMathEntry(id, orig.difficulty, `${nm}米${ncm}厘米 = ?厘米`, ans, [nm * 10 + ncm, nm * 100, ans + 10], `变式验算：${nm}×100 + ${ncm} = ${ans} 厘米。`);
+    return buildMathEntry(id, orig.difficulty, `${nm}米${ncm}厘米 = ?厘米`, ans, [nm * 10 + ncm, nm * 100, ans + 10], `验算看看：${nm}×100 + ${ncm} = ${ans} 厘米。`);
   }
   m = p.match(/^(\d+)时(\d+)分\s*=\s*\?分$/);
   if (m) {
     const nh = Number(m[1]) + 1;
     const nmin = (Number(m[2]) + 10) % 50 + 5;
     const ans = nh * 60 + nmin;
-    return buildMathEntry(id, orig.difficulty, `${nh}时${nmin}分 = ?分`, ans, [nh * 100 + nmin, nh * 60, ans + 10], `变式验算：${nh}×60 + ${nmin} = ${ans} 分。`);
+    return buildMathEntry(id, orig.difficulty, `${nh}时${nmin}分 = ?分`, ans, [nh * 100 + nmin, nh * 60, ans + 10], `验算看看：${nh}×60 + ${nmin} = ${ans} 分。`);
   }
 
   // 9. 分数加减：a/b ± 1/d = ?
@@ -309,7 +312,7 @@ export function generateMathVariant(orig: ChoiceEntry, seed = 17): ChoiceEntry |
       return buildMathEntry(
         id, orig.difficulty, `${numA}/${b} ${op} 1/${nd} = ?`, ans,
         [Math.max(1, ans - 1), ans + 1, ans + 2],
-        `变式通分：${left}/${den} ${op} ${right}/${den} = ${fmt(ans)}。`,
+        `通分算算：${left}/${den} ${op} ${right}/${den} = ${fmt(ans)}。`,
         fmt,
       );
     }
@@ -352,13 +355,13 @@ export function buildPostBattleVariants(opts: {
           variantEntry = buildClockVariant(orig, (opts.seed ?? 17) + i * 37);
           if (variantEntry) {
             variantNote = (orig.clock.faces.length > 0 || orig.clock.optionFaces)
-              ? '同题型换时间变式 · 非原题'
-              : '同知识点另一题 · 非原题';
+              ? '换个时间再练一题'
+              : '同类题目再练一题';
           }
         } else {
           variantEntry = generateMathVariant(orig, (opts.seed ?? 17) + i);
           if (variantEntry && variantEntry.prompt !== orig.prompt) {
-            variantNote = '同题型新数字变式 · 非原题';
+            variantNote = '换组数字再算一题';
           } else {
             variantEntry = null;
           }
@@ -374,7 +377,7 @@ export function buildPostBattleVariants(opts: {
         if (pool.length) {
           variantEntry = pool[Math.floor(rng() * pool.length)];
           usedIds.add(variantEntry.id);
-          variantNote = '同知识点另一题 · 非原题';
+          variantNote = '同类题目再练一题';
         }
       }
       const isVariant = Boolean(variantEntry);
@@ -385,7 +388,7 @@ export function buildPostBattleVariants(opts: {
         originalLabel: orig.prompt,
         cause,
         isVariant,
-        variantNote: isVariant ? variantNote : '题包仅此一题（重复原题不计修复）',
+        variantNote: isVariant ? variantNote : '这组只有这一题，再练一次加深印象',
         question,
         explanation: target.explanation || cause.tip,
       });
@@ -411,7 +414,7 @@ export function buildPostBattleVariants(opts: {
       originalLabel: `${w.en}（${w.zh}）`,
       cause,
       isVariant: true,
-      variantNote: altMode === 'zh2en' ? '变式：改为看中文选英文' : '变式：改为看英文选中文',
+      variantNote: altMode === 'zh2en' ? '换个问法：看中文选英文' : '换个问法：看英文选中文',
       question,
       explanation: `「${w.en}」的意思是「${w.zh}」。`,
     });

@@ -223,11 +223,11 @@ export function slotName(slot: ShortcutSlot): string {
   const who = slot.player === 'p1' ? 'P1' : 'P2';
   if (slot.kind === 'answer') return `${who} 选项 ${slot.index + 1}`;
   const map: Record<ShortcutAction, string> = {
-    super: '爆发 / 重击',
+    super: '大招 / 重击',
     boost: '强化',
     ward: '守护',
     speak: '朗读 / 重听',
-    fusion: '合体',
+    fusion: '击掌',
     skip: '跳过',
   };
   return `${who} ${map[slot.kind]}`;
@@ -243,8 +243,8 @@ export function updateShortcutBinding(
   slot: ShortcutSlot,
   newCode: string,
 ): RebindResult {
-  if (newCode === 'Escape') return { ok: false, reason: 'Esc 固定用于暂停，不能绑定' };
-  if (newCode === 'Space') return { ok: false, reason: '空格键容易误触，不能绑定' };
+  if (newCode === 'Escape') return { ok: false, reason: 'Esc 固定用于暂停，不能改作他用' };
+  if (newCode === 'Space') return { ok: false, reason: '空格键容易误触，不能改作他用' };
   if (!isBindableCode(newCode)) return { ok: false, reason: '请按字母、数字、方向键或常用标点键' };
   const next = cloneShortcuts(config);
   const oldCode = getSlotCode(next, slot);

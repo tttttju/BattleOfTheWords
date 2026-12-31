@@ -251,7 +251,7 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
     }
   }
   add('新题与复习', newPoints);
-  add('熟题热身', practicePoints);
+  add('熟题巩固', practicePoints);
 
   // —— 局奖：完赛 / 胜利 / 连击 / 完美 受毕业连刷、降维与 AI 倍率影响 ——
   const comboBase = POINTS.combos.reduce((n, c) => n + (p.maxCombo >= c ? c : 0), 0);
@@ -266,8 +266,8 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
         const { stars } = stageStars(index, result, battle.config.solo);
         const old = state.stages[index];
         const best = stars.reduce((mask, star, i) => mask | (star ? 1 << i : 0), old);
-        if (!old && best) add('首通', POINTS.clear);
-        if (old !== 7 && best === 7) add('三星', POINTS.stars);
+        if (!old && best) add('首次通关', POINTS.clear);
+        if (old !== 7 && best === 7) add('三星通关', POINTS.stars);
         state.stages[index] = best;
       }
     }
@@ -276,7 +276,7 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
     if (p.hpLeft >= battle.config.maxHp) perfectBase = POINTS.perfect;
   }
   const gameBases: [string, number][] = [
-    ['连击', comboBase], ['完赛', finishBase], ['胜利', victoryBase], ['完美', perfectBase],
+    ['连击', comboBase], ['完成本局', finishBase], ['胜利', victoryBase], ['满血获胜', perfectBase],
   ];
   const rawGame = gameBases.reduce((n, [, b]) => n + b, 0);
   const gameScale = graduatedMult * downgradeMult * aiMult;
@@ -298,13 +298,13 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
   }
 
   const reviewedPoints = play.reviewed * POINTS.review;
-  add('纠错', reviewedPoints);
+  add('错题订正', reviewedPoints);
   if (play.stamp && state.stamp !== play.stamp) {
     state.stamp = play.stamp;
-    add('修炼', POINTS.daily);
+    add('每日修炼', POINTS.daily);
   }
   if ('outcome' in result) {
-    if (result.outcome === 'cleared' && result.dragon) add('巨龙', POINTS.dragon);
+    if (result.outcome === 'cleared' && result.dragon) add('击败巨龙', POINTS.dragon);
   }
 
   // —— 首次跃级突破：首次在高阶梯完成有效正式局且正确率 ≥ 70% ——
@@ -319,7 +319,7 @@ export function awardGlory(state: Glory, battle: BattleParams, result: BattleSum
     if (!(cleared & bit)) {
       state.tierCleared = cleared | bit;
       breakthrough = TIER_BREAKTHROUGH_POINTS[tier as 2 | 3 | 4];
-      add('跃级突破', breakthrough);
+      add('高难度突破', breakthrough);
     }
   }
 

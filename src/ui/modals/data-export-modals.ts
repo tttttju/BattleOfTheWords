@@ -32,14 +32,14 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
   let requestId = 0;
   let hugeExport = false;
 
-  const mask = h('div', { class: 'modal-mask sc-parent-mask sc-de-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '导出匿名分析包' });
-  const status = h('div', { class: 'sc-parent-modal-msg dim' }, '正在整理数据…');
+  const mask = h('div', { class: 'modal-mask sc-parent-mask sc-de-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '导出匿名使用反馈' });
+  const status = h('div', { class: 'sc-parent-modal-msg dim' }, '正在整理记录…');
   const summary = h('div', { class: 'sc-parent-modal-msg dim' }, '');
   const dayRow = h('div', { class: 'sc-parent-modal-actions' });
   const chips: HTMLButtonElement[] = [];
 
-  const dlFull = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载文件');
-  const dlSlim = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载精简版');
+  const dlFull = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载完整版');
+  const dlSlim = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载轻巧版');
   const copyBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
   const closeBtn = h('button', { class: 'btn btn-ghost', type: 'button' }, '关闭');
 
@@ -60,32 +60,32 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
     if (!result) return;
     const r = result;
     hugeExport = r.bytes > 1_500_000;
-    summary.textContent = `对局明细 ${r.matchCount} 局 · 指标事件 ${r.eventCount} 条 · 完整包 ${formatBytes(r.bytes)}（精简版 ${formatBytes(r.slimBytes)}，不含逐题明细）`;
+    summary.textContent = `包含 ${r.matchCount} 局练习记录 · 完整版 ${formatBytes(r.bytes)}（轻巧版 ${formatBytes(r.slimBytes)}，不含每道题的详情）`;
     dlSlim.className = hugeExport ? 'btn btn-primary' : 'btn btn-ghost';
     dlFull.className = hugeExport ? 'btn btn-ghost' : 'btn btn-primary';
-    dlSlim.textContent = hugeExport ? '下载精简版（推荐）' : '下载精简版';
-    dlFull.textContent = hugeExport ? '下载完整版' : '下载文件';
+    dlSlim.textContent = hugeExport ? '下载轻巧版（推荐）' : '下载轻巧版';
+    dlFull.textContent = '下载完整版';
     if (hugeExport) {
-      status.textContent = '数据较大，已优先提供精简版（不含逐题明细）；需要逐题分析再点完整版。手机下载失败时可点「全选复制」。';
+      status.textContent = '文件较大，推荐先下载轻巧版（不含每道题的详情）；手机无法直接下载时可点「全选复制」。';
     }
   };
 
   const refresh = () => {
     const rid = ++requestId;
     result = null;
-    status.textContent = '正在整理数据…';
+    status.textContent = '正在整理记录…';
     summary.textContent = '';
     sync();
     void exportAnalysisPackage({ days: selectedDays, includeAnswers: true, build: IS_LITE_BUILD ? 'lite' : 'full' }).then(
       res => {
         if (rid !== requestId) return;
         result = res;
-        status.textContent = '匿名分析包不含任何玩家姓名，可放心交给开发做离线分析。';
+        status.textContent = '不含孩子和家长姓名，仅用于反馈给作者改进体验（备份孩子进度请用「导出进度备份」）。';
         sync();
       },
       () => {
         if (rid !== requestId) return;
-        status.textContent = '读取本机数据失败，请重试或检查浏览器存储权限。';
+        status.textContent = '读取本机记录失败，请重试或检查浏览器存储权限。';
       },
     );
   };
@@ -110,7 +110,7 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
     track({ e: 'backup', dir: 'export', kind: 'analysis' });
     if (!ok) {
       remove();
-      openTextExportModal(root, ctx, '导出匿名分析包', '当前浏览器不支持直接下载，请点「全选复制」保存文本。', r.filename, r.json);
+      openTextExportModal(root, ctx, '导出匿名使用反馈', '当前浏览器不支持直接下载，请点「全选复制」保存文本。', r.filename, r.json);
       return;
     }
     status.textContent = '已开始下载：' + r.filename + '（若手机未弹出，可点「全选复制」）';
@@ -123,7 +123,7 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
     track({ e: 'backup', dir: 'export', kind: 'analysis-slim' });
     if (!ok) {
       remove();
-      openTextExportModal(root, ctx, '导出匿名分析包（精简版）', '当前浏览器不支持直接下载，请点「全选复制」保存文本。', r.slimFilename, r.slimJson);
+      openTextExportModal(root, ctx, '导出匿名使用反馈（轻巧版）', '当前浏览器不支持直接下载，请点「全选复制」保存文本。', r.slimFilename, r.slimJson);
       return;
     }
     status.textContent = '已开始下载：' + r.slimFilename;
@@ -135,9 +135,9 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
     track({ e: 'backup', dir: 'export', kind: 'analysis' });
     remove();
     if (hugeExport) {
-      openTextExportModal(root, ctx, '复制匿名分析包（精简版）', '数据较大，先给出精简版 ' + formatBytes(r.slimBytes) + '；完整包 ' + formatBytes(r.bytes) + '。', r.slimFilename, r.slimJson);
+      openTextExportModal(root, ctx, '复制匿名使用反馈（轻巧版）', '文件较大，先提供轻巧版 ' + formatBytes(r.slimBytes) + '（完整版 ' + formatBytes(r.bytes) + '）。', r.slimFilename, r.slimJson);
     } else {
-      openTextExportModal(root, ctx, '复制匿名分析包', '可全选复制后粘贴保存；完整包 ' + formatBytes(r.bytes) + '。', r.filename, r.json);
+      openTextExportModal(root, ctx, '复制匿名使用反馈', '可全选复制后发给作者；完整版 ' + formatBytes(r.bytes) + '。', r.filename, r.json);
     }
   });
   onTap(closeBtn, () => {
@@ -148,7 +148,7 @@ export function openAnalysisExportModal(root: HTMLElement, ctx: AppContext): () 
   const modal = h(
     'div',
     { class: 'modal sc-parent-modal' },
-    h('h2', { class: 'cn-strong' }, '导出匿名分析包'),
+    h('h2', { class: 'cn-strong' }, '匿名使用反馈'),
     status,
     summary,
     h('div', { class: 'sc-parent-modal-msg dim' }, '选择导出范围：'),
@@ -181,7 +181,7 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
     modal.appendChild(h('h2', { class: 'cn-strong' }, '导出教师成绩表'));
     modal.appendChild(
       h('div', { class: 'sc-parent-modal-msg' },
-        '成绩表包含玩家真实姓名、正确率与错题统计，请确认仅用于课堂教学分析，导出后妥善保管。'),
+        '成绩表包含学生真实姓名、正确率与错题统计，请确认仅用于课堂教学分析，导出后妥善保管。'),
     );
     modal.appendChild(h('div', { class: 'sc-parent-modal-actions' }, go, cancel));
   };
@@ -189,7 +189,7 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
   const renderLoading = () => {
     modal.innerHTML = '';
     modal.appendChild(h('h2', { class: 'cn-strong' }, '导出教师成绩表'));
-    modal.appendChild(h('div', { class: 'sc-parent-modal-msg dim' }, '正在汇总对局明细与掌握度…'));
+    modal.appendChild(h('div', { class: 'sc-parent-modal-msg dim' }, '正在汇总练习记录与掌握情况…'));
     void buildTeacherCsv(Date.now(), 0).then(
       res => renderReady(res.csv, res.filename, res.rows, res.names, res.zipFilename, res.zipBytes),
       () => renderError(),
@@ -206,9 +206,9 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
 
   const renderReady = (csv: string, filename: string, rows: number, names: string[], zipFilename: string, zipBytes: Uint8Array) => {
     modal.innerHTML = '';
-    const status = h('div', { class: 'sc-parent-modal-msg dim' }, `共 ${rows} 行数据，涉及 ${names.length} 位玩家。文件含真实姓名，请妥善保管。`);
-    const dl = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载 CSV');
-    const dlZip = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载 ZIP（多表合一）');
+    const status = h('div', { class: 'sc-parent-modal-msg dim' }, `共 ${rows} 行成绩，涉及 ${names.length} 位学生。文件含真实姓名，请妥善保管。`);
+    const dl = h('button', { class: 'btn btn-primary', type: 'button' }, icon('download', 32), '下载成绩总表（CSV）');
+    const dlZip = h('button', { class: 'btn btn-ghost', type: 'button' }, '下载全部表格压缩包（ZIP）');
     const copy = h('button', { class: 'btn btn-ghost', type: 'button' }, '全选复制');
     const back = backButton('返回');
     onTap(dl, () => {
@@ -217,24 +217,24 @@ export function openTeacherCsvModal(root: HTMLElement, ctx: AppContext): () => v
       track({ e: 'backup', dir: 'export', kind: 'teacher-csv' });
       if (!ok) {
         remove();
-        openTextExportModal(root, ctx, '教师成绩表', '当前浏览器不支持直接下载，请点「全选复制」保存文本。', filename, csv, 'text/csv;charset=utf-8');
+        openTextExportModal(root, ctx, '教师成绩表', '当前浏览器不支持直接下载，请点「全选复制」保存表格。', filename, csv, 'text/csv;charset=utf-8');
         return;
       }
-      status.textContent = '已开始下载：' + filename + '（若手机未弹出，可点「全选复制」）';
+      status.textContent = '已开始下载：' + filename + '（可用 Excel 打开；若手机未弹出，可点「全选复制」）';
     });
     onTap(dlZip, () => {
       ctx.audio.play('tap');
       const ok = tryDownloadBytes(zipFilename, zipBytes, 'application/zip');
       track({ e: 'backup', dir: 'export', kind: 'teacher-csv' });
       status.textContent = ok
-        ? '已开始下载：' + zipFilename + '（含汇总表与各题包分表）'
-        : '当前浏览器不支持下载 ZIP，请改点「下载 CSV」。';
+        ? '已开始下载：' + zipFilename + '（解压后含成绩总表和各词表/题库分表）'
+        : '当前浏览器不支持下载 ZIP，请改点「下载成绩总表（CSV）」。';
     });
     onTap(copy, () => {
       ctx.audio.play('tap');
       track({ e: 'backup', dir: 'export', kind: 'teacher-csv' });
       remove();
-      openTextExportModal(root, ctx, '教师成绩表', '可全选复制后粘贴保存为 CSV 文件。', filename, csv, 'text/csv;charset=utf-8');
+      openTextExportModal(root, ctx, '教师成绩表', '可全选复制后粘贴到 Excel 或保存为表格文件（CSV）。', filename, csv, 'text/csv;charset=utf-8');
     });
     onTap(back, () => { ctx.audio.play('tap'); renderConfirm(); });
     modal.appendChild(h('h2', { class: 'cn-strong' }, '教师成绩表已生成'));

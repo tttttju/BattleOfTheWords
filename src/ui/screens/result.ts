@@ -178,7 +178,7 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
     })(shown[i]);
   }
   body.push(list);
-  if (extra > 0) body.push(h('div', { class: 'sc-miss-more dim' }, '还有 ' + extra + ' 个'));
+  if (extra > 0) body.push(h('div', { class: 'sc-miss-more dim' }, '还有 ' + extra + (missedChoices.length ? ' 道题' : ' 个词')));
   return body;
 }
 
@@ -234,9 +234,9 @@ function scoreCard(id: PlayerId, data: DuelResultParams, isWinner: boolean, isDr
         h('div', { class: 'sc-acc-bar' }, accFill),
         h('div', { class: 'sc-score-stats' },
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答对'), h('span', { class: 'sc-stat-v' }, sum.correct + ' / ' + sum.answered)),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '连击'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
+          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '最高连对'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
           h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '伤害'), h('span', { class: 'sc-stat-v' }, String(sum.damageDealt))),
-          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余'), h('span', { class: 'sc-stat-v' }, String(sum.hpLeft))),
+          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' }, String(sum.hpLeft))),
         ),
         progressLine(id, battle),
         h('div', { class: 'sc-hp-bar' }, hpFill),
@@ -278,9 +278,9 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
         h('div', { class: 'sc-acc-bar' }, accFill),
         h('div', { class: 'sc-score-stats' },
           h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答对'), h('span', { class: 'sc-stat-v' }, sum.correct + ' / ' + sum.answered)),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '连击'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
-          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '能量'), h('span', { class: 'sc-stat-v' }, String(sum.energyLeft))),
-          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' + (sum.down ? ' sc-stat-down' : '') }, sum.down ? '倒地' : `${sum.hpLeft} / ${sum.maxHp}`)),
+          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '最高连对'), h('span', { class: 'sc-stat-v' }, String(sum.maxCombo))),
+          h('div', { class: 'sc-stat' }, h('span', { class: 'sc-stat-k' }, '答错'), h('span', { class: 'sc-stat-v' }, String(sum.wrong))),
+          h('div', { class: 'sc-stat sc-stat-sub' }, h('span', { class: 'sc-stat-k' }, '剩余血量'), h('span', { class: 'sc-stat-v' + (sum.down ? ' sc-stat-down' : '') }, sum.down ? '倒下' : `${sum.hpLeft} / ${sum.maxHp}`)),
         ),
         progressLine(id, battle),
       ),
@@ -297,7 +297,7 @@ function coopScoreCard(id: PlayerId, data: CoopResultParams, sum: CoopPlayerSumm
 
 function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, groups: ReviewGroup[], label: string, trigger: HTMLElement) {
   const title = (g: ReviewGroup) => g.side
-    ? g.side.toUpperCase() + ' ' + (g.owner || (battle.trial ? '试玩' : '共用档案'))
+    ? g.side.toUpperCase() + ' ' + (g.owner || (battle.trial ? '试玩' : '游客'))
     : '一起练共同错题';
   const start = (group: ReviewGroup) => {
     track({ e: 'after', act: 'review', pid: group.owner === null ? undefined : pidForName(group.owner) });
@@ -313,7 +313,7 @@ function startReview(root: HTMLElement, ctx: AppContext, battle: BattleParams, g
     onTap(btn, () => { mask.remove(); start(group); });
     panel.appendChild(btn);
   }
-  const close = backButton('返回结算');
+  const close = backButton('返回成绩页');
   onTap(close, () => { mask.remove(); trigger.focus(); });
   panel.appendChild(close);
   root.appendChild(mask);
@@ -342,7 +342,7 @@ function openReviewDialog(
   ctx.audio.play('tap');
   const dialog = h('section', { class: 'sc-review panel', role: 'dialog', 'aria-label': opts.label });
   const mask = h('div', { class: 'sc-review-mask' }, dialog);
-  const close = backButton('返回结算');
+  const close = backButton('返回成绩页');
   onTap(close, () => { stopSpeaking(); ctx.audio.play('tap'); mask.remove(); returnFocus.focus(); });
   let index = 0;
   let correct = 0;
@@ -352,14 +352,14 @@ function openReviewDialog(
     dialog.textContent = '';
     if (index === total) {
       dialog.appendChild(h('h2', null, '练习完成 · 答对 ' + correct + ' / ' + total));
-      dialog.appendChild(h('p', null, '独立攻克 ' + repairedCount + ' 题 · 提示热身 ' + assistedCount + ' 题'));
+      dialog.appendChild(h('p', null, '自己答对 ' + repairedCount + ' 题 · 借助提示 ' + assistedCount + ' 题'));
       dialog.appendChild(
         h(
           'p',
           { class: 'sc-review-explanation' },
           owner === null ? '练习完成，大家都更熟练啦！' : repairedCount > 0
-            ? `太棒了！独立攻克了 ${repairedCount} 道难题，过几天再练记得更牢！`
-            : '热身完成！下次试试不看提示自己答对哦！',
+            ? `太棒了！自己攻克了 ${repairedCount} 道难题，过几天再练记得更牢！`
+            : '练完啦！下次试试不看提示自己答对哦！',
         ),
       );
     } else {
@@ -374,7 +374,7 @@ function openReviewDialog(
         h('span', { class: 'sc-review-cause-note' }, task && q.mode !== 'choice' ? '看中文拼出英文' : item.variantNote),
       );
       let assisted = owner === null;
-      const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '排除两项');
+      const hint = h('button', { class: 'btn btn-ghost', type: 'button' }, '去掉两错');
       const feedback = h('p', { 'aria-live': 'polite' });
       const explanation = item.explanation
         ? h('p', { class: 'sc-review-explanation', hidden: true }, item.explanation)
@@ -393,7 +393,7 @@ function openReviewDialog(
         onTap(speakBtn, () => {
           if ((task || q.mode === 'zh2en') && !ctx.settings.muted && next.disabled) {
             assisted = true;
-            feedback.textContent = '听完发音啦 · 这题先热身';
+            feedback.textContent = '听过发音啦，这题记为提示练习';
           }
           speakEnglish(word, ctx.settings.muted);
         });
@@ -417,8 +417,8 @@ function openReviewDialog(
           dialog.classList.remove('sc-review-input');
           choices.hidden = false;
           promptNode.textContent = q.prompt;
-          hint.textContent = '排除两项';
-          feedback.textContent = '换成选择题啦 · 先热身试试';
+          hint.textContent = '去掉两错';
+          feedback.textContent = '换成选择题啦，先熟悉一下';
           return;
         }
         if (!reduced) {
@@ -428,7 +428,7 @@ function openReviewDialog(
             if (i !== q.answerIndex && i !== keep) btn.disabled = true;
           });
           hint.textContent = '看答案';
-          feedback.textContent = '去掉两个错项 · 选选看吧';
+          feedback.textContent = '去掉两个错答案 · 选选看吧';
           return;
         }
         assistedCount++;
@@ -484,7 +484,7 @@ function openReviewDialog(
         h(
           'div',
           { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
-          h('p', { class: 'sc-review-counter' }, opts.label + '（第 ' + (index + 1) + ' / ' + total + ' 关）'),
+          h('p', { class: 'sc-review-counter' }, opts.label + '（第 ' + (index + 1) + ' / ' + total + ' 题）'),
           causeBanner,
           promptNode,
           help,
@@ -532,11 +532,11 @@ export const mountResult: MountFn = (root, ctx, params) => {
   const headline = isDraw
     ? h('div', { class: 'sc-result-big cn-strong sc-result-draw' }, '平局')
     : star
-      ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, icon('crown', 84), '擂台战报')
+      ? h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, icon('crown', 84), '胜利！')
       : h('div', { class: 'sc-result-big cn-strong sc-result-victory' }, '胜利！');
   const sub = isDraw
     ? '势均力敌，再来一局！'
-    : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 守擂 ' + winningStreak(data.battle, winner) + ' 连胜' : ' 获胜！');
+    : playerLabel(winner, data.battle) + (data.battle.defender ? ' · 已连赢 ' + winningStreak(data.battle, winner) + ' 场' : ' 获胜！');
 
   const startDefend = () => {
     if (!winner) return;
@@ -546,7 +546,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
       ctx.go('battle', next);
     });
   };
-  const defend = winner && rosterButton('守擂继续', () => {
+  const defend = winner && rosterButton('换人接着挑战', () => {
     if (getPlaytimeStatus().locked) {
       openRestLockModal(root, ctx, {
         onStatusChange: syncRestBanner,
@@ -554,7 +554,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
           syncRestBanner();
           startDefend();
         },
-        restLabel: '好的，回主页',
+        restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
@@ -566,8 +566,8 @@ export const mountResult: MountFn = (root, ctx, params) => {
   syncRestBanner();
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const isChoice = Boolean(data.battle.choicePack);
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, isChoice ? '换题包 / 换人' : '换词表 / 换人');
-  const home = backButton('回主页');
+  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, '换题目 / 换角色');
+  const home = backButton('回大厅');
   const groups = reviewGroups(data.battle, data.summary.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
@@ -585,7 +585,7 @@ export const mountResult: MountFn = (root, ctx, params) => {
           syncRestBanner();
           ctx.go('battle', { ...data.battle, defender: undefined });
         },
-        restLabel: '好的，回主页',
+        restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
@@ -667,14 +667,14 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
     const breakdown = unlocks.players[side]!.glory!.breakdown!;
     if (breakdown.repeatRatio >= 0.5 || breakdown.decayed) showTip = true;
     const chips: HTMLElement[] = [];
-    chips.push(h('span', { class: 'sc-break-chip' }, '新题与复习 +' + breakdown.newPoints));
+    chips.push(h('span', { class: 'sc-break-chip' }, '新题与复习 +' + breakdown.newPoints + ' 荣耀分'));
     if (breakdown.masteredRepeats > 0 && breakdown.practicePoints === 0) {
-      chips.push(h('span', { class: 'sc-break-chip is-dim' }, '熟题已满级 +0'));
+      chips.push(h('span', { class: 'sc-break-chip is-dim' }, '这些题已全会啦（不重复加分）'));
     } else {
-      chips.push(h('span', { class: 'sc-break-chip' }, '熟题热身 +' + breakdown.practicePoints));
+      chips.push(h('span', { class: 'sc-break-chip' }, '熟题巩固 +' + breakdown.practicePoints + ' 荣耀分'));
     }
     if (breakdown.breakthrough > 0) {
-      chips.push(h('span', { class: 'sc-break-chip is-gold' }, '跃级突破 +' + breakdown.breakthrough));
+      chips.push(h('span', { class: 'sc-break-chip is-gold' }, '高难度突破 +' + breakdown.breakthrough + ' 荣耀分'));
     }
     panel.appendChild(
       h('div', { class: 'sc-break-row' },
@@ -684,7 +684,7 @@ function renderScoringBreakdown(root: HTMLElement, battle: BattleParams, unlocks
     );
   }
   if (showTip) {
-    panel.appendChild(h('div', { class: 'sc-break-tip cn-strong' }, '这组题已经练透啦！去下一级拿更多星火吧'));
+    panel.appendChild(h('div', { class: 'sc-break-tip cn-strong' }, '这组题都学会啦！去下一级拿更多荣耀分和星火吧'));
   }
   const band = rewardContainer !== undefined ? rewardContainer : root.querySelector('.sc-result-band');
   if (band) band.appendChild(panel);
@@ -704,11 +704,11 @@ function updateRestBanner(restBanner: HTMLElement): void {
   restBanner.textContent = '';
   restBanner.appendChild(icon('clock', 24));
   if (st.locked) {
-    restBanner.appendChild(document.createTextNode('今日已玩满 ' + formatPlaytime(st.usedMs) + '，打完这局休息一下吧'));
+    restBanner.appendChild(document.createTextNode('今天已经玩够 ' + formatPlaytime(st.usedMs) + ' 啦，让眼睛休息一下吧'));
   } else if (st.lowRemaining) {
-    restBanner.appendChild(document.createTextNode('今日护眼时长仅余 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
+    restBanner.appendChild(document.createTextNode('今天护眼时间还剩 ' + formatPlaytime(st.remainingMs) + '，注意休息哦'));
   } else {
-    restBanner.appendChild(document.createTextNode('今日护眼时长余 ' + formatPlaytime(st.remainingMs)));
+    restBanner.appendChild(document.createTextNode('今天护眼时间还剩 ' + formatPlaytime(st.remainingMs)));
   }
 }
 
@@ -797,17 +797,17 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   const ambush = coop.ambushes > 0 ? ` · 被偷袭 ${coop.ambushes} 次` : '';
   const sub = coop.dragon
     ? solo
-      ? (cleared ? '星火绝杀成功' : (coop.players.p1.down ? '倒地了' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
+      ? (cleared ? '成功唤醒巨龙！' : (coop.players.p1.down ? '倒下了' : '题数不够啦') + ' · 还差 ' + remaining + ' 下')
         + ' · 剩 ' + coop.dragon.left + ' 题'
-      : (cleared ? '双星合击成功' : (coop.players.p1.down || coop.players.p2.down ? '队友倒地' : '剩余题数不足') + ' · 还差 ' + remaining + ' 击')
+      : (cleared ? '双星合击成功' : (coop.players.p1.down || coop.players.p2.down ? '队友倒下了' : '题数不够啦') + ' · 还差 ' + remaining + ' 下')
         + ' · 支援 ' + coop.dragon.assists + ' 次 · 剩 ' + coop.dragon.left + ' 题'
     : solo
     ? cleared
-      ? `命中 ${coop.hitsLanded} / ${coop.targetHits}${smash}${ambush} · 单人通关！`
-      : `还差 ${remaining} 击 · 倒地了${smash}${ambush}`
+      ? `打中 ${coop.hitsLanded} / ${coop.targetHits}${smash}${ambush} · 单人通关！`
+      : `还差 ${remaining} 下 · 倒下了${smash}${ambush}`
     : cleared
-    ? `命中 ${coop.hitsLanded} / ${coop.targetHits} · 合击 ${coop.comboStrikes} 次${smash}${ambush} · 一起通关！`
-    : `还差 ${remaining} 击 · 双方倒地 · 合击 ${coop.comboStrikes} 次${smash}${ambush}`;
+    ? `打中 ${coop.hitsLanded} / ${coop.targetHits} · 联手 ${coop.comboStrikes} 次${smash}${ambush} · 一起通关！`
+    : `还差 ${remaining} 下 · 双方倒下 · 联手 ${coop.comboStrikes} 次${smash}${ambush}`;
 
   if (award) {
     root.classList.add('fr-result');
@@ -818,17 +818,16 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
   syncRestBanner();
 
   const groups = reviewGroups(data.battle, coop.players);
-  const reviewLabel = isChoice ? '练本局错题' : '练本局错词';
+  const reviewLabel = isChoice ? '错题再练' : '错词再练';
   const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
   onTap(review, () => {
     startReview(root, ctx, data.battle, groups, reviewLabel, review);
   });
 
-  const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再挑战');
-  const isChoicePack = Boolean(data.battle.choicePack);
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, next !== undefined ? '下一关' : isChoicePack ? '换题包 / 换人' : '换词表 / 换人');
-  const home = backButton(award ? '返回地图' : '回主页');
+  const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
+  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, next !== undefined ? '准备下一关' : '换题目 / 换角色');
+  const home = backButton(award ? '返回地图' : '回大厅');
   const relaunch = () => {
     ctx.go('battle', { ...data.battle, defender: undefined, playMode: 'coop' }); // 重开沿用角色、题包和时限，重置本局进度
   };
@@ -842,7 +841,7 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
           syncRestBanner();
           relaunch();
         },
-        restLabel: '好的，回主页',
+        restLabel: '好的，回大厅',
         onRest: () => ctx.go('home'),
       });
       return;
@@ -879,11 +878,11 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
     h('div', { class: 'sc-result-head' },
       headline,
       h('div', { class: 'sc-result-sub cn-strong' }, award && !cleared && award.stage.kind === 'chest'
-        ? '题数用完 · 还差 ' + remaining + ' 击' : sub),
+        ? '题数用完 · 还差 ' + remaining + ' 下' : sub),
       award ? h('div', { class: 'fr-award cn-strong' },
-        [award.stage.world && cleared ? '获得' + award.stage.world.prize : '通关', '正确率 ≥ ' + FOREST_ACCURACY + '%（' + award.correct + '/' + award.answered + '）', award.stage.challenge].map((label,i) =>
+        [award.stage.world && cleared ? '获得' + award.stage.world.prize : '通关', '正确率达到 ' + FOREST_ACCURACY + '%（' + award.correct + '/' + award.answered + '）', award.stage.challenge].map((label,i) =>
           h('span', { class: award.stars[i] ? 'earned' : '' }, (award.stars[i] ? '★ ' : '☆ ') + label)),
-        award.saved ? null : '进度仅本次有效') : null,
+        award.saved ? null : '未选个人记录，本次过关不保存') : null,
       restBanner,
     ),
   );

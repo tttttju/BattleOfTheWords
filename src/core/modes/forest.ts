@@ -60,10 +60,10 @@ const academy: readonly ForestStage[] = [
   },
   {
     name: '云海巨龙', kind: 'dragon',
-    goal: '聚能、破盾、蓄力、合击 · 共 18 题', target: 12, damage: 250,
+    goal: '亮星、破盾、蓄力、合击 · 共 18 题', target: 12, damage: 250,
     challenge: '先完成的一方支援一次', bonus: r => (r.dragon?.assists ?? 0) > 0,
     solo: {
-      goal: '聚能、破盾、蓄力、绝杀 · 共 12 题', target: 8, damage: 250,
+      goal: '亮星、破盾、蓄力、终极一击 · 共 12 题', target: 8, damage: 250,
       challenge: '连对四题', bonus: r => r.players.p1.maxCombo >= 4,
     },
   },

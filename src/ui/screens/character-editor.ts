@@ -66,7 +66,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
         wrap.classList.add('is-filled');
         message.textContent = '';
       } catch {
-        message.textContent = '图片无法读取，请选择 JPG、PNG 或 WebP。';
+        message.textContent = '这张图片打不开，请换一张常见照片或图片（JPG、PNG 等）。';
       } finally {
         pending--;
         file.value = '';
@@ -76,7 +76,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
     });
     return wrap;
   }
-  const elements = h('div', { class: 'custom-elements', role: 'group', 'aria-label': '角色属性' });
+  const elements = h('div', { class: 'custom-elements', role: 'group', 'aria-label': '招式风格' });
   FREE_IDS.forEach((value) => {
     const btn = h('button', { type: 'button', 'aria-pressed': String(base === value) }, CHARACTERS[value].nameZh);
     btn.style.setProperty('--custom-tint', CHARACTERS[value].color);
@@ -91,11 +91,11 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
   const cancel = h('button', { type: 'button', class: 'custom-cancel' }, '取消');
   const panel = h('section', { role: 'dialog', 'aria-modal': 'true', 'aria-label': '自定义角色', class: 'custom-editor' },
     stage, h('div', { class: 'custom-form' },
-      h('h2', null, '自定义角色'), h('p', null, '上传一张立绘即可出战，透明 PNG 或 WebP 可保留角色轮廓。'),
+      h('h2', null, '自定义角色'), h('p', null, '上传一张角色全身图即可出战，透明底图片效果更好。'),
       h('div', { class: 'custom-fields' }, name, move),
-      h('div', { class: 'custom-uploads' }, picker('image', '角色立绘'), picker('portrait', '选角头像'),
-        picker('attack', '攻击'), picker('hit', '受击'), picker('win', '胜利')),
-      h('p', null, '选择招式属性'), elements, message, h('div', { class: 'custom-actions' }, cancel, save)));
+      h('div', { class: 'custom-uploads' }, picker('image', '全身图（必填）'), picker('portrait', '小头像'),
+        picker('attack', '出招图'), picker('hit', '被打到时'), picker('win', '获胜图')),
+      h('p', null, '选择招式风格（借用哪位角色的特效和技能）'), elements, message, h('div', { class: 'custom-actions' }, cancel, save)));
   const mask = h('div', { class: 'sc-roster-mask' }, panel);
   onTap(cancel, () => mask.remove());
   onTap(save, () => {
@@ -105,7 +105,7 @@ export function editCharacter(root: HTMLElement, id: CustomCharacterId, done: ()
         hit: images.hit || undefined, win: images.win || undefined, portrait: images.portrait || undefined,
         moveName: move.value.trim() || undefined });
     } catch {
-      message.textContent = '本地空间不足或存储被禁用，请释放空间或开启本地存储再保存。';
+      message.textContent = '没能保存成功：可能是浏览器缓存满了或开了无痕浏览，请清理空间、关闭无痕模式，或换一张小一点的图片再试。';
       return;
     }
     mask.remove();

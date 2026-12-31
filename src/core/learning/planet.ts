@@ -6,8 +6,8 @@ export const PLANET_STEPS = [1, 3, 6, 10] as const;
 export const REGIONS = {
   english: ['星光林', '松树', '小树林', '花丛', '小狐狸'],
   math: ['彩虹湾', '木桩', '拱桥', '桥灯', '帆船'],
-  chinese: ['藏书阁', '石阶', '书屋', '飞檐', '灯笼'],
-  science: ['观星台', '基座', '圆顶', '望远镜', '星座'],
+  chinese: ['藏书阁', '石阶', '书屋', '红屋檐', '灯笼'],
+  science: ['观星台', '石台', '大屋顶', '望远镜', '星座'],
 } as const;
 export const PLANET_SUBJECTS = Object.keys(REGIONS) as Subject[];
 

@@ -22,7 +22,7 @@ describe('角色预设', () => {
     for (const slot of ['pet-p1', 'pet-p2'] as const) {
       selectCharacterPreset(slot, 'tang-cat');
       const cat = characterFor(slot);
-      expect(cat).toMatchObject({ id: slot, nameZh: '糖糖', superZh: '星星肉垫拳' });
+      expect(cat).toMatchObject({ id: slot, nameZh: '奶糖', superZh: '星星肉垫拳' });
       expect(new Set([cat.idle, cat.attack, cat.hit, cat.win, cat.portrait]).size).toBe(5);
     }
     expect(characterFor('tangtang').superZh).toBe('糖果大爆炸');

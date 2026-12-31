@@ -13,7 +13,7 @@ export interface AiProfile {
 }
 
 export const AI_PROFILES: Record<AiDifficulty, AiProfile> = {
-  easy: { label: 'AI 萌新', minMs: 3200, maxMs: 5500, accuracy: 0.68, superDelayMs: 1400 },
+  easy: { label: 'AI 新手', minMs: 3200, maxMs: 5500, accuracy: 0.68, superDelayMs: 1400 },
   normal: { label: 'AI 标准', minMs: 2000, maxMs: 3600, accuracy: 0.82, superDelayMs: 900 },
   hard: { label: 'AI 学霸', minMs: 1200, maxMs: 2400, accuracy: 0.93, superDelayMs: 500 },
 };

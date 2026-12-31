@@ -86,9 +86,9 @@ it('每人独立首通，分次补齐三星，重复击败巨龙仅给本局奖�
   expect(awardGlory(a,stage,team,'p1')?.total).toBe(42+15+20+20);
   team.comboStrikes=2;
   team.players.p1 = {...p,answered:30};
-  expect(awardGlory(a,stage,team,'p1')?.items).toContain('三星 +30');
-  expect(awardGlory(a,stage,team,'p1')?.items).not.toContain('三星 +30');
-  expect(awardGlory(b,stage,team,'p2')?.items).toContain('首通 +20');
+  expect(awardGlory(a,stage,team,'p1')?.items).toContain('三星通关 +30');
+  expect(awardGlory(a,stage,team,'p1')?.items).not.toContain('三星通关 +30');
+  expect(awardGlory(b,stage,team,'p2')?.items).toContain('首次通关 +20');
 });
 
 it('修炼按本人每天一次，复习到期错题去重，图鉴练习不写荣耀', () => {

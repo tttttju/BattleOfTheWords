@@ -155,7 +155,7 @@ export function createSparkRunPractice() {
       : step === 'fork'
         ? `已拿到「${def?.name || ''}」！第二步：选第 2 关岔路`
         : fork === 'camp'
-          ? `营地补给完成！「${def?.name || ''}」已进化为金色 ★2！`
+          ? `营地补给完成！「${def?.name || ''}」已变成金色强化版！`
           : `宝箱怪挑战成功！带着「${def?.name || ''}」多拿 1 个星火宝箱！`;
     return { step, picked, tier, fork, goal, done: step === 'done' };
   }
@@ -214,7 +214,7 @@ export function createStoryPractice() {
     if (st === 'done') return '七步都练会了！';
     if (!recalled) {
       if (loaded.length < STORY_PRACTICE_GOODS.length) return '点一件货物，再点小船把它装上。';
-      return '两件都装上了。点船上的大包，练习撤回。';
+      return '两件都装上了。点船上的大包，练习拿回。';
     }
     if (loaded.length < STORY_PRACTICE_GOODS.length) return '再把拿回的包装上小船。';
     return '点「试跑」，看看小船装不装得下。';
@@ -286,7 +286,7 @@ export function createStoryPractice() {
   }
   function trialRun(): { ok: boolean; message: string } {
     if (result) return { ok: true, message: result };
-    if (!canTrial()) return { ok: false, message: '先把两件货装上，再撤回一次大包，才能试跑。' };
+    if (!canTrial()) return { ok: false, message: '先把两件货装上，再拿回一次大包，才能试跑。' };
     const total = totalSlots();
     const formula = STORY_PRACTICE_GOODS.map((g) => g.slots).join('＋') + '＝' + total + ' 格';
     result = '试跑成功！' + formula + '，小船最多装 ' + CAMP_LIMITS.boatSlots + ' 格。';

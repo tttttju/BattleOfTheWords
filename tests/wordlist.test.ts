@@ -84,7 +84,7 @@ describe('validateForBattle', () => {
       { en: 'd', zh: '四' },
     ];
     expect(validateForBattle(four)).toBeNull();
-    expect(validateForBattle(four.slice(0, 3))).toBe('至少要 4 个不同的词才能出 4 选 1');
+    expect(validateForBattle(four.slice(0, 3))).toBe('至少要有 4 个不同英文和 4 个不同中文意思，才能出四选一');
     expect(
       validateForBattle([
         { en: 'a', zh: '一' },
@@ -92,7 +92,7 @@ describe('validateForBattle', () => {
         { en: 'c', zh: '三' },
         { en: 'd', zh: '四' },
       ]),
-    ).toBe('至少要 4 个不同的词才能出 4 选 1');
+    ).toBe('至少要有 4 个不同英文和 4 个不同中文意思，才能出四选一');
   });
 });
 
@@ -102,7 +102,7 @@ describe('SAMPLE_LISTS', () => {
     for (const list of SAMPLE_LISTS) {
       expect(list.id.slice(0, 8)).toBe('builtin-');
       expect(list.builtin).toBe(true);
-      expect(list.unit).toBe('示例词表');
+      expect(list.unit).toBe('主题精选');
       expect(list.createdAt).toBe(0);
       expect(list.words.length).toBeGreaterThanOrEqual(14);
       expect(list.words.length).toBeLessThanOrEqual(20);

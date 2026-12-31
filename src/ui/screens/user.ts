@@ -30,7 +30,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
   };
 
   if (switching) {
-    const back = backButton('返回大厅', () => {
+    const back = backButton('回大厅', () => {
       ctx.audio.play('tap');
       ctx.go('home');
     }, 'sc-user-back');
@@ -138,7 +138,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
         { class: 'sc-user-head-text' },
         h('h1', { class: 'cn-strong' }, switching ? '换一位玩家' : '今天谁上场？'),
         h('p', { class: 'sc-user-sub' }, switching
-          ? '选好后，接下来的进度会记在新玩家名下。'
+          ? '选好后，接下来的成绩会记在这位玩家这里。'
           : '先选一位玩家，才能开始游戏。可以选名单上的名字，也可以当游客。'),
         currentLine,
       ),
@@ -160,7 +160,7 @@ export const mountUser: MountFn = (root, ctx, params) => {
       'div',
       { class: 'sc-user-guest-row' },
       guestBtn,
-      h('p', { class: 'sc-user-tip' }, '游客不记名字，进度记在本机共用档案。'),
+      h('p', { class: 'sc-user-tip' }, '不用写名字也能玩，记录存在这台设备的「游客」里。'),
     ),
     h('p', { class: 'sc-user-note' }, '选好后会记住这位玩家，下次打开直接进大厅；在大厅右上角可以随时切换。'),
   );

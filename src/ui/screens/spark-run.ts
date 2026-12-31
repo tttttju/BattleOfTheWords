@@ -63,11 +63,11 @@ export interface SparkRunScreenParams {
 const SUBJECT_LIST: readonly Subject[] = ['english', 'math', 'chinese', 'science'];
 
 const RESONANCE_NAMES: Record<string, string> = {
-  learn: '破茧学者共鸣',
-  combo: '雷火连击共鸣',
-  super: '超新星爆发共鸣',
-  pet: '星灵双星共鸣',
-  guard: '钢铁守望共鸣',
+  learn: '破茧学习加成（错题威力再升）',
+  combo: '连击追击加成（连对伤害再升）',
+  super: '大招爆发加成（重击与宝箱更强）',
+  pet: '星灵伙伴加成（星灵出手更勤）',
+  guard: '稳健守护加成（护盾与时间更足）',
 };
 
 export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParams) => {
@@ -263,7 +263,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     const wrap = h('div', { class: 'sr-blessing-strip' });
     if (!run.blessings.length) {
       if (showEmptyHint) {
-        wrap.appendChild(h('span', { class: 'sr-blessing-empty' }, '通关第 1、2 关各挑 1 张星火祝福，凑齐 2 张同流派激活共鸣！'));
+        wrap.appendChild(h('span', { class: 'sr-blessing-empty' }, '通关第 1、2 关各挑 1 张星火祝福，凑齐 2 张同类型激活组合加成！'));
       }
       return wrap;
     }
@@ -275,13 +275,13 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
         class: `sr-chip${b.tier === 2 ? ' is-gold' : ''}`,
       },
         icon(def.icon, 24),
-        h('strong', null, def.name + (b.tier === 2 ? ' ★2' : '')),
+        h('strong', null, def.name + (b.tier === 2 ? ' · 金色' : '')),
       );
       chip.style.setProperty('--sr-chip-color', def.color);
       wrap.appendChild(chip);
     }
     if (res) {
-      wrap.appendChild(h('span', { class: 'sr-chip is-resonance' }, '✨ ' + (RESONANCE_NAMES[res] || '流派共鸣')));
+      wrap.appendChild(h('span', { class: 'sr-chip is-resonance' }, '✨ ' + (RESONANCE_NAMES[res] || '组合加成')));
     }
     return wrap;
   };
@@ -328,7 +328,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     const petSkill = equippedPet ? SPARK_PET_SKILLS[equippedPet] : undefined;
     const totalClears = sparkTotalClears(p1Key);
 
-    root.appendChild(renderTopBar(`3 关 5 分钟轻肉鸽 · 累计通关 ${totalClears} 轮`, true));
+    root.appendChild(renderTopBar(`5 分钟 3 关祝福大冒险 · 已通关 ${totalClears} 次`, true));
 
     // 学科快速切换（与当前设置同步，第 1 关开始前可随时换学科）
     const subjectBar = h('div', { class: 'sr-subject-bar', role: 'group', 'aria-label': '出题学科' },
@@ -379,24 +379,24 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     };
 
     const trail = h('section', { class: 'sr-trail', 'aria-label': '三关奇遇路线' },
-      makeNode(1, '热身前哨', '星火前哨守卫', '答对 5~7 题即可破关，立刻翻牌三选一领星火祝福！', guardImg, '#ff9a4a'),
+      makeNode(1, '热身前哨', '星火前哨守卫', '答对 5~7 题即可破关，立刻三选一领星火祝福！', guardImg, '#ff9a4a'),
       h('div', { class: `sr-connector${run.stage > 1 ? ' is-lit' : ''}`, 'aria-hidden': 'true' }, '➜'),
       makeNode(
         2,
         run.forkChoice === 'chest' ? '已选：宝箱怪' : run.forkChoice === 'camp' ? '已选：星灵营地' : '命运岔路二选一',
-        run.forkChoice === 'chest' ? '黄金宝箱怪' : run.forkChoice === 'camp' ? '星灵营地' : '营地 or 宝箱怪',
+        run.forkChoice === 'chest' ? '黄金宝箱怪' : run.forkChoice === 'camp' ? '星灵营地' : '营地 或 宝箱怪',
         run.forkChoice === 'chest'
-          ? '零反击！限时破箱多掉 1 个星火宝箱'
+          ? '不会还手！限时撬开多拿 1 个星火宝箱'
           : run.forkChoice === 'camp'
-            ? '回满体力 + 强化 1 张祝福至金色 ★2'
-            : '稳健去营地回血升级，或冲刺挑战零反击宝箱怪！',
+            ? '全员回满血 + 把 1 张祝福升成金色强化版'
+            : '稳健去营地回满血并升级祝福，或冲刺挑战不会还手的宝箱怪！',
         chestArt,
         '#ffd65c',
       ),
       h('div', { class: `sr-connector${run.stage > 2 ? ' is-lit' : ''}`, 'aria-hidden': 'true' }, '➜'),
       makeNode(
         3,
-        `${boss.worldName} · 词条【${boss.traitName}】`,
+        `${boss.worldName} · 绝招【${boss.traitName}】`,
         boss.bossName,
         `${boss.hint}（${boss.counterHint}）`,
         bossImg,
@@ -413,7 +413,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
         ? h('div', { class: 'sr-pet-info' },
           h('div', { class: 'sr-pet-art' }, petSvg(equippedPet, 86, p1Ul.counters.totalCorrect)),
           h('div', { class: 'sr-pet-copy' },
-            h('div', { class: 'sr-pet-title cn-strong' }, `${petDef.name} · 参战技【${petSkill.name}】`),
+            h('div', { class: 'sr-pet-title cn-strong' }, `${petDef.name} · 帮手技能【${petSkill.name}】`),
             h('div', { class: 'sr-pet-desc' }, petSkill.summary),
           ),
         )
@@ -488,7 +488,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
 
     const headerNotice = upgradedNotice && BLESSING_BY_ID[upgradedNotice]
       ? h('div', { class: 'sr-camp-banner cn-strong' },
-        `✨ 星灵营地补给完成：全员回满体力，「${BLESSING_BY_ID[upgradedNotice].name}」已进化为金色 ★2！`)
+        `✨ 星灵营地休整完成：全员回满血，「${BLESSING_BY_ID[upgradedNotice].name}」已升级为金色强化版！`)
       : null;
 
     const cards = h('div', { class: 'sr-pick-grid' });
@@ -508,7 +508,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
         h('div', { class: 'sr-pick-icon' }, icon(def.icon, 56)),
         h('h2', { class: 'sr-pick-name cn-strong' }, def.name),
         h('p', { class: 'sr-pick-desc' }, def.shortDesc),
-        triggersRes ? h('div', { class: 'sr-pick-res cn-strong' }, `✨ 激活【${RESONANCE_NAMES[previewRes!] || '流派共鸣'}】！`) : null,
+        triggersRes ? h('div', { class: 'sr-pick-res cn-strong' }, `✨ 激活【${RESONANCE_NAMES[previewRes!] || '组合加成'}】！`) : null,
         h('span', { class: 'sr-pick-go cn-strong' }, '选择这张祝福'),
       );
       card.style.setProperty('--sr-card-color', def.color);
@@ -546,8 +546,8 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
       h('span', { class: 'sr-fork-tag cn-strong' }, '稳健成长'),
       h('div', { class: 'sr-fork-art' }, h('img', { src: bossArt(2) || bossArt(0) || '', alt: '', draggable: 'false' })),
       h('h2', { class: 'sr-fork-title cn-strong' }, '星灵营地'),
-      h('p', { class: 'sr-fork-desc' }, '答对 3~4 题击败守卫，全员瞬间回满体力，并把你手中的 1 张祝福升级为金色 ★2！'),
-      h('div', { class: 'sr-fork-foot cn-strong' }, hpPct < 70 ? `当前体力 ${hpPct}% · 强烈推荐！` : '进入星灵营地 ➜'),
+      h('p', { class: 'sr-fork-desc' }, '答对 3~4 题击败守卫，全员瞬间回满血，并把你手中的 1 张祝福升级为金色强化版！'),
+      h('div', { class: 'sr-fork-foot cn-strong' }, hpPct < 70 ? `当前血量 ${hpPct}% · 强烈推荐！` : '进入星灵营地 ➜'),
     );
 
     const chestCard = h('button', { class: 'sr-fork-card panel is-chest', type: 'button', 'aria-keyshortcuts': '2' },
@@ -555,7 +555,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
       h('span', { class: 'sr-fork-tag cn-strong' }, '惊喜冲刺'),
       h('div', { class: 'sr-fork-art' }, h('img', { src: chestArt, alt: '', draggable: 'false' })),
       h('h2', { class: 'sr-fork-title cn-strong' }, '黄金宝箱怪'),
-      h('p', { class: 'sr-fork-desc' }, '完全零反击！限时答对 4~6 题就能撬开宝箱怪，直接额外多拿 1 个星火宝箱！'),
+      h('p', { class: 'sr-fork-desc' }, '完全不会还手！限时答对 4~6 题就能撬开宝箱怪，直接额外多拿 1 个星火宝箱！'),
       h('div', { class: 'sr-fork-foot cn-strong' }, '挑战黄金宝箱怪 ➜'),
     );
 
@@ -571,7 +571,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     });
 
     root.appendChild(h('main', { class: 'sr-main sr-fork' },
-      h('div', { class: 'sr-pick-lead' }, `当前体力 ${hpPct}% · 选一条第 2 关冒险路线（可按 1 或 2）`),
+      h('div', { class: 'sr-pick-lead' }, `当前血量 ${hpPct}% · 选一条第 2 关冒险路线（可按 1 或 2）`),
       h('div', { class: 'sr-fork-grid' }, campCard, chestCard),
       h('div', { class: 'sr-pick-footer' }, renderBlessingStrip(false)),
     ));
@@ -582,13 +582,13 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
     const boss = BOSS_TRAITS[run.bossIndex] || BOSS_TRAITS[0];
     const p1Ul = getUnlockProfile(p1Key);
 
-    root.appendChild(renderTopBar(cleared ? '三星火奇遇大冒险圆满通关！' : '奇遇暂告一段落 · 本轮收获已全部收好', false));
+    root.appendChild(renderTopBar(cleared ? '三关星火奇遇圆满通关！' : '奇遇暂告一段落 · 本轮收获已全部收好', false));
 
     const heroBanner = h('section', { class: `sr-report-hero panel${cleared ? ' is-win' : ' is-try'}` },
       h('div', { class: 'sr-report-badge cn-strong' }, cleared ? '🏆 星火奇遇通关！' : '✨ 冒险辛苦啦！'),
-      h('h2', { class: 'sr-report-title cn-strong' }, cleared ? `成功击败【${boss.bossName}】！` : `止步第 ${run.stage} 关 · 错题已记入复习本`),
+      h('h2', { class: 'sr-report-title cn-strong' }, cleared ? `成功击败【${boss.bossName}】！` : `闯到第 ${run.stage} 关啦 · 错题已记入复习本`),
       h('p', { class: 'sr-report-sub' }, cleared
-        ? (run.stampAwarded ? '今日奇遇印章已盖好！快看看拆箱收获吧！' : '今日印章此前已盖好，通关大宝箱已放入你的星火宝库！')
+        ? (run.stampAwarded ? '今日奇遇印章已盖好！快看看开箱收获吧！' : '今日印章此前已盖好，通关大宝箱已放入大厅右上角的「宝箱」里啦！')
         : '所有答对题数与星火奖励都已保留，换一套祝福随时再来！'),
     );
 
@@ -602,7 +602,7 @@ export const mountSparkRun: MountFn = (root, ctx, incoming?: SparkRunScreenParam
         h('strong', { class: 'sr-stat-val display' }, `${run.stats.mistakesFixed} 题`),
       ),
       h('div', { class: 'sr-stat panel' },
-        h('span', { class: 'sr-stat-label' }, '奇遇星火加成'),
+        h('span', { class: 'sr-stat-label' }, '额外星火'),
         h('strong', { class: 'sr-stat-val display' }, `+${run.stats.bonusSparks}`),
       ),
       h('div', { class: 'sr-stat panel is-gold' },

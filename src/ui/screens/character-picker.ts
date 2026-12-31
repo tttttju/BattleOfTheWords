@@ -10,7 +10,7 @@ export function pickExtraCharacter(root: HTMLElement, slot: CustomCharacterId, a
   const uploaded = loadUploadedCharacter(slot);
   const title = `${slot === 'pet-p1' ? 'P1' : 'P2'} 更多角色`;
   const close = h('button', { type: 'button', class: 'btn btn-ghost' }, '关闭');
-  const edit = h('button', { type: 'button', class: 'btn btn-ghost' }, uploaded ? '编辑自定义' : '上传自定义');
+  const edit = h('button', { type: 'button', class: 'btn btn-ghost' }, uploaded ? '修改自建角色' : '上传照片做角色');
   const saved = uploaded ? h('button', { type: 'button', class: 'btn btn-ghost', 'aria-pressed': String(active && !current) },
     `使用「${uploaded.name}」`) : null;
   const panel = h('section', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, class: 'panel sc-preset-picker' },

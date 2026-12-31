@@ -147,7 +147,7 @@ describe('阶梯积分与防刷激励（F10）', () => {
     expect(gain.breakdown!.newPoints).toBe(2);
     expect(gain.breakdown!.masteredRepeats).toBe(0);
     expect(gain.breakdown!.reviewedPoints).toBe(POINTS.review);
-    expect(gain.items).toContain('纠错 +3');
+    expect(gain.items).toContain('错题订正 +3');
     expect(session.participation.p1.effectiveCorrect).toBe(1);
   });
 
@@ -241,7 +241,7 @@ describe('阶梯积分与防刷激励（F10）', () => {
     const state = readGlory();
     const first = awardGlory(state, battle, summary('p1', 4), 'p1', { skips: 0, reviewed: 0, scoredPoints: 0, effectiveCorrect: 4, masteredRepeats: 4, newPoints: 0, practicePoints: 0, duePoints: 0 }, NOW)!;
     expect(first.breakdown!.breakthrough).toBe(50);
-    expect(first.items).toContain('跃级突破 +50');
+    expect(first.items).toContain('高难度突破 +50');
     expect(state.tierCleared! & (1 << 4)).toBeTruthy();
     const second = awardGlory(state, battle, summary('p1', 4), 'p1', { skips: 0, reviewed: 0, scoredPoints: 0, effectiveCorrect: 4, masteredRepeats: 4, newPoints: 0, practicePoints: 0, duePoints: 0 }, NOW)!;
     expect(second.breakdown!.breakthrough).toBe(0);

@@ -49,7 +49,7 @@ const COSTUME_ICONS: readonly IconName[] = [
 
 const CAT_LABEL: Record<AchievementCategory, string> = {
   subject: '学科大师',
-  battle: '战斗高光',
+  battle: '对战精彩',
   coop: '亲子合作',
   growth: '坚持成长',
 };
@@ -76,7 +76,7 @@ export function renderPetsTab(
   const correct = prof.counters.totalCorrect;
   const stage = growthStage(correct);
   const next = GROWTH[stage + 1];
-  const progress = next ? '再答对' + (next.goal - correct) + '题进化' : '已满级';
+  const progress = next ? '再答对 ' + (next.goal - correct) + ' 题长大变样' : '已长成最终样子';
   for (let i = 0; i < PETS.length; i++) {
     const pet = PETS[i];
     const owned = prof.pets.includes(pet.id);
@@ -89,7 +89,7 @@ export function renderPetsTab(
         rerender();
       }, equipped ? 'ul-mini-btn is-on' : 'ul-mini-btn');
     } else if (pet.cost > 0) {
-      action = makeBtn(`✦ ${pet.cost} 领养`, () => {
+      action = makeBtn(`${pet.cost} 星火领养`, () => {
         const res = buyUnlockItem(key, 'pet', pet.id);
         if (res.ok) {
           ctx.audio.play('victory');
@@ -145,20 +145,20 @@ export function renderWorkshopTab(
   });
   wrap.appendChild(wardrobe);
 
-  // 1. 学科限定主题
-  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '擂台主题（4 套限定）'));
+  // 1. 学科主题场景
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '场景主题（4 套特别场景）'));
   const themeGrid = h('div', { class: 'ul-grid' });
   for (let i = 0; i < UNLOCK_THEMES.length; i++) {
     const th = UNLOCK_THEMES[i];
     const owned = prof.themes.includes(th.id);
     const active = ctx.settings.theme === th.id;
     const btn = owned
-      ? makeBtn(active ? '使用中' : '切换主题', () => {
+      ? makeBtn(active ? '使用中' : '换上主题', () => {
           ctx.audio.play('tap');
           ctx.updateSettings({ theme: th.id });
           rerender();
         }, active ? 'ul-mini-btn is-on' : 'ul-mini-btn')
-      : makeBtn(`✦ ${th.cost} 解锁`, () => {
+      : makeBtn(`${th.cost} 星火解锁`, () => {
           const res = buyUnlockItem(key, 'theme', th.id);
           if (res.ok) {
             ctx.audio.play('victory');
@@ -185,25 +185,25 @@ export function renderWorkshopTab(
   }
   wrap.appendChild(themeGrid);
 
-  // 2. 命中特效皮肤
-  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '答对命中特效'));
+  // 2. 答对出招特效
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '答对出招特效'));
   const fxGrid = h('div', { class: 'ul-grid' });
   for (let i = 0; i < HIT_EFFECTS.length; i++) {
     const fx = HIT_EFFECTS[i];
     const owned = prof.effects.includes(fx.id);
     const eq = prof.equipped.effect === fx.id;
     const btn = owned
-      ? makeBtn(eq ? '已装备' : '装备', () => {
+      ? makeBtn(eq ? '使用中' : '换上', () => {
           ctx.audio.play('tap');
           equipUnlockItem(key, 'effect', fx.id);
           rerender();
         }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn')
-      : makeBtn(`✦ ${fx.cost} 兑换`, () => {
+      : makeBtn(`${fx.cost} 星火兑换`, () => {
           const res = buyUnlockItem(key, 'effect', fx.id);
           if (res.ok) {
             ctx.audio.play('victory');
             equipUnlockItem(key, 'effect', fx.id);
-            showUnlockBanner(root, `已装备特效「${fx.name}」！`);
+            showUnlockBanner(root, `已换上特效「${fx.name}」！`);
             rerender();
           } else {
             ctx.audio.play('wrong');
@@ -218,25 +218,25 @@ export function renderWorkshopTab(
   }
   wrap.appendChild(fxGrid);
 
-  // 3. 血条边框皮肤
-  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '血条边框皮肤'));
+  // 3. 血条装饰框
+  wrap.appendChild(h('div', { class: 'ul-group-title cn-strong' }, '血条装饰框'));
   const frGrid = h('div', { class: 'ul-grid' });
   for (let i = 0; i < HUD_FRAMES.length; i++) {
     const fr = HUD_FRAMES[i];
     const owned = prof.frames.includes(fr.id);
     const eq = prof.equipped.frame === fr.id;
     const btn = owned
-      ? makeBtn(eq ? '已装备' : '装备', () => {
+      ? makeBtn(eq ? '使用中' : '换上', () => {
           ctx.audio.play('tap');
           equipUnlockItem(key, 'frame', fr.id);
           rerender();
         }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn')
-      : makeBtn(`✦ ${fr.cost} 兑换`, () => {
+      : makeBtn(`${fr.cost} 星火兑换`, () => {
           const res = buyUnlockItem(key, 'frame', fr.id);
           if (res.ok) {
             ctx.audio.play('victory');
             equipUnlockItem(key, 'frame', fr.id);
-            showUnlockBanner(root, `已装备边框「${fr.name}」！`);
+            showUnlockBanner(root, `已换上装饰框「${fr.name}」！`);
             rerender();
           }
         }, 'ul-mini-btn', prof.sparks < fr.cost);
@@ -257,13 +257,13 @@ export function renderWorkshopTab(
     const eq = prof.equipped.title === ti.id;
     let btn: HTMLButtonElement;
     if (owned) {
-      btn = makeBtn(eq ? '卸下' : '佩戴', () => {
+      btn = makeBtn(eq ? '摘下' : '戴上', () => {
         ctx.audio.play('tap');
         equipUnlockItem(key, 'title', eq ? undefined : ti.id);
         rerender();
       }, eq ? 'ul-mini-btn is-on' : 'ul-mini-btn');
     } else if (ti.cost > 0) {
-      btn = makeBtn(`✦ ${ti.cost}`, () => {
+      btn = makeBtn(`${ti.cost} 星火兑换`, () => {
         const res = buyUnlockItem(key, 'title', ti.id);
         if (res.ok) {
           ctx.audio.play('victory');
@@ -272,7 +272,7 @@ export function renderWorkshopTab(
         }
       }, 'ul-mini-btn', prof.sparks < ti.cost);
     } else {
-      btn = makeBtn('成就解锁', () => {}, 'ul-mini-btn', true);
+      btn = makeBtn('达成条件解锁', () => {}, 'ul-mini-btn', true);
     }
     titleGrid.appendChild(
       h('div', { class: 'ul-card' + (owned ? ' is-owned' : '') + (eq ? ' is-eq' : '') },
@@ -342,7 +342,7 @@ export function renderStickersTab(
     }, 'ul-mini-btn' + (prof.chests > 0 ? ' is-on' : '')),
     h('span', { class: 'ul-pill', role: 'status' }, full
       ? `已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火`
-      : `重复贴纸自动变新卡 ${dots}`),
+      : `重复满 3 张变新贴纸（${prof.shards}/${SHARDS_PER_SYNTH}） ${dots}`),
   );
   container.appendChild(bar);
 
@@ -370,7 +370,7 @@ export function renderStickersTab(
         h(
           'p',
           { class: 'ul-sticker-detail-fact' },
-          owned ? s.fact : '打开星火宝箱就能收集！重复贴纸攒满 3 张会自动变成新卡！',
+          owned ? s.fact : '打开星火宝箱就能收集！重复贴纸攒满 3 张会自动变成新贴纸！',
         ),
       ),
     );
@@ -378,7 +378,7 @@ export function renderStickersTab(
     if(owned && author)detail.appendChild(makeBtn('诗卷',()=>heroBook(root,ctx,key,BOOK_ORDER.findIndex(g=>g.id===author.id)),'gg-btn'));
     if (announce) {
       if (owned) showUnlockBanner(root, `${s.emoji} ${s.name}：${s.fact}`);
-      else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸会自动变成新卡！');
+      else showUnlockBanner(root, '打开星火宝箱就能收集！重复贴纸攒满 3 张会自动变成新贴纸！');
     }
   };
   container.appendChild(detail);

@@ -99,7 +99,7 @@ export function coloringCards(hero: CharacterId): ColoringCard[] {
   const key = hero === 'pet-p1' || hero === 'pet-p2' ? loadCharacterPreset(hero)?.id : hero;
   if (!key || !themes[key]) return [];
   const [play, adventure, crown, noun, motif] = themes[key];
-  const heroName = key === 'tang-cat' ? '小猫糖糖' : CHARACTERS[key].nameZh;
+  const heroName = key === 'tang-cat' ? '小猫奶糖' : CHARACTERS[key].nameZh;
   const titles = [
     key === 'tang-cat' ? '飞鱼好朋友' : '你好，' + heroName,
     play,

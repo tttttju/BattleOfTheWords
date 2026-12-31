@@ -58,7 +58,7 @@ function practice(box: HTMLElement, ctx: AppContext, topic: 'duel' | 'coop') {
       }
       box.appendChild(h('div', { class: 'gd-finish' }, message, row, button('再练一次', () => practice(box, ctx, topic))));
     } else if (done) {
-      const preview = button('预览觉醒', () => {
+      const preview = button('看看变身', () => {
         model.querySelector('img')!.src = awakened(hero.id) ?? hero.win;
         showAura(model, AWAKEN.wings);
         preview.textContent = '连对 ' + AWAKEN.wings + ' 题变身！';
@@ -101,7 +101,7 @@ function starPractice(box: HTMLElement, ctx: AppContext) {
     ctx.audio.play('correct');
     box.textContent = '';
     box.appendChild(h('div', { class: 'gd-finish' }, icon('sparkle', 112),
-      h('strong', null, '星火恢复了！'), '等到期再练，慢慢点亮它。',
+      h('strong', null, '星火恢复了！'), '下次到点再来复习，就能慢慢点亮它。',
       button('再练一次', () => starPractice(box, ctx))));
   }));
   box.textContent = '';
@@ -215,7 +215,7 @@ function storyPractice(box: HTMLElement, ctx: AppContext) {
       wrap.appendChild(h('div', { class: 'gd-story-finish' },
         icon('check', 86),
         h('strong', null, st.result),
-        st.ticket ? h('strong', null, '拿到一张篮票！') : button('练习买篮票 · 放 1 枚（已放 ' + st.coins + '）', () => {
+        st.ticket ? h('strong', null, '拿到一张吊篮票！') : button('试试买吊篮票 · 放 1 枚金币（已放 ' + st.coins + ' 枚）', () => {
           game.practiceTicket(); draw();
         }),
         button('再练一次', () => storyPractice(box, ctx), 'btn-primary')));
@@ -304,7 +304,7 @@ function sparkRunPractice(box: HTMLElement, ctx: AppContext) {
       wrap.appendChild(row);
     } else if (st.step === 'fork') {
       wrap.appendChild(h('div', { class: 'gd-story-row' },
-        button('星灵营地（回满血 + 强化 ★2）', () => {
+        button('星灵营地（回满血 + 金色强化）', () => {
           game.pickFork('camp');
           ctx.audio.play('correct');
           draw();
@@ -318,7 +318,7 @@ function sparkRunPractice(box: HTMLElement, ctx: AppContext) {
     } else {
       wrap.appendChild(h('div', { class: 'gd-finish' },
         icon('sparkle', 92),
-        h('strong', null, st.tier === 2 ? '金色 ★2 祝福已就绪，去挑战首领吧！' : '奇遇准备完成，去挑战首领吧！'),
+        h('strong', null, st.tier === 2 ? '金色强化祝福已就绪，去挑战首领吧！' : '奇遇准备完成，去挑战首领吧！'),
         button('再练一次', () => sparkRunPractice(box, ctx), 'btn-primary')));
     }
     if (!st.done) wrap.appendChild(h('div', { class: 'gd-story-feedback', 'aria-live': 'polite' }, feedback));

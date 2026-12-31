@@ -4,9 +4,9 @@ import { DEFAULT_CONFIG, COOP_MAX_HP, PLAYERS, type BattleParams, type BattleSum
   type CoopSummary, type PlayerId } from '../types';
 import { SAMPLE_LISTS } from '../../data/samples';
 
-export const TRIAL_STEPS = ['经典对战', '进阶对战', '换边选角', '云海巨龙'];
-export const CRITERIA = ['选角理由', '技能取舍', '支援规则'];
-export const RATINGS = ['未观察', '能说明', '还不清楚'];
+export const TRIAL_STEPS = ['经典对战', '英雄技能战', '换边选英雄', '云海巨龙'];
+export const CRITERIA = ['选英雄的想法', '出招选择', '怎么帮队友'];
+export const RATINGS = ['还没看', '能说出来', '还不太明白'];
 const KEY = 'wordarena.trial.v1';
 type Pair<T> = Record<PlayerId, T>;
 export type Actions = { burst: number; boost: number; ward: number; assist: number };
@@ -62,9 +62,9 @@ export function loadTrial(): Trial | null {
   } catch { return null; }
 }
 
-// 甲乙是固定的参与者编号，第三局起交换屏幕位置。
+// 1号、2号是固定的参与者编号，第三局起交换屏幕位置。
 export function participant(step: number, id: PlayerId) {
-  return (step < 2) === (id === 'p1') ? '甲' : '乙';
+  return (step < 2) === (id === 'p1') ? '1号' : '2号';
 }
 
 export function trialBattle(group: Trial): BattleParams | null {

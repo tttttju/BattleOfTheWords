@@ -10,7 +10,7 @@ function list(
     id,
     name,
     grade,
-    unit: '示例词表',
+    unit: '主题精选',
     builtin: true,
     createdAt: 0,
     updatedAt: 0,

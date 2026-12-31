@@ -48,22 +48,22 @@ export const mountParent: MountFn = (root, ctx) => {
   };
 
   // 顶栏
-  const backBtn = backButton('返回大厅', () => {
+  const backBtn = backButton('回大厅', () => {
     ctx.audio.play('tap');
     ctx.go('home');
   });
 
-  const persistBtn = h('button', { class: 'btn btn-ghost sc-parent-persist', type: 'button' }, '检查存储保护…');
+  const persistBtn = h('button', { class: 'btn btn-ghost sc-parent-persist', type: 'button' }, '检查进度保护…');
   const renderPersist = (st: PersistState) => {
     persistBtn.classList.remove('is-ok', 'is-warn');
     if (st === 'granted') {
-      persistBtn.textContent = '已防清理';
+      persistBtn.textContent = '进度已开启防丢保护';
       persistBtn.classList.add('is-ok');
     } else if (st === 'denied') {
-      persistBtn.textContent = '可能被浏览器清理 · 点此申请保护';
+      persistBtn.textContent = '进度可能被清理 · 点此开启保护';
       persistBtn.classList.add('is-warn');
     } else {
-      persistBtn.textContent = '浏览器不支持防清理 · 建议定期存档';
+      persistBtn.textContent = '本机不支持防丢保护 · 建议定期备份';
     }
   };
   void checkPersisted().then(renderPersist);
@@ -71,8 +71,8 @@ export const mountParent: MountFn = (root, ctx) => {
     ctx.audio.play('tap');
     void requestPersist().then((st) => {
       renderPersist(st);
-      if (st === 'granted') showToast('已开启浏览器防清理保护');
-      else showToast('当前浏览器未授予防清理权限，建议每两周导出一次存档');
+      if (st === 'granted') showToast('已开启进度防丢保护');
+      else showToast('当前浏览器无法开启防丢保护，建议每两周导出一次进度备份');
     });
   });
 
@@ -112,7 +112,7 @@ export const mountParent: MountFn = (root, ctx) => {
 
   // 1. 学什么
   const gLearn = makeGroup('学什么');
-  gLearn.add('完整开局设置', 'swords', () => ctx.go('setup'), true);
+  gLearn.add('自选练习与规则', 'swords', () => ctx.go('setup'), true);
   gLearn.add('词表管理', 'wordBook', () => ctx.go('lists'));
   gLearn.add('题库管理', 'quizDeck', () => ctx.go('packs'));
 
@@ -120,53 +120,53 @@ export const mountParent: MountFn = (root, ctx) => {
   const gProgress = makeGroup('看进度');
   gProgress.add('本周战报', 'weeklyReport', () => replaceModal(openWeeklyModal(root, ctx)), true);
   gProgress.add('战绩与进度', 'trophy', () => replaceModal(openHistoryModal(root, ctx)));
-  gProgress.add('血量曲线与难度榜', 'chartTrend', () => replaceModal(openInsightsModal(root, ctx)));
+  gProgress.add('对局走势与难题榜', 'chartTrend', () => replaceModal(openInsightsModal(root, ctx)));
 
-  // 3. 管时间与声音
-  const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '这是精简版，发音使用本机语音') : undefined;
-  const gControl = makeGroup('管时间与声音', liteNote);
+  // 3. 时间、声音与画面
+  const liteNote = IS_LITE_BUILD ? h('span', { class: 'sc-parent-meta dim' }, '轻量版：内容完整，单词发音使用设备自带朗读') : undefined;
+  const gControl = makeGroup('时间、声音与画面', liteNote);
   gControl.add('护眼限时', 'clock', () => replaceModal(openPlaytimeModal(root, ctx, undefined, true)));
   if (FEAT_3D) {
     gControl.add('画面风格', 'cube3d', () => replaceModal(openRenderModal(root, ctx)));
   }
-  gControl.add('音效设置', 'music', () => replaceModal(openSoundModal(root, ctx)));
+  gControl.add('音效与背景音乐', 'music', () => replaceModal(openSoundModal(root, ctx)));
   gControl.add('对战快捷键', 'keyboard', () => replaceModal(openShortcutsModal(root, ctx)));
   const motionBtn = gControl.add(
-    readKey(MOTION_KEY) === '1' ? '开启大厅动效' : '关闭大厅动效',
+    readKey(MOTION_KEY) === '1' ? '大厅背景动画：关' : '大厅背景动画：开',
     'motion',
     () => {
       const nextStill = readKey(MOTION_KEY) !== '1';
       writeKey(MOTION_KEY, nextStill ? '1' : '0');
       const span = motionBtn.querySelector('span');
-      if (span) span.textContent = nextStill ? '开启大厅动效' : '关闭大厅动效';
-      showToast(nextStill ? '已关闭大厅动效' : '已开启大厅动效');
+      if (span) span.textContent = nextStill ? '大厅背景动画：关' : '大厅背景动画：开';
+      showToast(nextStill ? '大厅背景动画已关闭' : '大厅背景动画已开启');
     },
   );
   const lowFxBtn = gControl.add(
-    ctx.settings.lowFx ? '关闭低特效模式' : '开启低特效模式',
+    ctx.settings.lowFx ? '省电流畅模式：开' : '省电流畅模式：关',
     'ecoLeaf',
     () => {
       const nextLow = !ctx.settings.lowFx;
       ctx.updateSettings({ lowFx: nextLow });
       const span = lowFxBtn.querySelector('span');
-      if (span) span.textContent = nextLow ? '关闭低特效模式' : '开启低特效模式';
-      showToast(nextLow ? '已开启低特效省电模式（老平板更流畅）' : '已恢复标准特效');
+      if (span) span.textContent = nextLow ? '省电流畅模式：开' : '省电流畅模式：关';
+      showToast(nextLow ? '已开启省电流畅模式（老平板更顺滑）' : '已恢复标准画面效果');
     },
   );
 
   const charVoiceBtn = gControl.add(
-    ctx.settings.charVoice ? '关闭角色语音' : '开启角色语音',
+    ctx.settings.charVoice ? '角色配音：开' : '角色配音：关',
     'voiceSpeak',
     () => {
       const next = !ctx.settings.charVoice;
       ctx.updateSettings({ charVoice: next });
       const span = charVoiceBtn.querySelector('span');
-      if (span) span.textContent = next ? '关闭角色语音' : '开启角色语音';
-      showToast(next ? '已开启角色语音' : '已关闭角色语音（对局更安静）');
+      if (span) span.textContent = next ? '角色配音：开' : '角色配音：关';
+      showToast(next ? '已开启角色配音' : '已关闭角色配音（对局更安静）');
     },
   );
 
-  // 4. 档案迁移
+  // 4. 进度备份与恢复
   const backupMeta = h(
     'div',
     { class: 'sc-parent-meta-col' },
@@ -178,35 +178,35 @@ export const mountParent: MountFn = (root, ctx) => {
   let snapText = '';
   const syncBackupMeta = () => {
     const ts = lastBackupAt();
-    backupLine.textContent = ts ? '上次存档：' + formatDateTime(ts) : '尚未导出过存档';
+    backupLine.textContent = ts ? '上次备份：' + formatDateTime(ts) : '还没导出过备份';
     snapLine.textContent = snapText;
   };
   const syncSnapMeta = async () => {
     const metas = await listSnapshotMetas();
     const total = metas.reduce(function (n, m) { return n + m.bytes; }, 0);
-    if (!autoSnapshotEnabled()) snapText = '自动存档：已关闭';
-    else if (metas.length) snapText = `自动存档 ${metas.length} 份 · ${formatSnapshotSize(total)}`;
-    else snapText = '自动存档：还没有快照';
+    if (!autoSnapshotEnabled()) snapText = '自动备份：已关闭';
+    else if (metas.length) snapText = `自动备份 ${metas.length} 份 · ${formatSnapshotSize(total)}`;
+    else snapText = '自动备份：还没有备份';
     syncBackupMeta();
   };
   syncBackupMeta();
-  const gExport = makeGroup('数据导出');
-  gExport.add('匿名分析包', 'packageExport', () => replaceModal(openAnalysisExportModal(root, ctx)), true);
-  if (FEAT_TEACHER) {
-    gExport.add('教师成绩表', 'tableCsv', () => replaceModal(openTeacherCsvModal(root, ctx)));
-  }
-  gExport.add('全量存档', 'saveArchive', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)));
-
-  const gBackup = makeGroup('档案导入与恢复', backupMeta);
-  gBackup.add('从文件导入', 'upload', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
-  gBackup.add('自动存档与恢复', 'historyRestore', () =>
+  const gBackup = makeGroup('进度备份与恢复', backupMeta);
+  gBackup.add('导出进度备份', 'saveArchive', () => replaceModal(openBackupExportModal(root, ctx, syncBackupMeta)), true);
+  gBackup.add('恢复备份文件', 'upload', () => replaceModal(openBackupImportModal(root, ctx, syncBackupMeta)));
+  gBackup.add('本机自动备份', 'historyRestore', () =>
     replaceModal(openSnapshotsModal(root, ctx, () => {
       void syncSnapMeta();
       syncBackupMeta();
     })),
   );
 
-  const bodyCards: HTMLElement[] = [gLearn.card, gProgress.card, gControl.card, gExport.card, gBackup.card];
+  const gReport = makeGroup('报告与反馈');
+  if (FEAT_TEACHER) {
+    gReport.add('教师成绩表', 'tableCsv', () => replaceModal(openTeacherCsvModal(root, ctx)));
+  }
+  gReport.add('匿名使用反馈', 'packageExport', () => replaceModal(openAnalysisExportModal(root, ctx)));
+
+  const bodyCards: HTMLElement[] = [gLearn.card, gProgress.card, gControl.card, gBackup.card, gReport.card];
   // 5. 教师工具（收在最后，受 FEAT_TEACHER 控制）
   if (FEAT_TEACHER) {
     const gTeacher = makeGroup('其他（教师工具）');
@@ -214,7 +214,7 @@ export const mountParent: MountFn = (root, ctx) => {
     const toggle = gTeacher.add(classroomLabel(), 'unlockKey', () => {
       classroom.open = !classroom.open;
       toggle.querySelector('span')!.textContent = classroomLabel();
-      showToast(classroom.open ? '临时开放全部英雄！刷新后关闭，积分照常记' : '已恢复个人解锁');
+      showToast(classroom.open ? '临时开放全部英雄！重新打开页面后自动恢复，积分照常记录' : '已恢复个人解锁');
     });
     gTeacher.add('双人试玩', 'usersDuo', () => ctx.go('trial'));
     bodyCards.push(gTeacher.card);

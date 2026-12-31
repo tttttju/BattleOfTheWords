@@ -88,34 +88,34 @@ export function buildBackup(now = Date.now()): BackupFile {
 
 export function validateBackup(raw: string): BackupValidation {
   if (typeof raw !== 'string' || !raw.trim()) {
-    return { ok: false, reason: '存档内容为空' };
+    return { ok: false, reason: '备份内容为空' };
   }
   if (raw.length > MAX_BACKUP_BYTES) {
-    return { ok: false, reason: '存档体积超过本机存储上限' };
+    return { ok: false, reason: '备份文件太大，超出设备保存上限' };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { ok: false, reason: '不是有效的 JSON 存档文件' };
+    return { ok: false, reason: '这份备份文件格式不对，请确认是从星火学院导出的备份文件' };
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return { ok: false, reason: '存档格式不正确' };
+    return { ok: false, reason: '备份文件格式不正确' };
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.app !== 'word-arena' || obj.kind !== 'backup' || obj.v !== 1) {
-    return { ok: false, reason: '不是星火学院支持的存档版本' };
+    return { ok: false, reason: '这不是星火学院的进度备份文件' };
   }
   if (typeof obj.exportedAt !== 'number' || !Number.isFinite(obj.exportedAt)) {
-    return { ok: false, reason: '缺少有效的导出时间' };
+    return { ok: false, reason: '备份文件缺少导出时间' };
   }
   const rawKeys = obj.keys;
   if (!rawKeys || typeof rawKeys !== 'object' || Array.isArray(rawKeys)) {
-    return { ok: false, reason: '存档缺少数据区' };
+    return { ok: false, reason: '备份文件里没有进度数据' };
   }
   // 防止 JSON 中显式出现 __proto__
   if (/"__proto__"\s*:/.test(raw)) {
-    return { ok: false, reason: '存档包含非法键名' };
+    return { ok: false, reason: '备份文件包含异常内容，无法恢复' };
   }
 
   const cleanKeys: Record<string, string> = {};
@@ -124,16 +124,16 @@ export function validateBackup(raw: string): BackupValidation {
   for (let i = 0; i < entries.length; i++) {
     const k = entries[i];
     if (!isAllowedBackupKey(k)) {
-      return { ok: false, reason: '存档包含不支持的字段：' + k };
+      return { ok: false, reason: '备份文件包含无法识别的内容' };
     }
     const v = (rawKeys as Record<string, unknown>)[k];
     if (typeof v !== 'string') {
-      return { ok: false, reason: '字段内容损坏：' + k };
+      return { ok: false, reason: '备份文件部分内容已损坏，请重新导出后再试' };
     }
     totalChars += k.length + v.length;
     if (k.indexOf(PRESET_PREFIX) === 0) {
       if (v.length > 64 || /[\r\n]/.test(v)) {
-        return { ok: false, reason: '预设字段格式有误：' + k };
+        return { ok: false, reason: '角色预设记录格式有误' };
       }
     } else if (k === 'wordarena.roster.v1') {
       // saveRoster 按行保存纯文本，空名单也是有效存档。
@@ -142,13 +142,13 @@ export function validateBackup(raw: string): BackupValidation {
       try {
         JSON.parse(v);
       } catch {
-        return { ok: false, reason: '字段 JSON 损坏：' + k };
+        return { ok: false, reason: '备份文件部分内容已损坏，请重新导出后再试' };
       }
       if (k === 'wordarena.settings.v1') {
         try {
           parseSettings(v);
         } catch {
-          return { ok: false, reason: '设置数据无法解析' };
+          return { ok: false, reason: '设置记录无法读取' };
         }
       }
     }
@@ -156,7 +156,7 @@ export function validateBackup(raw: string): BackupValidation {
   }
 
   if (totalChars > MAX_BACKUP_BYTES) {
-    return { ok: false, reason: '存档数据过大，无法写入本机浏览器' };
+    return { ok: false, reason: '备份数据太大，无法写入当前设备' };
   }
 
   return {

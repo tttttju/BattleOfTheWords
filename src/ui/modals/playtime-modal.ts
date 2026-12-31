@@ -117,7 +117,7 @@ export function openPlaytimeModal(
 ): () => void {
   removeExisting(root);
 
-  const mask = h('div', { class: 'modal-mask sc-pt-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '护眼游玩限时' });
+  const mask = h('div', { class: 'modal-mask sc-pt-mask', role: 'dialog', 'aria-modal': 'true', 'aria-label': '护眼限时' });
   const modal = h('div', { class: 'modal sc-pt-modal' });
   const close = () => {
     if (mask.parentNode) mask.parentNode.removeChild(mask);
@@ -139,12 +139,12 @@ export function openPlaytimeModal(
       ? Math.min(100, Math.round((st.usedMs / st.effectiveLimitMs) * 100))
       : 0;
     const summaryText = !st.enabled
-      ? '当前未开启限时 · 今日已对战 ' + formatPlaytime(st.usedMs)
+      ? '当前未开启限时 · 今日已玩 ' + formatPlaytime(st.usedMs)
       : st.unlockedToday
-        ? '今日已临时不限 · 今日已对战 ' + formatPlaytime(st.usedMs)
+        ? '今日已临时不限 · 今日已玩 ' + formatPlaytime(st.usedMs)
         : st.locked
           ? '今日已玩满 ' + formatPlaytime(st.usedMs) + '（已达上限）'
-          : '今日已玩 ' + formatPlaytime(st.usedMs) + ' / 上限 ' + Math.round(st.effectiveLimitMs / 60000) + ' 分钟（余 ' + formatPlaytime(st.remainingMs) + '）';
+          : '今日已玩 ' + formatPlaytime(st.usedMs) + ' / 上限 ' + Math.round(st.effectiveLimitMs / 60000) + ' 分钟（剩 ' + formatPlaytime(st.remainingMs) + '）';
 
     const statusBar = h(
       'div',
@@ -219,7 +219,7 @@ export function openPlaytimeModal(
         { class: 'btn btn-ghost btn-sm' + (st.unlockedToday ? ' on' : ''), type: 'button' },
         st.unlockedToday ? '今日已不限' : '今日不限',
       );
-      const resetBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '清零今日');
+      const resetBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '重置今日计时');
       onTap(add10, () => {
         ctx.audio.play('tap');
         extendPlaytimeToday(10);
@@ -277,7 +277,7 @@ export function openPlaytimeModal(
             type: 'button',
             'aria-pressed': String(on),
           },
-          min === 0 ? '关闭' : min + ' 分',
+          min === 0 ? '不提醒' : '剩 ' + min + ' 分钟',
         );
         onTap(btn, () => {
           ctx.audio.play('tap');
@@ -292,7 +292,7 @@ export function openPlaytimeModal(
       'div',
       { class: 'sc-pt-prefs' },
       gateToggle,
-      h('div', { class: 'sc-pt-warn-box' }, h('span', { class: 'sc-pt-warn-label dim' }, '结算提醒'), warnRow),
+      h('div', { class: 'sc-pt-warn-box' }, h('span', { class: 'sc-pt-warn-label dim' }, '快到点提前提醒'), warnRow),
     );
 
     const doneBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '完成');
@@ -305,12 +305,12 @@ export function openPlaytimeModal(
       h(
         'div',
         { class: 'sc-pt-head' },
-        h('div', { class: 'sc-pt-title cn-strong' }, icon('clock', 36), '护眼游玩限时'),
+        h('div', { class: 'sc-pt-title cn-strong' }, icon('clock', 36), '护眼限时'),
         doneBtn,
       ),
     );
     modal.appendChild(statusBar);
-    modal.appendChild(h('div', { class: 'sc-pt-label cn-strong' }, '每日对战上限（自定义 1～180 分钟）'));
+    modal.appendChild(h('div', { class: 'sc-pt-label cn-strong' }, '每日游玩上限（可设 1～180 分钟）'));
     modal.appendChild(grid);
     modal.appendChild(customRow);
     if (st.enabled) {

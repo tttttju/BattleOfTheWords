@@ -2,12 +2,12 @@ import { POETS } from '../../poets/catalog';
 import type { BattleEvent, CharacterId, PlayerState } from '../types';
 
 export const HERO_TRAITS: Partial<Record<CharacterId, string>> = {
-  blaze: '每三连击加 65 伤害', frost: '每三连击获 80 冰盾',
-  volt: '每两连击多攒 1 珠', titan: '首次受伤满 220 减 180',
-  sprout: '每两连击回 55 血', nova: '满气后可多存 2 珠',
-  tide: '每答对三题加 55 伤害', breeze: '首次失误保留连击',
-  dune: '挡住攻击后下次加 120', ink: '每答对四题追加半招',
-  chime: '大招额外造成 50 伤害', luna: '半血及以下多攒 1 珠',
+  blaze: '每 3 连对多打 65 伤害', frost: '每 3 连对得 80 冰罩',
+  volt: '每 2 连对多加 1 格能量', titan: '首次受重击少掉 180 血',
+  sprout: '每 2 连对回 55 血', nova: '能量满后可多存 2 格',
+  tide: '每答对 3 题多打 55 伤害', breeze: '首次答错保留连对',
+  dune: '挡住攻击后下次多打 120', ink: '每答对 4 题多打一半伤害',
+  chime: '大招额外多打 50 伤害', luna: '血量不到一半多加 1 格能量',
 };
 // 瑞兽和深海奇兵沿用已验证的天赋规则，经典模式不创建天赋。
 export const BEAST_TALENTS: Partial<Record<CharacterId, CharacterId>> = {
@@ -37,7 +37,7 @@ const TALENT_MAP: Partial<Record<CharacterId, CharacterId>> = { ...BEAST_TALENTS
 export const PIERCE = 80;
 export const trait = (hero: CharacterId) => {
   const resolved = TALENT_MAP[hero] ?? hero;
-  return resolved === 'xiezhi' ? '破盾额外消耗 ' + PIERCE + ' 护盾' : HERO_TRAITS[resolved] || '每答对三题加 55 伤害';
+  return resolved === 'xiezhi' ? '打护罩多扣 ' + PIERCE + ' 点' : HERO_TRAITS[resolved] || '每答对 3 题多打 55 伤害';
 };
 export const GUARD_MS = 8000;
 export const GUARD_HP = 420;
@@ -58,7 +58,7 @@ export function loseCombo(p: PlayerState, events: BattleEvent[]) {
   const t = p.talent;
   if (t && t.hero === 'breeze' && !t.used && p.combo > 0) {
     t.used = true;
-    trigger(p, events, '风行 · 连击保留');
+    trigger(p, events, '风行 · 连对保留');
   } else p.combo = 0;
 }
 
@@ -72,7 +72,7 @@ export function strikeBonus(p: PlayerState, base: number, boosted: boolean, even
   switch (t.hero) {
     case 'blaze': if (third) damage = 65; break;
     case 'frost':
-      if (third && !t.ice) { t.ice = 80; trigger(p, events, '冰盾 +80'); }
+      if (third && !t.ice) { t.ice = 80; trigger(p, events, '冰罩 +80'); }
       break;
     case 'volt': if (second) charge = 1; break;
     case 'sprout':
@@ -85,7 +85,7 @@ export function strikeBonus(p: PlayerState, base: number, boosted: boolean, even
     case 'nova':
       if (!boosted && p.superReady && t.reserve < 2) {
         t.reserve++;
-        trigger(p, events, '星珠 +' + t.reserve);
+        trigger(p, events, '多存能量 +' + t.reserve);
       }
       break;
     case 'tide': if (p.correct % 3 === 0) damage = 55; break;
@@ -96,8 +96,8 @@ export function strikeBonus(p: PlayerState, base: number, boosted: boolean, even
       break;
     case 'luna': if (p.hp * 2 <= p.maxHp) charge = 1; break;
   }
-  if (damage) trigger(p, events, '追击 +' + damage);
-  if (charge && !boosted && !p.superReady) trigger(p, events, '充能 +1');
+  if (damage) trigger(p, events, '多打 +' + damage);
+  if (charge && !boosted && !p.superReady) trigger(p, events, '能量 +1');
   return { damage, charge };
 }
 
@@ -110,7 +110,7 @@ export function absorb(p: PlayerState, incoming: number, now: number, events: Ba
     const frost = Math.min(t.ice, PIERCE - barrier);
     t.barrier -= barrier;
     t.ice -= frost;
-    if (barrier + frost) trigger(attacker, events, '破盾 ' + (barrier + frost));
+    if (barrier + frost) trigger(attacker, events, '破罩 ' + (barrier + frost));
   }
   const block = now < t.until ? Math.min(t.barrier, incoming) : 0;
   t.barrier -= block;

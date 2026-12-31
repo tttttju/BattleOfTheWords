@@ -54,7 +54,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
     panel.appendChild(h('div', { class: 'gg-row' },
       decorateBackButton(button('返回', () => { stopAll(); book.remove(); })),
       h('strong', null, '英雄图鉴　', FREE_IDS.length + info.owned, ' / ', FREE_IDS.length + GUARDIANS.length),
-      h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀')));
+      h('span', null, profileName(key), ' · ', info.rank, '　', score, ' 荣耀分')));
     const page = seriesPage(series.length, group);
     function turn(team: number) {
       stopAll();
@@ -74,7 +74,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       b.appendChild(h('img', { src: characterFor(hero.id).portrait, style: portraitStyle(hero.id), alt: '', class: locked ? 'gg-shadow' : '' }));
       if (hero.id === 'pixiu') paintPixiu(b.querySelector('img')!, pixiuLevel(key));
       b.appendChild(h('span', null, hero.name, 'pinyin' in hero ? h('small', null, hero.pinyin) : null, h('small', null, locked ?
-        '还差 ' + (hero.score-score) + ' 分' : score < hero.score ? '课堂体验' : '已拥有')));
+        '还差 ' + (hero.score-score) + ' 荣耀分' : score < hero.score ? '临时体验' : '已拥有')));
       return b;
     })));
     panel.appendChild(stage);
@@ -130,10 +130,10 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       }
       draw();
     }
-    const change = button('看觉醒', () => {
+    const change = button('看变身', () => {
       armor = !armor;
       showPose(armor ? awakened(g.id)! : ch.idle);
-      change.textContent = armor ? '看原貌' : '看觉醒';
+      change.textContent = armor ? '看平时' : '看变身';
     });
     controls.appendChild(change);
     controls.appendChild(button('听名字', () => speakName(g.id, ctx.settings.muted || ctx.settings.charVoice === false)));
@@ -149,7 +149,7 @@ export function heroBook(root: HTMLElement, ctx: AppContext, key: string, start 
       tryIt.textContent = '明天再练';
     }
     controls.appendChild(tryIt);
-    if (select && canUse) controls.appendChild(button(score >= g.score ? '选我出战' : '课堂体验',
+    if (select && canUse) controls.appendChild(button(score >= g.score ? '选我出战' : '临时体验',
       () => { stopAll(); book.remove(); select(g.id); }, 'gg-on'));
   }
   browse(start);
@@ -162,7 +162,7 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
     return;
   }
   const queue: { side: PlayerId; hero: typeof GUARDIANS[number] }[] = [];
-  const layer = h('section', { class: 'gg-mask', role: 'dialog', 'aria-label': '荣耀积分' });
+  const layer = h('section', { class: 'gg-mask', role: 'dialog', 'aria-label': '荣耀分' });
   const cards = h('div', { class: 'gg-row' });
   const close = () => layer.remove();
   const equipped = { ...battle.chars };
@@ -170,10 +170,10 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
     const launch = () => ctx.go('battle', { ...battle, chars: equipped, defender: undefined });
     if (!getPlaytimeStatus().locked) return launch();
     close();
-    openRestLockModal(root, ctx, { onUnlocked: launch, restLabel: '好的，回主页', onRest: () => ctx.go('home') });
+    openRestLockModal(root, ctx, { onUnlocked: launch, restLabel: '好的，回大厅', onRest: () => ctx.go('home') });
   };
   const footer = h('div', { class: 'gg-row' });
-  const panel = h('div', { class: 'gg-panel' }, h('strong', null, '本局荣耀'), cards, footer);
+  const panel = h('div', { class: 'gg-panel' }, h('strong', null, '本局荣耀分'), cards, footer);
   layer.appendChild(panel);
   for (const side of sides) {
     const gain = rewards.players[side]!.glory!;
@@ -185,7 +185,7 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
       h('strong', null, profileName(key), ' · ', info.rank),
       h('p', null, gain.items.join('　')),
       h('p', null, '星火 +', rewards.players[side]!.sparksGained, '　宝箱 +', rewards.players[side]!.chestsGained),
-      h('strong', null, before, ' → ', total, '　+', total-before),
+      h('strong', null, '荣耀分 ', before, ' → ', total, '（+', total-before, '）'),
       h('div', { class: 'gg-meter' }, bar),
       info.goal ? total + ' / ' + info.goal + '　' : '', info.hint);
     cards.appendChild(card);
@@ -198,14 +198,14 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
       heroBook(root, ctx, key, GUARDIANS.indexOf(heroes[0] ?? info.next ?? GUARDIANS[GUARDIANS.length-1]), pick));
     card.appendChild(h('div', { class: 'gg-row' }, choice));
   }
-  footer.appendChild(button('看战报', close));
+  footer.appendChild(button('看成绩单', close));
   if (rewards.saved === false) footer.appendChild(h('strong', null, '本次进度未保存'));
   else footer.appendChild(button('立即出战', fight, 'gg-on'));
   const summary = sides.map(side => {
     const gain = rewards.players[side]!.glory!;
     return side.toUpperCase() + ' +' + (gain.total - gain.before);
   });
-  const review = button('荣耀积分　' + summary.join('　'), () => root.appendChild(layer));
+  const review = button('荣耀分　' + summary.join('　'), () => root.appendChild(layer));
   root.querySelector('.ul-result-bar')?.appendChild(review);
   const chips = root.querySelector('.ul-result-chips');
   if (chips && !root.querySelector('.sc-result-band')) panel.insertBefore(chips, footer); // V09：奖励带存在时收获条留在带内
@@ -217,7 +217,7 @@ export function gloryResult(root: HTMLElement, ctx: AppContext, battle: BattlePa
     if (!next) return;
     const { side, hero } = next;
     const key = profileKey(battle, side);
-    summonScene(root, layer, ctx, key, hero, i+1 === queue.length ? '看积分' : '下一位',
+    summonScene(root, layer, ctx, key, hero, i+1 === queue.length ? '看荣耀分' : '下一位',
       () => summon(i+1), () => { equipped[side] = hero.id; fight(); });
   }
   summon(0);

@@ -1,8 +1,10 @@
 // 教师成绩表：唯一带真实姓名的导出，按 玩家 × 题包 汇总局数、正确率、反应时与错题。
 import { loadCurrentUser } from '../platform/user';
-import { loadMatchLogs, type MatchLog } from './match-log';
+import { loadMatchLogs, packIdFor, type MatchLog } from './match-log';
 import { loadMastery, MASTERED_BOX } from '../learning/mastery';
-import { loadRoster, loadSettings } from '../platform/storage';
+import { loadLists, loadRoster, loadSettings } from '../platform/storage';
+import { choicePackById, choicePacksForSubject } from '../../data/choice-packs';
+import { CHOICE_SUBJECTS } from '../types';
 import { ensureInstall, pidForName } from './install';
 import { buildZip } from '../platform/zip';
 
@@ -15,7 +17,7 @@ export interface TeacherCsvResult {
   zipBytes: Uint8Array;
 }
 
-const CSV_HEADER = ['玩家', '题包', '局数', '答题数', '正确率', '平均反应时(ms)', '新掌握数', '待复习数', 'Top错题'];
+const CSV_HEADER = ['学生姓名', '词表/题库', '练习局数', '答题数', '正确率', '平均用时(秒)', '新掌握数', '待复习数', '常错题'];
 
 interface Row {
   name: string;
@@ -103,17 +105,81 @@ function knownNames(now: number): { nameByPid: Record<string, string>; pids: Rec
   return { nameByPid, pids };
 }
 
-function rowsToCsv(list: Row[]): string {
+function buildPackLabelMap(): Record<string, string> {
+  const map: Record<string, string> = {};
+  try {
+    const lists = loadLists();
+    for (let i = 0; i < lists.length; i++) {
+      map[lists[i].id] = lists[i].name;
+      map[packIdFor(lists[i].id)] = lists[i].name;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    for (let s = 0; s < CHOICE_SUBJECTS.length; s++) {
+      const packs = choicePacksForSubject(CHOICE_SUBJECTS[s]);
+      for (let i = 0; i < packs.length; i++) {
+        map[packs[i].id] = packs[i].name;
+        map[packIdFor(packs[i].id)] = packs[i].name;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return map;
+}
+
+function formatPackLabel(rawPacks: readonly string[] | undefined, packLabels?: Record<string, string>): string {
+  if (!rawPacks || !rawPacks.length) return '未命名';
+  const names: string[] = [];
+  for (let i = 0; i < rawPacks.length; i++) {
+    const id = rawPacks[i];
+    if (packLabels && packLabels[id]) {
+      names.push(packLabels[id]);
+    } else {
+      const cp = choicePackById(id);
+      if (cp) names.push(cp.name);
+      else if (id.indexOf('h:') === 0) names.push('自建词表/题库');
+      else names.push(id);
+    }
+  }
+  return names.join(' + ');
+}
+
+function buildQuestionLabels(mastery: ReturnType<typeof loadMastery>): Record<string, string> {
+  const labels: Record<string, string> = {};
+  const playerNames = Object.keys(mastery.players || {});
+  for (let i = 0; i < playerNames.length; i++) {
+    const items = mastery.players[playerNames[i]]?.items || {};
+    const keys = Object.keys(items);
+    for (let j = 0; j < keys.length; j++) {
+      const item = items[keys[j]];
+      if (!item) continue;
+      if (item.e && item.e.prompt) labels[keys[j]] = item.e.prompt;
+      else if (item.en) labels[keys[j]] = item.en;
+    }
+  }
+  return labels;
+}
+
+function formatQuestionKey(key: string, qLabels: Record<string, string>): string {
+  if (qLabels[key]) return qLabels[key];
+  if (key.indexOf('w:') === 0 || key.indexOf('c:') === 0) return key.slice(2);
+  return key;
+}
+
+function rowsToCsv(list: Row[], qLabels: Record<string, string>): string {
   const lines = [CSV_HEADER.map(csvCell).join(',')];
   for (let i = 0; i < list.length; i++) {
     const r = list[i];
     const accuracy = r.answered > 0 ? Math.round((r.correct / r.answered) * 1000) / 10 + '%' : '';
-    const avgRt = r.rtCount > 0 ? String(Math.round(r.rtSum / r.rtCount)) : '';
+    const avgRt = r.rtCount > 0 ? (r.rtSum / r.rtCount / 1000).toFixed(1) : '';
     const missed = Object.keys(r.missed)
       .map(key => ({ key, n: r.missed[key] }))
       .sort((a, b) => b.n - a.n || (a.key < b.key ? -1 : 1))
       .slice(0, 3)
-      .map(m => m.key + '×' + m.n)
+      .map(m => formatQuestionKey(m.key, qLabels) + '×' + m.n)
       .join('; ');
     const cells = [
       r.name, r.pack, String(r.games), String(r.answered), accuracy, avgRt,
@@ -131,17 +197,19 @@ export function buildTeacherCsvData(input: {
   mastery: ReturnType<typeof loadMastery>;
   nameByPid: Record<string, string>;
   pids: Record<string, string>;
+  packLabels?: Record<string, string>;
 }): { csv: string; rows: number; names: string[]; byPack: { pack: string; csv: string }[] } {
   const cut = cutoffMs(input.now, input.days);
   const rows: Record<string, Row> = {};
   const keyToPack: Record<string, string> = {};
   const namesSeen = new Set<string>();
+  const qLabels = buildQuestionLabels(input.mastery);
 
   for (let i = 0; i < input.matches.length; i++) {
     const m = input.matches[i];
     if (cut !== null && m.at < cut) continue;
     if (m.cfg && m.cfg.trial) continue;
-    const pack = m.cfg.packs && m.cfg.packs.length ? m.cfg.packs.join('+') : '未命名';
+    const pack = formatPackLabel(m.cfg.packs, input.packLabels);
     const answers = Array.isArray(m.answers) ? m.answers : [];
     const sides: { side: number; name: string }[] = [];
     for (let side = 0; side < 2; side++) {
@@ -213,21 +281,21 @@ export function buildTeacherCsvData(input: {
   }
   const byPack = packNames.map(pack => ({
     pack,
-    csv: rowsToCsv(list.filter(r => r.pack === pack)),
+    csv: rowsToCsv(list.filter(r => r.pack === pack), qLabels),
   }));
-  return { csv: rowsToCsv(list), rows: list.length, names: Array.from(namesSeen).sort(), byPack };
+  return { csv: rowsToCsv(list, qLabels), rows: list.length, names: Array.from(namesSeen).sort(), byPack };
 }
 
 function safePackName(pack: string, index: number): string {
-  const clean = pack.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'misc';
-  return `题包-${index + 1}-${clean}.csv`;
+  const clean = pack.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || '其他';
+  return `题库-${index + 1}-${clean}.csv`;
 }
 
 export async function buildTeacherCsv(now = Date.now(), days = 0): Promise<TeacherCsvResult> {
   const matches = await loadMatchLogs();
   const mastery = loadMastery();
   const { nameByPid, pids } = knownNames(now);
-  const built = buildTeacherCsvData({ now, days, matches, mastery, nameByPid, pids });
+  const built = buildTeacherCsvData({ now, days, matches, mastery, nameByPid, pids, packLabels: buildPackLabelMap() });
   const date = dateLabel(now);
   const filename = `星火学院-教师成绩表-${date}.csv`;
   const zipFilename = `星火学院-教师成绩表-${date}.zip`;

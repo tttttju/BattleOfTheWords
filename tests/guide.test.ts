@@ -24,7 +24,7 @@ describe('新手指引同步', () => {
     }
     const setup = JSON.stringify(LESSONS.setup);
     expect(setup).toContain('认头像、看名字');
-    expect(setup).toContain('点「自定义」选小猫糖糖');
+    expect(setup).toContain('点「更多角色」选小猫奶糖');
     expect(setup).toContain('朗读时音乐和音效会变轻');
     for (const name of [...Object.values(QUESTION_LABELS), ...Object.values(SUBJECT_LABELS), ...Object.values(PLAY_LABELS)]) {
       expect(setup).toContain(name);
@@ -34,7 +34,7 @@ describe('新手指引同步', () => {
   it('每日修炼跟随真实目标，指引纠正不写入正式档案', () => {
     expect(SCREEN_GUIDE.daily).toBe('daily');
     expect(LESSONS.daily.steps.join('')).toContain(DAILY_GOAL + ' 道不同');
-    expect(LESSONS.daily.steps.join('')).toContain(MASTERED_BOX + ' 档');
+    expect(LESSONS.daily.steps.join('')).toContain(MASTERED_BOX + ' 颗星火能量');
     const before = readKey('wordarena.mastery.v1');
     const { answer, q, item } = createStarPractice();
     expect(answer((q.answerIndex + 1) % 4)).toBe('dim');
@@ -87,10 +87,10 @@ describe('新手指引同步', () => {
     expect(text).toContain('深海奇兵');
     expect(text).toContain('涂色卡');
     expect(text).toContain(COLOR_LEVELS.join('、'));
-    expect(text).toContain('小猫糖糖');
+    expect(text).toContain('小猫奶糖');
     expect(text).toContain(MAX_LEVEL + '级十二星盘');
     for (const r of REWARDS) expect(text).toContain(r.level + '级' + r.kind);
-    expect(text).toContain(XP_PER_LEVEL + ' 点升一级');
+    expect(text).toContain('每答对 ' + XP_PER_LEVEL + ' 题升一级');
     expect(text).toContain(MAX_LEVEL + ' 级');
     expect(text).toContain(TROPHIES.length + ' 座奖杯');
     expect(text).toContain('徽章');
@@ -106,8 +106,8 @@ describe('新手指引同步', () => {
     expect(text).toContain('重新开始');
     expect(text).toContain('营地回信');
     expect(text).toContain('想一想');
-    expect(text).toContain('学习观察');
-    expect(text).toContain('找物件');
+    expect(text).toContain('伴玩记录');
+    expect(text).toContain('这里有什么');
     expect(text).toContain('护眼');
     expect(text).toContain(CAMP_LIMITS.boatSlots + ' 格');
     expect(text).toContain(CAMP_LIMITS.basketSlots + ' 格');
@@ -163,8 +163,8 @@ describe('新手指引同步', () => {
     expect(setup).toContain('游客');
     expect(setup).toContain('切换');
     expect(setup).toContain('继续今日修炼');
-    expect(LESSONS.review.steps.join('')).toContain('错因');
-    expect(LESSONS.review.steps.join('')).toContain('变式');
+    expect(LESSONS.review.steps.join('')).toContain('错题');
+    expect(LESSONS.review.steps.join('')).toContain('同类题');
     expect(LESSONS.teacher.steps.join('')).toContain('已经稳固');
     expect(LESSONS.teacher.steps.join('')).toContain('明天做什么');
   });

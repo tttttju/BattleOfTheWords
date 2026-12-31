@@ -80,7 +80,7 @@ it('全部 64 位已发布英雄均有显式进阶天赋配置且文案与内核
     expect(validArchetypes.has(resolved), `${id} 映射的天赋 ${resolved} 无效`).toBe(true);
     expect(trait(id)).toBeTruthy();
   }
-  expect(trait('bo')).toContain('破盾');
+  expect(trait('bo')).toContain('护罩');
   expect(createTalent('wukong').hero).toBe('blaze');
   expect(createTalent('vermilion').hero).toBe('luna');
   expect(createTalent('basalt').hero).toBe('frost');

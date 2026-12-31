@@ -38,10 +38,10 @@ export function openRenderModal(root: HTMLElement, ctx: AppContext): () => void 
       })(RENDER_MODES[i]);
     }
     statusLine.textContent = current === '2d'
-      ? '当前：2D 精灵 · 对局使用现有姿势图'
+      ? '当前：平面画风（2D） · 画面轻快省电'
       : kind === 'webgl'
-        ? `当前：${RENDER_MODE_LABELS[current]} · 3D 舞台已就绪（已有 3D 模型的角色立体显示，其余继续用精灵）`
-        : `当前：${RENDER_MODE_LABELS[current]} · 设备不支持 3D，对局使用 2D 精灵`;
+        ? `当前：${RENDER_MODE_LABELS[current]} · 已启用立体舞台（暂未做立体造型的英雄仍以平面画风出场）`
+        : `当前：${RENDER_MODE_LABELS[current]} · 本设备暂不支持立体画风，已自动使用平面画风`;
   };
 
   onTap(closeBtn, () => {
@@ -57,7 +57,7 @@ export function openRenderModal(root: HTMLElement, ctx: AppContext): () => void 
       closeBtn),
     optionRow,
     statusLine,
-    h('div', { class: 'sc-render-tip dim' }, '两种风格随时可切换，积分、解锁和存档都一样。低特效模式下仍保留 3D，只减少光效与绒毛。'),
+    h('div', { class: 'sc-render-tip dim' }, '随时可以切换画风，积分、解锁和进度完全不受影响。开启省电流畅模式后，仍可保留立体画风，只会减少多余光效。'),
   ));
   root.appendChild(mask);
   render();

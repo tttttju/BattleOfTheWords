@@ -9,5 +9,5 @@ export function tierBadge(tier: QuestionTier, extraClass = ''): HTMLElement | nu
 
 export function gradBadge(graduated: boolean): HTMLElement | null {
   if (!graduated) return null;
-  return h('span', { class: 'sc-grad-badge' }, '已精通');
+  return h('span', { class: 'sc-grad-badge' }, '已掌握');
 }

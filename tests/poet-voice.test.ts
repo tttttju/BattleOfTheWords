@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { POETS } from '../src/poets/catalog';
 
 // 诗人专属预录配音运行时门禁：16 条内嵌 mp3 直接 <audio> 播放，完整版与精简版一致；
@@ -53,6 +53,13 @@ function playingCount() {
 
 describe('诗人专属预录配音运行时（完整版与精简版）', () => {
   let synth: ReturnType<typeof installGlobals>;
+  let cachedCharVoice: typeof import('../src/audio/char-voice');
+  let cachedLiteVoice: typeof import('../src/audio/char-voice.lite');
+  beforeAll(async () => {
+    // 224 条角色语音资产首次 import.meta.glob 加载较慢，在测试前预热避免触发 5s 默认超时。
+    cachedCharVoice = await import('../src/audio/char-voice');
+    cachedLiteVoice = await import('../src/audio/char-voice.lite');
+  }, 30000);
   beforeEach(() => {
     FakeAudio.instances = [];
     synth = installGlobals();
@@ -100,7 +107,7 @@ describe('诗人专属预录配音运行时（完整版与精简版）', () => {
   });
 
   it('完整版 char-voice：诗人 name/end 走预录 mp3，与老角色 mp3 互斥、缺文件语义清晰', async () => {
-    const v = await import('../src/audio/char-voice');
+    const v = cachedCharVoice || await import('../src/audio/char-voice');
     for (const p of POETS) {
       expect(v.hasVoice(p.id, 'name')).toBe(true);
       expect(v.hasVoice(p.id, 'end')).toBe(true);
@@ -123,7 +130,7 @@ describe('诗人专属预录配音运行时（完整版与精简版）', () => {
   });
 
   it('精简版 char-voice.lite：诗人 16 句同样内嵌播 mp3，非诗人仍走本机 speechSynthesis 兜底', async () => {
-    const lite = await import('../src/audio/char-voice.lite');
+    const lite = cachedLiteVoice || await import('../src/audio/char-voice.lite');
     for (const p of POETS) {
       expect(lite.hasVoice(p.id, 'name')).toBe(true);
       expect(lite.hasVoice(p.id, 'end')).toBe(true);

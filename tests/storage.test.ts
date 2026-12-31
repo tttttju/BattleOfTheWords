@@ -241,7 +241,7 @@ describe('storage', () => {
     const r = importListsJson('{not json');
     expect(r.added).toBe(0);
     expect(r.skipped).toBe(0);
-    expect(r.error).toBe('词表数据不是有效的 JSON');
+    expect(r.error).toBe('这份词表文件格式不对，请确认是从星火学院导出的词表文件');
   });
 
   it('ignores saving and deleting builtin lists', () => {

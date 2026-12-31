@@ -25,6 +25,8 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
   if (old && old.parentNode) old.parentNode.removeChild(old);
 
   let tab: Tab = 'missed';
+  let clearConfirm = false;
+  let clearTimer = 0;
   const statusLine = h('div', { class: 'sc-sound-status' }, '');
   const body = h('div', { class: 'sc-hist-body' });
   const tabMissed = h('button', { class: 'chip on', type: 'button' }, '高频易错词');
@@ -34,8 +36,9 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
   const clearBtn = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '清空错词与战绩');
   const closeBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '完成');
 
-  const mask = h('div', { class: 'modal-mask sc-hist-mask', role: 'dialog', 'aria-label': '错词榜与战绩' });
+  const mask = h('div', { class: 'modal-mask sc-hist-mask', role: 'dialog', 'aria-label': '战绩与进度' });
   const close = () => {
+    window.clearTimeout(clearTimer);
     stopSpeaking();
     if (mask.parentNode) mask.parentNode.removeChild(mask);
   };
@@ -64,7 +67,7 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
           const card = h(
             'div',
             { class: 'sc-hist-word' + (speakable ? ' is-speak' : ''), title: speakable ? '点击朗读英文' : undefined },
-            h('span', { class: 'sc-hist-rank display' + rankClass }, '#' + (idx + 1)),
+            h('span', { class: 'sc-hist-rank display' + rankClass }, String(idx + 1)),
             h(
               'div',
               { class: 'sc-hist-wcopy' },
@@ -118,24 +121,17 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
       let answered = 0;
       let dueAsked = 0;
       let dueRight = 0;
-      let fair = 0;
-      let weakWins = 0;
       for (let i = 0; i < sessions.length; i++) {
         const s = sessions[i];
         answered += s.answered[0] + s.answered[1];
         dueAsked += s.dueAsked[0] + s.dueAsked[1];
         dueRight += s.dueRight[0] + s.dueRight[1];
-        if (s.fair && s.weak && s.winner) {
-          fair += 1;
-          if (s.winner === s.weak) weakWins += 1;
-        }
       }
       const avg = sessions.length ? (answered / sessions.length).toFixed(1) : '—';
       const reviewRate = dueAsked ? fmtPct(dueRight / dueAsked) : '—';
-      const weakRate = fair ? fmtPct(weakWins / fair) : '—';
       body.appendChild(
         h('div', { class: 'sc-progress-metrics dim' },
-          '每局平均答题 ' + avg + ' · 复习正确率 ' + reviewRate + ' · 公平局较弱方胜率 ' + weakRate),
+          '每局平均答题 ' + avg + ' 题 · 复习正确率 ' + reviewRate),
       );
       return;
     }
@@ -163,7 +159,7 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
             h('span', { class: 'sc-hist-player' }, m.p2Name + ' ' + fmtPct(m.p2Accuracy)),
           ),
           h('div', { class: 'sc-hist-rwin' }, h('span', { class: winClass }, winText)),
-          h('div', { class: 'sc-hist-rmeta dim' }, fmtDur(m.durationMs) + ' · 错 ' + m.missedCount + ' 词'),
+          h('div', { class: 'sc-hist-rmeta dim' }, fmtDur(m.durationMs) + ' · 错 ' + m.missedCount + ' 题'),
         ),
       );
     }
@@ -196,7 +192,7 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
     const now = Date.now();
     saveList({
       id: uid('wl-'),
-      name: '高频易错词 Top ' + words.length,
+      name: '高频易错词（' + words.length + ' 词）',
       grade: '其他',
       unit: '错词榜',
       words,
@@ -204,10 +200,24 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
       createdAt: now,
       updatedAt: now,
     });
-    statusLine.textContent = '已存入词表「高频易错词 Top ' + words.length + '」';
+    statusLine.textContent = '已存入词表「高频易错词（' + words.length + ' 词）」';
   });
   onTap(clearBtn, () => {
     ctx.audio.play('tap');
+    if (!clearConfirm) {
+      clearConfirm = true;
+      clearBtn.textContent = '再点一次确认清空';
+      statusLine.textContent = '再点一次将清空错词榜与近期战绩（不影响学习进度）';
+      window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        clearConfirm = false;
+        clearBtn.textContent = '清空错词与战绩';
+      }, 4000);
+      return;
+    }
+    window.clearTimeout(clearTimer);
+    clearConfirm = false;
+    clearBtn.textContent = '清空错词与战绩';
     clearBattleHistory();
     statusLine.textContent = '已清空全部错词与战绩记录';
     render();
@@ -223,7 +233,7 @@ export function openHistoryModal(root: HTMLElement, ctx: AppContext): () => void
     h(
       'div',
       { class: 'sc-sound-head' },
-      h('div', { class: 'sc-sound-title cn-strong' }, '高频错词榜与战绩'),
+      h('div', { class: 'sc-sound-title cn-strong' }, '战绩与进度'),
       closeBtn,
     ),
     h(

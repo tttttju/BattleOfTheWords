@@ -27,9 +27,9 @@ export const CAMP_LIMITS = {
 export const CAMP_LOCATIONS: readonly { id: CampLocationId; name: string; blurb: string }[] = [
   { id: 'camp', name: '旧营地', blurb: '空帐篷、邮筒，还有一只总跟着人的松鼠。' },
   { id: 'lookout', name: '观景台', blurb: '白塔和三座小屋都在眼前，雾只遮住帐篷。' },
-  { id: 'shed', name: '修理棚', blurb: '检修台、两件备用品和一只空零件盒。' },
-  { id: 'dock', name: '芦苇码头', blurb: '一条小船系在木桩上，水线标尺贴着船舷。' },
-  { id: 'cable', name: '松树索站', blurb: '空篮挂在老松树上，摇柄连着滑轮。' },
+  { id: 'shed', name: '修理棚', blurb: '修灯台、两件好零件和一只空零件盒。' },
+  { id: 'dock', name: '芦苇码头', blurb: '一条小船系在木桩上，船边贴着刻度尺。' },
+  { id: 'cable', name: '松树吊篮站', blurb: '空篮挂在老松树上，手摇把连着滑轮。' },
   { id: 'island', name: '湖心营地', blurb: '三座小屋和一座大塔灯，是芽他们现在住的地方。' },
 ];
 
@@ -80,15 +80,15 @@ export const GOODS_ORDER: readonly GoodsId[] = ['stand', 'shade', 'box', 'flag',
 
 export const ORDERS: Record<OrderId, { title: string; goods: GoodsId[]; brief: string }> = {
   main: {
-    title: '主线运单', goods: ['stand', 'shade', 'box'],
+    title: '第一次送货', goods: ['stand', 'shade', 'box'],
     brief: '把灯座、灯罩和零件盒送到湖心营地。',
   },
   flag: {
-    title: '新委托 · 加一面旗', goods: ['stand', 'shade', 'box', 'flag'],
+    title: '新任务 · 加一面旗', goods: ['stand', 'shade', 'box', 'flag'],
     brief: '再带上一面小旗，多占 1 格。',
   },
   frame: {
-    title: '新委托 · 连体大灯', goods: ['frame', 'box'],
+    title: '新任务 · 连体大灯', goods: ['frame', 'box'],
     brief: '灯座和灯罩连好啦！再带上零件盒。',
   },
 };
@@ -215,7 +215,7 @@ export interface CampTransport {
 // 听读和图解只表示用过阅读辅助。是否独立推理需要现场观察。
 export const OBSERVATION_STEPS = ['team', 'lamp', 'firstDelivery', 'flag', 'frame', 'review'] as const;
 export type ObservationStep = typeof OBSERVATION_STEPS[number];
-export const ADULT_HELP = { none: '未介入', read: '照读', guide: '指路', answer: '代答', operate: '代操作' };
+export const ADULT_HELP = { none: '孩子自己做', read: '帮忙读了题', guide: '口头提醒过', answer: '帮说了答案', operate: '帮着点了屏幕' };
 export type AdultHelp = keyof typeof ADULT_HELP;
 
 function newStep() {

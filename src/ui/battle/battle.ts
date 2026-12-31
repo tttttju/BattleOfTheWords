@@ -187,11 +187,11 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     skipLabel, isAiP2 ? null : h('em', { class: 'bt-skip-key display' }, labels.skip));
   // 星火奇遇专属：灵感之眼 / 墨墨兔「划掉错项」按钮（热区 ≥90×90px 样式由 spark-run.css 保证）
   const eyeButton = params.config.sparkRun && !isAiP2
-    ? (h('button', { class: 'bt-spark-eye', type: 'button', hidden: true, disabled: true, title: '划掉 1 个错误选项' }, '排错 ×0') as HTMLButtonElement)
+    ? (h('button', { class: 'bt-spark-eye', type: 'button', hidden: true, disabled: true, title: '划掉 1 个错误选项' }, '去错 ×0') as HTMLButtonElement)
     : null;
-  // 合作局：队友已攒能量时，在答题区提示「答对就能合击」（单人闯关不显示）
+  // 合作局：队友已攒能量时，在答题区提示「答对就能联手」（单人闯关不显示）
   const comboHint = isCoop && !params.config.solo
-    ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能合击') as HTMLElement)
+    ? (h('span', { class: 'bt-coop-combo-hint cn-strong', hidden: true }, '答对就能联手') as HTMLElement)
     : null;
   const panel = h('section', { class: `bt-question-panel panel bt-panel-${player}${isAiP2 ? ' bt-panel-ai' : ''}` },
     h('i', { class: 'bt-desk-corner tl', 'aria-hidden': 'true' }),
@@ -203,12 +203,12 @@ function makePanel(player: PlayerId, char: CharacterDef, params: BattleParams, i
     params.config.forest !== undefined ? comboHint : null);
   const superKey = labels.super;
   // 合作局复用这颗圆钮做主动攻击「重击」：未满时暗淡显示战意进度，攒满亮起。
-  const rageText = isCoop ? h('small', null, `战意 0/${COOP_RAGE_MAX}`) : null;
+  const rageText = isCoop ? h('small', null, `蓄力 0/${COOP_RAGE_MAX}`) : null;
   const superButton = h(
     'button',
     { class: `bt-super-button bt-super-${player}${isCoop ? ' bt-coop-smash' : ''}${isAiP2 ? ' bt-passive' : ''}`, type: 'button', disabled: true, 'aria-keyshortcuts': isAiP2 ? undefined : superKey },
     h('span', { class: 'bt-super-ring', 'aria-hidden': 'true' }),
-    h('span', { class: 'bt-super-main' }, icon('bolt', 28), isCoop ? '重击' : params.config.heroes ? '爆发' : '大招'),
+    h('span', { class: 'bt-super-main' }, icon('bolt', 28), isCoop ? '重击' : '大招'),
     rageText || h('small', null, moveName(params, char)),
     !isAiP2 ? h('em', { class: 'bt-super-key display' }, superKey) : null,
   );
@@ -321,23 +321,23 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
         sr.nodeKind === 'boss' && BOSS_TRAITS[sr.bossIndex]
           ? `${BOSS_TRAITS[sr.bossIndex].bossName}【${BOSS_TRAITS[sr.bossIndex].traitName}】${BOSS_TRAITS[sr.bossIndex].hint}`
           : sr.nodeKind === 'chest'
-            ? '黄金宝箱怪 · 零反击，限时答对赢取额外星火宝箱！'
+            ? '黄金宝箱怪 · 不会还手，限时答对赢取额外星火宝箱！'
             : sr.nodeKind === 'camp'
-              ? '星灵营地 · 通关全员满血并强化 1 张祝福至金色 ★2！'
-              : '星火前哨 · 通关立刻翻牌三选一领星火祝福！',
-        sr.blessings.length ? '祝福：' + sr.blessings.map(b => `${BLESSING_BY_ID[b.id]?.name || b.id}${b.tier === 2 ? '★2' : ''}`).join(' / ') : '',
+              ? '星灵营地 · 过关全员回满血，还能把 1 张祝福升成金色！'
+              : '星火前哨 · 过关立刻三选一领星火祝福！',
+        sr.blessings.length ? '祝福：' + sr.blessings.map(b => `${BLESSING_BY_ID[b.id]?.name || b.id}${b.tier === 2 ? '·金' : ''}`).join(' / ') : '',
       ].filter(Boolean).join('　·　')
     : stage ? stage.name + '　·　' + stage.goal + '　★ ' + stage.challenge : params.config.dragon
-    ? '聚能 → 破盾 → 蓄力 → 合击　·　先完成就能支援队友，答对回血并打断巨龙'
-    : params.config.heroes ? `满能量三选一　·　爆发立即出招　·　强化 ${params.config.boostQuestions} 次普攻 ×${params.config.boostMultiplier}　·　守护 ${GUARD_MS/1000} 秒挡 ${GUARD_HP} 伤害`
+    ? '亮星 → 破盾 → 蓄力 → 合击　·　先完成就能支援队友，答对回血并拦住巨龙'
+    : params.config.heroes ? `能量满三选一　·　大招立即出招　·　强化 ${params.config.boostQuestions} 题攻击变强　·　守护 ${GUARD_MS/1000} 秒挡 ${GUARD_HP} 伤`
     : isCoop
-    ? `击败目标 ${targetHits} 击 · 答对打 1 击 · 合击再打 1 击 · 连对 ${COOP_RAGE_MAX} 题可重击打 ${COOP_SMASH_HITS} 击 · 答错被反击 · 重击打断蓄力`
+    ? `目标 ${targetHits} 下 · 答对打 1 下 · 联手再打 1 下 · 连对 ${COOP_RAGE_MAX} 题可重击打 ${COOP_SMASH_HITS} 下 · 答错被反击 · 重击打断偷袭`
     : [
         `连对伤害 ${params.config.damageLadder.join(' → ')}`,
         `答错给对方回血 ${params.config.wrongHeal}`,
         `答对 ${params.config.superCharge} 题自动放大招`,
-        (params.config.victimChargeEvery ?? 0) > 0 ? `受击 ${params.config.victimChargeEvery} 次也攒 1 珠` : '',
-        (params.config.redHpRatio ?? 0) > 0 ? `红血大招 ${params.config.redSuperDamage ?? 400}` : '',
+        (params.config.victimChargeEvery ?? 0) > 0 ? `被打 ${params.config.victimChargeEvery} 次也加 1 格能量` : '',
+        (params.config.redHpRatio ?? 0) > 0 ? `血少大招 ${params.config.redSuperDamage ?? 400}` : '',
       ].filter(Boolean).join(' · '));
   root.appendChild(background); root.appendChild(h('div', { class: 'bt-vignette' })); root.appendChild(arena); root.appendChild(tableLip);
   root.appendChild(h1.hud); root.appendChild(h2.hud); root.appendChild(center);
@@ -346,9 +346,9 @@ function buildUi(root: HTMLElement, params: BattleParams, isCoop: boolean, battl
       ...sr.blessings.map(b => {
         const def = BLESSING_BY_ID[b.id];
         return h('span', { class: `bt-spark-chip${b.tier === 2 ? ' is-gold' : ''}` },
-          def ? def.name : b.id, b.tier === 2 ? ' ★2' : '');
+          def ? def.name : b.id, b.tier === 2 ? ' · 金' : '');
       }),
-      sr.resonance ? h('span', { class: 'bt-spark-chip is-res' }, '✨ 流派共鸣') : null,
+      sr.resonance ? h('span', { class: 'bt-spark-chip is-res' }, '✨ 组合加成') : null,
     );
     root.appendChild(strip);
   }
@@ -594,12 +594,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
   }
   catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const homeBtn = backButton('返回主页', undefined, 'bt-engine-home');
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const friendlyMsg = /[\u4e00-\u9fa5]/.test(rawMsg) ? rawMsg : '当前题库可用题目不足，请返回重新选题。';
+    const homeBtn = backButton('回大厅', undefined, 'bt-engine-home');
     onTap(homeBtn, () => ctx.go('home'));
     ui.overlay.appendChild(h('div', { class: 'bt-engine-wait panel' },
-      h('strong', null, '对战引擎加载中'),
-      h('span', null, message),
+      h('strong', null, '题目还没准备好，暂时无法开始'),
+      h('span', null, friendlyMsg),
       homeBtn,
     ));
     return () => { disposed = true; ctx.audio.stopBgm(); };
@@ -681,7 +682,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player];
     const hasWrongAvailable = Boolean(q && view.options.some((o, idx) => idx !== q.answerIndex && !o.disabled && !o.classList.contains('sr-eliminated')));
     btn.hidden = left <= 0;
-    btn.textContent = `排错 ×${left}`;
+    btn.textContent = `去错 ×${left}`;
     btn.disabled = left <= 0 || view.locked || paused || !fighting() || !hasWrongAvailable;
   };
   const useSparkEye = (player: PlayerId): void => {
@@ -699,7 +700,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     optBtn.classList.add('sr-eliminated');
     eyeCharges[player] -= 1;
     syncEyeButton(player);
-    feedback(player, '灵感排错！划掉 1 个错项', 'correct');
+    feedback(player, '灵感之眼！帮你划掉 1 个错答案', 'correct');
     ctx.audio.play('select');
   };
   const lock = (player: PlayerId, value: boolean): void => {
@@ -769,7 +770,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const main = btn.querySelector('.bt-boost-main');
       if (main) main.textContent = '强化';
     }
-    if (left > 0) feedback(player, `强化 ×${multiplier} · 还剩 ${left} 题`, 'wrong');
+    if (left > 0) feedback(player, `攻击变强！还剩 ${left} 题`, 'wrong');
     else feedback(player, '强化结束', 'wrong');
     ctx.audio.play(left > 0 ? 'chargeReady' : 'tap');
   };
@@ -847,8 +848,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const retry = h('button', { class: 'btn btn-primary' }, '重试朗读');
     const text = h('button', { class: 'btn btn-ghost' }, '本局改用文字题');
     const mask = h('div', { class: 'modal-mask bt-pause-mask' },
-      h('section', { class: 'modal' }, h('h2', null, '英文朗读中断'),
-        h('p', null, '计时已暂停，请检查设备的英语语音。'), h('div', { class: 'actions' }, retry, text)));
+      h('section', { class: 'modal' }, h('h2', null, '没能读出英文声音'),
+        h('p', null, '计时已暂停。请看看音量是否打开，点「重试朗读」，也可以先改用文字题继续。'), h('div', { class: 'actions' }, retry, text)));
     ui.root.appendChild(mask);
     onTap(retry, () => {
       speechError = false;
@@ -1065,7 +1066,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       button.hidden = s.status !== 'fighting' || PLAYERS.some(id => s.players[id].phase === 'down');
       const ready = coop.fusionReady();
       button.disabled = !ready || s.hand === side;
-      const label = !ready ? '合体 ' + s.fusionCharge + '/' + FUSION_COST : s.hand === side ? '等队友' : '✋ 合体';
+      const label = !ready ? '击掌 ' + s.fusionCharge + '/' + FUSION_COST : s.hand === side ? '等队友' : '✋ 击掌';
       if (text.textContent !== label) text.textContent = label;
     }
     if (coop.state.chestLeft !== undefined) {
@@ -1099,7 +1100,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       view.panel.classList.toggle('bt-coop-down', st.phase === 'down');
       // 重击按钮：常显战意进度，满格且正在答题时才点亮可点。
       const smashNow = coopSmashReady(st) && st.phase === 'answering' && coop!.state.status === 'fighting' && !paused;
-      if (view.rageText) view.rageText.textContent = smashNow ? `打 ${COOP_SMASH_HITS} 击` : `战意 ${Math.min(st.rage, COOP_RAGE_MAX)}/${COOP_RAGE_MAX}`;
+      if (view.rageText) view.rageText.textContent = smashNow ? `打 ${COOP_SMASH_HITS} 下` : `蓄力 ${Math.min(st.rage, COOP_RAGE_MAX)}/${COOP_RAGE_MAX}`;
       view.superButton.disabled = !smashNow;
       view.superButton.classList.toggle('bt-ready', smashNow);
       view.superButton.classList.toggle('bt-coop-smash-on', !smashNow && st.rage > 0);
@@ -1240,7 +1241,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
       ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
       replay(ui.arena, 'bt-screen-shake');
-      if (e.shielded) feedback(target, `护盾挡下 · 剩 1 血`, 'wrong');
+      if (e.shielded) feedback(target, e.damage === 0 ? '护盾挡下全部伤害！' : '护盾保命 · 剩 1 血', 'wrong');
       else feedback(target, `${boss}反击 −${e.damage} 血`, 'wrong');
       if (e.enraged) ctx.audio.setBgmLayer('intense', world?.melody);
       ctx.audio.play(e.enraged ? 'hit3' : 'hit2');
@@ -1278,7 +1279,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
       ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
       replay(ui.arena, 'bt-screen-shake-heavy');
-      feedback(target, e.shielded ? '护盾挡下 · 剩 1 血' : `${boss}偷袭 −${e.damage} 血`, 'wrong');
+      feedback(target, e.shielded ? (e.damage === 0 ? '护盾挡下全部伤害！' : '护盾保命 · 剩 1 血') : `${boss}偷袭 −${e.damage} 血`, 'wrong');
       ctx.audio.play('hit3');
     }, Math.max(0, impactAt - now));
   };
@@ -1290,8 +1291,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     coopFx.schedule(() => {
       ui.root.classList.add('bt-coop-enrage');
       const banner = h('div', { class: 'bt-coop-enrage-call display' },
-        h('strong', null, boss + '狂暴'),
-        h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 击 · ${e.damage ? '偷袭加速！' : '一鼓作气！'}`));
+        h('strong', null, boss + '发怒啦！'),
+        h('span', { class: 'cn-strong' }, `还差 ${e.remaining} 下 · ${e.damage ? '偷袭加速！' : '一鼓作气！'}`));
       ui.effects.appendChild(banner); coopFx.schedule(() => banner.remove(), 1800);
       replay(ui.arena, 'bt-screen-shake-heavy');
       ctx.audio.play('chargeReady');
@@ -1434,7 +1435,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       h('div', { class: 'bt-super-copy' },
         h('span', null, from.toUpperCase() + ' · ' + c.nameZh),
         h('strong', null, moveName(params, c)),
-        enhanced ? h('em', { class: 'bt-super-tag' }, '红血超必杀') : null));
+        enhanced ? h('em', { class: 'bt-super-tag' }, '绝地大招') : null));
     if (star) {
       cutin.dataset.hero = c.id;
       if (enhanced) cutin.classList.add('bt-comeback');
@@ -1506,7 +1507,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     ctx.audio.setBgmLayer('intense');
     const banner = h('div', { class: 'bt-sudden cn-strong' },
       h('strong', { class: 'bt-sudden-title' }, '决胜时刻！'),
-      h('span', { class: 'bt-sudden-sub' }, `伤害 ×${multiplier} · 答错不回血`));
+      h('span', { class: 'bt-sudden-sub' }, multiplier === 2 ? '伤害翻倍 · 答错不回血' : `伤害 ×${multiplier} · 答错不回血`));
     ui.overlay.appendChild(banner);
     ctx.audio.play('fight');
     replay(banner, 'bt-sudden-in');
@@ -1567,7 +1568,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'assist':
         actions[e.player].assist++;
         if (e.amount) heal(e.target, e.amount, e.hpAfter);
-        feedback(e.player, '支援！打断蓄力', 'timeout');
+        feedback(e.player, '支援！拦住巨龙', 'timeout');
         coopAttack(e.player, 430);
         break;
       case 'stage':
@@ -1627,10 +1628,8 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     obs.skipStreak[player]++;
     if (obs.skipStreak[player] > obs.maxSkipStreak) obs.maxSkipStreak = obs.skipStreak[player];
     if (coop) {
-      const st = coop.state.players[player];
       events(coop.skip(player, performance.now()));
       combo(player, 0);
-      feedback(player, `已跳过 · 已答 ${st.answered} 题`, 'wrong');
       view.panel.classList.add('bt-feedback-hold');
       ctx.audio.play('select');
       return;
@@ -1686,7 +1685,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     const elapsedMs = coop ? coop.summary().durationMs : engine.summary().durationMs;
     const live = formatLiveRemaining(initialPlaytime, elapsedMs);
-    const label = live.locked ? '已到点' : live.text;
+    const label = live.locked ? '护眼到点' : live.text;
     ui.playtimeBadge.hidden = false;
     ui.playtimeBadge.classList.toggle('is-warn', live.warn);
     ui.playtimeBadge.classList.toggle('is-locked', live.locked);
@@ -1714,7 +1713,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     stopCharVoice(); // 暂停（护眼/休息锁）期间不播角色语音
     const goOn = h('button', { class: 'btn btn-primary', type: 'button' }, '继续');
     const again = h('button', { class: 'btn btn-ghost', type: 'button' }, '重新开始');
-    const home = backButton(params.trial ? '返回试玩' : params.sparkRun ? '返回奇遇地图' : forestStage(params) ? '返回地图' : '返回主页');
+    const home = backButton(params.trial ? '返回试玩' : params.sparkRun ? '返回奇遇地图' : forestStage(params) ? '返回地图' : '回大厅');
     const help = guideButton(root, ctx, 'battle', {
       level: params.config.forest,
       topic: () => guideFor(dragon ? 'dragon' : isCoop ? 'coop' : 'duel', !!params.config.heroes, params.config.forest),
@@ -1805,7 +1804,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (coop && coop.state.ambushAt) {
       const active = coop.state.status === 'fighting';
       const seconds = Math.ceil((coop.state.ambushAt - now) / 1000);
-      const label = active ? `${boss}出击 ${seconds} 秒` : ui.modeLabel;
+      const label = active ? `${boss} ${seconds} 秒后偷袭` : ui.modeLabel;
       if (ui.modeBadge.textContent !== label) {
         ui.modeBadge.textContent = label;
         ui.modeBadge.classList.toggle('bt-charging', active);
@@ -1819,11 +1818,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         const badge = ui.skills[p].status;
         const guarding = t.barrier > 0 && t.until > now;
         const label = Number(badge.dataset.until) > now ? badge.dataset.flash!
-          : guarding ? '守护 ' + t.barrier + ' · ' + Math.ceil((t.until - now) / 1000) + ' 秒'
-          : state.boostLeft ? '强化 · 剩 ' + state.boostLeft + ' 次'
-          : t.ice ? '冰盾 ' + t.ice
-          : t.reserve ? '星珠 ' + t.reserve
-          : t.counter ? '反击就绪 +120'
+          : guarding ? '护罩 ' + t.barrier + ' · ' + Math.ceil((t.until - now) / 1000) + ' 秒'
+          : state.boostLeft ? '攻击变强 · 剩 ' + state.boostLeft + ' 题'
+          : t.ice ? '冰罩 ' + t.ice
+          : t.reserve ? '多存能量 ' + t.reserve
+          : t.counter ? '下次攻击 +120'
           : trait(chars[p].id);
         if (badge.textContent !== label) badge.textContent = label;
         battleStage.warded(p, guarding || t.ice > 0);

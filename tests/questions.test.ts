@@ -55,7 +55,7 @@ describe('QuestionDeck', () => {
 
   it('throws when the list is too small', () => {
     expect(() => new QuestionDeck(WORDS.slice(0, 3), 'en2zh', mulberry32(1))).toThrow(
-      '至少要 4 个不同的词才能出 4 选 1',
+      '至少要有 4 个不同英文和 4 个不同中文意思，才能出四选一',
     );
   });
 

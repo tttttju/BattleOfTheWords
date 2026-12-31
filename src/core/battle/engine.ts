@@ -237,7 +237,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     const events: BattleEvent[] = [];
     const before = foe.hp;
     const bonus = p.talent?.hero === 'chime' ? 50 : 0;
-    if (bonus) events.push({ type: 'talent', player, label: '音浪 +50' });
+    if (bonus) events.push({ type: 'talent', player, label: '大招 +50' });
     foe.hp = Math.max(0, foe.hp - absorb(foe, base + bonus, now, events, p));
     const actual = before - foe.hp;
     p.damageDealt += actual;
@@ -264,7 +264,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     p.talent.until = now + GUARD_MS;
     return [
       { type: 'charge', player, charge: p.charge, ready: false },
-      { type: 'talent', player, label: '守护 +' + GUARD_HP },
+      { type: 'talent', player, label: '护罩 +' + GUARD_HP },
     ];
   }
 
@@ -449,7 +449,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
     if (foe.superReady) {
       if (foe.talent?.hero === 'nova' && foe.talent.reserve < 2) {
         foe.talent.reserve++;
-        events.push({ type: 'talent', player: foe.id, label: '星珠 +' + foe.talent.reserve });
+        events.push({ type: 'talent', player: foe.id, label: '多存能量 +' + foe.talent.reserve });
       }
       return;
     }

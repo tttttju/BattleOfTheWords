@@ -66,14 +66,14 @@ export function coloringButton(room: HTMLElement, key: string, hero: CharacterId
     async function output(mode: 'save' | 'print' | 'set') {
       if (busy || selected >= count || (mode === 'set' && count < cards.length)) return;
       busy = true;
-      status.textContent = '正在准备画稿…';
+      status.textContent = '正在准备涂色页…';
       book.setAttribute('aria-busy', 'true');
       try {
         if (mode === 'save') await saveCard(cards[selected], words);
         else await printCards(mode === 'set' ? cards : [cards[selected]], words);
-        status.textContent = mode === 'save' ? '请查看浏览器下载' : '';
+        status.textContent = mode === 'save' ? '图片已保存，请在下载记录里查看' : '';
       } catch {
-        status.textContent = '导出失败，请重试或换种方式';
+        status.textContent = '保存没成功，请重试，或改点「打印涂色纸 / 存 PDF」';
       } finally {
         busy = false;
         book.removeAttribute('aria-busy');
@@ -97,21 +97,21 @@ export function coloringButton(room: HTMLElement, key: string, hero: CharacterId
       if (locked) {
         paper.appendChild(h('div', { class: 'color-secret' },
           h('div', { class: 'color-peek', style: { backgroundImage: 'url("' + card.art + '")' } }),
-          h('small', null, card.level + ' 级 · 局部预告'), card.title,
+          h('small', null, card.level + ' 级 · 先偷看一角'), card.title,
           h('strong', null, hint(selected)),
           h('div', { class: 'color-meter' }, h('i', { style: { width: xp / ((card.level - 1) * XP_PER_LEVEL) * 100 + '%' } })),
         ));
         tools.appendChild(h('strong', null, '和' + card.heroName + '一起升级'));
         tools.appendChild(h('img', { src: pose.idle, alt: card.heroName }));
-        tools.appendChild(h('p', null, '带上这位英雄出战。每答对一题，熟练度就加一点。打完一局，输赢都算！'));
+        tools.appendChild(h('p', null, '带上这位英雄出战，每答对 1 题就离升级近一步，打完一局输赢都算！'));
         return;
       }
-      paper.appendChild(h('img', { src: card.art, alt: card.title + '涂色线稿' }));
+      paper.appendChild(h('img', { src: card.art, alt: card.title + '涂色页' }));
       if (words) paper.appendChild(h('div', null, card.words.join('　')));
       tools.appendChild(h('strong', null, card.title));
-      tools.appendChild(h('div', { class: 'color-stars', 'aria-label': '难度 ' + (selected + 1) + ' 星' }, '★'.repeat(selected + 1)));
+      tools.appendChild(h('div', { class: 'color-stars', 'aria-label': '涂色难度 ' + (selected + 1) + ' 星' }, '难度 ' + '★'.repeat(selected + 1)));
       tools.appendChild(action('保存图片', 'color-save is-on', () => output('save')));
-      tools.appendChild(action('打印 / 存 PDF', 'color-print', () => output('print')));
+      tools.appendChild(action('打印涂色纸 / 存 PDF', 'color-print', () => output('print')));
       if (count === cards.length) tools.appendChild(action('打印整套', 'color-set', () => output('set')));
       else tools.appendChild(h('p', null, hint(count) + '下一张'));
       const toggle = (label: string, css: string, active: boolean, change: () => void) => {
@@ -123,9 +123,9 @@ export function coloringButton(room: HTMLElement, key: string, hero: CharacterId
         btn.setAttribute('aria-pressed', String(active));
         tools.appendChild(btn);
       };
-      toggle(words ? '单词栏已开' : '单词栏已关', 'color-words', words, () => { words = !words; });
-      toggle(reference ? '收起配色参考' : '看配色参考', 'color-reference', reference, () => { reference = !reference; });
-      if (reference) tools.appendChild(h('img', { src: pose.idle, alt: card.heroName + '配色参考' }));
+      toggle(words ? '带单词：开' : '带单词：关', 'color-words', words, () => { words = !words; });
+      toggle(reference ? '收起彩色样图' : '看彩色样图', 'color-reference', reference, () => { reference = !reference; });
+      if (reference) tools.appendChild(h('img', { src: pose.idle, alt: card.heroName + '彩色样图' }));
       if (focus) tools.querySelector<HTMLButtonElement>(focus)?.focus();
     }
     book.appendChild(h('header', null, back, h('strong', null, '英雄涂色册'), h('span', null,

@@ -13,10 +13,10 @@ export function routeAnswerKey(e: KeyboardEvent) {
 
 export function answerPad(task: ActiveTask, submit: (value: string) => void) {
   const state = inputState(task);
-  const label = { fill: '补一格', tiles: '按顺序拼词', number: '输入数字', spell: '拼出单词' }[task.kind];
+  const label = { fill: '填上空缺', tiles: '按顺序拼词', number: '输入数字', spell: '拼出单词' }[task.kind];
   const value = h('strong', { 'aria-live': 'polite' });
   const pad = h('div', { class: 'answer-pad', tabIndex: -1 });
-  const undo = h('button', { type: 'button', class: 'btn btn-ghost' }, '退格');
+  const undo = h('button', { type: 'button', class: 'btn btn-ghost' }, '删除');
   const ok = h('button', { type: 'button', class: 'btn btn-primary' }, '确认');
   const keys = task.keys.split('').map((c, i) => {
     const key = h('button', { class: 'btn btn-ghost', type: 'button' }, c);

@@ -29,7 +29,7 @@ export function selectPlayer(root: HTMLElement, title: string, excluded: string,
     const pages = Math.ceil(names.length / size);
     page = Math.max(0, Math.min(pages - 1, page));
     for (const name of names.slice(page * size, (page+1) * size)) {
-      const button = rosterButton(name || '共用档案', () => done(name));
+      const button = rosterButton(name || '游客', () => done(name));
       button.disabled = name === excluded;
       grid.appendChild(button);
     }
@@ -38,8 +38,8 @@ export function selectPlayer(root: HTMLElement, title: string, excluded: string,
       rosterButton('编辑名单', edit), rosterButton('关闭', () => mask.remove())));
     panel.appendChild(grid);
     if (pages > 1) {
-      const prev = rosterButton('上页', () => { page--; render(); });
-      const next = rosterButton('下页', () => { page++; render(); });
+      const prev = rosterButton('上一页', () => { page--; render(); });
+      const next = rosterButton('下一页', () => { page++; render(); });
       prev.disabled = page === 0;
       next.disabled = page === pages - 1;
       panel.appendChild(h('div', { class: 'sc-roster-head' }, prev, (page+1) + ' / ' + pages, next));
@@ -48,7 +48,7 @@ export function selectPlayer(root: HTMLElement, title: string, excluded: string,
   };
   const edit = () => {
     panel.textContent = '';
-    const field = h('textarea', { placeholder: '每行一个名字，可从 Excel 粘贴一列', 'aria-label': '玩家名单' });
+    const field = h('textarea', { placeholder: '每行一个名字，可从 Excel 或 WPS 粘贴一列', 'aria-label': '玩家名单' });
     field.value = loadRoster().join('\n');
     panel.appendChild(h('h2', null, '编辑玩家名单'));
     panel.appendChild(field);

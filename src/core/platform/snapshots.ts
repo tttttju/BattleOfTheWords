@@ -460,6 +460,6 @@ export async function restoreSnapshot(id: string): Promise<{ written: number; fa
 
 export function formatSnapshotSize(bytes: number): string {
   if (!bytes || bytes < 0) return '—';
-  if (bytes < 1024) return bytes + ' 字';
+  if (bytes < 1024) return '不足 1 KB';
   return Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }

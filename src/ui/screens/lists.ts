@@ -196,7 +196,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     } catch {
       parsed = {
         words: [],
-        errors: [{ line: 1, text: '', reason: '解析失败' }],
+        errors: [{ line: 1, text: '', reason: '没能认出这行内容，请检查格式' }],
         duplicates: [],
       };
     }
@@ -372,7 +372,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
   function doExport() {
     const userLists = loadLists().filter((l) => !l.builtin);
     if (!userLists.length) {
-      showToast('没有可导出的用户词表');
+      showToast('还没有你自己建的词表可以导出');
       return;
     }
     let json = '';
@@ -402,7 +402,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
     if (!file) return;
     const extension = file.name.split('.').pop()!.toLowerCase();
     if (['txt', 'csv', 'tsv', 'json'].indexOf(extension) < 0) {
-      showToast('请选择 TXT、CSV、TSV 或 JSON 文件');
+      showToast('暂不支持这个文件类型，请选择本软件导出的备份文件（.json）或文本/表格文件（.txt / .csv）');
       return;
     }
     const reader = new FileReader();
@@ -413,7 +413,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
         try {
           openNew(file.name.replace(/\.[^.]+$/, ''), importWordText(text, extension));
         } catch (error) {
-          showToast(error instanceof Error ? error.message : '读取词单失败');
+          showToast(error instanceof Error ? error.message : '读取词表失败');
         }
         return;
       }
@@ -428,7 +428,7 @@ export const mountLists: MountFn = (root, ctx, params) => {
         showToast(result.error);
         return;
       }
-      showToast('导入 ' + result.added + ' 份，跳过 ' + result.skipped + ' 份');
+      showToast('已导入 ' + result.added + ' 份' + (result.skipped ? '，跳过 ' + result.skipped + ' 份已存在的' : ''));
       if (view === 'browse') paintBrowse();
     };
     reader.onerror = () => showToast('读取文件失败');
@@ -660,10 +660,10 @@ export const mountLists: MountFn = (root, ctx, params) => {
           'div',
           { class: 'ls-fields' },
           h('div', { class: 'ls-field' }, h('div', { class: 'ls-label' }, '名称'), nameInput),
-          h('div', { class: 'ls-field ls-field-grades' }, h('div', { class: 'ls-label' }, '学段'), h('div', { class: 'ls-grades' }, gradeChips)),
+          h('div', { class: 'ls-field ls-field-grades' }, h('div', { class: 'ls-label' }, '年级段'), h('div', { class: 'ls-grades' }, gradeChips)),
           h('div', { class: 'ls-field' }, h('div', { class: 'ls-label' }, '单元'), unitInput),
         ),
-        h('div', { class: 'ls-hint' }, '每行一个：英文 + 中文，中间空格、逗号、Tab 都行。可以从 Excel 两列直接复制粘贴。'),
+        h('div', { class: 'ls-hint' }, '每行一个：英文 + 中文，中间用空格、逗号或表格分列（Tab）都行，可直接从 Excel / WPS 两列复制粘贴。'),
         h(
           'div',
           { class: 'ls-body' },

@@ -115,7 +115,7 @@ describe('战后错因诊断与 1～2 题变式修复（N07）', () => {
     expect(items[0].isVariant).toBe(true);
     expect(items[0].cause.tag).toBe('钟面认读');
     expect(items[1].cause.tag).toBe('时间单位与经过时间');
-    expect(items[0].variantNote).toContain('换时间');
+    expect(items[0].variantNote).toContain('换个时间');
     expect(diagnoseClockCause(visual)).toMatchObject({ tag: '钟面认读' });
     expect(diagnoseClockCause(CLOCK_PACK.questions.find(entry => entry.clock?.skill === 'ampm')!).tag).toBe('时间单位与经过时间');
   });

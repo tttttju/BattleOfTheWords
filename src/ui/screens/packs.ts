@@ -13,7 +13,7 @@ import { backButton } from '../common/back-button';
 const GRADES: Grade[] = ['小学', '初中', '高中', '其他'];
 
 const SAMPLE = [
-  '题干\t正确答案\t干扰项 1\t干扰项 2\t干扰项 3\t解析',
+  '题目\t正确答案\t错误选项 1\t错误选项 2\t错误选项 3\t讲解',
   '52 − 18 = ?\t34\t44\t36\t46\t个位借十后，12 减 8 得 4；十位剩 4，再减 1 得 3。',
   '「一行白鹭上青天」中，「行」读什么？\tháng\txíng\thàng\txìng\t这里表示行列，读 háng。',
 ].join('\n');
@@ -23,7 +23,7 @@ interface PacksParams {
 }
 
 function packEntriesText(pack: ChoicePack): string {
-  const lines = ['题干\t正确答案\t干扰项 1\t干扰项 2\t干扰项 3\t解析'];
+  const lines = ['题目\t正确答案\t错误选项 1\t错误选项 2\t错误选项 3\t讲解'];
   pack.questions.forEach(entry => {
     lines.push([entry.prompt, entry.answer, entry.distractors[0], entry.distractors[1], entry.distractors[2], entry.explanation || ''].join('\t'));
   });
@@ -85,7 +85,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
     const badgeItems = loadMastery().players[(ctx.settings.names.p1 || '').trim()]?.items || {};
     packs.forEach(pack => {
       const builtin = isBuiltinChoicePack(pack);
-      const useBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '用于开局');
+      const useBtn = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, '去对战');
       onTap(useBtn, () => {
         ctx.audio.play('tap');
         const ids = { ...(ctx.settings.choicePackIds || {}), [subject]: pack.id };
@@ -94,13 +94,13 @@ export const mountPacks: MountFn = (root, ctx, params) => {
       });
       const actions: HTMLElement[] = [useBtn];
       if (builtin) {
-        const copy = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '复制并编辑');
+        const copy = h('button', { class: 'btn btn-ghost btn-sm', type: 'button' }, '复制一份来改');
         onTap(copy, () => {
           ctx.audio.play('tap');
           renderEditor({
             ...pack,
             id: uid('cp-'),
-            name: pack.name + ' 副本',
+            name: pack.name + '（副本）',
             builtin: false,
             createdAt: Date.now(),
             updatedAt: Date.now(),
@@ -168,7 +168,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
     const textarea = h('textarea', {
       class: 'pk-textarea',
       spellcheck: false,
-      placeholder: '从 Excel 或 WPS 复制多行粘贴到这里。\n每行一题，用制表符分列：\n题干、正确答案、干扰项 1、干扰项 2、干扰项 3、解析（可选）',
+      placeholder: '直接从 Excel 或 WPS 表格复制 5～6 列粘贴进来就行。\n手动输入时每列按一下 Tab 键隔开：\n题目、正确答案、错误选项 1、错误选项 2、错误选项 3、讲解（可不填）',
     }) as HTMLTextAreaElement;
     textarea.value = pack ? packEntriesText(pack) : '';
 
@@ -201,11 +201,11 @@ export const mountPacks: MountFn = (root, ctx, params) => {
     function paintPreview(): void {
       preview.innerHTML = '';
       preview.appendChild(h('div', { class: 'pk-student-label' },
-        h('span', null, '学生视图'),
+        h('span', null, '答题效果预览'),
         entries.length ? h('span', { class: 'pk-student-index' }, (previewIndex + 1) + ' / ' + entries.length) : null,
       ));
       if (!entries.length) {
-        preview.appendChild(h('div', { class: 'pk-student-empty' }, '粘贴有效题目后，这里会按对战版式预览。'));
+        preview.appendChild(h('div', { class: 'pk-student-empty' }, '粘贴题目后，这里会显示孩子答题时看到的样子。'));
         return;
       }
       const entry = entries[Math.max(0, Math.min(previewIndex, entries.length - 1))];
@@ -214,7 +214,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
       preview.appendChild(h('div', { class: 'pk-student-options' },
         options.map(text => h('div', { class: 'pk-student-option' }, text)),
       ));
-      if (entry.explanation) preview.appendChild(h('div', { class: 'pk-student-expl' }, '解析：' + entry.explanation));
+      if (entry.explanation) preview.appendChild(h('div', { class: 'pk-student-expl' }, '讲解：' + entry.explanation));
       preview.appendChild(previewBar);
     }
 
@@ -227,7 +227,7 @@ export const mountPacks: MountFn = (root, ctx, params) => {
       stats.appendChild(h('span', { class: 'pk-stat-ok' }, '识别 ' + entries.length + ' 题'));
       if (errors.length) stats.appendChild(h('span', { class: 'pk-stat-bad' }, errors.length + ' 行有问题'));
       errorBox.innerHTML = '';
-      errorBox.appendChild(h('div', { class: 'pk-error-title' }, errors.length ? '问题行' : '格式检查通过'));
+      errorBox.appendChild(h('div', { class: 'pk-error-title' }, errors.length ? '需要修改的行' : '格式没问题，可以保存'));
       errors.slice(0, 12).forEach(err => {
         errorBox.appendChild(h('div', { class: 'pk-error-item' }, '第 ' + err.line + ' 行：' + err.reason));
       });
@@ -302,13 +302,13 @@ export const mountPacks: MountFn = (root, ctx, params) => {
     page.appendChild(head(isNew ? '新建题包' : '编辑题包', '', actions));
     page.appendChild(h('div', { class: 'pk-meta' },
       h('div', { class: 'pk-field' }, h('span', { class: 'ls-label' }, '名称'), nameInput),
-      h('div', { class: 'pk-field' }, h('span', { class: 'ls-label' }, '学段'), gradeRow),
+      h('div', { class: 'pk-field' }, h('span', { class: 'ls-label' }, '年级段'), gradeRow),
       h('div', { class: 'pk-field' }, h('span', { class: 'ls-label' }, '单元'), unitInput),
     ));
     page.appendChild(h('div', { class: 'pk-editor-body' },
       h('section', { class: 'pk-input-col panel' },
         h('div', { class: 'pk-input-head' },
-          h('div', { class: 'pk-input-hint' }, '制表符分列，每行一题；解析可留空。'),
+          h('div', { class: 'pk-input-hint' }, '从表格复制 5～6 列粘贴（手输按 Tab 隔开），每行一题；讲解可不填。'),
           exampleBtn,
         ),
         textarea,

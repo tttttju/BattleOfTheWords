@@ -5,11 +5,11 @@ export const BGM_EXTRA_TRACKS: readonly BgmTrackId[] = ['lobby-alt-a', 'lobby-al
 
 /** 场景名称：说明音乐何时响起。 */
 export const BGM_SCENE_LABELS: Record<BgmScene, string> = {
-  lobby: '大厅待机',
+  lobby: '大厅音乐',
   battle: '热血对战',
   boss: '首领决战',
   study: '学习修炼',
-  explore: '星野探索',
+  explore: '远征探索',
 };
 
 /** 曲目完整名称：5 首默认场景曲 + 4 首大厅/对战扩展曲。 */
@@ -18,7 +18,7 @@ export const BGM_TRACK_LABELS: Record<BgmTrackId, string> = {
   battle: '对战进行曲',
   boss: '首领决战曲',
   study: '专注修炼曲',
-  explore: '星野探索曲',
+  explore: '远征探索曲',
   'lobby-alt-a': '轻快校园曲',
   'lobby-alt-b': '星夜八音盒曲',
   'battle-alt-a': '铜管律动曲',

@@ -193,7 +193,7 @@ export function openChestModal(
       'div',
       { class: 'ul-head-row' },
       h('h2', { class: 'cn-strong' }, '星火宝箱'),
-      h('span', { class: 'ul-pill' }, `待开宝箱：${prof.chests} ｜ 图鉴：${prof.stickers.length}/${STICKERS.length}`),
+      h('span', { class: 'ul-pill' }, `待开宝箱：${prof.chests} ｜ 贴纸册：${prof.stickers.length}/${STICKERS.length}`),
     );
 
     const stage = h('div', { class: 'ul-chest-stage' });
@@ -235,12 +235,12 @@ export function openChestModal(
               ? `重复贴纸自动变成新贴纸！还集齐了「${STICKER_GROUPS[lastCard.groupBonus as keyof typeof STICKER_GROUPS].name}」+60 星火！`
               : '重复贴纸集满 3 张，自动变成新贴纸！'
             : lastCard.dupSparks
-              ? `图鉴已集齐！重复贴纸自动变成 +${lastCard.dupSparks} 星火！`
+              ? `贴纸册已集齐！重复贴纸自动变成 +${lastCard.dupSparks} 星火！`
               : lastCard.isDup
                 ? `这张已经有啦 · 再抽到 ${dupLeft} 次重复，就自动变新贴纸！`
                 : lastCard.groupBonus
                   ? `新贴纸入手！集齐「${STICKER_GROUPS[lastCard.groupBonus as keyof typeof STICKER_GROUPS].name}」额外 +60 星火！`
-                  : '新贴纸收录进百兽星图鉴！',
+                  : '新贴纸已收进星火贴纸册！',
         ),
       );
       stage.appendChild(card);
@@ -279,10 +279,10 @@ export function openChestModal(
     stage.appendChild(h(
       'div',
       { class: 'ul-chest-tip ul-chest-pity', role: 'status' },
-      full ? `图鉴已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火` : `重复贴纸自动变新卡 ${dots}`,
+      full ? `贴纸册已集齐！重复贴纸自动变 +${DUP_SPARKS_WHEN_FULL} 星火` : `重复满 3 张变新贴纸（${prof.shards}/${SHARDS_PER_SYNTH}） ${dots}`,
     ));
 
-    let primaryLabel = '暂无待开宝箱';
+    let primaryLabel = '还没有宝箱哦';
     let primaryDisabled = true;
     let primaryHandler = () => {};
     if (phase === 'burst') {
@@ -293,7 +293,7 @@ export function openChestModal(
         primaryLabel = '看看抽到了什么！';
         primaryDisabled = true;
       } else if (prof.chests > 0) {
-        primaryLabel = `拆下一个宝箱（余 ${prof.chests}）`;
+        primaryLabel = `拆下一个宝箱（剩 ${prof.chests} 个）`;
         primaryDisabled = false;
         primaryHandler = handleNextChest;
       } else {
@@ -301,7 +301,7 @@ export function openChestModal(
         primaryDisabled = true;
       }
     } else if (prof.chests > 0) {
-      primaryLabel = knocks === 0 ? `${KNOCK_BTNS[0]}（余 ${prof.chests}）` : KNOCK_BTNS[knocks];
+      primaryLabel = knocks === 0 ? `${KNOCK_BTNS[0]}（剩 ${prof.chests} 个）` : KNOCK_BTNS[knocks];
       primaryDisabled = false;
       primaryHandler = handleKnock;
     }
@@ -444,7 +444,7 @@ export function openWeeklyLegendaryChestModal(
       'div',
       { class: 'ul-head-row' },
       h('h2', { class: 'cn-strong' }, '每周传说大宝箱'),
-      h('span', { class: 'ul-pill' }, '周 4 枚奇遇印章 · 必出未拥有新贴纸'),
+      h('span', { class: 'ul-pill' }, '本周集满 4 枚印章 · 一定开出还没集到的新贴纸'),
     );
 
     const stage = h('div', { class: 'ul-chest-stage' });
@@ -455,7 +455,7 @@ export function openWeeklyLegendaryChestModal(
         h('div', { class: 'ul-chest-rays', 'aria-hidden': 'true' }),
         makeSparkParticles(14),
         h('div', { class: 'ul-chest-burst-icon' }, chestSvg(188, 3)),
-        h('div', { class: 'ul-chest-burst-text cn-strong' }, '🌟 哇塞！周度传说大宝箱爆开啦！'),
+        h('div', { class: 'ul-chest-burst-text cn-strong' }, '🌟 哇塞！每周传说大宝箱爆开啦！'),
       ));
     } else if (phase === 'revealed' && reward) {
       if (reward.sticker) {
@@ -470,14 +470,14 @@ export function openWeeklyLegendaryChestModal(
           h('div', { class: 'ul-sticker-emoji' }, reward.sticker.emoji),
           h('div', { class: 'ul-sticker-name cn-strong' }, reward.sticker.name),
           h('p', { class: 'ul-sticker-fact' }, reward.sticker.fact),
-          h('div', { class: 'ul-sticker-note' }, `同时收获 +${reward.sparksGained} 星火！${reward.groupBonus ? '（含系列集齐奖！）' : '已收录进百兽星图鉴！'}`),
+          h('div', { class: 'ul-sticker-note' }, `同时收获 +${reward.sparksGained} 星火！${reward.groupBonus ? '（含系列集齐奖！）' : '已收进星火贴纸册！'}`),
         ));
       } else {
         stage.appendChild(h(
           'div',
           { class: 'ul-sticker-reveal is-foil' + (cooldown ? ' is-entering' : '') },
           h('div', { class: 'ul-sticker-shine', 'aria-hidden': 'true' }),
-          h('div', { class: 'ul-sticker-tag cn-strong' }, '🌟 百兽星图鉴满收藏'),
+          h('div', { class: 'ul-sticker-tag cn-strong' }, '🌟 星火贴纸册满收藏'),
           h('div', { class: 'ul-sticker-emoji' }, '👑'),
           h('div', { class: 'ul-sticker-name cn-strong' }, `+${reward.sparksGained} 星火！`),
           h('p', { class: 'ul-sticker-fact' }, '全部贴纸都已集齐，传说大宝箱为你化作满满星火！'),
@@ -518,7 +518,7 @@ export function openWeeklyLegendaryChestModal(
         type: 'button',
         ...(phase === 'burst' || (phase === 'revealed' && cooldown) ? { disabled: 'true' } : {}),
       },
-      phase === 'burst' ? '传说光芒绽放中…' : phase === 'revealed' ? (cooldown ? '欣赏新贴纸！' : '收进百兽图鉴！') : KNOCK_BTNS[knocks],
+      phase === 'burst' ? '传说光芒绽放中…' : phase === 'revealed' ? (cooldown ? '欣赏新贴纸！' : '收进贴纸册！') : KNOCK_BTNS[knocks],
     );
     onTap(primaryBtn, () => {
       if (phase === 'ready') handleKnock();
@@ -573,7 +573,7 @@ export function openDailyQuestModal(
       h('span', { class: 'ul-pill' }, `✦ 星火 ${prof.sparks} ｜ 连续打卡 ${prof.streakDays} 天 ｜ 宝箱 ${prof.chests}`),
     );
 
-    const taskSec = h('div', { class: 'ul-sec' }, h('h3', { class: 'cn-strong' }, '今日 3 项小任务（全领额外赠 1 个星火宝箱！）'));
+    const taskSec = h('div', { class: 'ul-sec' }, h('h3', { class: 'cn-strong' }, '今天的 3 个小任务（全领完再送 1 个星火宝箱！）'));
     const taskList = h('div', { class: 'ul-task-list' });
     for (let i = 0; i < prof.daily.tasks.length; i++) {
       const t = prof.daily.tasks[i];
@@ -592,7 +592,7 @@ export function openDailyQuestModal(
         ctx.audio.play('correct');
         const r = claimDailyTask(key, t.id);
         if (r.ok) {
-          if (r.bonusChest) showUnlockBanner(root, '今日任务全达成！获赠 1 个星火宝箱！');
+          if (r.bonusChest) showUnlockBanner(root, '今天的任务全完成啦！送你 1 个星火宝箱！');
           if (onUpdate) onUpdate();
           render();
         }
@@ -608,7 +608,7 @@ export function openDailyQuestModal(
     }
     taskSec.appendChild(taskList);
 
-    const streakSec = h('div', { class: 'ul-sec' }, h('h3', { class: 'cn-strong' }, `连续打卡里程碑（已连打 ${prof.streakDays} 天）`));
+    const streakSec = h('div', { class: 'ul-sec' }, h('h3', { class: 'cn-strong' }, `连续打卡奖励（已连续 ${prof.streakDays} 天）`));
     const streakRow = h('div', { class: 'ul-streak-row' });
     for (let i = 0; i < STREAK_MILESTONES.length; i++) {
       const m = STREAK_MILESTONES[i];
@@ -648,7 +648,7 @@ export function openDailyQuestModal(
       openChestModal(root, ctx, key, onUpdate);
     });
 
-    const closeBtn = backButton('返回大厅', () => {
+    const closeBtn = backButton('回大厅', () => {
       ctx.audio.play('tap');
       close();
     }, 'ul-act-btn');
@@ -683,7 +683,7 @@ export function renderResultUnlocks(
   if (p1Gain && p1Gain.sparksGained > 0) chips.push(`✦ +${p1Gain.sparksGained} 星火`);
   if (p1Gain && p1Gain.newPets.length) {
     const names = p1Gain.newPets.map((id) => PETS.find((p) => p.id === id)?.name || id);
-    chips.push(`新伙伴：${names.join('、')}`);
+    chips.push(`新星灵：${names.join('、')}`);
   }
   if (p1Gain && p1Gain.newAchievements.length) {
     const names = p1Gain.newAchievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name || id);

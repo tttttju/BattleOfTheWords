@@ -478,7 +478,7 @@ export function nextTierTarget(battle: BattleParams): NextTierTarget | null {
 }
 
 export function tierMultiplierLabel(tier: QuestionTier): string {
-  return tier > 1 ? '×' + tier + ' 积分' : '';
+  return tier > 1 ? (tier === 2 ? '双倍荣耀分' : tier + ' 倍荣耀分') : '';
 }
 
 export function modeLabelForTier(_mode: QuestionMode): string {

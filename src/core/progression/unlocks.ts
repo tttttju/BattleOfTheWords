@@ -119,7 +119,7 @@ function defaultDaily(day: string): UnlockProfile['daily'] {
     tasks: [
       { id: 'correct8', label: '任意学科答对 8 题', goal: 8, progress: 0, claimed: false },
       { id: 'streak3', label: '单局达成 3 连击', goal: 3, progress: 0, claimed: false },
-      { id: 'play1', label: '完成 1 局正式对局', goal: 1, progress: 0, claimed: false },
+      { id: 'play1', label: '完成 1 局对战或合作', goal: 1, progress: 0, claimed: false },
     ],
     bonusClaimed: false,
   };
@@ -663,12 +663,12 @@ export function buyUnlockItem(key: string, category: ShopCategory, id: string, n
   let owned = false;
   if (category === 'pet') {
     const def = PETS.find((x) => x.id === id);
-    if (!def || def.cost <= 0) return { ok: false, reason: '该伙伴只能通过成就解锁' };
+    if (!def || def.cost <= 0) return { ok: false, reason: '完成卡片上的目标就能领养哦！' };
     cost = def.cost;
     owned = prof.pets.includes(def.id);
   } else if (category === 'title') {
     const def = TITLES.find((x) => x.id === id);
-    if (!def || def.cost <= 0) return { ok: false, reason: '该头衔只能通过成就解锁' };
+    if (!def || def.cost <= 0) return { ok: false, reason: '完成卡片上的目标就能获得哦！' };
     cost = def.cost;
     owned = prof.titles.includes(def.id);
   } else if (category === 'theme') {
@@ -689,7 +689,7 @@ export function buyUnlockItem(key: string, category: ShopCategory, id: string, n
   }
 
   if (owned) return { ok: false, reason: '已经拥有' };
-  if (prof.sparks < cost) return { ok: false, reason: `星火不足（需要 ${cost}）` };
+  if (prof.sparks < cost) return { ok: false, reason: `星火还不够，需要 ${cost} 颗星火哦` };
   prof.sparks -= cost;
 
   if (category === 'pet') prof.pets.push(id as PetId);

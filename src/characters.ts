@@ -218,14 +218,14 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('nezha'),
   },
   jingwei: {
-    id: 'jingwei', nameZh: '精卫', nameEn: 'JINGWEI', title: 'SEA WARDEN',
+    id: 'jingwei', nameZh: '精卫', nameEn: 'jīng wèi', title: 'SEA WARDEN',
     color: '#ee8849', glow: '#ffe2a2', element: 'pebble',
     superZh: '衔石填海', superEn: 'STONE CAUSEWAY', superLine: '一石一木 · 东海成堤',
     voiceLine: '精卫！一石一木，搬！',
     ...poses('jingwei'),
   },
   kui: {
-    id: 'kui', nameZh: '夔', nameEn: 'KUI', title: 'THUNDER OX',
+    id: 'kui', nameZh: '夔', nameEn: 'kuí', title: 'THUNDER OX',
     color: '#40adae', glow: '#b0f8eb', element: 'drum',
     superZh: '流波震雷', superEn: 'THUNDER STOMP', superLine: '一足踏浪 · 雷动流波',
     voiceLine: '夔！一足踏浪。',
@@ -233,7 +233,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('kui'),
   },
   luwu: {
-    id: 'luwu', nameZh: '陆吾', nameEn: 'LUWU', title: 'KUNLUN WARDEN',
+    id: 'luwu', nameZh: '陆吾', nameEn: 'lù wú', title: 'KUNLUN WARDEN',
     color: '#d28b36', glow: '#ffdfa0', element: 'claw',
     superZh: '九尾镇昆仑', superEn: 'NINE TAIL SEAL', superLine: '九尾齐展 · 昆仑落印',
     voiceLine: '陆吾！昆仑我来守。',
@@ -241,7 +241,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('luwu'),
   },
   bifang: {
-    id: 'bifang', nameZh: '毕方', nameEn: 'BIFANG', title: 'EMBER CRANE',
+    id: 'bifang', nameZh: '毕方', nameEn: 'bì fāng', title: 'EMBER CRANE',
     color: '#db5252', glow: '#ffbf92', element: 'plume',
     superZh: '赤羽流火', superEn: 'EMBER PLUMES', superLine: '一足凌空 · 赤羽如雨',
     voiceLine: '毕方！赤羽落雨。',
@@ -249,7 +249,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('bifang'),
   },
   dijiang: {
-    id: 'dijiang', nameZh: '帝江', nameEn: 'DIJIANG', title: 'SKY DANCER',
+    id: 'dijiang', nameZh: '帝江', nameEn: 'dì jiāng', title: 'SKY DANCER',
     color: '#e25b49', glow: '#ffe29b', element: 'dance',
     superZh: '天山六拍', superEn: 'SIX SKY BEATS', superLine: '六足应节 · 四翼回旋',
     voiceLine: '帝江。六足应节。',
@@ -257,7 +257,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('dijiang'),
   },
   bo: {
-    id: 'bo', nameZh: '驳', nameEn: 'BO', title: 'IVORY GUARD',
+    id: 'bo', nameZh: '驳', nameEn: 'bó', title: 'IVORY GUARD',
     color: '#b78b4b', glow: '#fff2c9', element: 'horn',
     superZh: '独角破阵', superEn: 'IVORY LANCE', superLine: '玄尾扬尘 · 金角冲阵',
     voiceLine: '驳！金角冲阵。',
@@ -265,7 +265,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('bo'),
   },
   huan: {
-    id: 'huan', nameZh: '讙', nameEn: 'HUAN', title: 'ECHO CAT',
+    id: 'huan', nameZh: '讙', nameEn: 'huān', title: 'ECHO CAT',
     color: '#9770cd', glow: '#e2c3ff', element: 'echo',
     superZh: '百声回谷', superEn: 'VALLEY ECHO', superLine: '一目凝神 · 百声齐应',
     voiceLine: '讙！百声齐应。',
@@ -273,7 +273,7 @@ export const CHARACTERS: Record<BuiltinCharacterId, CharacterDef> = {
     ...poses('huan'),
   },
   luoyu: {
-    id: 'luoyu', nameZh: '蠃鱼', nameEn: 'LUOYU', title: 'WINGED CARP',
+    id: 'luoyu', nameZh: '蠃鱼', nameEn: 'luǒ yú', title: 'WINGED CARP',
     color: '#259fba', glow: '#abf6ff', element: 'surge',
     superZh: '振翼潮生', superEn: 'RISING TIDE', superLine: '双翼掠水 · 飞潮逐浪',
     voiceLine: '蠃鱼！双翼掠水。',
@@ -327,7 +327,7 @@ export function characterFor(id: CharacterId, level = 1): CharacterDef {
   const custom = loadCustomCharacter(id);
   if (!custom) return CHARACTERS[id === 'pet-p1' ? 'blaze' : 'frost'];
   if ('id' in custom && custom.id === 'tang-cat') {
-    return { ...CHARACTERS[custom.base], id, tangCat: true, nameZh: custom.name, nameEn: 'TANG',
+    return { ...CHARACTERS[custom.base], id, tangCat: true, nameZh: custom.name, nameEn: 'NAITANG',
       superZh: custom.moveName || CHARACTERS[custom.base].superZh, superLine: '肉垫出击，星星开路！', ...poses(tangSuit(level)) };
   }
   return { ...CHARACTERS[custom.base], id, nameZh: custom.name, nameEn: 'CUSTOM',

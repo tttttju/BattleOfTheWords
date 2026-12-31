@@ -153,7 +153,7 @@ describe('自动存档快照', () => {
 
   it('存档体积按字符数给出可读单位', () => {
     expect(formatSnapshotSize(0)).toBe('—');
-    expect(formatSnapshotSize(120)).toBe('120 字');
+    expect(formatSnapshotSize(120)).toBe('不足 1 KB');
     expect(formatSnapshotSize(4096)).toBe('4 KB');
   });
 });

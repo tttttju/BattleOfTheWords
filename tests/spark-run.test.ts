@@ -400,7 +400,7 @@ describe('星火奇遇 · CoopEngine 战斗钩子与零回归隔离', () => {
     expect(eng.state.players.p1.hp).toBeGreaterThan(hpBefore); // 云朵猫回血
     expect(eng.state.ambushAt).toBeGreaterThan(ambushBefore); // 机械巨人被薄弱词震晕推迟偷袭
     expect(evs.some((e) => e.type === 'petSkill' && e.pet === 'cloud-cat')).toBe(true);
-    expect(evs.some((e) => e.type === 'sparkFx' && e.label.includes('核心短路'))).toBe(true);
+    expect(evs.some((e) => e.type === 'sparkFx' && e.label.includes('核心卡壳'))).toBe(true);
   });
 
   it('星灵营地定向抽取错题/薄弱题，无错题时优雅降级为高阶挑战题', () => {

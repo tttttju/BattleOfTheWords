@@ -28,7 +28,7 @@ export const CHOICE_PACKS: Record<ChoiceSubject, {
   science: {
     pack: SCIENCE_PACK,
     additionalPacks: SCIENCE_EXTRA_PACKS,
-    skills: { basic: '辨认核心现象', intermediate: '解释生活原理', challenge: '推理与实验比较' },
+    skills: { basic: '认识常见现象', intermediate: '讲清生活道理', challenge: '动手实验推理' },
   },
 };
 

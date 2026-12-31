@@ -19,7 +19,7 @@ import { h, onTap } from '../common/dom';
 /** 自动存档与恢复：列出滚动快照，可立即存一份、恢复或删除。 */
 export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?: () => void): () => void {
   const mask = h('div', { class: 'modal-mask sc-parent-mask', role: 'dialog', 'aria-modal': 'true' });
-  const status = h('div', { class: 'sc-parent-modal-msg dim' }, '正在读取本机快照…');
+  const status = h('div', { class: 'sc-parent-modal-msg dim' }, '正在读取本机自动备份…');
   const list = h('div', { class: 'sc-snap-list' });
   const confirmBox = h('div', { class: 'sc-parent-confirm', hidden: 'true' });
   const note = h('div', { class: 'sc-snap-note dim' });
@@ -36,13 +36,13 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
   const alive_ = () => alive && Boolean(mask.parentNode);
 
   const renderToggle = () => {
-    toggleBtn.textContent = autoSnapshotEnabled() ? '关闭自动存档' : '开启自动存档';
+    toggleBtn.textContent = autoSnapshotEnabled() ? '自动备份：开' : '自动备份：关';
   };
 
   const renderNote = () => {
     note.textContent = isSnapshotPersistent()
-      ? `自动存档保留最近 ${SNAPSHOT_KEEP_DAYS} 天每天一份，更早的每周一份，其余自动清掉。`
-      : '当前浏览器不能长期保存快照，本次自动存档只在页面打开期间有效，请用「存档到文件」。';
+      ? `自动备份会保留最近 ${SNAPSHOT_KEEP_DAYS} 天每天一份，更早的每周留一份，其余自动清理。`
+      : '当前浏览器不能长期保存自动备份，关闭页面后就会清空，建议改用「导出进度备份」。';
   };
 
   const renderList = () => {
@@ -50,7 +50,7 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
     confirmBox.hidden = true;
     confirmBox.innerHTML = '';
     if (!metas.length) {
-      list.appendChild(h('div', { class: 'sc-snap-empty' }, '还没有存档。玩一局，或点「立即存一份」。'));
+      list.appendChild(h('div', { class: 'sc-snap-empty' }, '还没有自动备份。玩一局，或点「立即存一份」。'));
       return;
     }
     for (let i = 0; i < metas.length; i++) {
@@ -65,8 +65,8 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
         ctx.audio.play('tap');
         pendingId = item.id;
         confirmBox.innerHTML = '';
-        const msg = h('div', { class: 'sc-parent-modal-msg' }, `用 ${formatDateTime(item.at)} 的存档覆盖当前进度？当前没存下的改动会丢失。`);
-        const ok = h('button', { class: 'btn btn-primary', type: 'button' }, '确认恢复并刷新');
+        const msg = h('div', { class: 'sc-parent-modal-msg' }, `用 ${formatDateTime(item.at)} 的备份替换当前进度？之后的新进度会被覆盖。`);
+        const ok = h('button', { class: 'btn btn-primary', type: 'button' }, '确认恢复并重启页面');
         const cancel = h('button', { class: 'btn btn-ghost', type: 'button' }, '取消');
         onTap(cancel, () => {
           ctx.audio.play('tap');
@@ -83,14 +83,14 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
           void restoreSnapshot(id).then(function (res) {
             if (!alive_()) return;
             if (!res) {
-              status.textContent = '这份存档已经不在了，请刷新后重试。';
+              status.textContent = '这份备份已经不在了，请重新打开页面后再试。';
               return;
             }
             if (res.failed.length) {
-              status.textContent = '部分数据写入失败（可能空间不足）：' + res.failed.join('、');
+              status.textContent = `有 ${res.failed.length} 项记录恢复失败（可能空间不足），请清理空间后重试。`;
               return;
             }
-            status.textContent = `已恢复 ${res.written} 项数据，正在刷新……`;
+            status.textContent = '进度已恢复，正在重新打开页面……';
             window.setTimeout(function () {
               window.location.reload();
             }, 600);
@@ -108,7 +108,7 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
           deleteId = '';
           void removeSnapshot(item.id).then(function () {
             if (!alive_()) return;
-            status.textContent = '已删除这份存档。';
+            status.textContent = '已删除这份备份。';
             return refresh();
           });
           return;
@@ -143,10 +143,10 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
     renderNote();
     const total = metas.reduce(function (n, m) { return n + m.bytes; }, 0);
     status.textContent = metas.length
-      ? `本机共 ${metas.length} 份存档，约 ${formatSnapshotSize(total)}。自动存档${
+      ? `本机共有 ${metas.length} 份备份，共约 ${formatSnapshotSize(total)}。自动备份${
           autoSnapshotEnabled() ? '已开启' : '已关闭'
-        }，每 5 分钟最多记一份，内容没变不重复写。`
-      : '还没有自动存档。';
+        }，每 5 分钟最多存一份，内容没变不重复存。`
+      : '还没有自动备份。';
     // 刚进家长中心时的自动存档可能还没落盘，空列表再等一小会儿。
     if (!metas.length && attempt < 2) {
       window.setTimeout(function () {
@@ -160,7 +160,7 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
     const next = !autoSnapshotEnabled();
     setAutoSnapshotEnabled(next);
     renderToggle();
-    status.textContent = next ? '已开启自动存档，玩完一局会自动记一份。' : '已关闭自动存档，仍可手动存档到文件。';
+    status.textContent = next ? '已开启自动备份，玩完一局会自动存一份。' : '已关闭自动备份，仍可手动导出进度备份。';
     if (onChange) onChange();
   });
 
@@ -172,11 +172,11 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
       if (!alive_()) return;
       saveBtn.disabled = false;
       if (res.status === 'saved') {
-        status.textContent = `已存一份（${formatSnapshotSize(res.bytes)}）。`;
+        status.textContent = `已存一份备份（${formatSnapshotSize(res.bytes)}）。`;
         if (onChange) onChange();
         return refresh();
       }
-      status.textContent = '保存失败：浏览器存储可能已满，请先导出到文件。';
+      status.textContent = '保存失败：设备存储可能已满，请改用「导出进度备份」。';
     });
   });
 
@@ -188,7 +188,7 @@ export function openSnapshotsModal(root: HTMLElement, ctx: AppContext, onChange?
   const modal = h(
     'div',
     { class: 'modal sc-parent-modal sc-snap-modal' },
-    h('h2', { class: 'cn-strong' }, '自动存档与恢复'),
+    h('h2', { class: 'cn-strong' }, '本机自动备份'),
     status,
     h('div', { class: 'sc-snap-tools' }, toggleBtn, saveBtn),
     list,

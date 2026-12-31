@@ -45,22 +45,22 @@ export interface BlessingDef {
 export const BLESSINGS: readonly BlessingDef[] = [
   {
     id: 'cocoon_crit', category: 'learn', categoryLabel: '破茧学习',
-    name: '破茧暴击', shortDesc: '错题再答对，伤害翻倍！', tier2Desc: '错题再答对打 3 击并 +4 星火！',
+    name: '破茧暴击', shortDesc: '错题再答对，伤害翻倍！', tier2Desc: '错题再答对多打 3 下并 +4 星火！',
     color: '#ff8a4c', icon: 'reviewLoop',
   },
   {
     id: 'error_shield', category: 'learn', categoryLabel: '破茧学习',
-    name: '知错化盾', shortDesc: '纠错成功，立刻回大口血', tier2Desc: '纠错回半血并追加一层护盾！',
+    name: '知错化盾', shortDesc: '答对错题，立刻回一大口血', tier2Desc: '答对错题回半血，再送一层护盾！',
     color: '#4be0a8', icon: 'shield',
   },
   {
     id: 'insight_eye', category: 'learn', categoryLabel: '破茧学习',
-    name: '灵感之眼', shortDesc: '每关帮你划掉 1 个错项', tier2Desc: '每关可划掉 2 个错项！',
+    name: '灵感之眼', shortDesc: '每关帮你划掉 1 个错答案', tier2Desc: '每关可划掉 2 个错答案！',
     color: '#6ecbff', icon: 'compass',
   },
   {
-    id: 'chain_bolt', category: 'combo', categoryLabel: '连击爽感',
-    name: '闪电追击', shortDesc: '2 连击额外劈下一道雷', tier2Desc: '连击 ≥2 每题都劈雷追击！',
+    id: 'chain_bolt', category: 'combo', categoryLabel: '连击追击',
+    name: '闪电追击', shortDesc: '连对 2 题额外劈下一道雷', tier2Desc: '连对 2 题起每题都劈雷追击！',
     color: '#ffd64f', icon: 'dailyFlame',
   },
   {
@@ -69,28 +69,28 @@ export const BLESSINGS: readonly BlessingDef[] = [
     color: '#73d4ff', icon: 'clock',
   },
   {
-    id: 'ember_echo', category: 'combo', categoryLabel: '连击爽感',
-    name: '火星连发', shortDesc: '每次出招多飞一颗火星', tier2Desc: '每 2 题火星爆发追加 1 击！',
+    id: 'ember_echo', category: 'combo', categoryLabel: '连击追击',
+    name: '火星连发', shortDesc: '每次答对多飞一颗火星加伤害', tier2Desc: '每答对 2 题火星爆发多打 1 下！',
     color: '#ff6e54', icon: 'swords',
   },
   {
     id: 'hard_charge', category: 'super', categoryLabel: '大招爆发',
-    name: '极速聚能', shortDesc: '速答难题，星珠双倍涨', tier2Desc: '速答难题直接涨满半条战意！',
+    name: '极速聚能', shortDesc: '答对难题，能量双倍涨', tier2Desc: '答对难题，直接涨满一半能量！',
     color: '#c78cff', icon: 'sparkle',
   },
   {
     id: 'super_nova', category: 'super', categoryLabel: '大招爆发',
-    name: '超级必杀', shortDesc: '重击与合击威力大增', tier2Desc: '重击/合击多打 3 击并回血！',
+    name: '超级重击', shortDesc: '重击与联手威力大增', tier2Desc: '重击与联手多打 3 下并回血！',
     color: '#ff96d0', icon: 'crown',
   },
   {
-    id: 'pet_rush', category: 'pet', categoryLabel: '星灵协同',
-    name: '星灵暴走', shortDesc: '你的星灵亲自出击助攻！', tier2Desc: '星灵每 2 题就出手助攻！',
+    id: 'pet_rush', category: 'pet', categoryLabel: '星灵伙伴',
+    name: '星灵出击', shortDesc: '你的星灵亲自出击助攻！', tier2Desc: '星灵每答对 2 题就出手助攻！',
     color: '#5ce8b8', icon: 'sparkle',
   },
   {
-    id: 'twin_bond', category: 'pet', categoryLabel: '亲子协同',
-    name: '双星共鸣', shortDesc: '合击能量攒得更快！', tier2Desc: '合击更快且双方同时回血！',
+    id: 'twin_bond', category: 'pet', categoryLabel: '星灵伙伴',
+    name: '双星联手', shortDesc: '联手能量攒得更快！', tier2Desc: '联手更快且双方同时回血！',
     color: '#ffca64', icon: 'coopHands',
   },
   {
@@ -99,8 +99,8 @@ export const BLESSINGS: readonly BlessingDef[] = [
     color: '#93e5ff', icon: 'shield',
   },
   {
-    id: 'chest_magnet', category: 'super', categoryLabel: '惊喜收集',
-    name: '星火磁铁', shortDesc: '通关多掉 1 个星火宝箱！', tier2Desc: '通关多掉 1 个宝箱 + 25 星火！',
+    id: 'chest_magnet', category: 'super', categoryLabel: '大招爆发',
+    name: '星火磁铁', shortDesc: '通关多拿 1 个星火宝箱！', tier2Desc: '通关多拿 1 个宝箱 + 25 星火！',
     color: '#ffe070', icon: 'trophy',
   },
 ];
@@ -124,11 +124,11 @@ export interface DailyClimate {
 export const DAILY_CLIMATES: readonly DailyClimate[] = [
   { id: 'star', weekday: 0, name: '全星闪耀日', shortHint: '选祝福可免费换一批！', color: '#ffe078' },
   { id: 'thunder', weekday: 1, name: '雷电狂欢日', shortHint: '连击与大招祝福更常出现！', color: '#ffd24d', boostCategory: 'combo' },
-  { id: 'cocoon', weekday: 2, name: '破茧成长日', shortHint: '必出学习反脆弱祝福，错题双倍星火！', color: '#ff8e53', boostCategory: 'learn' },
-  { id: 'pet', weekday: 3, name: '星灵派对日', shortHint: '星灵全员暴走强化助攻！', color: '#5be3b8', boostCategory: 'pet' },
+  { id: 'cocoon', weekday: 2, name: '破茧成长日', shortHint: '必出「破茧学习」祝福，答对错题双倍星火！', color: '#ff8e53', boostCategory: 'learn' },
+  { id: 'pet', weekday: 3, name: '星灵派对日', shortHint: '星灵帮手威力大增，频频出手助攻！', color: '#5be3b8', boostCategory: 'pet' },
   { id: 'camp', weekday: 4, name: '神秘营地日', shortHint: '星灵营地直接送金色强化祝福！', color: '#78d2ff', boostCategory: 'guard' },
   { id: 'chest', weekday: 5, name: '宝箱奇袭日', shortHint: '通关额外赠 1 个星火宝箱！', color: '#ffcf5c', boostCategory: 'super' },
-  { id: 'dragon', weekday: 6, name: '巨龙共斗日', shortHint: '第 3 关必遇天空巨龙，合击威力加倍！', color: '#c48eff', boostCategory: 'pet' },
+  { id: 'dragon', weekday: 6, name: '巨龙挑战日', shortHint: '第 3 关必遇云海巨龙，联手威力加倍！', color: '#c48eff', boostCategory: 'pet' },
 ];
 
 export type BossTraitId = 'pudding' | 'lava' | 'frost' | 'octopus' | 'rex' | 'mech' | 'dragon';
@@ -144,13 +144,13 @@ export interface BossTraitDef {
 }
 
 export const BOSS_TRAITS: readonly BossTraitDef[] = [
-  { id: 'pudding', worldIndex: 0, bossName: WORLDS[0].boss, worldName: WORLDS[0].name, traitName: '弹弹布丁', hint: '连对 3 题会掉回血糖果！', counterHint: '推荐连击流 / 小火狐' },
-  { id: 'lava', worldIndex: 1, bossName: WORLDS[1].boss, worldName: WORLDS[1].name, traitName: '滚烫外壳', hint: '反击更疼，但吃重击/合击超痛！', counterHint: '推荐棉花护盾 / 超级必杀' },
-  { id: 'frost', worldIndex: 2, bossName: WORLDS[2].boss, worldName: WORLDS[2].name, traitName: '冰壳护体', hint: '开局带 2 层冰盾，连击快破！', counterHint: '推荐闪电追击 / 超级必杀' },
-  { id: 'octopus', worldIndex: 3, bossName: WORLDS[3].boss, worldName: WORLDS[3].name, traitName: '墨汁捣蛋', hint: '有个错项会轻轻晃动，别点错！', counterHint: '推荐灵感之眼 / 慢放时钟' },
-  { id: 'rex', worldIndex: 4, bossName: WORLDS[4].boss, worldName: WORLDS[4].name, traitName: '远古吼叫', hint: '半血狂暴加速，击败多 +10 星火！', counterHint: '推荐慢放时钟 / 齿轮鸮' },
-  { id: 'mech', worldIndex: 5, bossName: WORLDS[5].boss, worldName: WORLDS[5].name, traitName: '过载核心', hint: '答对错题/难题会震晕 Boss！', counterHint: '推荐破茧暴击 / 极速聚能' },
-  { id: 'dragon', worldIndex: 6, bossName: WORLDS[6].boss, worldName: WORLDS[6].name, traitName: '终极星核', hint: '四阶段聚能破盾，双星合击决胜！', counterHint: '推荐双星共鸣 / 星尘龙' },
+  { id: 'pudding', worldIndex: 0, bossName: WORLDS[0].boss, worldName: WORLDS[0].name, traitName: '弹弹布丁', hint: '连对 3 题会掉回血糖果！', counterHint: '推荐连击祝福 / 小火狐' },
+  { id: 'lava', worldIndex: 1, bossName: WORLDS[1].boss, worldName: WORLDS[1].name, traitName: '滚烫外壳', hint: '反击更疼，但最怕重击和联手！', counterHint: '推荐棉花护盾 / 超级重击' },
+  { id: 'frost', worldIndex: 2, bossName: WORLDS[2].boss, worldName: WORLDS[2].name, traitName: '冰壳护体', hint: '开局带 2 层冰盾，连续答对就能破！', counterHint: '推荐闪电追击 / 超级重击' },
+  { id: 'octopus', worldIndex: 3, bossName: WORLDS[3].boss, worldName: WORLDS[3].name, traitName: '墨汁捣蛋', hint: '有个错答案会轻轻晃动，别点错！', counterHint: '推荐灵感之眼 / 慢放时钟' },
+  { id: 'rex', worldIndex: 4, bossName: WORLDS[4].boss, worldName: WORLDS[4].name, traitName: '远古吼叫', hint: '血量少于一半会发怒加速，击败多 +10 星火！', counterHint: '推荐慢放时钟 / 齿轮猫头鹰' },
+  { id: 'mech', worldIndex: 5, bossName: WORLDS[5].boss, worldName: WORLDS[5].name, traitName: '过载核心', hint: '答对错题或难题会让 Boss 晕过去！', counterHint: '推荐破茧暴击 / 极速聚能' },
+  { id: 'dragon', worldIndex: 6, bossName: WORLDS[6].boss, worldName: WORLDS[6].name, traitName: '终极星核', hint: '分四步破盾点亮巨龙，双人联手决胜！', counterHint: '推荐双星联手 / 星尘龙' },
 ];
 
 export interface ActiveBlessing {

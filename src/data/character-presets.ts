@@ -37,7 +37,7 @@ export interface CharacterPreset extends CustomCharacter {
 
 export const CHARACTER_PRESETS: readonly CharacterPreset[] = [
   {
-    id: 'tang-cat', name: '糖糖', title: '金渐层小猫', base: 'nova', moveName: '星星肉垫拳',
+    id: 'tang-cat', name: '奶糖', title: '软萌小金猫', base: 'nova', moveName: '星星肉垫拳',
     image: catIdle, attack: catAttack, hit: catHit, win: catWin, portrait: catPortrait,
   },
 ];

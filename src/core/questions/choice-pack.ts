@@ -11,7 +11,7 @@ export interface ChoicePackParseResult {
   errors: ChoicePackParseError[];
 }
 
-const HEADER_FIRST = '题干';
+const HEADER_FIRSTS = ['题干', '题目'];
 
 /**
  * 自建题包（本地存档、备份导入、粘贴解析）不允许携带结构化 clock 字段；
@@ -25,12 +25,12 @@ export function choicePackForbiddenFieldError(raw: unknown): string | null {
       : [];
     for (const q of questions) {
       if (q && typeof q === 'object' && 'clock' in q) {
-        return '自建题包不能包含 clock 字段：钟面题只支持内置「认识钟表」专题';
+        return '自建题包暂不支持钟表图形题，想练认钟表请直接用内置「认识钟表」专题';
       }
       if (q && typeof q === 'object') {
         for (const key of Object.keys(q)) {
           if (key.toLowerCase() === 'clock') {
-            return '自建题包不能包含 clock 字段：钟面题只支持内置「认识钟表」专题';
+            return '自建题包暂不支持钟表图形题，想练认钟表请直接用内置「认识钟表」专题';
           }
         }
       }
@@ -41,7 +41,7 @@ export function choicePackForbiddenFieldError(raw: unknown): string | null {
 
 /**
  * 解析老师从 Excel / WPS 粘贴的题库文本。
- * 每行一题，制表符分列：题干、正确答案、干扰项 1～3、解析（可选）。
+ * 每行一题，Tab 键分列：题目、正确答案、错误选项 1～3、讲解（可选）。
  */
 export function parseChoicePackText(text: string): ChoicePackParseResult {
   const entries: ChoiceEntry[] = [];
@@ -52,26 +52,26 @@ export function parseChoicePackText(text: string): ChoicePackParseResult {
     const raw = lines[i];
     if (!raw.trim()) continue;
     const cells = raw.split('\t').map(cell => cell.trim());
-    if (cells[0] === HEADER_FIRST) continue;
+    if (HEADER_FIRSTS.indexOf(cells[0]) >= 0 && (cells[1] === '正确答案' || cells[1] === '答案')) continue;
     const lineNo = i + 1;
     const fail = (reason: string) => errors.push({ line: lineNo, text: raw, reason });
 
     if (cells.length < 5) {
-      fail('需要 5 列：题干、正确答案、干扰项 1～3');
+      fail('需要 5 列（题目、正确答案、错误选项 1～3），请从表格复制或按 Tab 键分列');
       continue;
     }
     if (cells.length > 6) {
-      fail('最多 6 列，第 6 列是解析');
+      fail('最多 6 列，第 6 列是讲解');
       continue;
     }
 
     const prompt = cells[0];
     const answer = cells[1];
     const distractors = [cells[2], cells[3], cells[4]] as [string, string, string];
-    if (!prompt) { fail('题干不能为空'); continue; }
+    if (!prompt) { fail('题目不能为空'); continue; }
     if (!answer) { fail('正确答案不能为空'); continue; }
     const emptyDistractor = distractors.findIndex(value => !value);
-    if (emptyDistractor >= 0) { fail('干扰项 ' + (emptyDistractor + 1) + ' 不能为空'); continue; }
+    if (emptyDistractor >= 0) { fail('错误选项 ' + (emptyDistractor + 1) + ' 不能为空'); continue; }
 
     const options = [answer, ...distractors];
     const unique = new Set(options);

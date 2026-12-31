@@ -26,7 +26,9 @@ export function addition(left: number, right: number, level: ChoiceDifficulty) {
   const errors = level === 'basic'
     ? [right - left, answer - 1, answer + 1]
     : [placeError, answer + 1, answer - 2];
-  const explanation = `先加个位，再加十位。${carries ? '个位满十向十位进 1。' : ''}`;
+  const explanation = left < 10 && right < 10
+    ? `把 ${left} 和 ${right} 合起来算，得到 ${answer}。`
+    : `先加个位，再加十位。${carries ? '个位满十向十位进 1。' : ''}`;
   return mathQuestion(level, `${left} + ${right} = ?`, answer, errors, explanation);
 }
 
@@ -79,7 +81,7 @@ export function exactDivision(divisor: number, quotient: number, level: ChoiceDi
 function missingFactor(factor: number, shown: number, level: ChoiceDifficulty) {
   const product = factor * shown;
   return mathQuestion(level, `? × ${shown} = ${product}`, factor, [factor + 1, factor - 1, factor + shown],
-    `积除以已知因数：${product} ÷ ${shown} = ${factor}。`);
+    `积除以已知乘数：${product} ÷ ${shown} = ${factor}。`);
 }
 
 function missingDivisor(divisor: number, quotient: number, level: ChoiceDifficulty) {

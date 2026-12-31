@@ -200,7 +200,7 @@ export function weeklyReport(
   now = Date.now(),
   playerName = '',
 ): WeeklyReport {
-  const displayPlayer = playerName.trim() || '当前玩家';
+  const displayPlayer = playerName.trim() || '孩子';
   const thisMon = startOfWeek(now);
   const lastMonDate = new Date(thisMon);
   const lastMon = new Date(
@@ -286,13 +286,13 @@ export function weeklyReport(
     items: solidItems,
     skills: solidSkills.length ? solidSkills : ['基础积累'],
     text: solidItems.length
-      ? `${displayPlayer}已稳固 ${solidEntries.length} 项（如 ${solidItems.join('、')}），集中在「${solidSkills.join(' / ')}」，本周新掌握 ${thisWeek.newlyMastered} 项。`
-      : `${displayPlayer}本周已练 ${thisWeek.answered} 题，正在建立第一批稳固记忆，先保持短时高频。`,
+      ? `${displayPlayer}已经记牢 ${solidEntries.length} 项（如 ${solidItems.join('、')}），集中在「${solidSkills.join(' / ')}」，本周新掌握 ${thisWeek.newlyMastered} 项。`
+      : `${displayPlayer}本周已练 ${thisWeek.answered} 题，正在建立第一批稳固记忆，先保持每天练一小会儿。`,
   };
 
   const confusedTop = picked.slice(0, 3);
   const confusedItems = uniqueStrings(confusedTop.map((m) => (m.label.length > 16 ? m.label.slice(0, 16) + '…' : m.label)), 3);
-  const confusedSkills = uniqueStrings(confusedTop.map((m) => `${m.skill}·${m.causeTag}`), 2);
+  const confusedSkills = uniqueStrings(confusedTop.map((m) => (m.skill === m.causeTag ? m.skill : `${m.skill}·${m.causeTag}`)), 2);
   const confusedAdvice: WeeklyActionAdvice = {
     kind: 'confused',
     title: '正在混淆',
@@ -300,8 +300,8 @@ export function weeklyReport(
     items: confusedItems,
     skills: confusedSkills.length ? confusedSkills : ['错题清零'],
     text: confusedItems.length
-      ? `${displayPlayer}易混淆「${confusedItems.join('、')}」（${confusedSkills.join('；')}），建议战后先完成 1～2 题错因变式。`
-      : `${displayPlayer}本周暂无高频错题，可继续按节奏推进或在家长中心适当提升一档难度。`,
+      ? `${displayPlayer}易混淆「${confusedItems.join('、')}」（${confusedSkills.join('；')}），建议每局结束后先练完 1～2 道同类巩固题。`
+      : `${displayPlayer}本周暂无高频错题，可继续按节奏推进或在家长中心适当调高一点难度。`,
   };
 
   const tomorrowTop = tomorrowEntries.slice(0, 3);

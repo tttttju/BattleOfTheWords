@@ -163,7 +163,7 @@ export function startApp(host: HTMLElement): AppContext {
   pgTitle.textContent = '请横屏游玩，或用平板 / 电脑';
   const pgDesc = document.createElement('p');
   pgDesc.className = 'wa-portrait-desc';
-  pgDesc.textContent = '星火学院为亲子同屏横屏设计，手机竖屏画面会很小。若微信或小红书内无法旋转，可点右上角用系统浏览器打开，或把链接发到 iPad / 电脑。';
+  pgDesc.textContent = '星火学院为亲子同屏横屏设计，手机竖屏画面会很小。若微信或小红书内无法旋转，可点右上角用手机浏览器打开，或把链接发到 iPad / 电脑。';
   const pgStatus = document.createElement('div');
   pgStatus.className = 'wa-portrait-status';
   pgStatus.setAttribute('aria-live', 'polite');
@@ -174,7 +174,7 @@ export function startApp(host: HTMLElement): AppContext {
   const pgSkip = document.createElement('button');
   pgSkip.type = 'button';
   pgSkip.className = 'wa-portrait-btn wa-portrait-btn-ghost';
-  pgSkip.textContent = '先竖屏预览';
+  pgSkip.textContent = '先竖屏看看';
   const copyShareUrl = () => {
     const url = window.location.href;
     const ok = () => { pgStatus.textContent = '已复制链接，可发到 iPad 或电脑打开'; };

@@ -115,18 +115,18 @@ export function buildTodayPlan(
   if (dueWords.length >= REVIEW_MIN && !revDone) {
     stage = 'review';
     title = '继续今日修炼';
-    subtitle = `先复习 ${Math.min(dueWords.length, 6)} 个到期词 · 8～12 分钟`;
+    subtitle = `先温习 ${Math.min(dueWords.length, 6)} 个待复习词 · 约 10 分钟`;
   } else if (!progress.earned) {
     stage = 'daily';
     title = '继续今日修炼';
     const left = Math.max(1, DAILY_GOAL - progress.count);
     subtitle = dueCount > 0
-      ? `再练 ${left} 题到期旧知识 · 点亮今日星章`
-      : `练 ${left} 题点亮今日星章 · 8～12 分钟`;
+      ? `再复习 ${left} 道学过的题 · 点亮今日星章`
+      : `练 ${left} 题点亮今日星章 · 轻松上手`;
   } else if (todayAnswered < 8) {
     stage = 'battle';
     title = '继续今日修炼';
-    subtitle = `星章已亮 · 再来 1 局${subjectLabel}实战巩固`;
+    subtitle = `星章已亮 · 再打 1 局${subjectLabel}对战巩固`;
   } else {
     stage = 'done';
     title = '今日修炼已达标';
@@ -140,7 +140,7 @@ export function buildTodayPlan(
     parentSummary = `${who}今天已练 ${todayAnswered} 题、答对 ${todayRight} 题${focusText}。`;
   } else if (dueCount > 0) {
     const focusText = tomorrowFocus.length ? `（如 ${tomorrowFocus.slice(0, 2).join(' / ')}）` : '';
-    parentSummary = `${who}今天有 ${dueCount} 项到期复习${focusText}，点「继续今日修炼」即可开始。`;
+    parentSummary = `${who}今天有 ${dueCount} 题待复习${focusText}，点「继续今日修炼」即可开始。`;
   } else {
     parentSummary = `${who}今天还没开练，点「继续今日修炼」完成 ${DAILY_GOAL} 题即可点亮星章。`;
   }

@@ -404,7 +404,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       const nova = this.sparkBlessing('super_nova');
       if (nova) {
         totalHits += nova.tier === 2 ? 3 : 2;
-        events.push({ type: 'sparkFx', player, label: nova.tier === 2 ? '超级必杀 ★2' : '超级必杀！' });
+        events.push({ type: 'sparkFx', player, label: nova.tier === 2 ? '金色超级重击！' : '超级重击！' });
         if (nova.tier === 2) {
           const healAmt = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * 0.15));
           if (healAmt > 0) {
@@ -415,12 +415,12 @@ export class CoopEngine<Q extends BattleQuestion> {
       }
       if (sr.bossTraitId === 'lava') {
         totalHits += 1;
-        events.push({ type: 'sparkFx', player, label: '击穿滚烫外壳 +1' });
+        events.push({ type: 'sparkFx', player, label: '击穿外壳！多打 1 下' });
       }
       const dragonBonus = petStarDragonBonusHits(sr.pets[player], this.sparkPetBoosted());
       if (dragonBonus > 0) {
         totalHits += dragonBonus;
-        events.push({ type: 'petSkill', player, pet: 'star-dragon', label: `星尘流星 +${dragonBonus}` });
+        events.push({ type: 'petSkill', player, pet: 'star-dragon', label: `星尘流星！多打 ${dragonBonus} 下` });
       }
     }
     events.push({
@@ -464,18 +464,18 @@ export class CoopEngine<Q extends BattleQuestion> {
       const nova = this.sparkBlessing('super_nova');
       if (nova) {
         totalHits += nova.tier === 2 ? 2 : 1;
-        events.push({ type: 'sparkFx', player: side, label: '超级合击！' });
+        events.push({ type: 'sparkFx', player: side, label: '超级击掌大招！' });
       }
       if (sr.bossTraitId === 'lava') totalHits += 1;
       const petBonus = petStarDragonBonusHits(sr.pets.p1, this.sparkPetBoosted())
         + petStarDragonBonusHits(sr.pets.p2, this.sparkPetBoosted());
       if (petBonus > 0) {
         totalHits += petBonus;
-        events.push({ type: 'petSkill', player: side, pet: 'star-dragon', label: `星尘合击 +${petBonus}` });
+        events.push({ type: 'petSkill', player: side, pet: 'star-dragon', label: `星尘助攻！多打 ${petBonus} 下` });
       }
       if (sr.climateId === 'dragon') {
         totalHits *= 2;
-        events.push({ type: 'sparkFx', player: side, label: '巨龙共斗日 · 合击翻倍！' });
+        events.push({ type: 'sparkFx', player: side, label: '巨龙挑战日 · 联手翻倍！' });
       }
       const twin = this.sparkBlessing('twin_bond');
       if (twin && twin.tier === 2) {
@@ -487,7 +487,7 @@ export class CoopEngine<Q extends BattleQuestion> {
             events.push({ type: 'heal', player: id, amount: amt, hpAfter: ally.hp });
           }
         }
-        events.push({ type: 'sparkFx', player: side, label: '双星共鸣回血！' });
+        events.push({ type: 'sparkFx', player: side, label: '双星联手回血！' });
       }
     }
     for (let i = 0; i < totalHits && s.hitsLanded < s.targetHits; i++) {
@@ -755,7 +755,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       if (cocoon) {
         const extraHits = cocoon.tier === 2 ? 2 : 1;
         if (cocoon.tier === 2) this.sparkStats.bonusSparks += 4;
-        events.push({ type: 'sparkFx', player, label: cocoon.tier === 2 ? '破茧暴击 ×3！' : '破茧暴击 ×2！' });
+        events.push({ type: 'sparkFx', player, label: cocoon.tier === 2 ? '答对错题！连打 3 下！' : '答对错题！连打 2 下！' });
         for (let i = 0; i < extraHits && this.state.hitsLanded < this.state.targetHits; i++) {
           this.registerHit(player, 'normal', events);
         }
@@ -776,7 +776,7 @@ export class CoopEngine<Q extends BattleQuestion> {
 
       if (sr.bossTraitId === 'mech' && this.state.ambushAt > 0) {
         this.state.ambushAt = Math.max(this.state.ambushAt, now) + 5000;
-        events.push({ type: 'sparkFx', player, label: '核心短路！Boss 晕眩' });
+        events.push({ type: 'sparkFx', player, label: '核心卡壳！Boss 头晕啦' });
       }
     }
 
@@ -793,13 +793,13 @@ export class CoopEngine<Q extends BattleQuestion> {
     if (hardCharge && (isFastAnswer || isHardQuestion) && p.rage < COOP_RAGE_MAX) {
       const add = hardCharge.tier === 2 ? 2 : 1;
       p.rage = Math.min(COOP_RAGE_MAX, p.rage + add);
-      events.push({ type: 'sparkFx', player, label: `极速聚能 +${add} 战意` });
+      events.push({ type: 'sparkFx', player, label: `极速聚能！蓄力 +${add}` });
     }
 
     // 闪电追击：连对触发雷电追加命中
     const bolt = this.sparkBlessing('chain_bolt');
     if (bolt && p.streak >= 2 && (bolt.tier === 2 || p.streak % 2 === 0) && this.state.hitsLanded < this.state.targetHits) {
-      events.push({ type: 'sparkFx', player, label: '⚡ 闪电追击 +1' });
+      events.push({ type: 'sparkFx', player, label: '⚡ 闪电多打 1 下' });
       this.registerHit(player, 'normal', events);
     }
 
@@ -809,16 +809,16 @@ export class CoopEngine<Q extends BattleQuestion> {
       this.emberCounter[player] += 1;
       const every = ember.tier === 2 ? 2 : 3;
       if (this.emberCounter[player] % every === 0 && this.state.hitsLanded < this.state.targetHits) {
-        events.push({ type: 'sparkFx', player, label: '🔥 火星连发 +1' });
+        events.push({ type: 'sparkFx', player, label: '🔥 火星多打 1 下' });
         this.registerHit(player, 'normal', events);
       }
     }
 
-    // 小火狐参战技：连击喷火补刀
+    // 小火狐参战技：连击喷火追击
     const pet = sr.pets[player];
     const foxHits = petFireFoxBonusHits(pet, p.streak, petBoosted);
     if (foxHits > 0 && this.state.hitsLanded < this.state.targetHits) {
-      events.push({ type: 'petSkill', player, pet: 'fire-fox', label: `小火狐补刀 +${foxHits}` });
+      events.push({ type: 'petSkill', player, pet: 'fire-fox', label: `小火狐助攻！多打 ${foxHits} 下` });
       for (let i = 0; i < foxHits && this.state.hitsLanded < this.state.targetHits; i++) {
         this.registerHit(player, 'normal', events);
       }

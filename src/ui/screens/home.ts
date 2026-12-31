@@ -251,11 +251,11 @@ export const mountHome: MountFn = (root, ctx) => {
       root,
       ctx,
       '家长验证',
-      '算对这题就能进入家长中心（换词表、看进度、存档）',
+      '算对这题就能进入家长中心（换题库、看进度、备份记录）',
       () => ctx.go('parent'),
     );
   };
-  const remindDot = needsBackupReminder() ? h('i', { class: 'sc-parent-dot', 'aria-label': '建议备份存档' }) : null;
+  const remindDot = needsBackupReminder() ? h('i', { class: 'sc-parent-dot', 'aria-label': '建议备份进度' }) : null;
   const parentBtn = h(
     'button',
     { class: 'btn sc-theme sc-parent-entry', type: 'button', title: '家长中心' },
@@ -374,7 +374,7 @@ export const mountHome: MountFn = (root, ctx) => {
     { class: 'btn btn-primary sc-home-quick sc-home-solo', type: 'button' },
     icon('soloDuel', 46),
     h('span', { class: 'sc-home-quick-title' }, '一个人打'),
-    h('small', { class: 'sc-home-quick-sub' }, '和 AI 搭档练'),
+    h('small', { class: 'sc-home-quick-sub' }, '挑战 AI 对手'),
   );
   const duoBtn = h(
     'button',
@@ -425,7 +425,7 @@ export const mountHome: MountFn = (root, ctx) => {
     daily();
   });
 
-  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button' }, icon('compass', 30), '星火远征');
+  const forestBtn = h('button', { class: 'btn sc-home-sub-btn fr-open', type: 'button', title: '12 关地图集星与探索故事' }, icon('compass', 30), '星火远征');
   onTap(forestBtn, () => {
     ctx.audio.play('tap');
     track({ e: 'entry', btn: 'forest' });
@@ -435,7 +435,7 @@ export const mountHome: MountFn = (root, ctx) => {
   const activeSparkRun = loadSparkRun(p1Key);
   const sparkRunBtn = h(
     'button',
-    { class: 'btn sc-home-sub-btn sr-open', type: 'button', title: activeSparkRun ? `继续第 ${activeSparkRun.stage} 关星火奇遇` : '5 分钟 3 关轻肉鸽大冒险' },
+    { class: 'btn sc-home-sub-btn sr-open', type: 'button', title: activeSparkRun ? `继续第 ${activeSparkRun.stage} 关星火奇遇` : '5 分钟 3 关祝福大冒险' },
     icon('sparkle', 30),
     activeSparkRun ? `星火奇遇·第${activeSparkRun.stage}关` : '星火奇遇',
   );
@@ -499,7 +499,7 @@ export const mountHome: MountFn = (root, ctx) => {
         ctx.go('user', { switching: true });
         return;
       }
-      selectPlayer(root, '选择 P2 玩家（双人对战）', (ctx.settings.names.p1 || '').trim(), chosen => {
+      selectPlayer(root, '选择 P2 玩家（双人同玩）', (ctx.settings.names.p1 || '').trim(), chosen => {
         const nextNames = { ...ctx.settings.names, p2: chosen };
         ctx.updateSettings({ names: nextNames });
         syncLastGame({ names: nextNames });
@@ -575,7 +575,7 @@ export const mountHome: MountFn = (root, ctx) => {
   root.appendChild(h('div', { class: 'sc-home-tools' }, userBtn, FEAT_COLLECTION ? questBtn : null, playtimeBtn, muteBtn, fsBtn, parentBtn));
   if (loginInfo.gain.newPets.length) {
     const pn = PETS.find(p => p.id === loginInfo.gain.newPets[0])?.name || '新星灵';
-    showUnlockBanner(root, `连续打卡解锁新伙伴：${pn}！`);
+    showUnlockBanner(root, `连续打卡解锁新星灵：${pn}！`);
   }
   root.appendChild(makeShowcase('p1', p1, '准备出招！'));
   const p2Cheer = ctx.settings.playMode === 'coop' ? '一起去闯关！' : ctx.settings.ai ? '随时陪你练！' : '来比一局！';
@@ -626,7 +626,7 @@ export const mountHome: MountFn = (root, ctx) => {
       ),
     ),
   );
-  root.appendChild(h('div', { class: 'sc-home-note' }, '一点开打 · 亲子同屏 · 纯离线'));
+  root.appendChild(h('div', { class: 'sc-home-note' }, '一点开打 · 亲子同屏 · 无网也能玩'));
 
   return () => {
     stopAmbient();
