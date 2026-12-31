@@ -15,6 +15,7 @@ import { pidForName } from '../../core/analytics/install';
 import { loadMastery } from '../../core/learning/mastery';
 import { buildPostBattleVariants, recordVariantRepair } from '../../core/learning/variants';
 import { nextTierTarget, shouldSuggestNextTier, type NextTierSignal } from '../../core/learning/tier';
+import { buildNextPackBattleParams, collectMissPreviews, nextPackForResult, type NextPackRecommendation } from '../../core/learning/next-pack';
 import type { UnlockSettlement } from '../../core/progression/unlocks';
 import { maybeAutoSnapshot } from '../../core/platform/snapshots';
 import { openRestLockModal } from '../modals/playtime-modal';
@@ -150,14 +151,15 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   shownChoices.forEach(entry => {
     const clock = entry.clock && entry.clock.faces.length > 0 ? entry.clock : undefined;
     const pickFace = !clock && entry.clock?.optionFaces ? entry.clock.optionFaces[entry.answer] : undefined;
+    const copy = entry.prompt + ' → ' + entry.answer;
     if (clock) {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
-        h('div', { class: 'sc-miss-clock' }, createClockPrompt(clock)), h('span', null, entry.prompt)));
+        h('div', { class: 'sc-miss-clock' }, createClockPrompt(clock)), h('span', null, copy)));
     } else if (pickFace) {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
-        h('div', { class: 'sc-miss-clock' }, createClockFace(pickFace)), h('span', null, entry.prompt)));
+        h('div', { class: 'sc-miss-clock' }, createClockFace(pickFace)), h('span', null, copy)));
     } else {
-      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, entry.prompt));
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, copy));
     }
   });
   for (let i = 0; i < shown.length; i++) {
@@ -180,6 +182,140 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   body.push(list);
   if (extra > 0) body.push(h('div', { class: 'sc-miss-more dim' }, '还有 ' + extra + (missedChoices.length ? ' 道题' : ' 个词')));
   return body;
+}
+
+/** 结算页错题直览条：最多 3 张预览卡（题干/词条 + 正确答案）+ 紧邻「错题再练」按钮，0 错题不渲染。 */
+function renderMissPreviewStrip(
+  root: HTMLElement,
+  ctx: AppContext,
+  battle: BattleParams,
+  groups: ReviewGroup[],
+  reviewLabel: string,
+): HTMLElement | null {
+  const isChoice = Boolean(battle.choicePack);
+  const preview = collectMissPreviews(groups, isChoice, 3);
+  if (!preview.total) return null;
+
+  const unit = isChoice ? '题' : '词';
+  const countText = preview.total > preview.items.length
+    ? '前 ' + preview.items.length + ' / 共 ' + preview.total + ' ' + unit
+    : '共 ' + preview.total + ' ' + unit + ' · 点卡再练';
+
+  const cards = h('div', { class: 'sc-miss-preview-cards' });
+  for (let i = 0; i < preview.items.length; i++) {
+    const item = preview.items[i];
+    const clock = item.clock && item.clock.faces.length > 0 ? item.clock : undefined;
+    const pickFace = !clock && item.clock?.optionFaces ? item.clock.optionFaces[item.answer] : undefined;
+    const thumb = clock
+      ? h('div', { class: 'sc-miss-preview-clock', 'aria-hidden': 'true' }, createClockPrompt(clock))
+      : pickFace
+        ? h('div', { class: 'sc-miss-preview-clock', 'aria-hidden': 'true' }, createClockFace(pickFace))
+        : null;
+    const card = h(
+      'button',
+      {
+        class: 'sc-miss-preview-card' + (thumb ? ' has-clock' : ''),
+        type: 'button',
+        title: item.prompt + ' · 正确答案：' + item.answer + '（点击再练）',
+      },
+      thumb,
+      h('div', { class: 'sc-miss-preview-body' },
+        h('div', { class: 'sc-miss-preview-prompt' }, item.prompt),
+        h('div', { class: 'sc-miss-preview-ans' },
+          h('span', { class: 'sc-miss-preview-ans-tag' }, '答'),
+          h('span', { class: 'sc-miss-preview-ans-val' }, item.answer),
+        ),
+      ),
+    );
+    onTap(card, () => {
+      const targetGroups = groups.length > 1 && item.group.side !== null ? [item.group] : groups;
+      startReview(root, ctx, battle, targetGroups, reviewLabel, card);
+    });
+    cards.appendChild(card);
+  }
+
+  const reviewBtn = h(
+    'button',
+    { class: 'btn sc-miss-preview-btn', type: 'button' },
+    reviewLabel,
+  );
+  onTap(reviewBtn, () => {
+    startReview(root, ctx, battle, groups, reviewLabel, reviewBtn);
+  });
+
+  return h(
+    'section',
+    { class: 'panel sc-miss-preview', 'aria-label': isChoice ? '本局错题直览' : '本局错词直览' },
+    h('div', { class: 'sc-miss-preview-head' },
+      h('div', { class: 'sc-miss-preview-title cn-strong' }, isChoice ? '本局错题' : '本局错词'),
+      h('div', { class: 'sc-miss-preview-sub' }, countText),
+    ),
+    cards,
+    reviewBtn,
+  );
+}
+
+/** 高正确率内置四选一题包温和推荐条：一点直达新题包开局，遵守护眼锁检查。 */
+function renderNextPackBar(
+  root: HTMLElement,
+  ctx: AppContext,
+  battle: BattleParams,
+  rec: NextPackRecommendation | null,
+  syncRestBanner: () => void,
+  isCoop: boolean,
+): HTMLElement | null {
+  if (!rec) return null;
+  const metricPid = pidForName((battle.names?.p1 || '').trim());
+  const launch = () => {
+    const nextBattle = buildNextPackBattleParams(
+      battle,
+      rec,
+      ctx.settings.choiceDifficulties?.[rec.subject] || 'intermediate',
+    );
+    const patch: Partial<Settings> = {
+      subject: rec.subject,
+      choicePackIds: { ...(ctx.settings.choicePackIds || {}), [rec.subject]: rec.packId },
+    };
+    if (nextBattle.choiceDifficulty) {
+      patch.choiceDifficulties = {
+        ...(ctx.settings.choiceDifficulties || {}),
+        [rec.subject]: nextBattle.choiceDifficulty,
+      };
+    }
+    ctx.updateSettings(patch);
+    ctx.go('battle', isCoop ? { ...nextBattle, playMode: 'coop' } : nextBattle);
+  };
+
+  const btn = h(
+    'button',
+    { class: 'btn sc-next-pack-btn', type: 'button', title: '试试下一关：' + rec.name },
+    icon('levelUp', 34),
+    h('span', { class: 'sc-next-pack-name' }, '试试下一关：' + rec.name),
+  );
+  onTap(btn, () => {
+    ctx.audio.play('tap');
+    track({ e: 'after', act: 'next', pid: metricPid });
+    if (getPlaytimeStatus().locked) {
+      openRestLockModal(root, ctx, {
+        onStatusChange: syncRestBanner,
+        onUnlocked: () => {
+          syncRestBanner();
+          launch();
+        },
+        restLabel: '好的，回大厅',
+        onRest: () => ctx.go('home'),
+      });
+      return;
+    }
+    launch();
+  });
+
+  return h(
+    'div',
+    { class: 'sc-next-pack-bar', role: 'region', 'aria-label': '进阶题包推荐' },
+    h('span', { class: 'sc-next-pack-lead cn-strong' }, '这包很稳啦！'),
+    btn,
+  );
 }
 
 function progressLine(id: PlayerId, battle: BattleParams): HTMLElement | null {
@@ -566,15 +702,16 @@ export const mountResult: MountFn = (root, ctx, params) => {
   syncRestBanner();
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
   const isChoice = Boolean(data.battle.choicePack);
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, '换题目 / 换角色');
+  const setup = h(
+    'button',
+    { class: 'btn sc-result-setup', type: 'button' },
+    icon('userPick', 36),
+    '换英雄 · 换题',
+  );
   const home = backButton('回大厅');
   const groups = reviewGroups(data.battle, data.summary.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
-  const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
-  onTap(review, () => {
-    startReview(root, ctx, data.battle, groups, reviewLabel, review);
-  });
   onTap(again, () => {
     ctx.audio.play('tap');
     track({ e: 'after', act: 'rematch', pid: metricPid });
@@ -632,11 +769,29 @@ export const mountResult: MountFn = (root, ctx, params) => {
       scoreCard('p2', data, winner === 'p2', isDraw, ctx.settings.muted),
     ),
   );
-  const nextTier = nextTierButton(ctx, data.battle, duelNextTierSignals(data));
+  const missPreview = renderMissPreviewStrip(root, ctx, data.battle, groups, reviewLabel);
+  if (missPreview) {
+    root.classList.add('sc-result-has-preview');
+    root.appendChild(missPreview);
+  }
+  const humanSides: PlayerId[] = data.battle.ai ? ['p1'] : ['p1', 'p2'];
+  const nextPackRec = nextPackForResult({
+    completed: celebrateWin,
+    pack: data.battle.choicePack,
+    humanStats: humanSides.map(side => ({
+      answered: data.summary.players[side].answered,
+      accuracy: data.summary.players[side].accuracy,
+    })),
+    isTrial: Boolean(data.battle.trial),
+    isForest: data.battle.config.forest !== undefined,
+  });
+  const nextPackBar = renderNextPackBar(root, ctx, data.battle, nextPackRec, syncRestBanner, false);
+  const nextTier = nextPackBar ? null : nextTierButton(ctx, data.battle, duelNextTierSignals(data));
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, nextTier, groups.length ? review : null, defend, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, defend, again, setup, home),
   );
   const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
+  if (nextPackBar) rewardBand.appendChild(nextPackBar);
   root.appendChild(rewardBand)
 
   resultCollection(root, ctx, data.battle, data.collection);
@@ -819,14 +974,15 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
 
   const groups = reviewGroups(data.battle, coop.players);
   const reviewLabel = isChoice ? '错题再练' : '错词再练';
-  const review = h('button', { class: 'btn', type: 'button' }, reviewLabel); // V04：只突出再来一局
   const metricPid = pidForName((data.battle.names?.p1 || '').trim());
-  onTap(review, () => {
-    startReview(root, ctx, data.battle, groups, reviewLabel, review);
-  });
 
   const again = h('button', { class: 'btn btn-primary sc-result-again', type: 'button' }, '再来一局');
-  const setup = h('button', { class: 'btn btn-ghost', type: 'button' }, next !== undefined ? '准备下一关' : '换题目 / 换角色');
+  const setup = h(
+    'button',
+    { class: 'btn sc-result-setup', type: 'button' },
+    next !== undefined ? icon('levelUp', 36) : icon('userPick', 36),
+    next !== undefined ? '准备下一关' : '换英雄 · 换题',
+  );
   const home = backButton(award ? '返回地图' : '回大厅');
   const relaunch = () => {
     ctx.go('battle', { ...data.battle, defender: undefined, playMode: 'coop' }); // 重开沿用角色、题包和时限，重置本局进度
@@ -892,12 +1048,30 @@ function mountCoopResult(root: HTMLElement, ctx: AppContext, data: CoopResultPar
       solo ? null : coopScoreCard('p2', data, coop.players.p2),
     ),
   );
-  const nextTier = nextTierButton(ctx, data.battle, coopNextTierSignals(data));
+  const missPreview = renderMissPreviewStrip(root, ctx, data.battle, groups, reviewLabel);
+  if (missPreview) {
+    root.classList.add('sc-result-has-preview');
+    root.appendChild(missPreview);
+  }
+  const humanSides: PlayerId[] = solo || data.battle.ai ? ['p1'] : ['p1', 'p2'];
+  const nextPackRec = nextPackForResult({
+    completed: cleared,
+    pack: data.battle.choicePack,
+    humanStats: humanSides.map(side => ({
+      answered: coop.players[side].answered,
+      accuracy: coop.players[side].accuracy,
+    })),
+    isTrial: Boolean(data.battle.trial),
+    isForest: data.battle.config.forest !== undefined,
+  });
+  const nextPackBar = renderNextPackBar(root, ctx, data.battle, nextPackRec, syncRestBanner, true);
+  const nextTier = nextPackBar ? null : nextTierButton(ctx, data.battle, coopNextTierSignals(data));
   root.appendChild(
-    h('div', { class: 'sc-result-foot' }, nextTier, groups.length ? review : null, again, setup, home),
+    h('div', { class: 'sc-result-foot' }, nextTier, again, setup, home),
   );
 
   const rewardBand = h('div', { class: 'sc-result-band' }); // V09：724–918 奖励带（评审 P1-4：显式传递）
+  if (nextPackBar) rewardBand.appendChild(nextPackBar);
   root.appendChild(rewardBand)
   resultCollection(root, ctx, data.battle, data.collection);
   renderScoringBreakdown(root, data.battle, data.unlocks, rewardBand);
