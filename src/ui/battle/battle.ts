@@ -33,7 +33,7 @@ import { ListeningQueue } from '../../audio/listening';
 import type { MountFn } from '../../app';
 import { getShortcutLabels, normalizeShortcuts, resolveShortcut, type ShortcutLabelMap } from '../../core/platform/shortcuts';
 import { canSpeak, canSpeakChinese, speakChinese, speakEnglish, stopSpeaking } from '../../audio/speech';
-import { createAiPlayer, createCoopAiPlayer } from '../../core/battle/ai';
+import { createAiPlayer, createCoopAiPlayer, shouldOfferCoopAiTakeover } from '../../core/battle/ai';
 import { autoSuperEnabled, createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/battle/engine';
 import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComboHintVisible, coopProgressLabel, coopSmashReady, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/battle/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/battle/coop';
@@ -482,6 +482,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const isCoop = params.playMode === 'coop';
   const isSolo = Boolean(params.config.solo);
+  const aiEnabled = Boolean(params.ai) && !isSolo;
+  let p2AiControlled = aiEnabled;
+  let p2ManualInteracted = false;
+  let takeoverJoinedNotice = false;
   const autoSuper = !isCoop && autoSuperEnabled(params.config);
   const activePlayers: readonly PlayerId[] = isSolo ? ['p1'] : PLAYERS;
   const textChoice = Boolean(params.choicePack && params.choicePack.subject !== 'math');
@@ -623,7 +627,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   }
   let masterySaved = false;
   const recordMastery = (player: PlayerId, question: BattleQuestion, correct: boolean): void => {
-    if (params.trial) return;
+    if (params.trial || (player === 'p2' && p2AiControlled)) return;
     const sel = selectors[player];
     const key = question.mode === 'choice' ? choiceKey(question.entry.id) : wordKey(question.word.en);
     mastery.record(
@@ -962,7 +966,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     view.timerFill.style.width = '100%';
     if (getTimeLimit(params.config, player)) view.timerSeconds.textContent = '—';
     lock(player, true);
-    if (params.ai && player === 'p2') {
+    if (p2AiControlled && player === 'p2') {
       view.prompt.textContent = 'AI 作答中';
       openHeard(player, q);
     } else queueWord(player, q);
@@ -1063,7 +1067,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (!coop) return;
     for (const { button, text, side } of hands) {
       const s = coop.state;
-      button.hidden = s.status !== 'fighting' || PLAYERS.some(id => s.players[id].phase === 'down');
+      button.hidden = s.status !== 'fighting' || p2AiControlled || PLAYERS.some(id => s.players[id].phase === 'down');
       const ready = coop.fusionReady();
       button.disabled = !ready || s.hand === side;
       const label = !ready ? '击掌 ' + s.fusionCharge + '/' + FUSION_COST : s.hand === side ? '等队友' : '✋ 击掌';
@@ -1615,14 +1619,23 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const events = (list: ReadonlyArray<BattleEvent | CoopEvent>): void => { list.forEach(event); if (coop) syncCoopHud(); };
   const answer = (player: PlayerId, index: number): void => {
     if (ui.players[player].locked || paused || koStarted || !fighting()) return;
+    if (player === 'p2' && !p2AiControlled) {
+      p2ManualInteracted = true;
+      syncCoopAiTakeover();
+    }
     if (star) ui.players[player].options[index].style.animationDelay = '0ms';
     lock(player, true); ctx.audio.play('select');
     events(coop ? coop.answer(player, index, performance.now()) : engine.answer(player, index, performance.now()));
   };
   const skipQuestion = (player: PlayerId): void => {
+    if (player === 'p2' && p2AiControlled) return;
     const view = ui.players[player];
     if (view.locked || paused || !fighting()) return;
     if (playerCore(player).phase !== 'answering') return;
+    if (player === 'p2') {
+      p2ManualInteracted = true;
+      syncCoopAiTakeover();
+    }
     lock(player, true);
     obs.skips++;
     obs.skipStreak[player]++;
@@ -1655,6 +1668,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   });
   const smash = (player: PlayerId): void => {
     if (paused || koStarted || !fighting() || !coop) return;
+    if (player === 'p2' && !p2AiControlled) {
+      p2ManualInteracted = true;
+      syncCoopAiTakeover();
+    }
     const list = coop.smash(player, performance.now());
     if (!list.length) return;
     events(list);
@@ -1740,9 +1757,53 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     unbinds.push(onTap(home, leave));
   };
   // 合作局允许 P2 交给 AI 当队友（单人打恶魔）；对战局沿用原陪练。
-  const aiEnabled = Boolean(params.ai) && !isSolo;
   const aiPlayer = aiEnabled && !isCoop ? createAiPlayer(params.ai!) : null;
-  const coopAi = aiEnabled && isCoop ? createCoopAiPlayer(params.ai!) : null;
+  let coopAi = aiEnabled && isCoop ? createCoopAiPlayer(params.ai!) : null;
+  // 合作关 P2 零操作 AI 托管兜底：18 秒后 P1 已答 ≥2 题且 P2 为 0 作答时弹出温和按钮
+  const coopAiHelpBtn = isCoop && !isSolo && !aiEnabled
+    ? (h('button', { class: 'bt-coop-ai-help cn-strong', type: 'button', hidden: true }, '让 AI 伙伴帮忙') as HTMLButtonElement)
+    : null;
+  if (coopAiHelpBtn) ui.root.appendChild(coopAiHelpBtn);
+  const syncCoopAiTakeover = (): void => {
+    if (!coopAiHelpBtn || !coop || takeoverJoinedNotice) return;
+    const st = coop.state;
+    const p2 = st.players.p2;
+    const show = shouldOfferCoopAiTakeover({
+      isCoop,
+      isSolo,
+      aiControlled: p2AiControlled,
+      status: st.status,
+      elapsedMs: coop.summary().durationMs,
+      p1Answered: st.players.p1.answered,
+      p2Answered: p2ManualInteracted ? 1 : p2.correct + p2.wrong,
+      p2Phase: p2.phase,
+    });
+    if (coopAiHelpBtn.hidden === show) coopAiHelpBtn.hidden = !show;
+  };
+  if (coopAiHelpBtn) {
+    unbinds.push(onTap(coopAiHelpBtn, () => {
+      if (!coop || p2AiControlled || paused || koStarted || !fighting()) return;
+      p2AiControlled = true;
+      coopAi = createCoopAiPlayer('normal');
+      takeoverJoinedNotice = true;
+      ui.players.p2.panel.classList.add('bt-panel-ai');
+      const badge = ui.players.p2.panel.querySelector('.bt-panel-badge');
+      if (badge) badge.textContent = 'AI';
+      ui.players.p2.superButton.classList.add('bt-passive');
+      if (listening() && coop.state.players.p2.phase === 'listening' && coop.state.players.p2.question) {
+        ui.players.p2.prompt.textContent = 'AI 作答中';
+        openHeard('p2', coop.state.players.p2.question as Question);
+      }
+      coopAiHelpBtn.disabled = true;
+      coopAiHelpBtn.classList.add('is-joined');
+      coopAiHelpBtn.textContent = 'AI 伙伴已加入！';
+      ctx.audio.play('chargeReady');
+      syncCoopHud();
+      later(() => {
+        coopAiHelpBtn.hidden = true;
+      }, 2000);
+    }));
+  }
 
   const speakWord = (p: PlayerId): void => {
     const spk = ui.players[p].speakButton;
@@ -1766,11 +1827,23 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
 
   PLAYERS.forEach((p) => {
     if (!(aiEnabled && p === 'p2')) {
-      ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => answer(p, i))));
-      unbinds.push(onTap(ui.players[p].superButton, () => (isCoop ? smash(p) : release(p))));
-      if (params.config.heroes) unbinds.push(onTap(ui.skills[p].guardButton, () => ward(p)));
+      ui.players[p].options.forEach((b, i) => unbinds.push(onTap(b, () => {
+        if (p === 'p2' && p2AiControlled) return;
+        answer(p, i);
+      })));
+      unbinds.push(onTap(ui.players[p].superButton, () => {
+        if (p === 'p2' && p2AiControlled) return;
+        if (isCoop) smash(p); else release(p);
+      }));
+      if (params.config.heroes) unbinds.push(onTap(ui.skills[p].guardButton, () => {
+        if (p === 'p2' && p2AiControlled) return;
+        ward(p);
+      }));
       const boostBtn = ui.players[p].boostButton;
-      if (boostBtn) unbinds.push(onTap(boostBtn, () => releaseBoost(p)));
+      if (boostBtn) unbinds.push(onTap(boostBtn, () => {
+        if (p === 'p2' && p2AiControlled) return;
+        releaseBoost(p);
+      }));
     }
     const spk = ui.players[p].speakButton;
     if (spk) unbinds.push(onTap(spk, () => speakWord(p)));
@@ -1787,7 +1860,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       return;
     }
     if (paused) return;
-    const hit = resolveShortcut({ code: e.code, key: e.key }, !aiEnabled && !isSolo, shortcutCfg);
+    const hit = resolveShortcut({ code: e.code, key: e.key }, !p2AiControlled && !isSolo, shortcutCfg);
     if (!hit) return;
     e.preventDefault();
     if (hit.action === 'answer') answer(hit.player, hit.index);
@@ -1854,6 +1927,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         else answer('p2', act.index);
       }
     }
+    syncCoopAiTakeover();
     ui.battleFx.paint(now);
     painters.forEach(paint => paint(now));
     recorder.sampleHp(now, playerCore('p1').hp, playerCore('p2').hp);

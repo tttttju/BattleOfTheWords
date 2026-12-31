@@ -121,6 +121,12 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
   };
 
   const bgmBtn = h('button', { class: 'btn btn-ghost sc-bgm-ctl', type: 'button' });
+  const nightQuietBtn = h('button', { class: 'btn btn-ghost sc-bgm-ctl', type: 'button' });
+  const nightQuietHint = h(
+    'div',
+    { class: 'bgm-page-tip', style: { flexBasis: '100%', margin: '10px 0 0' } },
+    '睡前轻柔音乐与音效，保留清晰朗读',
+  );
   const resetAllBtn = h('button', { class: 'btn btn-ghost sc-bgm-ctl', type: 'button' }, '全部恢复默认');
   const closeBtn = h('button', { class: 'btn btn-primary sc-bgm-ctl', type: 'button' }, '完成');
   const bgmTabBtn = h('button', { class: 'bgm-tab', type: 'button' }, '背景音乐');
@@ -130,6 +136,10 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
   const renderTop = () => {
     bgmBtn.textContent = ctx.settings.bgm ? '背景音乐：开' : '背景音乐：关';
     bgmBtn.classList.toggle('on', Boolean(ctx.settings.bgm));
+    const nq = Boolean(ctx.settings.nightQuiet);
+    nightQuietBtn.textContent = nq ? '夜间轻音：开' : '夜间轻音：关';
+    nightQuietBtn.classList.toggle('on', nq);
+    nightQuietBtn.setAttribute('aria-pressed', String(nq));
     bgmTabBtn.classList.toggle('on', tab === 'bgm');
     sfxTabBtn.classList.toggle('on', tab === 'sfx');
   };
@@ -470,6 +480,15 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
     renderBody();
   });
 
+  onTap(nightQuietBtn, () => {
+    const next = !ctx.settings.nightQuiet;
+    ctx.updateSettings({ nightQuiet: next });
+    ctx.audio.setNightQuiet(next);
+    ctx.audio.play('tap');
+    setStatus(next ? '已开启夜间轻音：睡前轻柔音乐与音效，保留清晰朗读' : '已关闭夜间轻音，恢复正常音量');
+    renderTop();
+  });
+
   onTap(resetAllBtn, async () => {
     ctx.audio.play('tap');
     if (!resetConfirm) {
@@ -507,7 +526,7 @@ export function openSoundModal(root: HTMLElement, ctx: AppContext): () => void {
       h('div', { class: 'sc-sound-title cn-strong' }, '音效与背景音乐'),
       closeBtn,
     ),
-    h('div', { class: 'sc-sound-topbar' }, bgmBtn, bgmTabBtn, sfxTabBtn, resetAllBtn),
+    h('div', { class: 'sc-sound-topbar' }, bgmBtn, nightQuietBtn, bgmTabBtn, sfxTabBtn, resetAllBtn, nightQuietHint),
     bodyWrap,
     statusLine,
   );

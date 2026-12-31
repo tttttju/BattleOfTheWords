@@ -96,6 +96,8 @@ const SFX_GAIN = 0.8;
 const BGM_GAIN = 0.32;
 const SPEECH_SFX_SCALE = 0.08;
 const SPEECH_BGM_SCALE = 0.07;
+const NIGHT_QUIET_BGM_SCALE = 0.2;
+const NIGHT_QUIET_SFX_SCALE = 0.35;
 const MASTER_UNMUTED = 1;
 const MUTE_FADE = 0.03;
 const BGM_FADE = 0.2;
@@ -337,6 +339,7 @@ export function createAudio(): IAudio {
   let unlocked = false;
   let muted = false;
   let bgmEnabled = true;
+  let nightQuiet = false;
   let bgmWanted = false;
   let bgmRunning = false;
   let bgmScene: BgmScene = 'lobby';
@@ -431,12 +434,14 @@ export function createAudio(): IAudio {
   }
 
   function effectiveBgmGain(): number {
-    if (bgmDuckReasons.has('speech')) return BGM_GAIN * SPEECH_BGM_SCALE;
-    return bgmDucked ? BGM_GAIN * 0.22 : BGM_GAIN;
+    const base = nightQuiet ? BGM_GAIN * NIGHT_QUIET_BGM_SCALE : BGM_GAIN;
+    if (bgmDuckReasons.has('speech')) return Math.min(base, BGM_GAIN * SPEECH_BGM_SCALE);
+    return bgmDucked ? base * 0.22 : base;
   }
 
   function effectiveSfxGain(): number {
-    return bgmDuckReasons.has('speech') ? SFX_GAIN * SPEECH_SFX_SCALE : SFX_GAIN;
+    const base = nightQuiet ? SFX_GAIN * NIGHT_QUIET_SFX_SCALE : SFX_GAIN;
+    return bgmDuckReasons.has('speech') ? Math.min(base, SFX_GAIN * SPEECH_SFX_SCALE) : base;
   }
 
   function rampBusGain(node: GainNode | null, target: number, fadeSec: number): void {
@@ -1931,6 +1936,16 @@ export function createAudio(): IAudio {
         if (!bgmEnabled) haltBgm(BGM_FADE);
         else if (bgmWanted && unlocked) runBgm();
       } catch (_e) {}
+    },
+    setNightQuiet: function (on: boolean) {
+      const next = !!on;
+      if (nightQuiet === next) return;
+      nightQuiet = next;
+      rampBusGain(bgmGain, effectiveBgmGain(), BGM_FADE);
+      rampBusGain(sfxGain, effectiveSfxGain(), BGM_FADE);
+    },
+    isNightQuiet: function (): boolean {
+      return nightQuiet;
     },
     setStyle: function (next: SoundStyle) {
       if (soundStyle === next) return;

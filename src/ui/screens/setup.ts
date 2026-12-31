@@ -23,7 +23,7 @@ import { loadCustomCharacter } from '../../core/progression/custom-character';
 import { CHARACTERS, CHARACTER_GROUPS, characterFor, type CharacterGroup } from '../../characters';
 import { drawPair } from '../../core/battle/roster';
 import { rosterButton, selectPlayer } from './roster';
-import { AI_PROFILES } from '../../core/battle/ai';
+import { AI_PROFILES, adaptiveAiFromProfile } from '../../core/battle/ai';
 import { CHOICE_PACKS, choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack, studyForPack, studyGradesFor } from '../../data/choice-packs';
 import { ENGLISH_STUDY_GRADES, englishStudyForList } from '../../data/english-grades';
 import type { StudyGrade, WordGrade } from '../../data/study-catalog';
@@ -981,12 +981,44 @@ export const mountSetup: MountFn = (root, ctx, request) => {
   const aiSwitch = h('div', { class: 'sc-ai-switch' });
   const syncAiUi = () => {
     aiSwitch.innerHTML = '';
+    const recAi = aiMode ? adaptiveAiFromProfile(loadMastery().players[(nameP1 || '').trim()]) : null;
     for (let i = 0; i < AI_ITEMS.length; i++) {
       (function (item) {
+        const isRec = item.value !== null && item.value === recAi;
+        const recBadge = isRec
+          ? h(
+              'span',
+              {
+                class: 'sc-ai-rec',
+                style: {
+                  position: 'absolute',
+                  top: '-11px',
+                  right: '-6px',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(135deg, #ffd24d, #f59e2d)',
+                  color: '#241604',
+                  fontSize: '20px',
+                  fontWeight: '800',
+                  lineHeight: '1.2',
+                  pointerEvents: 'none',
+                  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
+                  whiteSpace: 'nowrap',
+                },
+              },
+              '推荐',
+            )
+          : null;
         const btn = h(
           'button',
-          { class: 'sc-time-toggle sc-ai-btn' + (aiMode === item.value ? ' on' : ''), type: 'button' },
+          {
+            class: 'sc-time-toggle sc-ai-btn' + (aiMode === item.value ? ' on' : ''),
+            type: 'button',
+            title: isRec ? item.label + '（根据近 7 天正确率推荐）' : item.label,
+            style: isRec ? { position: 'relative', overflow: 'visible' } : undefined,
+          },
           item.label.replace('AI ', 'AI\n'),
+          recBadge,
         );
         onTap(btn, () => {
           tap();
@@ -1268,7 +1300,7 @@ export const mountSetup: MountFn = (root, ctx, request) => {
     else nameP2 = name;
     syncGroups();
     persist();
-    syncFairUi();
+    syncAiUi();
   };
   onTap(matchupP1Card, () => {
     tap();

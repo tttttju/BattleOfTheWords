@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createCoopAiPlayer } from '../src/core/battle/ai';
-import { CoopEngine, createCoopBattle } from '../src/core/battle/coop';
+import { COOP_AI_TAKEOVER_DELAY_MS, createCoopAiPlayer, shouldOfferCoopAiTakeover } from '../src/core/battle/ai';
+import { COOP_RAGE_MAX, CoopEngine, createCoopBattle } from '../src/core/battle/coop';
 import { DEFAULT_CONFIG } from '../src/core/types';
 
 const WORDS = [
@@ -127,5 +127,42 @@ describe('合作局 AI 队友', () => {
     engine.answer('p1', engine.state.players.p1.question!.answerIndex, 100);
     expect(engine.state.status).toBe('ended');
     expect(ai.step(engine.state, 9000)).toBeNull();
+  });
+
+  it('巨龙合作战中 AI 队友不会卡在无效重击上，继续正常答题', () => {
+    const engine = createCoopBattle(
+      WORDS,
+      { ...DEFAULT_CONFIG, feedbackMs: 0, timePerQuestion: 0, dragon: 'short' },
+      Math.random,
+      9,
+    ) as Engine;
+    engine.start(0);
+    engine.state.players.p2.rage = COOP_RAGE_MAX;
+    const ai = createCoopAiPlayer('normal', () => 0);
+    expect(ai.step(engine.state, 600)).toBeNull();
+    const act = ai.step(engine.state, 2000);
+    expect(act?.type).toBe('answer');
+  });
+
+  it('合作关 P2 零操作 AI 托管兜底仅在满 18 秒、P1≥2 题且 P2=0 作答时触发', () => {
+    const base = {
+      isCoop: true,
+      isSolo: false,
+      aiControlled: false,
+      status: 'fighting' as const,
+      elapsedMs: COOP_AI_TAKEOVER_DELAY_MS,
+      p1Answered: 2,
+      p2Answered: 0,
+      p2Phase: 'answering' as const,
+    };
+    expect(shouldOfferCoopAiTakeover(base)).toBe(true);
+    expect(shouldOfferCoopAiTakeover({ ...base, elapsedMs: COOP_AI_TAKEOVER_DELAY_MS - 1 })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, p1Answered: 1 })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, p2Answered: 1 })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, aiControlled: true })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, isSolo: true })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, isCoop: false })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, status: 'paused' })).toBe(false);
+    expect(shouldOfferCoopAiTakeover({ ...base, p2Phase: 'down' })).toBe(false);
   });
 });
