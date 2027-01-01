@@ -296,4 +296,76 @@ describe('掌握度档案', () => {
     expect(loaded.players.p0).toBeUndefined();
     expect(loaded.players.p8).toBeDefined();
   });
+
+  it('Q02 旧档裸数字键按 src / prompt 幂等迁移且与新键冲突时合并高档位与次数', () => {
+    const legacy = {
+      v: 1,
+      players: {
+        小明: {
+          items: {
+            'c:1': {
+              b: 3, d: 200, r: 4, w: 1, l: 100, fl: 50,
+              src: 'builtin-math-subtraction',
+              e: { id: '1', difficulty: 'intermediate', prompt: '52 − 18 = ?', answer: '34', distractors: ['44', '36', '46'] },
+            },
+            'c:math-sub-1': {
+              b: 2, d: 150, r: 2, w: 0, l: 120, fl: 80,
+              src: 'builtin-math-subtraction',
+              e: { id: 'math-sub-1', difficulty: 'intermediate', prompt: '52 − 18 = ?', answer: '34', distractors: ['44', '36', '46'] },
+            },
+            'c:2': {
+              b: 2, d: 300, r: 3, w: 0, l: 110,
+              e: { id: '2', difficulty: 'basic', prompt: '「他重新读了一遍」中，「重」读什么？', answer: 'chóng', distractors: ['zhòng', 'chǒng', 'zhǒng'] },
+            },
+            'c:3': {
+              b: 1, d: 100, r: 1, w: 1, l: 90,
+              src: 'builtin-science-state-changes',
+              e: { id: '3', difficulty: 'basic', prompt: '湿毛巾晾干时，水主要发生了什么变化？', answer: '蒸发', distractors: ['凝固', '液化', '熔化'] },
+            },
+            'c:99': {
+              b: 1, d: 100, r: 1, w: 0, l: 80,
+              e: { id: '99', difficulty: 'basic', prompt: '未知旧题干', answer: 'A', distractors: ['B', 'C', 'D'] },
+            },
+          },
+          days: ['2026-12-20'],
+          daily: { day: '2026-12-20', keys: ['c:1', 'c:2', 'c:99'] },
+          reviewDoneDay: null,
+          updatedAt: 120,
+        },
+      },
+      calib: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+      sessions: [],
+    };
+    ls().setItem(MASTERY_KEY, JSON.stringify(legacy));
+
+    const loaded = loadMastery();
+    const p = loaded.players['小明'];
+    expect(p.items['c:1']).toBeUndefined();
+    expect(p.items['c:2']).toBeUndefined();
+    expect(p.items['c:3']).toBeUndefined();
+
+    // 冲突合并：保留高档位 3、累加 r(4+2=6) / w(1+0=1)、取更早 fl(50) 与更晚 l(120)
+    expect(p.items['c:math-sub-1']).toMatchObject({ b: 3, d: 200, r: 6, w: 1, l: 120, fl: 50 });
+    expect(p.items['c:math-sub-1'].e?.id).toBe('math-sub-1');
+
+    // 无 src 时按 prompt 精准迁移语文题
+    expect(p.items['c:zh-lang-2']).toBeDefined();
+    expect(p.items['c:zh-lang-2'].e?.id).toBe('zh-lang-2');
+
+    // 科学题按 src 迁移
+    expect(p.items['c:sci-state-3']).toBeDefined();
+    expect(p.items['c:sci-state-3'].e?.id).toBe('sci-state-3');
+
+    // 无法定位的未知裸数字旧键保留只读不丢失
+    expect(p.items['c:99']).toBeDefined();
+
+    // daily.keys 同步迁移
+    expect(p.daily?.keys).toEqual(['c:math-sub-1', 'c:zh-lang-2', 'c:99']);
+
+    // 保存后再次加载保持幂等
+    saveMastery(loaded);
+    const reloaded = loadMastery();
+    expect(reloaded.players['小明'].items['c:math-sub-1']).toEqual(p.items['c:math-sub-1']);
+    expect(reloaded.players['小明'].items['c:zh-lang-2']).toEqual(p.items['c:zh-lang-2']);
+  });
 });

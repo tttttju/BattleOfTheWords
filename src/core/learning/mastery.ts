@@ -1,6 +1,7 @@
 import { readKey, writeKey } from '../platform/kv';
 import { track } from '../analytics/metrics';
 import { TIER_BASE_POINTS, scoreMultiplierFor, tierForRecordedQuestion, type QuestionTier } from './tier';
+import { resolveLegacyBareChoiceId } from './legacy-choice-ids';
 import type {
   BattleQuestion,
   ChoiceEntry,
@@ -214,6 +215,26 @@ function trimStore(store: MasteryStore): void {
   if (store.sessions.length > MAX_SESSIONS) store.sessions.length = MAX_SESSIONS;
 }
 
+function mergeMasteryItems(existing: MasteryItem, incoming: MasteryItem): MasteryItem {
+  const pickExistingDue = existing.b > incoming.b || (existing.b === incoming.b && existing.d >= incoming.d);
+  const flCandidates = [existing.fl, incoming.fl].filter((v): v is number => typeof v === 'number');
+  const fl = flCandidates.length ? Math.min(...flCandidates) : undefined;
+  return {
+    ...existing,
+    ...incoming,
+    b: Math.max(existing.b, incoming.b),
+    d: pickExistingDue ? existing.d : incoming.d,
+    r: existing.r + incoming.r,
+    w: existing.w + incoming.w,
+    l: Math.max(existing.l, incoming.l),
+    ...(fl !== undefined ? { fl } : {}),
+    ...(existing.l7 && !incoming.l7 ? { l7: existing.l7 } : {}),
+    ...(existing.vr && !incoming.vr ? { vr: existing.vr } : {}),
+    ...(existing.repaired && !incoming.repaired ? { repaired: existing.repaired } : {}),
+    ...(existing.e ? { e: cloneEntry(existing.e) } : incoming.e ? { e: cloneEntry(incoming.e) } : {}),
+  };
+}
+
 export function loadMastery(): MasteryStore {
   const raw = readKey(MASTERY_KEY);
   if (!raw) return defaultMasteryStore();
@@ -233,13 +254,20 @@ export function loadMastery(): MasteryStore {
           reviewDoneDay: typeof p.reviewDoneDay === 'string' ? p.reviewDoneDay : null,
           updatedAt: asFiniteNumber(p.updatedAt),
         };
+        const migratedKeyMap: Record<string, string> = {};
         if (p.items && typeof p.items === 'object') {
           const keys = Object.keys(p.items);
           for (let j = 0; j < keys.length; j++) {
             const key = keys[j];
             if (!validItem(key, p.items[key])) continue;
             const item = p.items[key];
-            profile.items[key] = {
+            const mappedId = resolveLegacyBareChoiceId(key, item.src, item.e?.prompt);
+            const targetKey = mappedId ? choiceKey(mappedId) : key;
+            if (mappedId) migratedKeyMap[key] = targetKey;
+            const clonedEntry = item.e
+              ? cloneEntry(mappedId ? { ...item.e, id: mappedId } : item.e)
+              : undefined;
+            const normalized: MasteryItem = {
               b: item.b,
               d: item.d,
               r: item.r,
@@ -254,8 +282,11 @@ export function loadMastery(): MasteryStore {
               ...(item.en !== undefined ? { en: item.en } : {}),
               ...(item.zh !== undefined ? { zh: item.zh } : {}),
               ...(item.src !== undefined ? { src: item.src } : {}),
-              ...(item.e !== undefined ? { e: cloneEntry(item.e) } : {}),
+              ...(clonedEntry !== undefined ? { e: clonedEntry } : {}),
             };
+            profile.items[targetKey] = profile.items[targetKey]
+              ? mergeMasteryItems(profile.items[targetKey], normalized)
+              : normalized;
           }
         }
         if (Array.isArray(p.days)) {
@@ -266,8 +297,11 @@ export function loadMastery(): MasteryStore {
             typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))));
         }
         if (typeof p.daily?.day === 'string' && Array.isArray(p.daily.keys)) {
-          const keys = new Set<string>(p.daily.keys.filter((k: unknown) =>
-            typeof k === 'string' && /^(w|c):./.test(k)));
+          const keys = new Set<string>(
+            p.daily.keys
+              .filter((k: unknown): k is string => typeof k === 'string' && /^(w|c):./.test(k))
+              .map((k: string) => migratedKeyMap[k] || k),
+          );
           profile.daily = { day: p.daily.day, keys: Array.from(keys).slice(0, DAILY_GOAL) };
         }
         if (p.agg && typeof p.agg === 'object' && !Array.isArray(p.agg)) {

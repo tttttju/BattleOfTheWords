@@ -17,7 +17,7 @@ export interface WordEntry {
   src?: string;
 }
 
-export type Grade = '小学' | '初中' | '高中' | '其他';
+export type Grade = '小学' | '初中' | '高中' | '拓展' | '其他';
 
 export interface WordList {
   id: string; // 内置词表以 builtin- 开头
@@ -28,6 +28,8 @@ export interface WordList {
   builtin: boolean; // 内置词表只读，可「复制一份」再改
   createdAt: number;
   updatedAt: number;
+  /** 可选词表分组，供选词页区分年级教材 / 主题基础 / 高阶拓展。 */
+  listGroup?: 'grade' | 'theme' | 'advanced';
 }
 
 /** en2zh：看英文选中文；zh2en：看中文选英文；mixed：每题随机二选一；listen：听英文选中文；pic2en：看图选英文 */
@@ -150,6 +152,75 @@ export interface ClockMeta {
   readonly optionFaces?: Readonly<Record<string, ClockSpec>>; // 二批：选项文本→钟面
 }
 
+/** Q08 数学纯内联 SVG 可视化协议（纯数据描述，不含任何 HTML/SVG markup 字符串）。 */
+export interface NumberLineJumpSpec {
+  readonly from: number;
+  readonly to: number;
+  readonly label?: string;
+}
+
+export interface NumberLineVisualSpec {
+  readonly kind: 'number-line';
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly marks?: readonly number[];
+  readonly hiddenValue?: number;
+  readonly markerAt?: number;
+  readonly jumps?: readonly NumberLineJumpSpec[];
+  readonly caption?: string;
+}
+
+export interface FractionGridVisualSpec {
+  readonly kind: 'fraction-grid';
+  readonly shape: 'circle' | 'bar' | 'grid' | 'cubes';
+  readonly total: number;
+  readonly shaded: number;
+  readonly rows?: number;
+  readonly cols?: number;
+  /** 网格图形高亮单元格坐标（[row, col]，0-indexed），用于周长/面积数格题。 */
+  readonly cells?: readonly (readonly [number, number])[];
+  /** 立体方格每格叠高矩阵（用于数小正方体体积）。 */
+  readonly heights?: readonly (readonly number[])[];
+  readonly highlightPerimeter?: boolean;
+  readonly caption?: string;
+}
+
+export interface BarChartItemSpec {
+  readonly label: string;
+  readonly value: number;
+}
+
+export interface BarChartVisualSpec {
+  readonly kind: 'bar-chart';
+  readonly title?: string;
+  readonly unit?: string;
+  readonly max: number;
+  readonly step?: number;
+  readonly bars: readonly BarChartItemSpec[];
+}
+
+export interface MoneyItemSpec {
+  readonly label: string;
+  /** 价格（单位：角，避免浮点误差；例如 35 角 = 3.5 元）。 */
+  readonly jiao: number;
+  readonly count?: number;
+}
+
+export interface MoneyPriceVisualSpec {
+  readonly kind: 'money-price';
+  readonly items: readonly MoneyItemSpec[];
+  /** 付款金额（单位：角，用于找零题）。 */
+  readonly paidJiao?: number;
+  readonly caption?: string;
+}
+
+export type ChoiceVisualSpec =
+  | NumberLineVisualSpec
+  | FractionGridVisualSpec
+  | BarChartVisualSpec
+  | MoneyPriceVisualSpec;
+
 export interface ChoiceEntry {
   readonly id: string;
   readonly difficulty: ChoiceDifficulty;
@@ -159,6 +230,10 @@ export interface ChoiceEntry {
   readonly explanation?: string;
   /** 认识钟表题专用；自建题包不允许携带此字段。 */
   readonly clock?: ClockMeta;
+  /** Q08 数学可视化图形数据；自建题包不允许携带此字段。 */
+  readonly visual?: ChoiceVisualSpec;
+  /** 可选细粒度技能标签（供审计与学习报告聚合）。 */
+  readonly skillId?: string;
 }
 
 export interface ChoicePack {
@@ -169,6 +244,12 @@ export interface ChoicePack {
   readonly questions: readonly ChoiceEntry[];
   readonly builtin?: boolean; // 内置题包只读；自建题包为 false
   readonly unit?: string;
+  /** 可选适用学段说明（如「一～二年级」），供审计与选包提示。 */
+  readonly gradeRange?: string;
+  /** 可选显式技能 ID（如 `math.borrow-sub`、`sci.state-change`）。 */
+  readonly skillId?: string;
+  /** 可选分组：grade 年级教材 / special 专题强化 / stage 学段合集。 */
+  readonly packGroup?: 'grade' | 'special' | 'stage';
   readonly createdAt?: number;
   readonly updatedAt?: number;
 }
@@ -430,6 +511,8 @@ export interface Settings {
   nightQuiet?: boolean; // 夜间轻音模式：压低 BGM 与音效，保留清晰朗读
   bgmTracks?: import('../audio/types').BgmTrackMap; // 各场景选用的内置曲目（目标场景 → 内置场景曲），自定义上传优先
   charVoice: boolean; // 角色语音开关（家长中心，默认开，docs/character-voice.md）
+  /** Q06 低龄识字无障碍：自动朗读中文题干（默认关闭，家长/选包页可开启）。 */
+  autoReadPrompt?: boolean;
   /** 自定义对战快捷键（缺省时使用 DEFAULT_SHORTCUTS） */
   shortcuts?: import('./platform/shortcuts').ShortcutConfig;
 }

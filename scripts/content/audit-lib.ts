@@ -4,6 +4,8 @@ import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngl
 export interface AuditIssue {
   severity: 'error' | 'warn' | 'info';
   kind:
+    | 'duplicate_choice_id'
+    | 'bare_numeric_choice_id'
     | 'duplicate_semantic'
     | 'option_length_anomaly'
     | 'absolute_wording'
@@ -415,6 +417,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
   const coverageSets = { hour: new Set<number>(), half: new Set<number>(), five: new Set<number>(), minute: new Set<number>() };
 
   const promptSeen = new Map<string, { subject: ChoiceSubject; packId: string; itemId: string; prompt: string }>();
+  const globalChoiceIdSeen = new Map<string, { subject: ChoiceSubject; packId: string; packName: string }>();
   const flagsByQuestion = new Map<string, string[]>();
   const addIssue = (issue: AuditIssue) => {
     issues.push(issue);
@@ -455,6 +458,32 @@ export function auditContent(input: AuditInput): ContentAuditReport {
     }
 
     for (const q of pack.questions) {
+      if (/^\d+$/.test(q.id.trim())) {
+        addIssue({
+          severity: 'error',
+          kind: 'bare_numeric_choice_id',
+          subject: pack.subject,
+          packId: pack.id,
+          packName: pack.name,
+          itemId: q.id,
+          detail: `禁止内置四选一题使用裸数字 ID「${q.id}」，须带学科/题包命名空间前缀`,
+        });
+      }
+      const prevId = globalChoiceIdSeen.get(q.id);
+      if (prevId) {
+        addIssue({
+          severity: 'error',
+          kind: 'duplicate_choice_id',
+          subject: pack.subject,
+          packId: pack.id,
+          packName: pack.name,
+          itemId: q.id,
+          detail: `跨题包重复四选一 ID「${q.id}」，首次出现于 ${prevId.packId} (${prevId.packName})`,
+        });
+      } else {
+        globalChoiceIdSeen.set(q.id, { subject: pack.subject, packId: pack.id, packName: pack.name });
+      }
+
       const normPrompt = normalizeText(q.prompt);
       // 钟面题按「钟面数据 + 题干」判重，避免不同时刻的同一句题干被误报；文字题仍按题干判重
       const dupIdentity = q.clock && q.clock.faces.length
@@ -849,6 +878,8 @@ export function renderAuditMarkdown(report: ContentAuditReport): string {
     '',
     '| 检查项 | 数量 | 级别 | 说明 |',
     '|---|---:|---|---|',
+    `| 跨包重复题号 (\`duplicate_choice_id\`) | ${report.issueCounts.duplicate_choice_id || 0} | error | 阻塞级：内置四选一题号全局必须唯一 |`,
+    `| 裸数字题号 (\`bare_numeric_choice_id\`) | ${report.issueCounts.bare_numeric_choice_id || 0} | error | 阻塞级：禁止内置四选一题使用纯数字 ID |`,
     `| 数学答案反算不一致 (\`math_mismatch\`) | ${report.issueCounts.math_mismatch || 0} | error | 阻塞级：标注答案与独立算式反算结果不同 |`,
     `| 钟面反算不一致 (\`clock_mismatch\`) | ${report.issueCounts.clock_mismatch || 0} | error | 阻塞级：钟面角度反算时刻与标注答案不同 |`,
     `| 钟表题未覆盖反算 (\`clock_unparsed\`) | ${report.issueCounts.clock_unparsed || 0} | info | 钟表文字题未命中反算模板或事实表 |`,
