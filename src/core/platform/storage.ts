@@ -5,7 +5,7 @@ import { SAMPLE_LISTS } from '../../data/samples';
 import { COOP_TARGET_HITS_DEFAULT, normalizeCoopTargetHits } from '../battle/coop';
 import { isDefaultShortcuts, normalizeShortcuts } from './shortcuts';
 import { normalizeBgmTracks } from '../../audio/bgm-options';
-import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ClockMeta, type ChoicePack, type Settings, type WordList } from '../types';
+import { CHOICE_SUBJECTS, DEFAULT_CONFIG, type CharacterId, type ChoiceDifficulty, type ChoiceEntry, type ChoiceVisualSpec, type ClockMeta, type ChoicePack, type Settings, type WordList } from '../types';
 
 const KEY_LISTS = 'wordarena.lists.v1';
 const KEY_SETTINGS = 'wordarena.settings.v1';
@@ -132,7 +132,7 @@ function loadUserLists(): WordList[] {
         id: item.id,
         name: item.name,
         grade:
-          item.grade === '小学' || item.grade === '初中' || item.grade === '高中' || item.grade === '其他'
+          item.grade === '小学' || item.grade === '初中' || item.grade === '高中' || item.grade === '拓展' || item.grade === '其他'
             ? item.grade
             : '其他',
         unit: typeof item.unit === 'string' ? item.unit : '',
@@ -167,7 +167,7 @@ function newListId(existing: Set<string>): string {
 }
 
 function validGrade(v: unknown): WordList['grade'] {
-  if (v === '小学' || v === '初中' || v === '高中' || v === '其他') return v;
+  if (v === '小学' || v === '初中' || v === '高中' || v === '拓展' || v === '其他') return v;
   return '其他';
 }
 
@@ -252,6 +252,7 @@ export function parseSettings(raw: string | null): Settings {
     const tracks = normalizeBgmTracks(p.bgmTracks);
     if (Object.keys(tracks).length) d.bgmTracks = tracks;
     if (typeof p.charVoice === 'boolean') d.charVoice = p.charVoice;
+    if (typeof p.autoReadPrompt === 'boolean') d.autoReadPrompt = p.autoReadPrompt;
     if (p.lastListId === null || typeof p.lastListId === 'string') d.lastListId = p.lastListId;
     if (Array.isArray(p.selectedListIds)) {
       d.selectedListIds = p.selectedListIds.filter((id: unknown) => typeof id === 'string');
@@ -460,7 +461,85 @@ function cloneChoiceEntry(entry: ChoiceEntry): ChoiceEntry {
     distractors: [entry.distractors[0], entry.distractors[1], entry.distractors[2]],
     ...(entry.explanation ? { explanation: entry.explanation } : {}),
     ...(entry.clock ? { clock: cloneClockMeta(entry.clock) } : {}),
+    ...(entry.visual ? { visual: cloneVisualSpec(entry.visual) } : {}),
+    ...(entry.skillId ? { skillId: entry.skillId } : {}),
   };
+}
+
+function cloneVisualSpec(spec: ChoiceVisualSpec): ChoiceVisualSpec {
+  if (spec.kind === 'number-line') {
+    return {
+      kind: 'number-line',
+      min: spec.min,
+      max: spec.max,
+      step: spec.step,
+      ...(spec.marks ? { marks: spec.marks.slice() } : {}),
+      ...(spec.hiddenValue !== undefined ? { hiddenValue: spec.hiddenValue } : {}),
+      ...(spec.markerAt !== undefined ? { markerAt: spec.markerAt } : {}),
+      ...(spec.jumps ? { jumps: spec.jumps.map((j) => ({ from: j.from, to: j.to, ...(j.label ? { label: j.label } : {}) })) } : {}),
+      ...(spec.caption ? { caption: spec.caption } : {}),
+    };
+  }
+  if (spec.kind === 'fraction-grid') {
+    return {
+      kind: 'fraction-grid',
+      shape: spec.shape,
+      total: spec.total,
+      shaded: spec.shaded,
+      ...(spec.rows !== undefined ? { rows: spec.rows } : {}),
+      ...(spec.cols !== undefined ? { cols: spec.cols } : {}),
+      ...(spec.cells ? { cells: spec.cells.map((c) => [c[0], c[1]] as const) } : {}),
+      ...(spec.heights ? { heights: spec.heights.map((row) => row.slice()) } : {}),
+      ...(spec.highlightPerimeter ? { highlightPerimeter: true } : {}),
+      ...(spec.caption ? { caption: spec.caption } : {}),
+    };
+  }
+  if (spec.kind === 'bar-chart') {
+    return {
+      kind: 'bar-chart',
+      ...(spec.title ? { title: spec.title } : {}),
+      ...(spec.unit ? { unit: spec.unit } : {}),
+      max: spec.max,
+      ...(spec.step !== undefined ? { step: spec.step } : {}),
+      bars: spec.bars.map((b) => ({ label: b.label, value: b.value })),
+    };
+  }
+  return {
+    kind: 'money-price',
+    items: spec.items.map((it) => ({ label: it.label, jiao: it.jiao, ...(it.count !== undefined ? { count: it.count } : {}) })),
+    ...(spec.paidJiao !== undefined ? { paidJiao: spec.paidJiao } : {}),
+    ...(spec.caption ? { caption: spec.caption } : {}),
+  };
+}
+
+function validVisualSpec(raw: any): ChoiceVisualSpec | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  if (raw.kind === 'number-line') {
+    if (typeof raw.min !== 'number' || typeof raw.max !== 'number' || typeof raw.step !== 'number' || raw.step <= 0 || raw.max <= raw.min) {
+      return undefined;
+    }
+    return cloneVisualSpec(raw as ChoiceVisualSpec);
+  }
+  if (raw.kind === 'fraction-grid') {
+    if (raw.shape !== 'circle' && raw.shape !== 'bar' && raw.shape !== 'grid' && raw.shape !== 'cubes') return undefined;
+    if (!Number.isInteger(raw.total) || raw.total <= 0 || !Number.isInteger(raw.shaded) || raw.shaded < 0) return undefined;
+    return cloneVisualSpec(raw as ChoiceVisualSpec);
+  }
+  if (raw.kind === 'bar-chart') {
+    if (typeof raw.max !== 'number' || raw.max <= 0 || !Array.isArray(raw.bars) || raw.bars.length === 0) return undefined;
+    for (const b of raw.bars) {
+      if (!b || typeof b.label !== 'string' || typeof b.value !== 'number' || b.value < 0) return undefined;
+    }
+    return cloneVisualSpec(raw as ChoiceVisualSpec);
+  }
+  if (raw.kind === 'money-price') {
+    if (!Array.isArray(raw.items) || raw.items.length === 0) return undefined;
+    for (const it of raw.items) {
+      if (!it || typeof it.label !== 'string' || typeof it.jiao !== 'number' || it.jiao < 0) return undefined;
+    }
+    return cloneVisualSpec(raw as ChoiceVisualSpec);
+  }
+  return undefined;
 }
 
 function cloneClockSpec(face: ClockMeta['faces'][number]) {
@@ -547,11 +626,16 @@ function cloneChoicePack(pack: ChoicePack): ChoicePack {
 
 function normalizeChoiceEntry(item: any): ChoiceEntry | null {
   if (!item || typeof item !== 'object') return null;
-  // 自建/损坏数据里的 clock 字段必须结构完整，否则整题丢弃（钟面题只由内置专题或错题包生成）。
+  // 自建/损坏数据里的 clock / visual 字段必须结构完整，否则整题丢弃（图形题只由内置专题或错题包生成）。
   let clock: ClockMeta | undefined;
   if ('clock' in item || 'Clock' in item) {
     clock = validClockMeta(item.clock);
     if (!clock) return null;
+  }
+  let visual: ChoiceVisualSpec | undefined;
+  if ('visual' in item || 'Visual' in item) {
+    visual = validVisualSpec(item.visual);
+    if (!visual) return null;
   }
   if (typeof item.id !== 'string' || !item.id) return null;
   if (item.difficulty !== 'basic' && item.difficulty !== 'intermediate' && item.difficulty !== 'challenge') return null;
@@ -572,6 +656,8 @@ function normalizeChoiceEntry(item: any): ChoiceEntry | null {
     distractors: [distractors[0], distractors[1], distractors[2]],
     ...(typeof item.explanation === 'string' && item.explanation ? { explanation: item.explanation } : {}),
     ...(clock ? { clock: cloneClockMeta(clock) } : {}),
+    ...(visual ? { visual: cloneVisualSpec(visual) } : {}),
+    ...(typeof item.skillId === 'string' && item.skillId ? { skillId: item.skillId } : {}),
   };
 }
 

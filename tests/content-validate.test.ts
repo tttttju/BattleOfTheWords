@@ -50,8 +50,9 @@ describe('多学科题库自动校验（F07）', () => {
     expect(total).toBeGreaterThanOrEqual(1500);
   });
 
-  it('全部内置四选一题包：ID 唯一、四选项不重复、长度适合大屏', () => {
+  it('全部内置四选一题包：ID 全局唯一且禁止裸数字、四选项不重复、长度适合大屏', () => {
     const packIds = new Set<string>();
+    const globalQIds = new Map<string, string>();
     for (const pack of packs) {
       expect(packIds.has(pack.id), `重复题包 ID: ${pack.id}`).toBe(false);
       packIds.add(pack.id);
@@ -59,8 +60,11 @@ describe('多学科题库自动校验（F07）', () => {
 
       const qIds = new Set<string>();
       for (const q of pack.questions) {
+        expect(/^\d+$/.test(q.id), `${pack.id} 禁止裸数字题号 ${q.id}`).toBe(false);
         expect(qIds.has(q.id), `${pack.id} 重复题号 ${q.id}`).toBe(false);
+        expect(globalQIds.has(q.id), `跨包重复题号 ${q.id}（已存在于 ${globalQIds.get(q.id)}，又出现于 ${pack.id}）`).toBe(false);
         qIds.add(q.id);
+        globalQIds.set(q.id, pack.id);
 
         const prompt = q.prompt.trim();
         const answer = q.answer.trim();

@@ -27,10 +27,17 @@ export function choicePackForbiddenFieldError(raw: unknown): string | null {
       if (q && typeof q === 'object' && 'clock' in q) {
         return '自建题包暂不支持钟表图形题，想练认钟表请直接用内置「认识钟表」专题';
       }
+      if (q && typeof q === 'object' && 'visual' in q) {
+        return '自建题包暂不支持数学可视化图形题，请直接选用内置可视化专题';
+      }
       if (q && typeof q === 'object') {
         for (const key of Object.keys(q)) {
-          if (key.toLowerCase() === 'clock') {
+          const lower = key.toLowerCase();
+          if (lower === 'clock') {
             return '自建题包暂不支持钟表图形题，想练认钟表请直接用内置「认识钟表」专题';
+          }
+          if (lower === 'visual') {
+            return '自建题包暂不支持数学可视化图形题，请直接选用内置可视化专题';
           }
         }
       }

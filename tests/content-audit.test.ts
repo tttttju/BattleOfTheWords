@@ -79,6 +79,8 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     expect(report.clockAudit.coverage.half.length).toBeGreaterThanOrEqual(8);
     expect(report.clockAudit.coverage.five.length).toBe(9);
     expect(report.clockAudit.coverage.minute.length).toBeGreaterThanOrEqual(8);
+    expect(report.issueCounts.duplicate_choice_id || 0).toBe(0);
+    expect(report.issueCounts.bare_numeric_choice_id || 0).toBe(0);
     expect(report.issues.every((i) => Boolean(i.packId) && Boolean(i.itemId))).toBe(true);
     expect(report.reviewChecklist.length).toBeGreaterThanOrEqual(180);
     expect(report.reviewChecklist.filter((r) => r.sampleReason.includes('钟面')).length).toBe(30);
@@ -149,13 +151,13 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     const badMath: ChoicePack = {
       id: 'test-math', subject: 'math', name: '测试数学', grade: '小学', builtin: true,
       questions: [
-        { id: 'm1', difficulty: 'basic', prompt: '12 + 8 = ?', answer: '21', distractors: ['19', '20', '22'], explanation: '12 加 8 等于 20' },
+        { id: '1', difficulty: 'basic', prompt: '12 + 8 = ?', answer: '21', distractors: ['19', '20', '22'], explanation: '12 加 8 等于 20' },
       ],
     };
     const badSci: ChoicePack = {
       id: 'test-sci', subject: 'science', name: '测试科学', grade: '小学', builtin: true,
       questions: [
-        { id: 's1', difficulty: 'basic', prompt: '太阳总是从东边升起吗？', answer: '一定是从东方升起来的太阳', distractors: ['西方', '南方', '北方'], explanation: '' },
+        { id: '1', difficulty: 'basic', prompt: '太阳总是从东边升起吗？', answer: '一定是从东方升起来的太阳', distractors: ['西方', '南方', '北方'], explanation: '' },
         { id: 's2', difficulty: 'basic', prompt: '太阳总是从东边升起吗', answer: '东方', distractors: ['太阳从西边落下', '南方', '北方'], explanation: '其实太阳从西边落下。' },
       ],
     };
@@ -170,6 +172,8 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     });
 
     const kinds = new Set(report.issues.map((i) => i.kind));
+    expect(kinds.has('duplicate_choice_id')).toBe(true);
+    expect(kinds.has('bare_numeric_choice_id')).toBe(true);
     expect(kinds.has('math_mismatch')).toBe(true);
     expect(kinds.has('duplicate_semantic')).toBe(true);
     expect(kinds.has('option_length_anomaly')).toBe(true);

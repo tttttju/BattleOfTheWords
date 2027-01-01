@@ -114,8 +114,9 @@ async function main() {
   );
   console.log(`问题汇总：${JSON.stringify(report.issueCounts)}`);
   console.log(`已输出：\n  - ${mdPath}\n  - ${csvPath}（${report.reviewChecklist.length} 题待双人抽检）\n  - ${outJson}`);
-  if (report.mathReverse.mismatched > 0) {
-    console.error(`发现 ${report.mathReverse.mismatched} 道数学反算不一致，请先修复！`);
+  const blockingErrors = report.issues.filter((i) => i.severity === 'error');
+  if (blockingErrors.length > 0) {
+    console.error(`发现 ${blockingErrors.length} 条阻塞级内容错误，请先修复！`);
     process.exit(1);
   }
 }
