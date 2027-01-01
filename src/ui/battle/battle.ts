@@ -1010,6 +1010,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     root.appendChild(orb);
     later(() => orb.remove(), 300);
   };
+  // 连对密集时，命中喊招 / 伤害数字 / 护盾·回复 / 技能弹字都锚在同侧同一片区域，会互相叠印。
+  // 同一槽位只保留最新一条：新事件顶掉还没播完的旧残字，保证孩子始终只读一条战斗文字。
+  const placeCombatFx = (slot: string, el: HTMLElement): void => {
+    el.setAttribute('data-fx-slot', slot);
+    Array.prototype.slice.call(ui.effects.querySelectorAll(`[data-fx-slot="${slot}"]`)).forEach((old: HTMLElement) => { if (old !== el) old.remove(); });
+    ui.effects.appendChild(el);
+  };
   const correct = (player: PlayerId, chosen: number, streak: number, tier: HitTier): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
     view.options[chosen].classList.add('bt-correct'); (view.options[chosen].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
@@ -1022,7 +1029,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     // 合作局的命中演出统一在中央（恶魔受击、计数、联手一击），不再叠玩家侧的 HIT! 大字。
     if (!isCoop) {
       const text = awakening(streak).call;
-      const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); ui.effects.appendChild(call); later(() => call.remove(), 900);
+      const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); placeCombatFx('side-' + player, call); later(() => call.remove(), 900);
     }
   };
   const wrong = (player: PlayerId, chosen: number, answerIndex: number): void => {
@@ -1158,7 +1165,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   // 主动重击：先蓄力喊招，两下重拳再由 hit 事件按节奏落。
   const coopSmash = (e: Extract<CoopEvent, { type: 'smash' }>): void => {
     const call = h('div', { class: 'bt-hit-call bt-coop-call bt-coop-smash-call display' }, coop?.state.ambushAt ? '重击打断！' : '重击');
-    ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+    placeCombatFx('coop-call', call); coopFx.schedule(() => call.remove(), 1000);
     battleStage.cast(e.player, { durationMs: 620 });
     replay(ui.arena, 'bt-screen-shake-heavy');
     ctx.audio.play('superStart');
@@ -1190,13 +1197,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         PLAYERS.forEach(p => { coopAttack(p, 560); projectile(p); });
         if (dragon && ui.coopDemon) ui.coopDemon.classList.add('bt-core-lit');
         const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, dragon ? '双星合击！' : '联手一击');
-        ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+        placeCombatFx('coop-call', call); coopFx.schedule(() => call.remove(), 1000);
       } else if (e.kind === 'smash') {
         coopAttack(e.from, 560); projectile(e.from);
         if (dragon && isSolo && ui.coopDemon) {
           ui.coopDemon.classList.add('bt-core-lit');
           const call = h('div', { class: 'bt-hit-call bt-coop-call display' }, '星火绝杀！');
-          ui.effects.appendChild(call); coopFx.schedule(() => call.remove(), 1000);
+          placeCombatFx('coop-call', call); coopFx.schedule(() => call.remove(), 1000);
         }
       } else {
         coopAttack(e.from, 430); projectile(e.from);
@@ -1256,14 +1263,14 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       if (e.shielded) {
         shieldCount(target, coop ? coop.state.players[target].shields : 0, true);
         const guardFx = h('div', { class: `bt-guard-burst bt-guard-${target}` }, h('span', { class: 'display' }, 'GUARD!'));
-        ui.effects.appendChild(guardFx); coopFx.schedule(() => guardFx.remove(), 860);
+        placeCombatFx('side-' + target, guardFx); coopFx.schedule(() => guardFx.remove(), 860);
       }
       reactToHit(target, true, '#d2352c');
       const claw = h('div', { class: `bt-impact bt-impact-${target} bt-impact-tier-3 bt-coop-claw` }, impactBurstSvg(world?.element ?? 'fire'));
       ui.effects.appendChild(claw); coopFx.schedule(() => claw.remove(), 560);
       hp(target, e.hpAfter, false, order);
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
-      ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
+      placeCombatFx('side-' + target, number); coopFx.schedule(() => number.remove(), 1050);
       replay(ui.arena, 'bt-screen-shake');
       if (e.shielded) feedback(target, e.damage === 0 ? '护盾挡下全部伤害！' : '护盾保命 · 剩 1 血', 'wrong');
       else feedback(target, `${boss}反击 −${e.damage} 血`, 'wrong');
@@ -1289,19 +1296,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     // 起手先给目标一个红色警示，让「无法阻止」也看得懂。
     const warn = h('div', { class: `bt-ambush-warn bt-ambush-${target}` }, h('span', { class: 'display' }, '偷袭'));
-    ui.effects.appendChild(warn); coopFx.schedule(() => warn.remove(), 620);
+    placeCombatFx('side-' + target, warn); coopFx.schedule(() => warn.remove(), 620);
     coopFx.schedule(() => {
       if (e.shielded) {
         shieldCount(target, coop ? coop.state.players[target].shields : 0, true);
         const guardFx = h('div', { class: `bt-guard-burst bt-guard-${target}` }, h('span', { class: 'display' }, 'GUARD!'));
-        ui.effects.appendChild(guardFx); coopFx.schedule(() => guardFx.remove(), 860);
+        placeCombatFx('side-' + target, guardFx); coopFx.schedule(() => guardFx.remove(), 860);
       }
       reactToHit(target, true, '#ff7a2f');
       const spark = h('div', { class: `bt-impact bt-impact-${target} bt-impact-tier-3 bt-coop-claw` }, impactBurstSvg(world?.element ?? 'fire'));
       ui.effects.appendChild(spark); coopFx.schedule(() => spark.remove(), 560);
       hp(target, e.hpAfter, false, order);
       const number = h('div', { class: `bt-damage bt-damage-${target} bt-coop-penalty` }, `-${e.damage}`);
-      ui.effects.appendChild(number); coopFx.schedule(() => number.remove(), 1050);
+      placeCombatFx('side-' + target, number); coopFx.schedule(() => number.remove(), 1050);
       replay(ui.arena, 'bt-screen-shake-heavy');
       feedback(target, e.shielded ? (e.damage === 0 ? '护盾挡下全部伤害！' : '护盾保命 · 剩 1 血') : `${boss}偷袭 −${e.damage} 血`, 'wrong');
       ctx.audio.play('hit3');
@@ -1426,7 +1433,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     }
     const number = h('div', { class: `bt-damage bt-damage-${player} bt-tier-${tier}${isSuper ? ' bt-super-damage' : ''}` }, `-${amount}`);
     if (isSuper) number.style.setProperty('--signature-color', color);
-    ui.effects.appendChild(number); later(() => number.remove(), 1050);
+    placeCombatFx('side-' + player, number); later(() => number.remove(), 1050);
     replay(ui.arena, isSuper || tier === 3 ? 'bt-screen-shake-heavy' : 'bt-screen-shake');
     ctx.audio.play(isSuper ? 'superHit' : tier === 3 ? 'hit3' : tier === 2 ? 'hit2' : 'hit1');
   };
@@ -1441,13 +1448,13 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const guard = (player: PlayerId, left: number, hpAfter: number): void => {
     const fx = h('div', { class: `bt-guard-burst bt-guard-${player}` }, h('span', { class: 'display' }, star ? '护盾 · 剩 1 血' : 'GUARD!'));
-    ui.effects.appendChild(fx); hp(player, hpAfter, false); shieldCount(player, left, true); ctx.audio.play('guard'); later(() => fx.remove(), 850);
+    placeCombatFx('side-' + player, fx); hp(player, hpAfter, false); shieldCount(player, left, true); ctx.audio.play('guard'); later(() => fx.remove(), 850);
   };
   const heal = (player: PlayerId, amount: number, hpAfter: number): void => {
     const view = ui.players[player]; hp(player, hpAfter, false); replay(view.hpFill, 'bt-hp-heal');
     const fx = h('div', { class: `bt-heal bt-heal-${player}` }, `+${amount}`);
     for (let i = 0; i < 8; i += 1) fx.appendChild(h('i', { style: { left: `${12 + i * 11}%`, animationDelay: `${i * 45}ms` } }));
-    ui.effects.appendChild(fx); ctx.audio.play('heal'); later(() => fx.remove(), 1000);
+    placeCombatFx('side-' + player, fx); ctx.audio.play('heal'); later(() => fx.remove(), 1000);
   };
   const superMove = (from: PlayerId, to: PlayerId, amount: number, hpAfter: number, enhanced = false): void => {
     const c = chars[from];
@@ -1601,7 +1608,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         break;
       case 'sparkFx': {
         const pop = h('div', { class: `bt-spark-fx bt-spark-fx-${e.player}` }, e.label);
-        ui.effects.appendChild(pop);
+        placeCombatFx('side-' + e.player, pop);
         coopFx.schedule(() => pop.remove(), 1100);
         feedback(e.player, e.label, 'correct');
         ctx.audio.play('chargeReady');
@@ -1609,7 +1616,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       }
       case 'petSkill': {
         const pop = h('div', { class: `bt-spark-fx bt-pet-fx bt-spark-fx-${e.player}` }, '✨ ' + e.label);
-        ui.effects.appendChild(pop);
+        placeCombatFx('side-' + e.player, pop);
         coopFx.schedule(() => pop.remove(), 1150);
         feedback(e.player, e.label, 'correct');
         ctx.audio.play('select');
