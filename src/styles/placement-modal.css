@@ -1,0 +1,331 @@
+/* =====================================================================
+   星火学院 · 5 题快速摸底定级弹窗（Q09）
+   兼容 Chrome 61+：禁用 flex+gap、:has()、@layer、@container、CSS 嵌套。
+   可读性与触控底线（1920×1080）：正文 ≥28px、按钮文字 ≥36px、热区 ≥90×90px。
+   ===================================================================== */
+
+.pl-mask {
+  z-index: 120;
+}
+
+.pl-modal {
+  width: 1320px;
+  max-width: 1460px;
+  padding: 40px 52px 44px;
+  text-align: left;
+}
+
+.pl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.pl-head-left {
+  flex: 1;
+  min-width: 0;
+  padding-right: 24px;
+}
+
+.pl-title {
+  margin: 0;
+  font-size: 46px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.pl-sub {
+  margin-top: 8px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.pl-close-btn {
+  min-width: 168px;
+  min-height: 92px;
+  padding: 0 30px;
+  font-size: 36px;
+  flex-shrink: 0;
+}
+
+/* ---------- 顶部 5 格进度点 ---------- */
+.pl-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.pl-dot {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 28px;
+  color: var(--text-dim);
+  background: var(--surface-card);
+  border: 2px solid var(--line-strong);
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.pl-dot + .pl-dot {
+  margin-left: 22px;
+}
+
+.pl-dot.is-now {
+  color: var(--action-ink);
+  background: var(--gold);
+  border-color: var(--gold);
+  transform: scale(1.1);
+}
+
+.pl-dot.is-right {
+  color: #092616;
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.pl-dot.is-wrong {
+  color: #fff8f8;
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+/* ---------- 题面与朗读 ---------- */
+.pl-prompt-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 148px;
+  padding: 28px 36px;
+  margin-bottom: 26px;
+  border-radius: 22px;
+  background: var(--surface-card);
+  border: 2px solid var(--line-strong);
+}
+
+.pl-prompt {
+  flex: 1;
+  font-size: 42px;
+  line-height: 1.38;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.pl-speak-btn {
+  min-width: 176px;
+  min-height: 92px;
+  margin-left: 24px;
+  padding: 0 28px;
+  font-size: 36px;
+  flex-shrink: 0;
+}
+
+/* ---------- 4 个大选项按钮（2×2 布局，Chrome 61 兼容，不用 flex+gap） ---------- */
+.pl-opts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -10px;
+}
+
+.pl-opt {
+  width: calc(50% - 20px);
+  min-height: 112px;
+  margin: 10px;
+  padding: 18px 28px;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 38px;
+  line-height: 1.25;
+}
+
+.pl-opt-key {
+  width: 54px;
+  height: 54px;
+  margin-right: 20px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 1.5px solid var(--line-strong);
+  flex-shrink: 0;
+}
+
+.pl-opt-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.pl-opt.is-right {
+  color: #082414;
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.pl-opt.is-right .pl-opt-key {
+  color: #082414;
+  background: rgba(255, 255, 255, 0.36);
+  border-color: rgba(8, 36, 20, 0.25);
+}
+
+.pl-opt.is-wrong {
+  color: #fff8f8;
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+.pl-opt.is-wrong .pl-opt-key {
+  color: #fff8f8;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.pl-feedback {
+  min-height: 44px;
+  margin-top: 24px;
+  font-size: 28px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.pl-feedback.is-right {
+  color: var(--good);
+  font-weight: 800;
+}
+
+.pl-feedback.is-wrong {
+  color: var(--bad);
+  font-weight: 800;
+}
+
+/* ---------- 结果页 ---------- */
+.pl-score-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.pl-score-badge {
+  display: inline-block;
+  padding: 10px 30px;
+  border-radius: 999px;
+  font-size: 34px;
+  color: var(--gold);
+  background: var(--gold-soft);
+  border: 2px solid var(--gold);
+}
+
+.pl-score-grade {
+  margin-left: 24px;
+  font-size: 38px;
+  color: var(--text);
+}
+
+.pl-res-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -10px -10px 20px;
+}
+
+.pl-res-card {
+  width: calc(50% - 20px);
+  margin: 10px;
+  padding: 22px 28px;
+  border-radius: 20px;
+  background: var(--surface-card);
+  border: 1.5px solid var(--line-strong);
+}
+
+.pl-res-label {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.pl-res-val {
+  font-size: 38px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.pl-summary {
+  margin: 12px 0 32px;
+  font-size: 30px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.pl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pl-act-btn {
+  min-width: 240px;
+  min-height: 96px;
+  font-size: 38px;
+}
+
+.pl-act-btn + .pl-act-btn {
+  margin-left: 24px;
+}
+
+/* ---------- 阳光学院浅色主题适配（.academy） ---------- */
+.academy .pl-prompt-box,
+.academy .pl-res-card {
+  background: var(--surface-card);
+  border-color: var(--line-strong);
+}
+
+.academy .pl-dot.is-now {
+  color: var(--action-ink);
+  background: var(--action-face);
+  border-color: var(--action-edge);
+}
+
+.academy .pl-dot.is-right {
+  color: #ffffff;
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.academy .pl-opt.is-right {
+  color: #ffffff;
+}
+
+.academy .pl-opt.is-right .pl-opt-key {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* ---------- 低特效省电模式（html.low-fx） ---------- */
+html.low-fx .pl-mask {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+
+html.low-fx .pl-modal {
+  animation: none;
+  box-shadow: 0 8px 20px var(--shadow-elev);
+}
+
+html.low-fx .pl-dot {
+  transition: none;
+}
+
+html.low-fx .pl-dot.is-now {
+  transform: none;
+}
