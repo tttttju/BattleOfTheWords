@@ -373,9 +373,9 @@ html.low-fx .vm-visual {
 /* ---------- 对战与错题复习通用槽位适配（供 Wave 2 挂载） ---------- */
 .bt-root .bt-question-panel.bt-panel-visual {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 340px 1fr;
   grid-template-rows: 64px auto 1fr;
-  column-gap: 20px;
+  column-gap: 18px;
   row-gap: 6px;
   padding: 6px 22px 12px;
 }
@@ -384,6 +384,7 @@ html.low-fx .vm-visual {
   grid-row: 1;
   height: 64px;
 }
+.bt-root .bt-question-panel.bt-panel-visual .bt-clock-slot,
 .bt-root .bt-question-panel.bt-panel-visual .bt-visual-slot {
   grid-column: 1;
   grid-row: 2 / 4;
@@ -403,7 +404,7 @@ html.low-fx .vm-visual {
   min-height: 48px;
   margin-top: 0;
   overflow: visible;
-  font: 900 36px/1.22 var(--font-cn);
+  font: 900 34px/1.22 var(--font-cn);
   white-space: normal;
   overflow-wrap: break-word;
   text-align: center;
@@ -417,6 +418,14 @@ html.low-fx .vm-visual {
   margin-top: 0;
   grid-gap: 12px;
   gap: 12px;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-option {
+  padding: 0 12px 0 42px;
+  font-size: 32px;
+  letter-spacing: -0.4px;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-opt-key {
+  left: 10px;
 }
 
 .vm-visual-compact {

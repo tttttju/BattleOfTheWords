@@ -477,8 +477,15 @@ export const mountSetup: MountFn = (root, ctx, request) => {
       for (const pack of choicePacksForSubject(packSubject)) {
         if (!studyForPack(pack.id)) {
           const desc = [pack.gradeRange, pack.unit].filter(Boolean).join(' · ');
-          const btn = studyPick(desc ? `${pack.name}（${pack.gradeRange || pack.unit}）` : pack.name, pack.id === current.id, () => choosePack(pack), pack.questions.length);
-          if (desc) btn.title = `${pack.name} · ${desc}`;
+          const btn = h(
+            'button',
+            { class: 'chip sc-study-pick' + (pack.id === current.id ? ' on' : ''), type: 'button', 'aria-pressed': String(pack.id === current.id) },
+            h('span', null, pack.name),
+            h('small', null, pack.gradeRange || `${pack.questions.length} 题`),
+          );
+          onTap(btn, () => choosePack(pack));
+          btn.addEventListener('click', event => { if (event.detail === 0) choosePack(pack); });
+          if (desc) btn.title = `${pack.name} · ${desc}（${pack.questions.length} 题）`;
           packChooser.appendChild(btn);
         }
       }
