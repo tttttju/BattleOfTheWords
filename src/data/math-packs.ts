@@ -95,6 +95,10 @@ export const ADD_SUB_PACK: ChoicePack = {
   subject: 'math',
   name: '加减法综合',
   grade: '小学',
+  unit: '加减法综合专项',
+  gradeRange: '一～三年级',
+  skillId: 'math.add-sub',
+  packGroup: 'special',
   builtin: true,
   questions: [
     ...sampleMathQuestions('basic', 20, 41, oneDigit, integers(2, 18), (a, b) => a <= b && a + b <= 20, addition),
@@ -113,6 +117,10 @@ export const MUL_DIV_PACK: ChoicePack = {
   subject: 'math',
   name: '乘除法基础',
   grade: '小学',
+  unit: '乘除法基础专项',
+  gradeRange: '二～四年级',
+  skillId: 'math.mul-div',
+  packGroup: 'special',
   builtin: true,
   questions: [
     ...sampleMathQuestions('basic', 20, 79, smallFactors, oneDigit, orderedFactors, multiplication),

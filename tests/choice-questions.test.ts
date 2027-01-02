@@ -134,22 +134,29 @@ describe('数学题包', () => {
 });
 
 describe.each(['chinese', 'science'] as const)('%s 题包', subject => {
-  it('各档出题范围独立，每道题有四个不同选项及解析', () => {
+  it('各档题目独立，每道题有四个不同选项及解析，且安全出题池不少于 24 题', () => {
     const { pack } = CHOICE_PACKS[subject];
     const levels: ChoiceDifficulty[] = ['basic', 'intermediate', 'challenge'];
     const ids = new Set<string>();
-    for (const level of levels) {
-      const selection = choicePackFor(subject, level);
-      expect(selection).toMatchObject({ id: pack.id, subject });
-      expect(selection.questions.length).toBeGreaterThanOrEqual(8);
-      for (const entry of selection.questions) {
-        expect(entry.difficulty).toBe(level);
-        expect(ids.has(entry.id)).toBe(false);
-        ids.add(entry.id);
-        expect(new Set([entry.answer, ...entry.distractors]).size).toBe(4);
-        expect(entry.explanation?.trim()).toBeTruthy();
-      }
+    for (const entry of pack.questions) {
+      expect(ids.has(entry.id)).toBe(false);
+      ids.add(entry.id);
+      expect(new Set([entry.answer, ...entry.distractors]).size).toBe(4);
+      expect(entry.explanation?.trim()).toBeTruthy();
     }
     expect(ids.size).toBe(pack.questions.length);
+
+    for (const level of levels) {
+      const levelEntries = pack.questions.filter(entry => entry.difficulty === level);
+      expect(levelEntries.length).toBeGreaterThanOrEqual(8);
+      const selection = choicePackFor(subject, level);
+      expect(selection).toMatchObject({ id: pack.id, subject });
+      expect(selection.questions.length).toBeGreaterThanOrEqual(Math.min(24, pack.questions.length));
+      const selectedIds = new Set(selection.questions.map(entry => entry.id));
+      expect(selectedIds.size).toBe(selection.questions.length);
+      for (const entry of levelEntries) {
+        expect(selectedIds.has(entry.id)).toBe(true);
+      }
+    }
   });
 });

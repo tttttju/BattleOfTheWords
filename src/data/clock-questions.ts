@@ -539,6 +539,10 @@ export const CLOCK_PACK: ChoicePack = {
   subject: 'math',
   name: '认识钟表',
   grade: '小学',
+  unit: '认识钟表与时间计算专项',
+  gradeRange: '一～三年级',
+  skillId: 'math.clock',
+  packGroup: 'special',
   builtin: true,
   questions: [
     ...buildClockLevel('basic', { variant: 0, seed: 7001, idPrefix: 'clock-b-' }),

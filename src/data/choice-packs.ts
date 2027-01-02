@@ -1,4 +1,4 @@
-import type { ChoiceDifficulty, ChoicePack, ChoiceSubject } from '../core/types';
+import type { ChoiceDifficulty, ChoiceEntry, ChoicePack, ChoiceSubject } from '../core/types';
 import { getCustomChoicePack, loadCustomChoicePacks } from '../core/platform/storage';
 import { CHINESE_PACK } from './chinese';
 import { CHINESE_GRADE_PACKS, CHINESE_STUDY_GRADES, chineseStudyForPack } from './chinese-grade-packs';
@@ -72,7 +72,53 @@ export function choicePackById(id: string): ChoicePack | null {
   return getCustomChoicePack(id);
 }
 
-/** 册别、知识点与自建题包整包使用；全年和内置专项按难度筛选。 */
+export const MIN_PLAYABLE_POOL = 20;
+export const TARGET_PLAYABLE_POOL = 24;
+
+function padFromAdjacent(
+  questions: readonly ChoiceEntry[],
+  difficulty: ChoiceDifficulty,
+  needed: number,
+): ChoiceEntry[] {
+  if (needed <= 0) return [];
+  const basic: ChoiceEntry[] = [];
+  const intermediate: ChoiceEntry[] = [];
+  const challenge: ChoiceEntry[] = [];
+  for (let i = 0; i < questions.length; i++) {
+    const entry = questions[i];
+    if (entry.difficulty === 'basic') basic.push(entry);
+    else if (entry.difficulty === 'intermediate') intermediate.push(entry);
+    else challenge.push(entry);
+  }
+  const extra: ChoiceEntry[] = [];
+  if (difficulty === 'basic') {
+    for (let i = 0; i < intermediate.length && extra.length < needed; i++) extra.push(intermediate[i]);
+    for (let i = 0; i < challenge.length && extra.length < needed; i++) extra.push(challenge[i]);
+  } else if (difficulty === 'challenge') {
+    for (let i = 0; i < intermediate.length && extra.length < needed; i++) extra.push(intermediate[i]);
+    for (let i = 0; i < basic.length && extra.length < needed; i++) extra.push(basic[i]);
+  } else {
+    const maxLen = Math.max(basic.length, challenge.length);
+    for (let i = 0; i < maxLen && extra.length < needed; i++) {
+      if (i < basic.length) extra.push(basic[i]);
+      if (extra.length < needed && i < challenge.length) extra.push(challenge[i]);
+    }
+  }
+  return extra;
+}
+
+/** 按难度筛选并保障最小安全出题池：筛选不足 20 题时保留全部目标题并按相邻难度稳定补齐至至少 24 题。 */
+export function selectPlayableQuestions(
+  questions: readonly ChoiceEntry[],
+  difficulty: ChoiceDifficulty,
+): ChoiceEntry[] {
+  const primary = questions.filter(entry => entry.difficulty === difficulty);
+  if (primary.length >= MIN_PLAYABLE_POOL || questions.length <= primary.length) return primary;
+  const targetSize = Math.min(TARGET_PLAYABLE_POOL, questions.length);
+  return primary.concat(padFromAdjacent(questions, difficulty, targetSize - primary.length));
+}
+
+/** 册别、知识点与自建题包整包使用；全年和内置专项按难度筛选并保障最小安全题池。 */
 export function choicePackFor(
   subject: ChoiceSubject,
   difficulty: ChoiceDifficulty,
@@ -81,5 +127,5 @@ export function choicePackFor(
   const selected = packId ? choicePackById(packId) : null;
   const pack = selected && selected.subject === subject ? selected : CHOICE_PACKS[subject].pack;
   if (!isBuiltinChoicePack(pack) || studyForPack(pack.id)?.term) return pack;
-  return { ...pack, questions: pack.questions.filter(entry => entry.difficulty === difficulty) };
+  return { ...pack, questions: selectPlayableQuestions(pack.questions, difficulty) };
 }

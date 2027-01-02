@@ -65,6 +65,10 @@ export const MATH_PACK: ChoicePack = {
   subject: 'math',
   name: '退位减法',
   grade: '小学',
+  unit: '退位减法专项',
+  gradeRange: '一～二年级',
+  skillId: 'math.borrow-sub',
+  packGroup: 'special',
   builtin: true,
   questions: [...originalQuestions, ...newSubtractions],
 };
