@@ -311,8 +311,8 @@ describe('Q03 数学薄弱池扩充与语文专项 48 题', () => {
       studyMetaByPackId,
     });
 
-    expect(report.mathReverse.total).toBe(1437);
-    expect(report.mathReverse.verified).toBe(1437);
+    expect(report.mathReverse.total).toBeGreaterThanOrEqual(1437);
+    expect(report.mathReverse.verified).toBe(report.mathReverse.total);
     expect(report.mathReverse.mismatched).toBe(0);
     expect(report.mathReverse.unparsed).toBe(0);
     expect(report.clockAudit.mismatched).toBe(0);

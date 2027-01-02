@@ -30,6 +30,7 @@ import { DEFAULT_CONFIG, type BattleParams, type ChoiceEntry, type CoopPlayerSum
 import { pickPlayerBadge } from '../../core/battle/badges';
 import { wordPic } from '../../data/word-pics';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { renderChoiceVisual } from '../common/choice-visual';
 import { clockAriaLabel } from '../../core/questions/clock';
 import { h, onTap } from '../common/dom';
 import { backButton } from '../common/back-button';
@@ -159,6 +160,11 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
     } else if (pickFace) {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
         h('div', { class: 'sc-miss-clock' }, createClockFace(pickFace)), h('span', null, copy)));
+    } else if (entry.visual) {
+      const vis = renderChoiceVisual(entry.visual);
+      vis.classList.add('vm-visual-compact');
+      list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice sc-miss-clock-item' },
+        h('div', { class: 'sc-miss-clock' }, vis), h('span', null, copy)));
     } else {
       list.appendChild(h('div', { class: 'sc-miss-item sc-miss-choice' }, copy));
     }
@@ -643,18 +649,24 @@ function openReviewDialog(
         choices.appendChild(button);
       });
       const picSrc = q.mode === 'pic2en' ? wordPic((q as { word: WordEntry }).word.en) : null;
+      const visualSpec = q.mode === 'choice' ? q.entry.visual : undefined;
       const hasClock = Boolean(clockMeta && clockMeta.faces.length > 0);
+      const hasVisual = !hasClock && !hasOptionFaces && Boolean(visualSpec);
       const promptNode = picSrc
         ? h('div', { class: 'sc-review-pic-wrap' }, h('img', { class: 'sc-review-pic', src: picSrc, alt: '', draggable: 'false' }))
         : hasClock
           ? h('div', { class: 'sc-review-prompt' },
             h('div', { class: 'sc-review-clock' }, createClockPrompt(clockMeta!)),
             h('h2', null, q.prompt))
-          : h('h2', null, task ? task.prompt : q.prompt);
+          : hasVisual
+            ? h('div', { class: 'sc-review-prompt' },
+              h('div', { class: 'sc-review-clock' }, renderChoiceVisual(visualSpec!)),
+              h('h2', null, q.prompt))
+            : h('h2', null, task ? task.prompt : q.prompt);
       dialog.appendChild(
         h(
           'div',
-          { class: hasClock ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
+          { class: (hasClock || hasVisual) ? 'sc-review-choice sc-review-choice-clock' : hasOptionFaces ? 'sc-review-choice sc-review-choice-clock-options' : (isChoice ? 'sc-review-choice' : undefined) },
           h('p', { class: 'sc-review-counter' }, opts.label + '（第 ' + (index + 1) + ' / ' + total + ' 题）'),
           causeBanner,
           promptNode,

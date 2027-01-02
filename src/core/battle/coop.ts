@@ -1114,10 +1114,14 @@ export function createCoopChoiceBattle(
   rng: () => number = Math.random,
   targetHits: number = COOP_TARGET_HITS_DEFAULT,
   selectors: Partial<Record<PlayerId, ItemSelector>> = {},
+  preferredDifficulty?: import('../types').ChoiceDifficulty,
 ): CoopEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
   return new CoopEngine(
-    { p1: new ChoiceDeck(snapshot, rng, selectors.p1), p2: new ChoiceDeck(snapshot, rng, selectors.p2) },
+    {
+      p1: new ChoiceDeck(snapshot, rng, selectors.p1, preferredDifficulty),
+      p2: new ChoiceDeck(snapshot, rng, selectors.p2, preferredDifficulty),
+    },
     { ...config, mode: 'en2zh' },
     targetHits,
   );

@@ -358,7 +358,8 @@ function choiceTargetFromPack(subject: Subject, pack: Pick<ChoicePack, 'id' | 'n
 
 function nextChoiceTarget(battle: BattleParams): NextTierTarget | null {
   const pack = battle.choicePack!;
-  const subject = pack.subject;
+  if (pack.subject === 'english') return null;
+  const subject: ChoiceSubject = pack.subject;
   if (isCustomChoicePack(pack)) return null;
   const study = studyForPack(pack.id);
   if (study) {

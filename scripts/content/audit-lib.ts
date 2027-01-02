@@ -1,5 +1,6 @@
 import type { ChoiceEntry, ChoicePack, ChoiceSubject, WordList } from '../../src/core/types';
 import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/questions/clock';
+import { reverseComputeVisualMath, visualSpecFingerprint } from '../../src/core/questions/visual-math-verify';
 
 export interface AuditIssue {
   severity: 'error' | 'warn' | 'info';
@@ -15,6 +16,10 @@ export interface AuditIssue {
     | 'math_unparsed'
     | 'clock_mismatch'
     | 'clock_unparsed'
+    | 'visual_mismatch'
+    | 'visual_unparsed'
+    | 'pack_pool_too_small'
+    | 'stem_char_leak'
     | 'missing_grade_tag'
     | 'missing_skill_tag'
     | 'word_meaning_conflict'
@@ -94,6 +99,30 @@ export interface AuditInput {
 }
 
 const ABSOLUTE_RE = /(一定|总是|唯一|绝对|必然|永远|绝不|只能|从不|所有.{0,4}(?:都|均|必))/;
+const STOP_HANZI = new Set(
+  '的一是在不了有人这中大为上个国我以要他时来用们生到作地于出就分对成会可主发年动同工也能下过子说产种面而方后多定行学法所民得经十三之进着等部度家电力里如水化高自二理起小物现实加量都两体制机当使点从业本去把性好应开它合还因由其些然前外天政四日那社义事平形相全表间样与关各重新线内数正心反你明看原又么利比或但质气第向道命此变条只没结解问意建月公无系军很情者最立代想已通并提直题党程展五果料象员革位入常文总次品式活设及管特件长求老头基资边流路级少图山统接知较将组见计别她手角期根论运农指几九区强放决西被干做必战先回则任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改清己美再采转更单风切打白教速花带安场身车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁价严哪项句词误错切贴当'.split(''),
+);
+
+export function detectStemCharLeak(prompt: string, answer: string, distractors: readonly string[]): string[] {
+  const stemChars = new Set<string>();
+  for (const ch of prompt) {
+    if (/[\u4e00-\u9fff]/.test(ch) && !STOP_HANZI.has(ch)) stemChars.add(ch);
+  }
+  if (!stemChars.size) return [];
+  const shared = (text: string): string[] => {
+    const out: string[] = [];
+    for (const ch of text) {
+      if (stemChars.has(ch) && out.indexOf(ch) < 0) out.push(ch);
+    }
+    return out;
+  };
+  const ansShared = shared(answer);
+  if (!ansShared.length) return [];
+  for (const d of distractors) {
+    if (shared(d).length > 0) return [];
+  }
+  return ansShared;
+}
 
 function normalizeText(s: string): string {
   return s
@@ -432,7 +461,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
     bySubject[pack.subject].questions += pack.questions.length;
 
     const studyMeta = input.studyMetaByPackId?.get(pack.id);
-    const hasSpecificGrade = Boolean(studyMeta?.grade) || /[一二三四五六]年级/.test(pack.name);
+    const hasSpecificGrade = Boolean(studyMeta?.grade) || Boolean(pack.gradeRange) || /[一二三四五六]年级/.test(pack.name);
     if (!hasSpecificGrade) {
       addIssue({
         severity: 'info',
@@ -444,7 +473,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
         detail: `题包仅标注泛化年级“${pack.grade}”，尚未拆到具体年级（1～6 年级）`,
       });
     }
-    const hasSkillTag = Boolean(studyMeta?.topic) || Boolean(pack.unit);
+    const hasSkillTag = Boolean(studyMeta?.topic) || Boolean(pack.skillId) || Boolean(pack.unit);
     if (!hasSkillTag) {
       addIssue({
         severity: 'info',
@@ -454,6 +483,17 @@ export function auditContent(input: AuditInput): ContentAuditReport {
         packName: pack.name,
         itemId: '*',
         detail: '题包缺少显式 skillId / unit 知识点标签',
+      });
+    }
+    if (pack.questions.length < 20) {
+      addIssue({
+        severity: 'warn',
+        kind: 'pack_pool_too_small',
+        subject: pack.subject,
+        packId: pack.id,
+        packName: pack.name,
+        itemId: '*',
+        detail: `题包总题量(${pack.questions.length})少于 20 题，存在单局高频重复风险`,
       });
     }
 
@@ -485,10 +525,12 @@ export function auditContent(input: AuditInput): ContentAuditReport {
       }
 
       const normPrompt = normalizeText(q.prompt);
-      // 钟面题按「钟面数据 + 题干」判重，避免不同时刻的同一句题干被误报；文字题仍按题干判重
+      // 钟面题与可视化数学题按「图形数据 + 题干」判重，避免不同图形共用同句题干被误报
       const dupIdentity = q.clock && q.clock.faces.length
         ? 'clock:' + q.clock.faces.map(f => `${f.hour}:${f.minute}${f.minuteTicks ? 't' : ''}${f.caption ? '@' + f.caption : ''}`).join('|') + '|' + normPrompt
-        : normPrompt;
+        : q.visual
+          ? 'visual:' + visualSpecFingerprint(q.visual) + '|' + normPrompt
+          : normPrompt;
       const dupKey = `${pack.subject}:${dupIdentity}`;
       const prev = promptSeen.get(dupKey);
       if (prev) {
@@ -580,10 +622,53 @@ export function auditContent(input: AuditInput): ContentAuditReport {
         }
       }
 
-      // 数学题独立反算答案（认识钟表题走钟面角度反算与文字模板）
+      // 语文/科学：检测题干实词向正确答案单向泄露（三个干扰项均不含该字）
+      if (pack.subject === 'science' || pack.subject === 'chinese') {
+        const leaked = detectStemCharLeak(q.prompt, q.answer, q.distractors);
+        if (leaked.length > 0 && /AABB|叠词|仿写|照样子|变成/.test(q.prompt + (pack.name || ''))) {
+          addIssue({
+            severity: 'warn',
+            kind: 'stem_char_leak',
+            subject: pack.subject,
+            packId: pack.id,
+            packName: pack.name,
+            itemId: q.id,
+            detail: `题干与正确答案共享实词「${leaked.join('、')}」而三项干扰项均不含，存在一眼秒杀泄露：“${q.prompt}” → “${q.answer}”`,
+          });
+        }
+      }
+
+      // 数学题独立反算答案（认识钟表题走钟面角度反算，Q08 可视化题走 visual 反算）
       if (pack.subject === 'math') {
         mathReverse.total += 1;
-        if (q.clock) {
+        if (q.visual) {
+          const expected = reverseComputeVisualMath(q);
+          if (!expected) {
+            mathReverse.unparsed += 1;
+            addIssue({
+              severity: 'info',
+              kind: 'visual_unparsed',
+              subject: 'math',
+              packId: pack.id,
+              packName: pack.name,
+              itemId: q.id,
+              detail: `可视化数学题未能自动反算：“${q.prompt}”`,
+            });
+          } else if (q.answer.trim() === expected) {
+            mathReverse.verified += 1;
+          } else {
+            mathReverse.mismatched += 1;
+            addIssue({
+              severity: 'error',
+              kind: 'visual_mismatch',
+              subject: 'math',
+              packId: pack.id,
+              packName: pack.name,
+              itemId: q.id,
+              detail: `可视化数学题反算不一致：标注「${q.answer}」，反算「${expected}」`,
+            });
+          }
+        } else if (q.clock) {
           clockAudit.total += 1;
           const skill = q.clock.skill;
           clockAudit.bySkill[skill] = (clockAudit.bySkill[skill] || 0) + 1;
@@ -882,7 +967,10 @@ export function renderAuditMarkdown(report: ContentAuditReport): string {
     `| 裸数字题号 (\`bare_numeric_choice_id\`) | ${report.issueCounts.bare_numeric_choice_id || 0} | error | 阻塞级：禁止内置四选一题使用纯数字 ID |`,
     `| 数学答案反算不一致 (\`math_mismatch\`) | ${report.issueCounts.math_mismatch || 0} | error | 阻塞级：标注答案与独立算式反算结果不同 |`,
     `| 钟面反算不一致 (\`clock_mismatch\`) | ${report.issueCounts.clock_mismatch || 0} | error | 阻塞级：钟面角度反算时刻与标注答案不同 |`,
+    `| 可视化数学反算不一致 (\`visual_mismatch\`) | ${report.issueCounts.visual_mismatch || 0} | error | 阻塞级：SVG 可视化数学题反算结果与标注答案不同 |`,
     `| 钟表题未覆盖反算 (\`clock_unparsed\`) | ${report.issueCounts.clock_unparsed || 0} | info | 钟表文字题未命中反算模板或事实表 |`,
+    `| 题池容量过小 (\`pack_pool_too_small\`) | ${report.issueCounts.pack_pool_too_small || 0} | warn | 题包总题量低于 20 题 |`,
+    `| 题干词根泄露 (\`stem_char_leak\`) | ${report.issueCounts.stem_char_leak || 0} | warn | 叠词/仿写等题型题干实词单向泄露至正确答案 |`,
     `| 重复语义题干 (\`duplicate_semantic\`) | ${report.issueCounts.duplicate_semantic || 0} | warn | 同学科内规范化题干重复 |`,
     `| 选项异常长短 (\`option_length_anomaly\`) | ${report.issueCounts.option_length_anomaly || 0} | warn | 正确答案显著长于或短于全部干扰项 |`,
     `| 可疑绝对化表述 (\`absolute_wording\`) | ${report.issueCounts.absolute_wording || 0} | warn | 语文/科学题干或答案含“一定/总是/唯一/绝对”等词 |`,

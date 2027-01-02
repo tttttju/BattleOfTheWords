@@ -448,7 +448,7 @@ export interface BattleParams {
   words: WordEntry[];
   /** 复习局专用：只用于生成选项，不会被提问。 */
   optionWords?: WordEntry[];
-  choicePack?: ChoicePack;
+  choicePack?: ChoicePack | (Omit<ChoicePack, 'subject'> & { readonly subject: Subject });
   choiceDifficulty?: ChoiceDifficulty;
   config: BattleConfig;
   chars: Record<PlayerId, CharacterId>;

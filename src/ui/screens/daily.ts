@@ -20,6 +20,7 @@ import { ensureInstall, pidForName } from '../../core/analytics/install';
 import { h, onTap } from '../common/dom';
 import { decorateBackButton } from '../common/back-button';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { renderChoiceVisual } from '../common/choice-visual';
 import { clockAriaLabel } from '../../core/questions/clock';
 import { guideButton } from '../common/guide';
 import { icon } from '../common/icons';
@@ -413,6 +414,7 @@ export const mountDaily: MountFn = (root, ctx) => {
       return btn;
     });
     const clock = q.mode === 'choice' && q.entry.clock && q.entry.clock.faces.length > 0 ? q.entry.clock : undefined;
+    const visual = !clock && !hasOptionFaces && q.mode === 'choice' ? q.entry.visual : undefined;
     body.textContent = '';
     body.appendChild(head);
     const pad = task && answerPad(task, value => answer(-1, value));
@@ -424,9 +426,10 @@ export const mountDaily: MountFn = (root, ctx) => {
       ? h('button', { type: 'button', class: 'btn btn-ghost dy-speak-btn' }, icon('speaker', 30), '读题')
       : null;
     if (readBtn) onTap(readBtn, () => speakChinese(q.prompt, ctx.settings.muted));
-    body.appendChild(h('section', { class: `dy-card dy-quiz${task ? ' dy-input' : ''}${clock ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
-      h('div', { class: `dy-prompt${clock ? ' dy-prompt-clock' : ''}` },
-        clock ? createClockPrompt(clock) : null, h('span', null, task ? task.prompt : q.prompt), readBtn), pad || h('div', { class: 'dy-options' }, choices),
+    const hasGraphic = Boolean(clock || visual);
+    body.appendChild(h('section', { class: `dy-card dy-quiz${task ? ' dy-input' : ''}${hasGraphic ? ' dy-quiz-clock' : ''}${hasOptionFaces ? ' dy-quiz-clock-options' : ''}` },
+      h('div', { class: `dy-prompt${hasGraphic ? ' dy-prompt-clock' : ''}` },
+        clock ? createClockPrompt(clock) : visual ? renderChoiceVisual(visual) : null, h('span', null, task ? task.prompt : q.prompt), readBtn), pad || h('div', { class: 'dy-options' }, choices),
       feedback, explanation, controls));
     pad?.focus();
     fitQuestion();

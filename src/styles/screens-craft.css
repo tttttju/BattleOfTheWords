@@ -856,3 +856,33 @@ html.low-fx .fc-root {
 }
 
 
+
+/* Q04/Q07/Q09 选包页分组与摸底定级样式（Chrome 61 兼容） */
+.sc-placement-btn {
+  margin-left: auto;
+  margin-right: 10px;
+  min-height: 54px;
+  padding: 0 18px;
+  font-size: 28px;
+  white-space: nowrap;
+}
+.sc-list-divider {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding: 10px 4px 4px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.16));
+  font-size: 28px;
+  color: var(--ink-dim, #9bb2d4);
+}
+.sc-pic-coverage-note {
+  margin-top: 8px;
+  font-size: 28px;
+  line-height: 1.35;
+  color: var(--ok, #6ee7b7);
+}
+.sc-pic-coverage-note.is-low {
+  color: var(--skip-ink, #ffd29a);
+}
+.sc-sec-mode .chip.is-muted {
+  opacity: 0.62;
+}
