@@ -154,10 +154,16 @@ export const proportion: QuestionBuilder = (left, right, level) => {
     `比的前项乘了 ${scale}，后项也乘 ${scale}。`);
 };
 
+export const timesTableMissingFactor: QuestionBuilder = (factor, _, level) => {
+  const product = factor * factor;
+  return mathQuestion(level, `${factor} × ? = ${product}`, factor, [factor - 1, factor + 1, factor + 2],
+    `背乘法口诀：${factor} × ${factor} = ${product}，所以填 ${factor}。`);
+};
+
 export const circleCircumference: QuestionBuilder = (radius, _, level) =>
   mathQuestion(level, `圆半径 ${radius}，周长 = ?π`, 2 * radius, [radius, radius * radius, 4 * radius],
-    `圆周长等于 2πr，填半径的 2 倍。`);
+    `半径 ${radius}（直径 ${2 * radius}），圆周长等于 2πr，填半径的 2 倍。`);
 
 export const circleArea: QuestionBuilder = (radius, _, level) =>
   mathQuestion(level, `圆半径 ${radius}，面积 = ?π`, radius * radius, [radius, 2 * radius, 4 * radius * radius],
-    `圆面积等于 πr²，填半径的平方。`);
+    `圆面积等于 πr²，填半径 ${radius} 的平方。`);

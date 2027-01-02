@@ -45,6 +45,47 @@ function clockTopic(term: StudyTermId, id: string, name: string, entries: readon
   return { id, name, term, base: entries, extend: () => [] };
 }
 
+function fixedTopic(term: StudyTermId, id: string, name: string, entries: readonly ChoiceEntry[]): TopicDefinition {
+  return { id, name, term, base: entries, extend: () => [] };
+}
+
+/** 一上 · 10以内加法（36 题）：保留原有 21 组 + 含 0 加法 8 组 + 交换律组合 7 组，避开专项已有题干。 */
+function buildAddTo10Questions(): ChoiceEntry[] {
+  const digitsWithZero = integers(0, 9);
+  const core = sampleMathQuestions(
+    'basic', 25, 111, nonzeroDigit, nonzeroDigit, (a, b) => a <= b && a + b <= 10, addition, usedPrompts,
+  );
+  core.forEach(entry => usedPrompts.add(entry.prompt));
+  const withZero = sampleMathQuestions(
+    'basic', 8, 11101, digitsWithZero, digitsWithZero, (a, b) => (a === 0 || b === 0) && a + b >= 1 && a + b <= 9,
+    addition, usedPrompts,
+  );
+  withZero.forEach(entry => usedPrompts.add(entry.prompt));
+  const commutative = sampleMathQuestions(
+    'basic', 36 - core.length - withZero.length, 11102, nonzeroDigit, nonzeroDigit,
+    (a, b) => a > b && a + b <= 10, addition, usedPrompts,
+  );
+  commutative.forEach(entry => usedPrompts.add(entry.prompt));
+  return [...core, ...withZero, ...commutative];
+}
+
+/** 二上 · 乘法口诀（45 组）：完整覆盖 1×1 ~ 9×9（含 2×2 ~ 9×9 全部不重复乘法对），按乘数自然分三档。 */
+function buildTimesTablesQuestions(): ChoiceEntry[] {
+  const out: ChoiceEntry[] = [];
+  for (let a = 1; a <= 9; a++) {
+    for (let b = a; b <= 9; b++) {
+      const level: ChoiceDifficulty = a === 1 || b <= 5 ? 'basic' : a <= 5 ? 'intermediate' : 'challenge';
+      let entry = multiplication(a, b, level);
+      if (usedPrompts.has(entry.prompt)) {
+        entry = a !== b ? multiplication(b, a, level) : grade.timesTableMissingFactor(a, a, level);
+      }
+      usedPrompts.add(entry.prompt);
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
 function gradePack(year: number, name: string, unit: string, topics: readonly TopicDefinition[]) {
   return { id: `builtin-math-grade-${year}`, name, unit, topics };
 }
@@ -57,10 +98,11 @@ const decimalFactors = integers(11, 47).filter(value => value % 10 !== 0);
 const multiplesOfTwenty = integers(1, 10).map(value => 20 * value);
 const percentages = integers(1, 19).map(value => 5 * value);
 const wholePercent = (whole: number, percent: number) => whole * percent % 100 === 0;
+const circleRadii = [...integers(2, 20), 25, 30, 40, 50, 60];
 
 const gradeDefinitions = [
   gradePack(1, '一年级', '20 以内加减、百以内数位、认识钟表', [
-    practice(['upper', 'add-to-10', '10以内加法'], 'basic', 111, nonzeroDigit, nonzeroDigit, addition, (a, b) => a <= b && a + b <= 10),
+    fixedTopic('upper', 'add-to-10', '10以内加法', buildAddTo10Questions()),
     practice(['upper', 'subtract-to-10', '10以内减法'], 'basic', 112, integers(3, 10), nonzeroDigit, subtraction, positiveDifference),
     practice(['upper', 'add-to-20', '20以内加法'], 'intermediate', 113, nonzeroDigit, integers(3, 18), addition, (a, b) => a <= b && teenSum(a, b)),
     practice(['lower', 'subtract-to-20', '20以内减法'], 'intermediate', 114, integers(11, 20), integers(3, 15), subtraction, positiveDifference),
@@ -69,7 +111,7 @@ const gradeDefinitions = [
     clockTopic('upper', 'clock-reading', '认识钟表', CLOCK_GRADE_TOPICS.grade1),
   ]),
   gradePack(2, '二年级', '表内乘除、进位加法、米和厘米、余数、认识时间', [
-    practice(['upper', 'times-tables', '乘法口诀'], 'basic', 121, singleDigit, singleDigit, multiplication, ordered),
+    fixedTopic('upper', 'times-tables', '乘法口诀', buildTimesTablesQuestions()),
     practice(['lower', 'table-division', '表内除法'], 'basic', 122, singleDigit, singleDigit, exactDivision),
     practice(['upper', 'carry-addition', '百以内进位加法'], 'intermediate', 123, integers(12, 39), integers(17, 58), addition,
       (a, b) => a <= b && a + b <= 100 && a % 10 + b % 10 >= 10),
@@ -108,8 +150,8 @@ const gradeDefinitions = [
     practice(['upper', 'percent-part', '求百分数对应的量'], 'basic', 162, multiplesOfTwenty, percentages, grade.partFromPercent, wholePercent),
     practice(['lower', 'proportion', '比例求未知项'], 'intermediate', 163, singleDigit, integers(3, 12), grade.proportion, (a, b) => a !== b),
     practice(['upper', 'percent-whole', '已知百分数求总量'], 'intermediate', 164, multiplesOfTwenty, percentages, grade.wholeFromPercent, wholePercent),
-    practice(['lower', 'circle-circumference', '圆的周长'], 'challenge', 165, integers(2, 19), [0], grade.circleCircumference),
-    practice(['lower', 'circle-area', '圆的面积'], 'challenge', 166, integers(2, 19), [0], grade.circleArea),
+    practice(['lower', 'circle-circumference', '圆的周长'], 'challenge', 165, circleRadii, [0], grade.circleCircumference),
+    practice(['lower', 'circle-area', '圆的面积'], 'challenge', 166, circleRadii, [0], grade.circleArea),
   ]),
 ];
 

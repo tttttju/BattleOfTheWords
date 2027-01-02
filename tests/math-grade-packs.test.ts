@@ -16,6 +16,7 @@ const solvers: readonly [RegExp, (...operands: number[]) => number][] = [
   [/^(\d+(?:\.\d+)?|\d+\/\d+) \+ (\d+(?:\.\d+)?|\d+\/\d+) = \?$/, (a, b) => a + b],
   [/^(\d+(?:\.\d+)?|\d+\/\d+) − (\d+(?:\.\d+)?|\d+\/\d+) = \?$/, (a, b) => a - b],
   [/^(\d+(?:\.\d+)?) × (\d+) = \?$/, (a, b) => a * b],
+  [/^(\d+) × \? = (\d+)$/, (a, b) => b / a],
   [/^(\d+(?:\.\d+)?) ÷ (\d+) = \?$/, (a, b) => a / b],
   [/^(\d+) \+ \? = (\d+)$/, (a, b) => b - a],
   [/^(\d+)个十和(\d+)个一 = \?$/, (tens, ones) => 10 * tens + ones],
@@ -85,7 +86,7 @@ describe('小学分年级数学题包', () => {
         for (const topic of term.topics) {
           expect(mathStudyForPack(topic.pack.id)?.term).toBe(term);
           expect(choicePackFor('math', 'challenge', topic.pack.id)).toBe(topic.pack);
-          expect(topic.pack.questions.length).toBeGreaterThanOrEqual(16);
+          expect(topic.pack.questions.length).toBeGreaterThanOrEqual(24);
           for (const entry of topic.pack.questions) {
             expect(all.has(entry.id)).toBe(false);
             termIds.add(entry.id);
@@ -150,8 +151,8 @@ describe('小学分年级数学题包', () => {
         count++;
       }
     }
-    expect(count).toBe(841);
+    expect(count).toBe(897);
     expect(clockCount).toBe(90 + 90);
-    expect(prompts.size).toBe(1201);
+    expect(prompts.size).toBe(1257);
   });
 });
