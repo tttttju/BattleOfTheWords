@@ -3,18 +3,18 @@
 <rect width="100%" height="100%" fill="#f5f8fc"/>
 <rect width="100%" height="146" fill="#102b43"/>
 <text x="40" y="56" font-size="32" fill="white" text-anchor="start">星火学院   /   项目进度</text>
-<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  97     ·     未勾选  24     ·     共  121  项</text>
-<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">80.2%</text>
+<text x="40" y="108" font-size="24" fill="#cbe5f4" text-anchor="start">已勾选  104     ·     未勾选  17     ·     共  121  项</text>
+<text x="954" y="100" font-size="68" fill="#65e0c3" text-anchor="end">86.0%</text>
 <rect x="40" y="168" width="18" height="18" rx="4" fill="#088675"/>
-<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 97</text>
+<text x="66" y="184" font-size="20" fill="#18354b" text-anchor="start">已完成 104</text>
 <rect x="233" y="168" width="18" height="18" rx="4" fill="#f4a526"/>
 <text x="259" y="184" font-size="20" fill="#18354b" text-anchor="start">待验收 2</text>
 <rect x="426" y="168" width="18" height="18" rx="4" fill="#4478d4"/>
-<text x="452" y="184" font-size="20" fill="#18354b" text-anchor="start">进行中 2</text>
+<text x="452" y="184" font-size="20" fill="#18354b" text-anchor="start">进行中 3</text>
 <rect x="619" y="168" width="18" height="18" rx="4" fill="#9971ba"/>
 <text x="645" y="184" font-size="20" fill="#18354b" text-anchor="start">待验证 8</text>
 <rect x="812" y="168" width="18" height="18" rx="4" fill="#bac6d4"/>
-<text x="838" y="184" font-size="20" fill="#18354b" text-anchor="start">未开发 12</text>
+<text x="838" y="184" font-size="20" fill="#18354b" text-anchor="start">未开发 4</text>
 <text x="40" y="228" font-size="21" fill="#08786b" text-anchor="start">A</text>
 <text x="88" y="228" font-size="21" fill="#18354b" text-anchor="start">焰与霜可玩样板</text>
 <rect x="386" y="207" width="429" height="28" rx="4" fill="#088675"/>
@@ -136,10 +136,10 @@
 <text x="954" y="1056" font-size="21" fill="#18354b" text-anchor="end">1 / 6</text>
 <text x="40" y="1102" font-size="21" fill="#08786b" text-anchor="start">Q</text>
 <text x="88" y="1102" font-size="21" fill="#18354b" text-anchor="start">题库质量与教学体验升级</text>
-<rect x="386" y="1081" width="46.77777777777778" height="28" rx="4" fill="#088675"/>
-<text x="409.8888888888889" y="1102" font-size="17" fill="white" text-anchor="middle">1</text>
-<rect x="433.77777777777777" y="1081" width="381.22222222222223" height="28" rx="4" fill="#bac6d4"/>
-<text x="624.8888888888889" y="1102" font-size="17" fill="#102b43" text-anchor="middle">8</text>
-<text x="954" y="1102" font-size="21" fill="#18354b" text-anchor="end">1 / 9</text>
+<rect x="386" y="1081" width="381.22222222222223" height="28" rx="4" fill="#088675"/>
+<text x="577.1111111111111" y="1102" font-size="17" fill="white" text-anchor="middle">8</text>
+<rect x="768.2222222222222" y="1081" width="46.77777777777778" height="28" rx="4" fill="#4478d4"/>
+<text x="792.1111111111111" y="1102" font-size="17" fill="white" text-anchor="middle">1</text>
+<text x="954" y="1102" font-size="21" fill="#18354b" text-anchor="end">8 / 9</text>
 <text x="40" y="1156" font-size="18" fill="#486279" text-anchor="start">色块数字为任务数，右侧为已完成 / 总数。待验证含试玩、实测与评估。</text>
 </svg>
