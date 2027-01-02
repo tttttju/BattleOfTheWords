@@ -36,7 +36,7 @@ function collectStems(dir: string, ext: string): Set<string> {
 }
 
 describe('内容质量自动审计与人工抽检清单（N04）', () => {
-  it('覆盖全部 3,174 道四选一与 447 个去重核心词，数学 1,345 题 100% 反算通过（含认识钟表 144 题）', () => {
+  it('覆盖全部 3,614 道四选一与 529 个去重核心词，数学 1,653 题 100% 反算通过（含认识钟表 180 题与可视化数学 216 题）', () => {
     const choicePacks: ChoicePack[] = [];
     const studyMetaByPackId = new Map<string, { grade: string; term?: string; topic?: string }>();
     for (const subject of Object.keys(CHOICE_PACKS) as ChoiceSubject[]) {
@@ -64,13 +64,13 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
       studyMetaByPackId,
     });
 
-    expect(report.totals.choiceQuestions).toBe(3210);
-    expect(report.totals.bySubject.math.questions).toBe(1381);
-    expect(report.totals.bySubject.chinese.questions).toBe(1613);
-    expect(report.totals.bySubject.science.questions).toBe(216);
-    expect(report.totals.englishUniqueWords).toBe(447);
-    expect(report.totals.voiceCovered).toBe(447);
-    expect(report.mathReverse).toEqual({ total: 1381, verified: 1381, mismatched: 0, unparsed: 0 });
+    expect(report.totals.choiceQuestions).toBe(3614);
+    expect(report.totals.bySubject.math.questions).toBe(1653);
+    expect(report.totals.bySubject.chinese.questions).toBe(1637);
+    expect(report.totals.bySubject.science.questions).toBe(324);
+    expect(report.totals.englishUniqueWords).toBe(529);
+    expect(report.totals.voiceCovered).toBe(529);
+    expect(report.mathReverse).toEqual({ total: 1653, verified: 1653, mismatched: 0, unparsed: 0 });
     expect(report.clockAudit.total).toBe(180);
     expect(report.clockAudit.verified).toBe(180);
     expect(report.clockAudit.mismatched).toBe(0);
@@ -81,14 +81,21 @@ describe('内容质量自动审计与人工抽检清单（N04）', () => {
     expect(report.clockAudit.coverage.minute.length).toBeGreaterThanOrEqual(8);
     expect(report.issueCounts.duplicate_choice_id || 0).toBe(0);
     expect(report.issueCounts.bare_numeric_choice_id || 0).toBe(0);
+    expect(report.issueCounts.visual_mismatch || 0).toBe(0);
+    expect(report.issueCounts.pack_pool_too_small || 0).toBe(0);
+    expect(report.issueCounts.stem_char_leak || 0).toBe(0);
+    expect(report.issueCounts.word_meaning_conflict || 0).toBe(0);
+    expect(report.issueCounts.word_clip_missing || 0).toBe(0);
+    expect(report.issueCounts.missing_grade_tag || 0).toBe(0);
+    expect(report.issueCounts.missing_skill_tag || 0).toBe(0);
     expect(report.issues.every((i) => Boolean(i.packId) && Boolean(i.itemId))).toBe(true);
-    expect(report.reviewChecklist.length).toBeGreaterThanOrEqual(180);
+    expect(report.reviewChecklist.length).toBeGreaterThanOrEqual(200);
     expect(report.reviewChecklist.filter((r) => r.sampleReason.includes('钟面')).length).toBe(30);
 
     const md = renderAuditMarkdown(report);
-    expect(md).toContain('3210 题');
+    expect(md).toContain('3614 题');
     expect(md).toContain('认识钟表');
-    expect(md).toContain('447 去重词');
+    expect(md).toContain('529 去重词');
     const csv = renderReviewChecklistCsv(report.reviewChecklist);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv).toContain('审核人A结论');

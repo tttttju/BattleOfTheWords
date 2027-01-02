@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { choicePackById, choicePackFor, choicePacksForSubject, isBuiltinChoicePack } from '../src/data/choice-packs';
 import { MATH_STUDY_GRADES, mathStudyForPack } from '../src/data/math-grade-packs';
 import { formatClockTime } from '../src/core/questions/clock';
+import { reverseComputeVisualMath } from '../src/core/questions/visual-math-verify';
 
 const levels = ['basic', 'intermediate', 'challenge'] as const;
 const grades = ['一', '二', '三', '四', '五', '六'];
@@ -53,13 +54,16 @@ describe('小学分年级数学题包', () => {
     expect(upper?.questions.every(entry => !lowerIds.has(entry.id))).toBe(true);
   });
 
-  it('在保留专项题包的同时列出认识钟表与小学一到六年级，按题包和难度正确开局', () => {
+  it('在保留专项题包的同时列出认识钟表、可视化数学与小学一到六年级，按题包和难度正确开局', () => {
     const packs = choicePacksForSubject('math');
-    expect(packs).toHaveLength(10);
+    expect(packs).toHaveLength(13);
     expect(packs[3].id).toBe('builtin-math-clock');
     expect(packs[3].name).toBe('认识钟表');
+    expect(packs[4].id).toBe('builtin-math-number-line');
+    expect(packs[5].id).toBe('builtin-math-fraction-grid');
+    expect(packs[6].id).toBe('builtin-math-life-chart');
     for (const [index, grade] of grades.entries()) {
-      const pack = packs[index + 4];
+      const pack = packs[index + 7];
       expect(pack.name).toBe(`${grade}年级`);
       expect(pack.unit?.trim()).toBeTruthy();
       expect(isBuiltinChoicePack(pack)).toBe(true);
@@ -106,10 +110,19 @@ describe('小学分年级数学题包', () => {
     const ids = new Set<string>();
     let count = 0;
     let clockCount = 0;
+    let visualCount = 0;
     for (const pack of packs.slice(3)) {
       for (const entry of pack.questions) {
         expect(ids.has(entry.id), entry.id).toBe(false);
         ids.add(entry.id);
+        if (entry.visual) {
+          visualCount++;
+          expect(entry.explanation?.trim(), entry.prompt).toBeTruthy();
+          expect(reverseComputeVisualMath(entry), entry.id).toBe(entry.answer);
+          const options = new Set([entry.answer, ...entry.distractors]);
+          expect(options.size, entry.id).toBe(4);
+          continue;
+        }
         if (entry.clock) {
           clockCount++;
           expect(entry.explanation?.trim(), entry.prompt).toBeTruthy();
@@ -153,6 +166,7 @@ describe('小学分年级数学题包', () => {
     }
     expect(count).toBe(897);
     expect(clockCount).toBe(90 + 90);
+    expect(visualCount).toBe(216);
     expect(prompts.size).toBe(1257);
   });
 });

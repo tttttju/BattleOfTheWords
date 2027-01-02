@@ -8,7 +8,7 @@ describe('小学语文分册与知识点', () => {
     expect(choicePackFor('chinese', 'basic').id).toBe(CHINESE_PACK.id);
     const grades = studyGradesFor('chinese');
     expect(grades.map(grade => grade.pack.name)).toEqual(['一年级', '二年级', '三年级', '四年级', '五年级', '六年级']);
-    expect(studyGradesFor('science')).toEqual([]);
+    expect(studyGradesFor('science')).toHaveLength(3);
     for (const grade of grades) {
       expect(grade.terms.map(term => term.name)).toEqual(['上册', '下册']);
       expect(choicePackById(grade.pack.id)).toBe(grade.pack);
