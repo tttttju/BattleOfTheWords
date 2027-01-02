@@ -60,10 +60,16 @@ describe('aiDelayScaleForQuestion', () => {
     expect(aiDelayScaleForQuestion(pinyinQ, undefined, 'normal')).toBe(0.78);
   });
 
-  it('keeps scale at 1.0 for long sentences (≥20 chars), listening mode, and clock questions', () => {
+  it('keeps scale at 1.0 for 20-24 char sentences, listening mode, and clock questions, and scales ≥25 chars to 1.15x-1.25x', () => {
+    const midLongQ = { mode: 'choice', prompt: '小明上午八点出门去公园，一共走了几小时？' };
+    expect(midLongQ.prompt.length).toBe(20);
+    expect(aiDelayScaleForQuestion(midLongQ)).toBe(1);
+    expect(aiDelayScaleForQuestion(midLongQ, undefined, 'hard')).toBe(1);
+
     const longQ = { mode: 'choice', prompt: '小明上午八点出发去公园，下午两点回家，一共经过几小时？' };
-    expect(aiDelayScaleForQuestion(longQ)).toBe(1);
-    expect(aiDelayScaleForQuestion(longQ, undefined, 'hard')).toBe(1);
+    expect(aiDelayScaleForQuestion(longQ)).toBeGreaterThanOrEqual(1.15);
+    expect(aiDelayScaleForQuestion(longQ)).toBeLessThanOrEqual(1.25);
+    expect(aiDelayScaleForQuestion(longQ, undefined, 'hard')).toBeGreaterThanOrEqual(1.15);
 
     expect(aiDelayScaleForQuestion({ mode: 'listen', prompt: 'cat' }, undefined, 'hard')).toBe(1);
     expect(aiDelayScaleForQuestion({ mode: 'en2zh', prompt: 'cat' }, 'listen', 'hard')).toBe(1);
@@ -95,9 +101,9 @@ describe('aiDelayScaleForQuestion', () => {
 
     const shortAi = createAiPlayer('hard', () => 0);
     const longAi = createAiPlayer('hard', () => 0);
-    // hard minMs=1200; short scale=0.72 => 864ms; long scale=1.0 => 1200ms
+    // hard minMs=1200; short scale=0.72 => 864ms; long(34 chars) scale=1.24 => 1488ms
     expect(shortAi.step(shortEng.state, 900)).not.toBeNull();
-    expect(longAi.step(longEng.state, 900)).toBeNull();
-    expect(longAi.step(longEng.state, 1200)).not.toBeNull();
+    expect(longAi.step(longEng.state, 1200)).toBeNull();
+    expect(longAi.step(longEng.state, 1500)).not.toBeNull();
   });
 });

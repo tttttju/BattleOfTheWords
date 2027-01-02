@@ -16,6 +16,7 @@ import { loadMastery } from '../../core/learning/mastery';
 import { buildPostBattleVariants, recordVariantRepair } from '../../core/learning/variants';
 import { nextTierTarget, shouldSuggestNextTier, type NextTierSignal } from '../../core/learning/tier';
 import { buildNextPackBattleParams, collectMissPreviews, nextPackForResult, type NextPackRecommendation } from '../../core/learning/next-pack';
+import { formatExplanationSnippet } from '../../core/battle/pacing';
 import type { UnlockSettlement } from '../../core/progression/unlocks';
 import { maybeAutoSnapshot } from '../../core/platform/snapshots';
 import { openRestLockModal } from '../modals/playtime-modal';
@@ -184,7 +185,31 @@ function missList(missed: WordEntry[], missedChoices: ChoiceEntry[], muted: bool
   return body;
 }
 
-/** 结算页错题直览条：最多 3 张预览卡（题干/词条 + 正确答案）+ 紧邻「错题再练」按钮，0 错题不渲染。 */
+/** 从本局错题分组里查回原四选一题的 explanation（不改 next-pack 公共结构）。 */
+function findChoiceMissExplanation(
+  groups: readonly ReviewGroup[],
+  item: { kind: 'choice' | 'word'; prompt: string; answer: string; group: ReviewGroup },
+): string {
+  if (item.kind !== 'choice') return '';
+  const search = (list: readonly ChoiceEntry[]): string => {
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (entry.prompt === item.prompt && entry.answer === item.answer) {
+        return (entry.explanation || '').trim();
+      }
+    }
+    return '';
+  };
+  const direct = search(item.group.missedChoices);
+  if (direct) return direct;
+  for (let i = 0; i < groups.length; i++) {
+    const found = search(groups[i].missedChoices);
+    if (found) return found;
+  }
+  return '';
+}
+
+/** 结算页错题直览条：最多 3 张预览卡（题干/词条 + 正确答案 + 可选一行精简解析）+ 紧邻「错题再练」按钮，0 错题不渲染。 */
 function renderMissPreviewStrip(
   root: HTMLElement,
   ctx: AppContext,
@@ -211,12 +236,17 @@ function renderMissPreviewStrip(
       : pickFace
         ? h('div', { class: 'sc-miss-preview-clock', 'aria-hidden': 'true' }, createClockFace(pickFace))
         : null;
+    const rawExplanation = findChoiceMissExplanation(groups, item);
+    const expSnippet = formatExplanationSnippet(rawExplanation, 28);
+    const titleParts = [item.prompt + ' · 正确答案：' + item.answer];
+    if (rawExplanation) titleParts.push('解析：' + rawExplanation);
+    titleParts.push('（点击再练）');
     const card = h(
       'button',
       {
-        class: 'sc-miss-preview-card' + (thumb ? ' has-clock' : ''),
+        class: 'sc-miss-preview-card' + (thumb ? ' has-clock' : '') + (expSnippet ? ' has-exp' : ''),
         type: 'button',
-        title: item.prompt + ' · 正确答案：' + item.answer + '（点击再练）',
+        title: titleParts.join(' '),
       },
       thumb,
       h('div', { class: 'sc-miss-preview-body' },
@@ -225,6 +255,7 @@ function renderMissPreviewStrip(
           h('span', { class: 'sc-miss-preview-ans-tag' }, '答'),
           h('span', { class: 'sc-miss-preview-ans-val' }, item.answer),
         ),
+        expSnippet ? h('div', { class: 'sc-miss-preview-exp' }, expSnippet) : null,
       ),
     );
     onTap(card, () => {

@@ -166,6 +166,20 @@ export const mountParent: MountFn = (root, ctx) => {
     },
   );
 
+  const autoReadLabel = (on: boolean) =>
+    on ? '自动朗读题干（低年级推荐）：开' : '自动朗读题干（低年级推荐）：关';
+  const autoReadBtn = gControl.add(
+    autoReadLabel(Boolean(ctx.settings.autoReadPrompt)),
+    'speaker',
+    () => {
+      const next = !ctx.settings.autoReadPrompt;
+      ctx.updateSettings({ autoReadPrompt: next });
+      const span = autoReadBtn.querySelector('span');
+      if (span) span.textContent = autoReadLabel(next);
+      showToast(next ? '已开启自动朗读中文题干（一二年级更易独立答题）' : '已关闭自动朗读题干');
+    },
+  );
+
   // 4. 进度备份与恢复
   const backupMeta = h(
     'div',
