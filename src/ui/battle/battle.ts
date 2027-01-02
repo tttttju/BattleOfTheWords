@@ -27,6 +27,7 @@ import { trait } from '../../core/battle/heroes';
 import { isStarDuel, moveName } from './star-duel';
 import { animateSignature, signatureColor, signatureFor, SUPER_END_MS, SUPER_HIT_MS } from './signature-effects';
 import { createClockFace, createClockPrompt } from '../common/clock-face';
+import { renderChoiceVisual } from '../common/choice-visual';
 import { clockAriaLabel } from '../../core/questions/clock';
 import { icon, impactBurstSvg, projectileSvg, type ElementKind } from '../common/icons';
 import { ListeningQueue } from '../../audio/listening';
@@ -610,11 +611,11 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     if (isCoop) {
       const targetHits = normalizeCoopTargetHits(params.coopTargetHits);
       coop = params.choicePack
-        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits, selectors)
+        ? createCoopChoiceBattle(params.choicePack.questions, params.config, Math.random, targetHits, selectors, params.choiceDifficulty)
         : createCoopBattle(params.words, params.config, Math.random, targetHits, selectors);
     } else {
       engine = params.choicePack
-        ? createChoiceBattle(params.choicePack.questions, params.config, Math.random, selectors)
+        ? createChoiceBattle(params.choicePack.questions, params.config, Math.random, selectors, params.choiceDifficulty)
         : createBattle(params.words, params.config, Math.random, selectors, params.optionWords);
     }
   }
@@ -924,23 +925,33 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     });
   }
   const clearClock = (view: PlayerUi): void => {
-    view.panel.classList.remove('bt-panel-clock', 'bt-panel-clock-double', 'bt-panel-clock-options');
+    view.panel.classList.remove('bt-panel-clock', 'bt-panel-clock-double', 'bt-panel-clock-options', 'bt-panel-visual');
     view.clockSlot.hidden = true;
     if (view.clockSlot.childElementCount) view.clockSlot.textContent = '';
   };
   const question = (player: PlayerId, q: BattleQuestion): void => {
     const view = ui.players[player]; view.panel.classList.remove('bt-feedback-hold');
     const clock = q.mode === 'choice' ? q.entry.clock : undefined;
+    const visual = q.mode === 'choice' ? q.entry.visual : undefined;
     const optionFaces = clock?.optionFaces;
     const hasOptionFaces = Boolean(optionFaces && Object.keys(optionFaces).length === 4);
     const hasClock = Boolean(clock && clock.faces.length > 0);
+    const hasVisual = !hasClock && !hasOptionFaces && Boolean(visual);
     if (hasClock) {
-      view.panel.classList.remove('bt-panel-clock-options');
+      view.panel.classList.remove('bt-panel-clock-options', 'bt-panel-visual');
       view.panel.classList.add('bt-panel-clock');
       view.panel.classList.toggle('bt-panel-clock-double', clock!.faces.length > 1);
       view.clockSlot.hidden = false;
       view.clockSlot.textContent = '';
       view.clockSlot.appendChild(createClockPrompt(clock!));
+      view.prompt.textContent = q.prompt;
+      view.prompt.className = 'bt-prompt bt-prompt-clock-text';
+    } else if (hasVisual) {
+      view.panel.classList.remove('bt-panel-clock-double', 'bt-panel-clock-options');
+      view.panel.classList.add('bt-panel-clock', 'bt-panel-visual');
+      view.clockSlot.hidden = false;
+      view.clockSlot.textContent = '';
+      view.clockSlot.appendChild(renderChoiceVisual(visual!));
       view.prompt.textContent = q.prompt;
       view.prompt.className = 'bt-prompt bt-prompt-clock-text';
     } else if (hasOptionFaces) {
@@ -961,7 +972,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         view.prompt.textContent = q.word.zh;
         view.prompt.className = `bt-prompt ${questionSize({ ...q, mode: 'zh2en' }, textChoice)}`;
       }
-    } else if (!hasClock && !hasOptionFaces) {
+    } else if (!hasClock && !hasOptionFaces && !hasVisual) {
       view.prompt.textContent = q.prompt; view.prompt.className = `bt-prompt ${questionSize(q, textChoice)}`;
     }
     // 按实际字宽判断换行，避免宽字母和中英文混排被固定题板裁切。

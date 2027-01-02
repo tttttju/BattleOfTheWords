@@ -460,18 +460,43 @@ export function starState(item: MasteryItem): 'dim' | 'warm' | 'lit' {
   return item.b >= MASTERED_BOX ? 'lit' : 'warm';
 }
 
-// 自建题包常从 q1 重新编号。保留旧键，同题换包沿用记录，重号异题另存。
+const PURE_ARITH_RE = /^(\d+(?:\.\d+)?)\s*([+\-−×*÷/])\s*(\d+(?:\.\d+)?)\s*=\s*\??$/;
+
+/** Q07 同算式规范化指纹：统一不同写法（如 `52 − 18 = ?` 与 `52-18=?`），便于专项与年级共享掌握度。 */
+export function canonicalMathFingerprint(prompt: string): string | null {
+  const m = PURE_ARITH_RE.exec(prompt.trim());
+  if (!m) return null;
+  const op = m[2] === '−' ? '-' : m[2] === '×' ? '*' : m[2] === '÷' ? '/' : m[2];
+  return `math-expr:${m[1]}${op}${m[3]}`;
+}
+
+// 自建题包常从 q1 重新编号。保留旧键，同题换包或同纯四则算式沿用记录，重号异题另存。
 export function choiceArchiveKeys(profile?: MasteryProfile) {
   const byText = new Map<string, string>();
+  const byCanonical = new Map<string, string>();
   const identity = (e: ChoiceEntry) => JSON.stringify([e.prompt.trim(), e.answer.trim()]);
   if (profile) for (const key of Object.keys(profile.items)) {
     const e = profile.items[key].e;
-    if (e) byText.set(identity(e), key);
+    if (!e) continue;
+    byText.set(identity(e), key);
+    if (!e.clock && !e.visual) {
+      const fp = canonicalMathFingerprint(e.prompt);
+      if (fp && !byCanonical.has(fp)) byCanonical.set(fp, key);
+    }
   }
   return (entry: ChoiceEntry) => {
     const key = choiceKey(entry.id);
     const text = identity(entry);
-    return byText.get(text) ?? (profile?.items[key] ? choiceKey(text) : key);
+    const exact = byText.get(text);
+    if (exact) return exact;
+    if (!entry.clock && !entry.visual) {
+      const fp = canonicalMathFingerprint(entry.prompt);
+      if (fp) {
+        const shared = byCanonical.get(fp);
+        if (shared) return shared;
+      }
+    }
+    return profile?.items[key] ? choiceKey(text) : key;
   };
 }
 

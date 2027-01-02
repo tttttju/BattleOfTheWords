@@ -567,12 +567,13 @@ export function createChoiceBattle(
   config: BattleConfig,
   rng: () => number = Math.random,
   selectors: Partial<Record<PlayerId, ItemSelector>> = {},
+  preferredDifficulty?: import('../types').ChoiceDifficulty,
 ): BattleEngine<ChoiceQuestion> {
   const snapshot = entries.map<ChoiceEntry>(entry => ({ ...entry, distractors: [...entry.distractors] }));
   return new BattleEngine(
     {
-      p1: new ChoiceDeck(snapshot, rng, selectors.p1),
-      p2: new ChoiceDeck(snapshot, rng, selectors.p2),
+      p1: new ChoiceDeck(snapshot, rng, selectors.p1, preferredDifficulty),
+      p2: new ChoiceDeck(snapshot, rng, selectors.p2, preferredDifficulty),
     },
     { ...config, mode: 'en2zh' },
   );

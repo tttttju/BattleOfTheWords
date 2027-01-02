@@ -116,14 +116,18 @@ describe('Q08 数学可视化概念专题 · 题库结构与质量门禁', () =>
   });
 
   it('ID 全局唯一且非裸数字、与既有全库零冲突、无重复语义、选项与长度合规、全量有解析', () => {
-    // 收集既有内置四选一 ID，确保新专题绝不与现有题库冲突
+    // 收集除 Q08 三包以外的既有内置四选一 ID，确保新专题绝不与既有题库冲突
+    const q08PackIds = new Set(ALL_Q08_PACKS.map((p) => p.id));
     const existingIds = new Set<string>();
     const subjects = Object.keys(CHOICE_PACKS) as (keyof typeof CHOICE_PACKS)[];
     for (const subj of subjects) {
       const bundle = CHOICE_PACKS[subj];
-      for (const q of bundle.pack.questions) existingIds.add(q.id);
+      if (!q08PackIds.has(bundle.pack.id)) {
+        for (const q of bundle.pack.questions) existingIds.add(q.id);
+      }
       if (bundle.additionalPacks) {
         for (const p of bundle.additionalPacks) {
+          if (q08PackIds.has(p.id)) continue;
           for (const q of p.questions) existingIds.add(q.id);
         }
       }

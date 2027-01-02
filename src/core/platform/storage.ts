@@ -110,6 +110,7 @@ function cloneList(list: WordList): WordList {
     builtin: list.builtin,
     createdAt: list.createdAt,
     updatedAt: list.updatedAt,
+    ...(list.listGroup ? { listGroup: list.listGroup } : {}),
     words: list.words.map(function (w) {
       return { en: w.en, zh: w.zh };
     }),

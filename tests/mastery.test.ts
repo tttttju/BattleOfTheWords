@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   MASTERY_KEY,
   MasterySession,
+  applyAnswer,
+  canonicalMathFingerprint,
   dayKey,
   defaultMasteryStore,
   dueAfterCorrect,
@@ -367,5 +369,28 @@ describe('掌握度档案', () => {
     const reloaded = loadMastery();
     expect(reloaded.players['小明'].items['c:math-sub-1']).toEqual(p.items['c:math-sub-1']);
     expect(reloaded.players['小明'].items['c:zh-lang-2']).toEqual(p.items['c:zh-lang-2']);
+  });
+
+  it('Q07 同算式规范化指纹在专项与年级包间共享掌握度', () => {
+    expect(canonicalMathFingerprint('52 − 18 = ?')).toBe('math-expr:52-18');
+    expect(canonicalMathFingerprint('52-18=?')).toBe('math-expr:52-18');
+    expect(canonicalMathFingerprint('6 × 7 = ?')).toBe('math-expr:6*7');
+    expect(canonicalMathFingerprint('钟面上是几时？')).toBeNull();
+
+    const store = defaultMasteryStore();
+    store.players['小明'] = { items: {}, days: [], reviewDoneDay: null, updatedAt: NOW };
+    const q1: ChoiceQuestion = {
+      id: 1, mode: 'choice', prompt: '52 − 18 = ?', options: ['34', '44', '36', '46'], answerIndex: 0,
+      entry: { id: 'math-sub-1', difficulty: 'intermediate', prompt: '52 − 18 = ?', answer: '34', distractors: ['44', '36', '46'] },
+    };
+    const q2: ChoiceQuestion = {
+      id: 2, mode: 'choice', prompt: '52 - 18 = ?', options: ['34', '24', '36', '46'], answerIndex: 0,
+      entry: { id: 'math-grade2-sub-99', difficulty: 'intermediate', prompt: '52 - 18 = ?', answer: '34', distractors: ['24', '36', '46'] },
+    };
+    const r1 = applyAnswer(store.players['小明'], q1, true, NOW);
+    const r2 = applyAnswer(store.players['小明'], q2, true, NOW + 86400000 * 2);
+    expect(r2.key).toBe(r1.key);
+    expect(store.players['小明'].items[r1.key].r).toBe(2);
+    expect(Object.keys(store.players['小明'].items)).toHaveLength(1);
   });
 });

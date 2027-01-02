@@ -6,8 +6,11 @@ import { MATH_PACK } from './math';
 import { MATH_GRADE_PACKS, MATH_STUDY_GRADES, mathStudyForPack } from './math-grade-packs';
 import { ADD_SUB_PACK, MUL_DIV_PACK } from './math-packs';
 import { CLOCK_PACK } from './clock-questions';
+import { NUMBER_LINE_PACK } from './visual-math-numberline';
+import { FRACTION_GRID_PACK } from './visual-math-geometry';
+import { MATH_LIFE_PACK } from './visual-math-life';
 import { SCIENCE_PACK } from './science';
-import { SCIENCE_EXTRA_PACKS } from './science-packs';
+import { SCIENCE_EXTRA_PACKS, SCIENCE_STUDY_GRADES, scienceStudyForPack } from './science-packs';
 import type { StudyGrade, StudySelection } from './study-catalog';
 
 export const CHOICE_PACKS: Record<ChoiceSubject, {
@@ -17,7 +20,15 @@ export const CHOICE_PACKS: Record<ChoiceSubject, {
 }> = {
   math: {
     pack: MATH_PACK,
-    additionalPacks: [ADD_SUB_PACK, MUL_DIV_PACK, CLOCK_PACK, ...MATH_GRADE_PACKS],
+    additionalPacks: [
+      ADD_SUB_PACK,
+      MUL_DIV_PACK,
+      CLOCK_PACK,
+      NUMBER_LINE_PACK,
+      FRACTION_GRID_PACK,
+      MATH_LIFE_PACK,
+      ...MATH_GRADE_PACKS,
+    ],
     skills: { basic: '基本题型', intermediate: '熟练运用', challenge: '综合运用' },
   },
   chinese: {
@@ -35,6 +46,7 @@ export const CHOICE_PACKS: Record<ChoiceSubject, {
 const STUDY_GRADES: Partial<Record<ChoiceSubject, readonly StudyGrade[]>> = {
   math: MATH_STUDY_GRADES,
   chinese: CHINESE_STUDY_GRADES,
+  science: SCIENCE_STUDY_GRADES,
 };
 
 export function studyGradesFor(subject: ChoiceSubject): readonly StudyGrade[] {
@@ -42,7 +54,7 @@ export function studyGradesFor(subject: ChoiceSubject): readonly StudyGrade[] {
 }
 
 export function studyForPack(id: string): StudySelection | undefined {
-  return mathStudyForPack(id) ?? chineseStudyForPack(id);
+  return mathStudyForPack(id) ?? chineseStudyForPack(id) ?? scienceStudyForPack(id);
 }
 
 export function isBuiltinChoicePack(pack: ChoicePack): boolean {
@@ -126,6 +138,6 @@ export function choicePackFor(
 ): ChoicePack {
   const selected = packId ? choicePackById(packId) : null;
   const pack = selected && selected.subject === subject ? selected : CHOICE_PACKS[subject].pack;
-  if (!isBuiltinChoicePack(pack) || studyForPack(pack.id)?.term) return pack;
+  if (!isBuiltinChoicePack(pack) || pack.packGroup === 'stage' || studyForPack(pack.id)?.term) return pack;
   return { ...pack, questions: selectPlayableQuestions(pack.questions, difficulty) };
 }

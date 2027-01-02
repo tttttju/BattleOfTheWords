@@ -22,7 +22,7 @@ export interface NextPackPlayerStat {
 
 export interface NextPackEligibilityInput {
   readonly completed: boolean;
-  readonly pack: Pick<ChoicePack, 'id' | 'subject' | 'builtin'> | null | undefined;
+  readonly pack: (Pick<ChoicePack, 'id' | 'builtin'> & { readonly subject: import('../types').Subject }) | null | undefined;
   readonly humanStats: readonly NextPackPlayerStat[];
   readonly isTrial?: boolean;
   readonly isForest?: boolean;

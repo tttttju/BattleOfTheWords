@@ -46,7 +46,10 @@ describe('recommendNextChoicePack', () => {
     expect(recommendNextChoicePack('builtin-math-subtraction')?.packId).toBe('builtin-math-add-subtract');
     expect(recommendNextChoicePack('builtin-math-add-subtract')?.packId).toBe('builtin-math-multiply-divide');
     expect(recommendNextChoicePack('builtin-math-multiply-divide')?.packId).toBe('builtin-math-clock');
-    expect(recommendNextChoicePack('builtin-math-clock')).toBeNull();
+    expect(recommendNextChoicePack('builtin-math-clock')?.packId).toBe('builtin-math-number-line');
+    expect(recommendNextChoicePack('builtin-math-number-line')?.packId).toBe('builtin-math-fraction-grid');
+    expect(recommendNextChoicePack('builtin-math-fraction-grid')?.packId).toBe('builtin-math-life-chart');
+    expect(recommendNextChoicePack('builtin-math-life-chart')).toBeNull();
 
     expect(recommendNextChoicePack('builtin-science-state-changes')?.packId).toBe(SCIENCE_EXTRA_PACKS[0].id);
     const lastScience = SCIENCE_EXTRA_PACKS[SCIENCE_EXTRA_PACKS.length - 1];
