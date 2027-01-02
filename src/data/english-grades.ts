@@ -17,9 +17,55 @@ function parse(raw: string): WordEntry[] {
     });
 }
 
+/** 全库统一的儿童友好标准释义（清除括号注释后用于一二年级剑桥词目归一，保证跨表 0 冲突）。 */
+const CANONICAL_ZH: Readonly<Record<string, string>> = {
+  arm: '手臂',
+  bag: '书包',
+  bathroom: '卫生间',
+  brother: '兄弟',
+  chicken: '鸡肉；鸡',
+  clock: '时钟',
+  cook: '烹饪；厨师',
+  cow: '奶牛',
+  desk: '课桌',
+  draw: '画画',
+  duck: '鸭子',
+  eraser: '橡皮',
+  father: '爸爸；父亲',
+  fly: '飞；苍蝇',
+  foot: '脚',
+  grandfather: '爷爷',
+  grandmother: '奶奶',
+  hungry: '饥饿的',
+  lamp: '台灯',
+  man: '男人',
+  mother: '妈妈；母亲',
+  orange: '橙子；橙色',
+  picture: '图画',
+  play: '玩耍',
+  sheep: '绵羊',
+  sing: '唱歌',
+  sister: '姐妹',
+  table: '桌子',
+  walk: '走；散步',
+  windy: '有风的',
+  woman: '女人',
+};
+
+function normalizeZh(en: string, zh: string): string {
+  const key = en.trim().toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(CANONICAL_ZH, key)) {
+    return CANONICAL_ZH[key];
+  }
+  return zh.replace(/（[^）]*）|\([^)]*\)/g, '').trim();
+}
+
 /** 一、二年级从已校验的剑桥词库按主题重组。发音和词图按英文词键复用。 */
 function cambridgeWords(levelIndex: number, topicIndex: number): WordEntry[] {
-  return CAMBRIDGE_LEVELS[levelIndex].topics[topicIndex].words.map((word) => ({ en: word.en, zh: word.zh }));
+  return CAMBRIDGE_LEVELS[levelIndex].topics[topicIndex].words.map((word) => ({
+    en: word.en,
+    zh: normalizeZh(word.en, word.zh),
+  }));
 }
 
 const topic = (id: string, name: string, words: WordEntry[]): WordTopicDefinition => ({ id, name, words });
@@ -66,7 +112,7 @@ pencil|铅笔
 ruler|尺子
 eraser|橡皮
 crayon|蜡笔
-bag|包
+bag|书包
 book|书
 pencil box|铅笔盒
 school|学校`)),
@@ -78,7 +124,7 @@ blue|蓝色
 black|黑色
 brown|棕色
 white|白色
-orange|橙色`)),
+orange|橙子；橙色`)),
       topic('body', '身体部位', parse(`
 face|脸
 ear|耳朵
@@ -105,12 +151,12 @@ panda|熊猫`)),
     ],
     lower: [
       topic('family', '家人', parse(`
-father|父亲
-mother|母亲
+father|爸爸；父亲
+mother|妈妈；母亲
 brother|兄弟
 sister|姐妹
-grandmother|祖母
-grandfather|祖父
+grandmother|奶奶
+grandfather|爷爷
 family|家庭
 man|男人
 woman|女人
@@ -132,7 +178,7 @@ on|在……上面
 in|在……里面
 under|在……下面
 chair|椅子
-desk|书桌
+desk|课桌
 cap|帽子
 ball|球
 boat|小船
@@ -232,7 +278,7 @@ cool|凉爽的
 warm|温暖的
 hot|炎热的
 sunny|晴朗的
-windy|多风的
+windy|有风的
 cloudy|多云的
 snowy|下雪的
 rainy|下雨的
@@ -291,7 +337,7 @@ thirsty|口渴的`)),
       topic('ability', '能力', parse(`
 sing|唱歌
 dance|跳舞
-cook|做饭
+cook|烹饪；厨师
 swim|游泳
 draw|画画
 speak|说
@@ -304,7 +350,7 @@ next|下一个`)),
       topic('routine', '日常作息', parse(`
 morning|早晨
 exercises|体操
-walk|散步
+walk|走；散步
 shopping|购物
 dancing|跳舞
 usually|通常
@@ -349,9 +395,125 @@ third|第三
 twentieth|第二十`)),
     ],
   },
+  {
+    id: 'builtin-english-grade-6',
+    name: '六年级',
+    unit: 'PEP 三起 · 六年级词汇',
+    upper: [
+      topic('transport', '交通出行', parse(`
+bike|自行车
+bus|公共汽车
+train|火车
+plane|飞机
+taxi|出租车
+underground|地铁
+traffic|交通
+crossing|路口
+helmet|头盔
+hospital|医院
+post office|邮局`)),
+      topic('hobbies', '兴趣爱好', parse(`
+hobby|爱好
+chess|国际象棋
+cartoon|动画片
+puzzle|谜题
+comic|漫画
+club|俱乐部
+join|加入
+share|分享
+collect|收集
+violin|小提琴
+skate|滑冰`)),
+      topic('jobs', '职业梦想', parse(`
+doctor|医生
+nurse|护士
+worker|工人
+singer|歌手
+actor|演员
+artist|艺术家
+engineer|工程师
+astronaut|宇航员
+fire fighter|消防员
+factory|工厂
+dream|梦；做梦`)),
+      topic('feelings', '情绪表达', parse(`
+happy|开心的
+sad|难过的
+afraid|害怕的
+worried|担心的
+excited|兴奋的
+surprised|惊讶的
+bored|无聊的
+proud|自豪的
+tired|疲倦的
+ill|生病的
+relax|放松`)),
+    ],
+    lower: [
+      topic('changes', '比较与变化', parse(`
+than|比
+more|更多
+most|最多
+better|更好
+best|最好
+different|不同的
+same|相同的
+compare|比较
+change|改变
+before|在……之前
+grow up|长大`)),
+      topic('weekend', '周末活动', parse(`
+cinema|电影院
+film|电影
+concert|音乐会
+magazine|杂志
+go shopping|去购物
+visit|拜访
+climb|攀爬
+wash|洗
+rest|休息
+exercise|锻炼
+park|公园`)),
+      topic('travel', '旅行经历', parse(`
+travel|旅行
+trip|短途旅行
+airport|机场
+ticket|票
+suitcase|行李箱
+hotel|酒店
+museum|博物馆
+beach|海滩
+photograph|照片
+present|礼物
+arrive|到达`)),
+      topic('graduation', '毕业与中学', parse(`
+graduate|毕业；毕业生
+classmate|同班同学
+friendship|友谊
+remember|记得
+goodbye|再见
+subject|学科
+science|科学
+history|历史
+geography|地理
+exam|考试
+hope|希望`)),
+    ],
+  },
 ];
 
 const englishCatalog = createWordCatalog(ENGLISH_GRADE_DEFINITIONS);
+for (let i = 0; i < englishCatalog.grades.length; i++) {
+  const grade = englishCatalog.grades[i];
+  grade.list.listGroup = 'grade';
+  for (let j = 0; j < grade.terms.length; j++) {
+    const term = grade.terms[j];
+    term.list.listGroup = 'grade';
+    for (let k = 0; k < term.topics.length; k++) {
+      term.topics[k].list.listGroup = 'grade';
+    }
+  }
+}
 
 export const ENGLISH_STUDY_GRADES = englishCatalog.grades;
 export const ENGLISH_GRADE_LISTS = ENGLISH_STUDY_GRADES.map(grade => grade.list);
