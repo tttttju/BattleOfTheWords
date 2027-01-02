@@ -1,0 +1,431 @@
+/* =====================================================================
+   Q08 数学可视化概念专题 · 纯内联 SVG 样式
+   覆盖：数轴跳格 / 分数圆条与网格立体 / 人民币标价找零 / 条形统计图
+   兼容底线：Chrome 61+（无嵌套 &、无 :has()、无 color-mix、flex 不用 gap）。
+   支持三世界主题（星夜 / 学院 .academy / 黄昏 .sunset）与 html.low-fx 低特效模式。
+   ===================================================================== */
+
+:root {
+  --vm-surface: var(--panel-2);
+  --vm-surface-soft: rgba(255, 255, 255, 0.06);
+  --vm-border: var(--line-strong);
+  --vm-ink: var(--text);
+  --vm-ink-dim: var(--text-dim);
+  --vm-grid: rgba(226, 236, 255, 0.24);
+  --vm-accent: #f5cb78;
+  --vm-accent-ink: #1b1204;
+  --vm-fwd: #3ddc84;
+  --vm-bwd: #ff6b84;
+  --vm-marker: #ff5d73;
+  --vm-marker-halo: rgba(255, 93, 115, 0.28);
+  --vm-shaded: #3ab8ff;
+  --vm-empty: #182750;
+  --vm-perimeter: #ff9f43;
+  --vm-cube-top: #7dd3fc;
+  --vm-cube-left: #38bdf8;
+  --vm-cube-right: #0284c7;
+  --vm-cube-stroke: #0c2244;
+  --vm-bar-0: #38bdf8;
+  --vm-bar-1: #fbbf24;
+  --vm-bar-2: #34d399;
+  --vm-bar-3: #f472b6;
+  --vm-price-bg: #1e3166;
+  --vm-price-pill: rgba(245, 203, 120, 0.18);
+  --vm-paid-bg: #184a3d;
+  --vm-paid-border: #3ddc84;
+  --vm-paid-ink: #d9ffec;
+  --vm-shadow: 0 6px 18px rgba(4, 8, 22, 0.34);
+}
+
+:root.academy,
+:root[data-theme='academy'] {
+  --vm-surface: #fffdf7;
+  --vm-surface-soft: #f3ecda;
+  --vm-border: rgba(25, 54, 50, 0.30);
+  --vm-ink: #193632;
+  --vm-ink-dim: #3b5b53;
+  --vm-grid: rgba(25, 54, 50, 0.22);
+  --vm-accent: #b45309;
+  --vm-accent-ink: #fffdf7;
+  --vm-fwd: #15803d;
+  --vm-bwd: #c43248;
+  --vm-marker: #d62839;
+  --vm-marker-halo: rgba(214, 40, 57, 0.22);
+  --vm-shaded: #0e7490;
+  --vm-empty: #f2ead8;
+  --vm-perimeter: #c2410c;
+  --vm-cube-top: #7dd3fc;
+  --vm-cube-left: #22a3d4;
+  --vm-cube-right: #0e6f99;
+  --vm-cube-stroke: #163a4a;
+  --vm-bar-0: #0284c7;
+  --vm-bar-1: #d97706;
+  --vm-bar-2: #15803d;
+  --vm-bar-3: #be185d;
+  --vm-price-bg: #fff9ec;
+  --vm-price-pill: #fdecc8;
+  --vm-paid-bg: #e1f5ea;
+  --vm-paid-border: #15803d;
+  --vm-paid-ink: #144d2e;
+  --vm-shadow: 0 4px 14px rgba(32, 54, 44, 0.16);
+}
+
+:root.sunset,
+:root[data-theme='sunset'] {
+  --vm-surface: var(--panel-2);
+  --vm-surface-soft: rgba(255, 238, 224, 0.08);
+  --vm-border: rgba(255, 214, 194, 0.32);
+  --vm-ink: #fff5ee;
+  --vm-ink-dim: #e0c1ce;
+  --vm-grid: rgba(255, 214, 194, 0.24);
+  --vm-accent: #ffbe6b;
+  --vm-accent-ink: #2b1512;
+  --vm-fwd: #45e08e;
+  --vm-bwd: #ff6b84;
+  --vm-marker: #ff647c;
+  --vm-marker-halo: rgba(255, 100, 124, 0.28);
+  --vm-shaded: #60a5fa;
+  --vm-empty: #3a1f47;
+  --vm-perimeter: #fb923c;
+  --vm-cube-top: #fde68a;
+  --vm-cube-left: #f59e0b;
+  --vm-cube-right: #b45309;
+  --vm-cube-stroke: #341628;
+  --vm-bar-0: #60a5fa;
+  --vm-bar-1: #fbbf24;
+  --vm-bar-2: #45e08e;
+  --vm-bar-3: #f472b6;
+  --vm-price-bg: #4b2858;
+  --vm-price-pill: rgba(255, 190, 107, 0.20);
+  --vm-paid-bg: #244b3c;
+  --vm-paid-border: #45e08e;
+  --vm-paid-ink: #e2fff0;
+  --vm-shadow: 0 6px 18px rgba(18, 6, 26, 0.42);
+}
+
+/* 通用容器 */
+.vm-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--vm-surface);
+  border: 2px solid var(--vm-border);
+  box-shadow: var(--vm-shadow);
+  user-select: none;
+  pointer-events: none;
+}
+
+html.low-fx .vm-visual {
+  box-shadow: none;
+}
+
+.vm-caption {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 16px;
+  border-radius: 999px;
+  background: var(--vm-surface-soft);
+  border: 1.5px solid var(--vm-border);
+  color: var(--vm-ink);
+  font: 800 24px/1.2 var(--font-cn);
+}
+
+.vm-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  overflow: visible;
+}
+
+.vm-fraction-circle-svg {
+  max-width: 260px;
+}
+
+.vm-fraction-cubes-svg {
+  max-width: 300px;
+}
+
+/* ---------- 1. 数轴样式 ---------- */
+.vm-nl-axis {
+  stroke: var(--vm-ink);
+}
+.vm-nl-arrow {
+  fill: var(--vm-ink);
+}
+.vm-nl-tick-major {
+  stroke: var(--vm-ink);
+}
+.vm-nl-tick-minor {
+  stroke: var(--vm-ink-dim);
+}
+.vm-nl-label {
+  fill: var(--vm-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.vm-nl-hidden-dot {
+  fill: var(--vm-accent);
+  stroke: var(--vm-ink);
+  stroke-width: 2.5;
+}
+.vm-nl-hidden-box {
+  fill: var(--vm-accent);
+  stroke: var(--vm-ink);
+  stroke-width: 2.5;
+}
+.vm-nl-hidden-text {
+  fill: var(--vm-accent-ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+.vm-nl-pin {
+  fill: var(--vm-marker);
+}
+.vm-nl-marker-halo {
+  fill: var(--vm-marker-halo);
+}
+.vm-nl-marker {
+  fill: var(--vm-marker);
+  stroke: var(--vm-surface);
+  stroke-width: 3;
+}
+.vm-nl-jump-start {
+  fill: var(--vm-ink);
+}
+.vm-nl-jump-end {
+  fill: var(--vm-surface);
+  stroke: var(--vm-accent);
+}
+.vm-nl-jump-fwd.vm-nl-jump-arc {
+  stroke: var(--vm-fwd);
+}
+.vm-nl-jump-bwd.vm-nl-jump-arc {
+  stroke: var(--vm-bwd);
+}
+.vm-nl-jump-fwd.vm-nl-jump-head {
+  fill: var(--vm-fwd);
+}
+.vm-nl-jump-bwd.vm-nl-jump-head {
+  fill: var(--vm-bwd);
+}
+.vm-nl-jump-fwd.vm-nl-jump-pill {
+  fill: var(--vm-fwd);
+}
+.vm-nl-jump-bwd.vm-nl-jump-pill {
+  fill: var(--vm-bwd);
+}
+.vm-nl-jump-label {
+  fill: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+
+/* ---------- 2. 分数圆 / 长条 / 网格 / 立体方块 ---------- */
+.vm-frac-ring-back {
+  fill: var(--vm-surface-soft);
+  stroke: var(--vm-border);
+  stroke-width: 1.5;
+}
+.vm-frac-slice,
+.vm-frac-cell {
+  stroke: var(--vm-ink);
+}
+.vm-frac-shaded {
+  fill: var(--vm-shaded);
+}
+.vm-frac-empty {
+  fill: var(--vm-empty);
+}
+.vm-frac-outer-ring {
+  stroke: var(--vm-ink);
+}
+.vm-frac-center-dot {
+  fill: var(--vm-ink);
+}
+.vm-grid-bg {
+  fill: var(--vm-empty);
+  stroke: var(--vm-grid);
+}
+.vm-grid-active {
+  fill: var(--vm-shaded);
+  stroke: var(--vm-ink);
+}
+.vm-grid-perimeter {
+  stroke: var(--vm-perimeter);
+}
+.vm-grid-scale-line {
+  stroke: var(--vm-ink-dim);
+}
+.vm-grid-scale-text {
+  fill: var(--vm-ink-dim);
+  font-family: var(--font-cn);
+  font-weight: 700;
+}
+.vm-cube-face {
+  stroke: var(--vm-cube-stroke);
+}
+.vm-cube-top {
+  fill: var(--vm-cube-top);
+}
+.vm-cube-left {
+  fill: var(--vm-cube-left);
+}
+.vm-cube-right {
+  fill: var(--vm-cube-right);
+}
+
+/* ---------- 3. 条形统计图 ---------- */
+.vm-chart-title {
+  fill: var(--vm-ink);
+  font-family: var(--font-cn);
+  font-weight: 900;
+}
+.vm-chart-unit {
+  fill: var(--vm-ink-dim);
+  font-family: var(--font-cn);
+  font-weight: 700;
+}
+.vm-chart-axis {
+  stroke: var(--vm-ink);
+}
+.vm-chart-grid {
+  stroke: var(--vm-grid);
+}
+.vm-chart-ylabel {
+  fill: var(--vm-ink-dim);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.vm-chart-xlabel {
+  fill: var(--vm-ink);
+  font-family: var(--font-cn);
+  font-weight: 800;
+}
+.vm-chart-bar {
+  stroke: var(--vm-ink);
+}
+.vm-chart-bar-foot {
+  stroke: none;
+}
+.vm-chart-bar-0 {
+  fill: var(--vm-bar-0);
+}
+.vm-chart-bar-1 {
+  fill: var(--vm-bar-1);
+}
+.vm-chart-bar-2 {
+  fill: var(--vm-bar-2);
+}
+.vm-chart-bar-3 {
+  fill: var(--vm-bar-3);
+}
+
+/* ---------- 4. 人民币标价牌与找零 ---------- */
+.vm-price-card {
+  fill: var(--vm-price-bg);
+  stroke: var(--vm-border);
+}
+.vm-price-hole {
+  fill: var(--vm-surface);
+  stroke: var(--vm-border);
+}
+.vm-price-name {
+  fill: var(--vm-ink);
+  font-family: var(--font-cn);
+  font-weight: 800;
+}
+.vm-price-pill {
+  fill: var(--vm-price-pill);
+  stroke: var(--vm-accent);
+}
+.vm-price-value {
+  fill: var(--vm-accent);
+  font-family: var(--font-cn);
+  font-weight: 900;
+}
+.vm-price-qty-bg {
+  fill: var(--vm-marker);
+}
+.vm-price-qty-text {
+  fill: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+.vm-paid-bill {
+  fill: var(--vm-paid-bg);
+  stroke: var(--vm-paid-border);
+}
+.vm-paid-bill-inner {
+  stroke: var(--vm-paid-border);
+  opacity: 0.65;
+}
+.vm-paid-text {
+  fill: var(--vm-paid-ink);
+  font-family: var(--font-cn);
+  font-weight: 900;
+}
+
+/* ---------- 对战与错题复习通用槽位适配（供 Wave 2 挂载） ---------- */
+.bt-root .bt-question-panel.bt-panel-visual {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  grid-template-rows: 64px auto 1fr;
+  column-gap: 20px;
+  row-gap: 6px;
+  padding: 6px 22px 12px;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-panel-head {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  height: 64px;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-visual-slot {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-prompt {
+  grid-column: 2;
+  grid-row: 2;
+  display: block;
+  align-self: start;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  margin-top: 0;
+  overflow: visible;
+  font: 900 36px/1.22 var(--font-cn);
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
+}
+.bt-root .bt-question-panel.bt-panel-visual .bt-options {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  width: 100%;
+  height: 196px;
+  margin-top: 0;
+  grid-gap: 12px;
+  gap: 12px;
+}
+
+.vm-visual-compact {
+  padding: 4px 6px;
+  border-radius: 10px;
+}
+.vm-visual-compact .vm-caption {
+  display: none;
+}
+.vm-visual-compact .vm-svg {
+  max-height: 92px;
+}
