@@ -1,4 +1,5 @@
 import { absorb, createTalent, GUARD_HP, GUARD_MS, loseCombo, strikeBonus } from './heroes';
+import { effectiveTimeLimit } from './pacing';
 import { QuestionDeck } from '../questions/questions';
 import { ChoiceDeck } from '../questions/choice-questions';
 import type {
@@ -88,12 +89,17 @@ export function autoSuperEnabled(config: BattleConfig): boolean {
   return config.autoSuper !== false && !config.heroes;
 }
 
-export function getTimeLimit(config: BattleConfig, player: PlayerId): number {
+export function getTimeLimit(
+  config: BattleConfig,
+  player: PlayerId,
+  question?: BattleQuestion | null,
+): number {
   const byPlayer = config.timePerQuestionByPlayer;
-  if (byPlayer && typeof byPlayer[player] === 'number' && byPlayer[player]! >= 0) {
-    return byPlayer[player]!;
-  }
-  return config.timePerQuestion;
+  const base =
+    byPlayer && typeof byPlayer[player] === 'number' && byPlayer[player]! >= 0
+      ? byPlayer[player]!
+      : config.timePerQuestion;
+  return effectiveTimeLimit(base, question);
 }
 
 function makePlayer<Q extends BattleQuestion>(id: PlayerId, config: BattleConfig): PlayerState<Q> {
@@ -304,7 +310,7 @@ class BattleEngine<Q extends BattleQuestion> implements IBattleEngine<Q> {
       if (this.state.status !== 'fighting') break;
       const pid = PLAYERS[i];
       const p = this.state.players[pid];
-      const limit = getTimeLimit(this.state.config, pid);
+      const limit = getTimeLimit(this.state.config, pid, p.question);
       if (
         p.phase === 'answering' &&
         limit > 0 &&

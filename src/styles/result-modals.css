@@ -432,12 +432,12 @@ html.low-fx .sc-result-foot .sc-result-setup {
   position: absolute;
   left: 28px;
   right: 28px;
-  top: 584px;
-  height: 140px;
+  top: 580px;
+  height: 150px;
   z-index: 2;
   display: flex;
   align-items: center;
-  padding: 12px 20px;
+  padding: 8px 18px;
   border-color: var(--gold);
   box-shadow: inset 0 1px 0 var(--specular), 0 12px 28px var(--shadow-elev);
 }
@@ -470,8 +470,9 @@ html.low-fx .sc-result-foot .sc-result-setup {
   min-width: 0;
   max-width: 640px;
   min-height: 98px;
-  max-height: 112px;
-  padding: 10px 16px;
+  max-height: 128px;
+  padding: 8px 14px;
+  overflow: hidden;
   border-radius: 16px;
   border: 1.5px solid var(--line-strong);
   background: var(--surface-card);
@@ -512,11 +513,12 @@ html.low-fx .sc-result-foot .sc-result-setup {
 .sc-miss-preview-body {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 .sc-miss-preview-prompt {
   font-size: 28px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.16;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -525,21 +527,21 @@ html.low-fx .sc-result-foot .sc-result-setup {
 .sc-miss-preview-ans {
   display: flex;
   align-items: center;
-  margin-top: 6px;
+  margin-top: 4px;
   font-size: 28px;
   font-weight: 900;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--good);
 }
 .sc-miss-preview-ans-tag {
   flex-shrink: 0;
   margin-right: 8px;
-  padding: 1px 10px;
+  padding: 0 9px;
   border-radius: 8px;
   background: rgba(61, 220, 132, 0.18);
   border: 1px solid rgba(61, 220, 132, 0.42);
-  font-size: 28px;
-  line-height: 1.1;
+  font-size: 24px;
+  line-height: 1.15;
   color: var(--good);
 }
 .sc-miss-preview-ans-val {
@@ -547,6 +549,20 @@ html.low-fx .sc-result-foot .sc-result-setup {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.sc-miss-preview-exp {
+  margin-top: 3px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.academy .sc-miss-preview-exp,
+:root[data-theme='scroll'] .sc-miss-preview-exp {
+  color: #35544d;
 }
 .sc-miss-preview-btn {
   flex-shrink: 0;

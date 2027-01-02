@@ -507,7 +507,7 @@ export class CoopEngine<Q extends BattleQuestion> {
       if (this.state.status !== 'fighting') break;
       const pid = active[i];
       const p = this.state.players[pid];
-      const limit = getTimeLimit(this.state.config, pid);
+      const limit = getTimeLimit(this.state.config, pid, p.question);
       if (p.phase === 'answering' && limit > 0 && now - p.questionStartedAt >= limit * 1000) {
         this.onMiss(pid, 'timeout', -1, events);
         this.enterFeedback(pid, now, this.state.config.feedbackMs, events);

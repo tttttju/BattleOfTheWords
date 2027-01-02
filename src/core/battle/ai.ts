@@ -1,6 +1,7 @@
 import type { CoopState } from './coop';
 import { coopSmashReady } from './coop';
 import { getTimeLimit } from './engine';
+import { questionCharLength } from './pacing';
 import { dayKey, type MasteryProfile } from '../learning/mastery';
 import type { AiDifficulty, BattleState, QuestionMode } from '../types';
 
@@ -21,11 +22,16 @@ export const AI_PROFILES: Record<AiDifficulty, AiProfile> = {
 export interface AiScaleQuestion {
   mode?: string;
   prompt?: string;
+  options?: readonly string[];
   entry?: { clock?: unknown };
 }
 
 const SHORT_PROMPT_MAX = 10;
 const LONG_PROMPT_MIN = 20;
+const LONG_TOTAL_MIN = 25;
+const LONG_TOTAL_MAX = 35;
+const LONG_SCALE_MIN = 1.15;
+const LONG_SCALE_MAX = 1.25;
 const SHORT_SCALE_BY_DIFF: Record<AiDifficulty, number> = {
   easy: 0.75,
   normal: 0.78,
@@ -33,10 +39,11 @@ const SHORT_SCALE_BY_DIFF: Record<AiDifficulty, number> = {
 };
 
 /**
- * 按题干长度与题型校准 AI 反应延时系数：
- * - 听力题（listen）、钟面题、长句（≥20 字符）保持 1.0，不误伤高年级与英语听力；
+ * 按题干与选项长度及题型校准 AI 反应延时系数：
+ * - 听力题（listen）、钟面题保持 1.0，不误伤英语听力与看表题；
+ * - 中文四选一长题（题干 + 选项总字数 ≥ 25）同步上浮至 1.15x ～ 1.25x，避免长阅读题被 AI 秒杀；
  * - 极短题干（≤10 字符，如口算/短词/拼音声调）缩短至 0.72～0.78，贴合熟练孩子手速；
- * - 11～19 字符线性过渡到 1.0。
+ * - 11～19 字符线性过渡到 1.0，20～24 字符保持 1.0。
  */
 export function aiDelayScaleForQuestion(
   q: AiScaleQuestion | null | undefined,
@@ -46,6 +53,15 @@ export function aiDelayScaleForQuestion(
   if (!q) return 1;
   if (q.mode === 'listen' || (configMode === 'listen' && q.mode !== 'choice')) return 1;
   if (q.mode === 'choice' && q.entry && q.entry.clock) return 1;
+  const isEnglishVocab = q.mode === 'en2zh' || q.mode === 'zh2en' || q.mode === 'pic2en';
+  if (!isEnglishVocab) {
+    const totalChars = questionCharLength(q);
+    if (totalChars >= LONG_TOTAL_MIN) {
+      if (totalChars >= LONG_TOTAL_MAX) return LONG_SCALE_MAX;
+      const ratio = (totalChars - LONG_TOTAL_MIN) / (LONG_TOTAL_MAX - LONG_TOTAL_MIN);
+      return LONG_SCALE_MIN + (LONG_SCALE_MAX - LONG_SCALE_MIN) * ratio;
+    }
+  }
   const len = typeof q.prompt === 'string' ? q.prompt.trim().length : 0;
   if (len === 0 || len >= LONG_PROMPT_MIN) return 1;
   const shortScale = difficulty ? SHORT_SCALE_BY_DIFF[difficulty] : 0.76;
@@ -203,9 +219,10 @@ export function createCoopAiPlayer(
       const q = me.question;
       if (plannedQid !== q.id) {
         plannedQid = q.id;
-        plannedDelay = profile.minMs + rng() * (profile.maxMs - profile.minMs);
-        // 开了限时（含亲子时间差）时，AI 要在铃响前出手，留 600ms 余量。
-        const limitMs = getTimeLimit(state.config, 'p2') * 1000;
+        const scale = aiDelayScaleForQuestion(q, state.config.mode, difficulty);
+        plannedDelay = (profile.minMs + rng() * (profile.maxMs - profile.minMs)) * (scale > 1 ? scale : 1);
+        // 开了限时（含亲子时间差与长题宽限）时，AI 要在铃响前出手，留 600ms 余量。
+        const limitMs = getTimeLimit(state.config, 'p2', q) * 1000;
         if (limitMs > 0) plannedDelay = Math.min(plannedDelay, Math.max(600, limitMs - 600));
         const right = rng() < profile.accuracy;
         plannedChoice = right

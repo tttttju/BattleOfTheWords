@@ -35,6 +35,7 @@ import { getShortcutLabels, normalizeShortcuts, resolveShortcut, type ShortcutLa
 import { canSpeak, canSpeakChinese, speakChinese, speakEnglish, stopSpeaking } from '../../audio/speech';
 import { createAiPlayer, createCoopAiPlayer, shouldOfferCoopAiTakeover } from '../../core/battle/ai';
 import { autoSuperEnabled, createBattle, createChoiceBattle, SKIP_COST, getTimeLimit } from '../../core/battle/engine';
+import { shouldAutoReadPrompt } from '../../core/battle/pacing';
 import { COOP_ENERGY_CELLS, COOP_RAGE_MAX, COOP_SMASH_HITS, CoopEngine, coopComboHintVisible, coopProgressLabel, coopSmashReady, createCoopBattle, createCoopChoiceBattle, normalizeCoopTargetHits } from '../../core/battle/coop';
 import type { CoopEvent, CoopPlayerState } from '../../core/battle/coop';
 import { CoopFxScheduler } from '../../core/battle/coop-fx';
@@ -822,14 +823,43 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   const speech = new ListeningQueue();
   const listening = () => configMode() === 'listen';
   let speechError = false;
+  let autoReadOwner: PlayerId | null = null;
+  let isOpeningBatch = false;
   let superDuckCount = 0;
   const comboIntensity: Record<PlayerId, number> = { p1: 0, p2: 0 };
   const syncBgmIntensity = () => { ctx.audio.setBgmIntensity(Math.max(comboIntensity.p1, comboIntensity.p2)); };
   const syncSuperDuck = () => {
     ctx.audio.setBgmDuck(superDuckCount > 0, 'super');
   };
+  const stopAutoRead = (player?: PlayerId): void => {
+    if (autoReadOwner === null) return;
+    if (player && autoReadOwner !== player) return;
+    autoReadOwner = null;
+    if (!listening()) stopSpeaking();
+  };
+  const maybeAutoRead = (player: PlayerId, q: BattleQuestion): void => {
+    if (!shouldAutoReadPrompt({
+      autoReadPrompt: ctx.settings.autoReadPrompt,
+      muted: ctx.settings.muted,
+      question: q,
+      player,
+      isAiP2: p2AiControlled,
+      isSolo,
+      listening: listening(),
+    })) {
+      if (autoReadOwner === player) stopAutoRead(player);
+      return;
+    }
+    // 双人开局同帧同时发题时优先朗读 P1，避免 P2 在 0ms 后立刻抢断 P1 首题
+    if (isOpeningBatch && player === 'p2' && autoReadOwner === 'p1') return;
+    // speakChinese 内部会先 stopSpeaking() 抢占上一句并触发 BGM 避让，无中文语音设备静默降级返回 false
+    if (speakChinese(q.prompt, ctx.settings.muted)) {
+      autoReadOwner = player;
+    }
+  };
   const stopListening = () => {
     speech.remove();
+    stopAutoRead();
     PLAYERS.forEach(p => ui.players[p].panel.classList.remove('bt-reading'));
   };
   const openHeard = (p: PlayerId, q: Question) => {
@@ -979,7 +1009,17 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       view.speakButton.title = q.mode === 'choice' ? '朗读题目' : listening() ? '重听英文' : '朗读单词';
       view.speakButton.disabled = listening();
     }
-    if (q.mode === 'choice' || !listening()) { lock(player, false); return; }
+    if (q.mode === 'choice' || !listening()) {
+      const effectiveLimit = getTimeLimit(params.config, player, q);
+      if (effectiveLimit > 0) {
+        view.timer.classList.remove('bt-danger');
+        view.timerFill.style.width = '100%';
+        view.timerSeconds.textContent = String(effectiveLimit);
+      }
+      lock(player, false);
+      maybeAutoRead(player, q);
+      return;
+    }
     view.prompt.className = 'bt-prompt bt-prompt-zh';
     view.prompt.textContent = '等待朗读';
     view.timer.classList.remove('bt-danger');
@@ -1032,16 +1072,29 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       const call = h('div', { class: `bt-hit-call bt-tier-${tier} bt-from-${player}` }, text); placeCombatFx('side-' + player, call); later(() => call.remove(), 900);
     }
   };
+  const revealCorrectOption = (view: PlayerUi, answerIndex: number): void => {
+    const opt = view.options[answerIndex];
+    if (!opt) return;
+    opt.classList.add('bt-answer', 'opt-reveal-correct');
+    const mark = opt.querySelector('.bt-mark') as HTMLElement | null;
+    if (mark) {
+      mark.textContent = '';
+      mark.appendChild(icon('check', 22));
+      mark.appendChild(h('span', { class: 'bt-reveal-tag' }, '正解'));
+    }
+  };
   const wrong = (player: PlayerId, chosen: number, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
     view.options[chosen].classList.add('bt-wrong');
-    view.options[chosen].querySelector('.bt-mark')?.appendChild(icon('cross')); view.options[answerIndex].classList.add('bt-answer');
-    (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check')); replay(view.options[chosen], 'bt-wrong-shake');
+    view.options[chosen].querySelector('.bt-mark')?.appendChild(icon('cross'));
+    revealCorrectOption(view, answerIndex);
+    replay(view.options[chosen], 'bt-wrong-shake');
     combo(player, isCoop ? 0 : engine.state.players[player].combo); feedback(player, chest ? '答错了！' : isCoop ? '答错 · ' + boss + '反击' : '答错！对手回血', 'wrong'); ctx.audio.play('wrong');
   };
   const timeout = (player: PlayerId, answerIndex: number): void => {
+    stopAutoRead(player);
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
-    view.options[answerIndex].classList.add('bt-answer'); (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
+    revealCorrectOption(view, answerIndex);
     combo(player, isCoop ? 0 : engine.state.players[player].combo); feedback(player, '超时！', 'timeout'); ctx.audio.play('timeout');
   };
   const projectile = (from: PlayerId): void => {
@@ -1239,8 +1292,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
   };
   const skipFeedback = (player: PlayerId, answerIndex: number): void => {
     const view = ui.players[player]; view.panel.classList.add('bt-feedback-hold');
-    view.options[answerIndex].classList.add('bt-answer');
-    (view.options[answerIndex].querySelector('.bt-mark') as HTMLElement).appendChild(icon('check'));
+    revealCorrectOption(view, answerIndex);
     combo(player, 0); feedback(player, isCoop && !chest ? '跳过 · ' + boss + '反击' : '跳过 · 消耗 1 题', 'timeout'); ctx.audio.play('timeout');
   };
   // 恶魔反击：恶魔向该侧扑击 → 抵达瞬间玩家受击、掉血、数字与护盾结算。
@@ -1643,9 +1695,19 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
       case 'ko': { stopListening(); const wait = koDelay; koDelay = 0; if (wait) later(() => ko(e.winner, e.loser), wait); else ko(e.winner, e.loser); break; }
     }
   };
-  const events = (list: ReadonlyArray<BattleEvent | CoopEvent>): void => { list.forEach(event); if (coop) syncCoopHud(); };
+  const events = (list: ReadonlyArray<BattleEvent | CoopEvent>): void => {
+    const opening = list.some(item => item.type === 'start');
+    if (opening) isOpeningBatch = true;
+    try {
+      list.forEach(event);
+    } finally {
+      if (opening) isOpeningBatch = false;
+    }
+    if (coop) syncCoopHud();
+  };
   const answer = (player: PlayerId, index: number): void => {
     if (ui.players[player].locked || paused || koStarted || !fighting()) return;
+    stopAutoRead(player);
     if (player === 'p2' && !p2AiControlled) {
       p2ManualInteracted = true;
       syncCoopAiTakeover();
@@ -1659,6 +1721,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const view = ui.players[player];
     if (view.locked || paused || !fighting()) return;
     if (playerCore(player).phase !== 'answering') return;
+    stopAutoRead(player);
     if (player === 'p2') {
       p2ManualInteracted = true;
       syncCoopAiTakeover();
@@ -1847,7 +1910,7 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
     const q = playerQuestion(p);
     if (!q || paused) return;
     if (q.mode === 'choice') {
-      speakChinese(q.prompt, ctx.settings.muted);
+      if (speakChinese(q.prompt, ctx.settings.muted)) autoReadOwner = p;
       return;
     }
     if (listening()) {
@@ -1936,9 +1999,10 @@ export const mountBattle: MountFn = (root, ctx, incoming: BattleParams | undefin
         if (badge.textContent !== label) badge.textContent = label;
         battleStage.warded(p, guarding || t.ice > 0);
       }
-      const limit = getTimeLimit(params.config, p);
-      if (limit === 0) return;
+      const baseLimit = getTimeLimit(params.config, p);
+      if (baseLimit === 0) return;
       const state = playerCore(p); const view = ui.players[p]; if (!state.question || state.phase !== 'answering') return;
+      const limit = getTimeLimit(params.config, p, state.question);
       const total = limit * 1000; const remain = Math.max(0, total - (now - state.questionStartedAt)); const secs = Math.max(0, Math.ceil(remain / 1000));
       view.timerSeconds.textContent = String(secs); view.timerFill.style.width = `${Math.max(0, Math.min(100, remain / total * 100))}%`;
       view.timer.classList.toggle('bt-danger', remain <= 3000);
