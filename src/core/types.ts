@@ -139,6 +139,7 @@ export const SUBJECT_LABELS: Record<Subject, string> = { english: '英语', math
 export interface ClockSpec {
   readonly hour: number; // 1..12
   readonly minute: number; // 0..59
+  readonly second?: number; // 0..59，Q08 三上「时分秒」完整钟面秒针
   readonly caption?: string; // 双钟面时的「出发」「到达」
   readonly minuteTicks?: boolean; // 是否画 60 小格
   readonly snapHour?: boolean; // T06 假时针干扰项：时针停在整点刻度不随分钟偏移

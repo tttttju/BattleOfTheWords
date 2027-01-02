@@ -10,6 +10,7 @@
   --clock-ink: var(--text);
   --clock-hour: var(--text);
   --clock-minute: var(--gold);
+  --clock-second: #ff6b7a;
   --clock-tick: var(--text-dim);
   --clock-bezel: #2a3d75;
   --clock-bezel-edge: rgba(245, 203, 120, 0.62);
@@ -20,6 +21,7 @@
 :root.academy,
 :root[data-theme='academy'] {
   --clock-minute: #6b3b08;
+  --clock-second: #b91c1c;
   --clock-tick: #3f5d56;
   --clock-bezel: #d9c08f;
   --clock-bezel-edge: #a47b40;
@@ -28,6 +30,7 @@
 }
 :root.sunset,
 :root[data-theme='sunset'] {
+  --clock-second: #ff7088;
   --clock-bezel: #5c326b;
   --clock-bezel-edge: rgba(255, 196, 128, 0.60);
   --clock-hairline: rgba(255, 226, 210, 0.20);
@@ -113,6 +116,13 @@
   fill: var(--clock-minute, var(--gold));
   stroke: var(--clock-minute, var(--gold));
   stroke-width: 1.4;
+}
+.clock-hand-second {
+  stroke: var(--clock-second, #ff6b7a);
+  fill: none;
+}
+.clock-hand-second-dot {
+  fill: var(--clock-second, #ff6b7a);
 }
 .clock-hand-shadow {
   fill: var(--clock-shadow);

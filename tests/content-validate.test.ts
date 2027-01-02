@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHOICE_PACKS } from '../src/data/choice-packs';
-import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../src/core/questions/clock';
+import { clockHourAngle, clockMinuteAngle, clockSecondAngle, formatClockTime, reverseClockFromAngles } from '../src/core/questions/clock';
 import { CLOCK_ERROR_LABELS, CLOCK_PACK_ID, CLOCK_SKILL_LABELS } from '../src/data/clock-questions';
 import { parseChoicePackText } from '../src/core/questions/choice-pack';
 import { importListsJson } from '../src/core/platform/storage';
@@ -124,9 +124,17 @@ describe('多学科题库自动校验（F07）', () => {
             } else {
               expect(q.clock.faces).toHaveLength(1);
               const face = q.clock.faces[0];
-              const reversed = reverseClockFromAngles(clockHourAngle(face.hour, face.minute), clockMinuteAngle(face.minute));
-              expect(reversed, `${pack.id}#${q.id} 角度反算失败`).toEqual({ hour: face.hour, minute: face.minute });
-              expect(answer).toBe(formatClockTime(face.hour, face.minute));
+              const reversed = reverseClockFromAngles(
+                clockHourAngle(face.hour, face.minute),
+                clockMinuteAngle(face.minute),
+                face.second !== undefined ? clockSecondAngle(face.second) : undefined,
+              );
+              expect(reversed, `${pack.id}#${q.id} 角度反算失败`).toEqual({
+                hour: face.hour,
+                minute: face.minute,
+                ...(face.second !== undefined ? { second: face.second } : {}),
+              });
+              expect(answer).toBe(formatClockTime(face.hour, face.minute, face.second));
             }
           }
         } else if (pack.id === CLOCK_PACK_ID) {

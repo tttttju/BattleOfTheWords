@@ -134,7 +134,11 @@ describe('小学分年级数学题包', () => {
             expect(face.hour).toBeLessThanOrEqual(12);
             expect(face.minute).toBeGreaterThanOrEqual(0);
             expect(face.minute).toBeLessThanOrEqual(59);
-            expect(entry.answer).toBe(formatClockTime(face.hour, face.minute));
+            if (face.second !== undefined) {
+              expect(face.second).toBeGreaterThanOrEqual(0);
+              expect(face.second).toBeLessThanOrEqual(59);
+            }
+            expect(entry.answer).toBe(formatClockTime(face.hour, face.minute, face.second));
           } else if (clock.faces.length === 2) {
             expect(clock.faces[0].caption).toBe('出发');
             expect(clock.faces[1].caption).toBe('到达');
@@ -165,7 +169,7 @@ describe('小学分年级数学题包', () => {
       }
     }
     expect(count).toBe(897);
-    expect(clockCount).toBe(90 + 90);
+    expect(clockCount).toBe(96 + 96);
     expect(visualCount).toBe(216);
     expect(prompts.size).toBe(1257);
   });

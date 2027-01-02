@@ -547,6 +547,7 @@ function cloneClockSpec(face: ClockMeta['faces'][number]) {
   return {
     hour: face.hour,
     minute: face.minute,
+    ...(face.second !== undefined ? { second: face.second } : {}),
     ...(face.caption ? { caption: face.caption } : {}),
     ...(face.minuteTicks ? { minuteTicks: true } : {}),
     ...(face.snapHour ? { snapHour: true } : {}),
@@ -574,6 +575,7 @@ function validClockSpec(face: any): ClockMeta['faces'][number] | undefined {
   if (!face || typeof face !== 'object') return undefined;
   if (!Number.isInteger(face.hour) || face.hour < 1 || face.hour > 12) return undefined;
   if (!Number.isInteger(face.minute) || face.minute < 0 || face.minute > 59) return undefined;
+  if (face.second !== undefined && (!Number.isInteger(face.second) || face.second < 0 || face.second > 59)) return undefined;
   if (face.caption !== undefined && typeof face.caption !== 'string') return undefined;
   return cloneClockSpec(face);
 }
