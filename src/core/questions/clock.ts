@@ -10,10 +10,13 @@ export const CLOCK_VIEW = {
   radius: 92,
   hourRatio: 0.52,
   minuteRatio: 0.74,
+  secondRatio: 0.84,
   hourWidth: 12,
   minuteWidth: 7,
+  secondWidth: 2.6,
   hourTail: 11,
   minuteTail: 15,
+  secondTail: 20,
   numberRadius: 66,
   numberSize: 24,
   numberSizeWide: 22,
@@ -35,12 +38,16 @@ export interface ClockGeometry {
   readonly radius: number;
   readonly hourAngle: number;
   readonly minuteAngle: number;
+  readonly secondAngle?: number;
   readonly hourLength: number;
   readonly minuteLength: number;
+  readonly secondLength?: number;
   readonly hourWidth: number;
   readonly minuteWidth: number;
+  readonly secondWidth?: number;
   readonly hourTip: ClockPoint;
   readonly minuteTip: ClockPoint;
+  readonly secondTip?: ClockPoint;
 }
 
 /** 时针角度（度，从 12 点顺时针）：整点 30°，每分钟再加 0.5°；snapHour 时停在整点刻度（T06 错因干扰）。 */
@@ -52,6 +59,11 @@ export function clockHourAngle(hour: number, minute: number, snapHour = false): 
 /** 分针角度（度，从 12 点顺时针）：每分钟 6°。 */
 export function clockMinuteAngle(minute: number): number {
   return (((minute % 60) + 60) % 60) * 6;
+}
+
+/** 秒针角度（度，从 12 点顺时针）：每秒 6°。 */
+export function clockSecondAngle(second: number): number {
+  return (((second % 60) + 60) % 60) * 6;
 }
 
 export function clockHandTip(angle: number, length: number): ClockPoint {
@@ -71,14 +83,19 @@ export function clockGeometry(spec: ClockSpec): ClockGeometry {
   const minuteAngle = clockMinuteAngle(spec.minute);
   const hourLength = round2(CLOCK_VIEW.radius * CLOCK_VIEW.hourRatio);
   const minuteLength = round2(CLOCK_VIEW.radius * CLOCK_VIEW.minuteRatio);
+  const hasSecond = spec.second !== undefined;
+  const secondAngle = hasSecond ? clockSecondAngle(spec.second!) : undefined;
+  const secondLength = hasSecond ? round2(CLOCK_VIEW.radius * CLOCK_VIEW.secondRatio) : undefined;
   return {
     cx: CLOCK_VIEW.cx,
     cy: CLOCK_VIEW.cy,
     radius: CLOCK_VIEW.radius,
     hourAngle,
     minuteAngle,
+    ...(secondAngle !== undefined ? { secondAngle } : {}),
     hourLength,
     minuteLength,
+    ...(secondLength !== undefined ? { secondLength, secondWidth: CLOCK_VIEW.secondWidth, secondTip: clockHandTip(secondAngle!, secondLength) } : {}),
     hourWidth: CLOCK_VIEW.hourWidth,
     minuteWidth: CLOCK_VIEW.minuteWidth,
     hourTip: clockHandTip(hourAngle, hourLength),
@@ -86,19 +103,22 @@ export function clockGeometry(spec: ClockSpec): ClockGeometry {
   };
 }
 
-/** 统一的时刻写法：整时「3时」，其余「3时30分」。 */
-export function formatClockTime(hour: number, minute: number): string {
+/** 统一的时刻写法：整时「3时」，其余「3时30分」；带秒针时「3时15分20秒」。 */
+export function formatClockTime(hour: number, minute: number, second?: number): string {
   const h = hour === 0 ? 12 : hour;
+  if (second !== undefined) {
+    return `${h}时${minute}分${second}秒`;
+  }
   return minute === 0 ? `${h}时` : `${h}时${minute}分`;
 }
 
 /** 钟面数据的稳定键（去重与审计用）。 */
 export function clockSpecKey(spec: ClockSpec): string {
-  return `${spec.hour}:${spec.minute}${spec.minuteTicks ? ':ticks' : ''}${spec.snapHour ? ':snap' : ''}`;
+  return `${spec.hour}:${spec.minute}${spec.second !== undefined ? `:${spec.second}` : ''}${spec.minuteTicks ? ':ticks' : ''}${spec.snapHour ? ':snap' : ''}`;
 }
 
 /**
- * 无障碍描述：只描述两针位置，不直接报出答案。
+ * 无障碍描述：只描述指针位置，不直接报出答案。
  * 例：8:30 →「短针在 8 和 9 中间，长针指着 6」。
  */
 export function clockAriaLabel(spec: ClockSpec): string {
@@ -118,8 +138,19 @@ export function clockAriaLabel(spec: ClockSpec): string {
     const nextMark = prevMark === 12 ? 1 : prevMark + 1;
     longHand = `长针在 ${prevMark} 和 ${nextMark} 之间`;
   }
+  let secondPart = '';
+  if (spec.second !== undefined) {
+    const sec = ((spec.second % 60) + 60) % 60;
+    if (sec === 0) secondPart = '，红秒针指着 12';
+    else if (sec % 5 === 0) secondPart = `，红秒针指着 ${sec / 5}`;
+    else {
+      const prevMark = Math.floor(sec / 5) || 12;
+      const nextMark = prevMark === 12 ? 1 : prevMark + 1;
+      secondPart = `，红秒针在 ${prevMark} 和 ${nextMark} 之间`;
+    }
+  }
   const prefix = spec.caption ? `${spec.caption}的钟面` : '钟面';
-  return `${prefix}，${shortHand}，${longHand}`;
+  return `${prefix}，${shortHand}，${longHand}${secondPart}`;
 }
 
 function angleDiff(a: number, b: number): number {
@@ -129,9 +160,13 @@ function angleDiff(a: number, b: number): number {
 
 /**
  * 由指针角度反算时刻（审计用）：
- * 角度必须与整一分钟刻度吻合（误差 ≤0.51°），否则返回 null。
+ * 角度必须与整一分钟（及整一秒）刻度吻合（误差 ≤0.51°），否则返回 null。
  */
-export function reverseClockFromAngles(hourAngle: number, minuteAngle: number): { hour: number; minute: number } | null {
+export function reverseClockFromAngles(
+  hourAngle: number,
+  minuteAngle: number,
+  secondAngle?: number,
+): { hour: number; minute: number; second?: number } | null {
   const hA = ((hourAngle % 360) + 360) % 360;
   const mA = ((minuteAngle % 360) + 360) % 360;
   const minute = Math.round(mA / 6) % 60;
@@ -140,5 +175,11 @@ export function reverseClockFromAngles(hourAngle: number, minuteAngle: number): 
   const hour = hourIndex === 0 ? 12 : hourIndex;
   const expected = clockHourAngle(hour, minute);
   if (angleDiff(hA, expected) > 0.51) return null;
+  if (secondAngle !== undefined) {
+    const sA = ((secondAngle % 360) + 360) % 360;
+    const second = Math.round(sA / 6) % 60;
+    if (angleDiff(sA, second * 6) > 0.51) return null;
+    return { hour, minute, second };
+  }
   return { hour, minute };
 }

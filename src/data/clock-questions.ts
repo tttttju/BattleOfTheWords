@@ -12,6 +12,7 @@ export const CLOCK_SKILL_LABELS: Readonly<Record<string, string>> = {
   'hand-identify': '认针与生活',
   'read-five': '读五分格',
   'read-minute': '读任意分钟',
+  'read-second': '读时分秒',
   'hour-hand-shift': '时针偏移辨析',
   elapsed: '算经过时间',
   'minute-second': '时分秒换算',
@@ -22,6 +23,7 @@ export const CLOCK_SKILL_LABELS: Readonly<Record<string, string>> = {
 export const CLOCK_ERROR_LABELS: Readonly<Record<string, string>> = {
   'swap-hands': '看反指针',
   'minute-number': '把分针所指数字当分钟',
+  'second-number': '把秒针所指数字当秒数',
   'hour-round': '时针读大了一格',
   'half-swap': '整时半时混淆',
   'off-by-five': '数小格差了几格',
@@ -501,13 +503,56 @@ function pickClockEntries(difficulty: ChoiceDifficulty, variant: number, seed: n
   });
 }
 
+/** Q08 三上「时分秒」完整三针读时题：红秒针清晰可读，覆盖五分格与任意秒刻度。 */
+const READ_SECOND_SPECS: readonly (readonly [number, number, number])[] = [
+  // variant 0（专项包挑战档，6 题）
+  [3, 15, 20],
+  [8, 25, 45],
+  [1, 40, 10],
+  [10, 5, 35],
+  [6, 12, 30],
+  [4, 28, 50],
+  // variant 1（三年级上册「时分秒与经过时间」，6 题，与专项包不重复）
+  [2, 20, 40],
+  [7, 10, 25],
+  [9, 35, 15],
+  [5, 45, 30],
+  [11, 18, 55],
+  [1, 32, 45],
+];
+
+function readSecondEntries(difficulty: ChoiceDifficulty, variant: number, prefix: string): ChoiceEntry[] {
+  const prompt = variant === 0 ? '看三根指针，钟面上是几时几分几秒？' : '连同红秒针一起看，现在是几时几分几秒？';
+  const start = variant === 0 ? 0 : 6;
+  return READ_SECOND_SPECS.slice(start, start + 6).map(([hour, minute, second]): ChoiceEntry => {
+    const face: ClockSpec = { hour, minute, second, minuteTicks: true };
+    const answer = formatClockTime(hour, minute, second);
+    const secNum = Math.max(1, Math.round(second / 5));
+    const wrongSecNum = formatClockTime(hour, minute, secNum);
+    const wrongSwap = formatClockTime(hour, second, minute);
+    const shiftedSec = second + 5 < 60 ? second + 5 : second - 5;
+    const wrongShift = formatClockTime(hour, minute, shiftedSec);
+    return clockEntry({
+      id: `${prefix}read-second-${pad2(hour)}${pad2(minute)}${pad2(second)}`,
+      difficulty,
+      skill: 'read-second',
+      prompt,
+      answer,
+      wrong: [wrongSecNum, wrongSwap, wrongShift],
+      kinds: ['second-number', 'swap-hands', 'off-by-five'],
+      faces: [face],
+      explanation: `时针在 ${hour} 和 ${nextHour(hour)} 之间，分针指 ${minute} 分，细红秒针指着 ${second / 5}（${second / 5} × 5 = ${second} 秒），合起来是${answer}。`,
+    });
+  });
+}
+
 export interface ClockBuildOptions {
   readonly variant: number; // 0 专题包，1 年级目录
   readonly seed: number;
   readonly idPrefix: string;
 }
 
-/** 按档位生成 30 题（基础 8+8+8+6 / 进阶 10+8+6+6 / 挑战 12+6+6+6，含 T06 看时间选钟面）。 */
+/** 按档位生成题池（基础 30 题 / 进阶 30 题 / 挑战 36 题，含 T06 看时间选钟面与 Q08 三上完整秒针读时）。 */
 export function buildClockLevel(difficulty: ChoiceDifficulty, opts: ClockBuildOptions): ChoiceEntry[] {
   const { variant, seed, idPrefix } = opts;
   if (difficulty === 'basic') {
@@ -528,6 +573,7 @@ export function buildClockLevel(difficulty: ChoiceDifficulty, opts: ClockBuildOp
   }
   return [
     ...elapsedEntries(difficulty, variant, seed + 1, idPrefix, 12),
+    ...readSecondEntries(difficulty, variant, idPrefix),
     ...minuteSecondEntries(difficulty, variant, idPrefix),
     ...ampmEntries(difficulty, variant, idPrefix),
     ...pickClockEntries(difficulty, variant, seed + 4, idPrefix, 6),
@@ -605,6 +651,9 @@ export function buildClockVariant(orig: ChoiceEntry, seed: number): ChoiceEntry 
     candidate = readFiveEntries(orig.difficulty, 0, seed, 'v-', 10).find(entry => entry.clock!.faces[0].minute !== origFace.minute);
   } else if (skill === 'read-minute') {
     candidate = readMinuteEntries(orig.difficulty, 0, seed, 'v-', 8).find(entry => entry.clock!.faces[0].minute !== origFace.minute);
+  } else if (skill === 'read-second') {
+    const allSec = [...readSecondEntries(orig.difficulty, 0, 'v0-'), ...readSecondEntries(orig.difficulty, 1, 'v1-')];
+    candidate = shuffle(allSec, rng).find(entry => entry.clock!.faces[0].second !== origFace.second || entry.clock!.faces[0].hour !== origFace.hour);
   } else if (skill === 'hour-hand-shift') {
     candidate = hourShiftEntries(orig.difficulty, 0, seed, 'v-', 6).find(differs);
   } else if (skill === 'elapsed' && clock.faces.length === 2) {

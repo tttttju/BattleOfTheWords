@@ -7,6 +7,7 @@ import {
   clockHandTip,
   clockHourAngle,
   clockMinuteAngle,
+  clockSecondAngle,
   formatClockTime,
   reverseClockFromAngles,
 } from '../src/core/questions/clock';
@@ -87,11 +88,25 @@ describe('认识钟表 · 钟面几何与无障碍（T02）', () => {
     expect(reverseClockFromAngles(90, 3)).toBeNull();
   });
 
-  it('统一的时刻写法：整时「3时」，其余「N时M分」', () => {
+  it('统一的时刻写法：整时「3时」，其余「N时M分」，带秒针「N时M分S秒」', () => {
     expect(formatClockTime(3, 0)).toBe('3时');
     expect(formatClockTime(3, 30)).toBe('3时30分');
     expect(formatClockTime(7, 47)).toBe('7时47分');
     expect(formatClockTime(12, 0)).toBe('12时');
+    expect(formatClockTime(3, 15, 20)).toBe('3时15分20秒');
+    // 三上秒针几何、角度反算与无障碍描述
+    expect(clockSecondAngle(0)).toBe(0);
+    expect(clockSecondAngle(15)).toBe(90);
+    expect(clockSecondAngle(45)).toBe(270);
+    const geoSec = clockGeometry({ hour: 3, minute: 15, second: 20, minuteTicks: true });
+    expect(geoSec.secondAngle).toBe(120);
+    expect(geoSec.secondLength).toBeGreaterThan(geoSec.minuteLength);
+    expect(geoSec.secondWidth).toBeLessThan(geoSec.minuteWidth);
+    expect(reverseClockFromAngles(clockHourAngle(3, 15), clockMinuteAngle(15), clockSecondAngle(20))).toEqual({
+      hour: 3, minute: 15, second: 20,
+    });
+    expect(reverseClockFromAngles(clockHourAngle(3, 15), clockMinuteAngle(15), 123)).toBeNull();
+    expect(clockAriaLabel({ hour: 3, minute: 15, second: 20 })).toContain('红秒针指着 4');
   });
 
   it('无障碍描述只报两针位置，不直接报答案', () => {

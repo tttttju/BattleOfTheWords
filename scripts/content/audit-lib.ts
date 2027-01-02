@@ -1,5 +1,5 @@
 import type { ChoiceEntry, ChoicePack, ChoiceSubject, WordList } from '../../src/core/types';
-import { clockHourAngle, clockMinuteAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/questions/clock';
+import { clockHourAngle, clockMinuteAngle, clockSecondAngle, formatClockTime, reverseClockFromAngles } from '../../src/core/questions/clock';
 import { reverseComputeVisualMath, visualSpecFingerprint } from '../../src/core/questions/visual-math-verify';
 
 export interface AuditIssue {
@@ -404,16 +404,17 @@ export function reverseComputeClock(entry: ChoiceEntry): string | null {
     if (m) return `${Number(m[1]) + 12}时${m[2]}分`;
     return CLOCK_TEXT_FACT_ANSWERS[p] || null;
   }
-  const times: { hour: number; minute: number }[] = [];
+  const times: { hour: number; minute: number; second?: number }[] = [];
   for (const face of clock.faces) {
     const reversed = reverseClockFromAngles(
       clockHourAngle(face.hour, face.minute),
       clockMinuteAngle(face.minute),
+      face.second !== undefined ? clockSecondAngle(face.second) : undefined,
     );
     if (!reversed) return null;
     times.push(reversed);
   }
-  if (times.length === 1) return formatClockTime(times[0].hour, times[0].minute);
+  if (times.length === 1) return formatClockTime(times[0].hour, times[0].minute, times[0].second);
   if (times.length === 2) {
     let duration = (times[1].hour * 60 + times[1].minute) - (times[0].hour * 60 + times[0].minute);
     if (duration < 0) duration += 12 * 60;
@@ -527,7 +528,7 @@ export function auditContent(input: AuditInput): ContentAuditReport {
       const normPrompt = normalizeText(q.prompt);
       // 钟面题与可视化数学题按「图形数据 + 题干」判重，避免不同图形共用同句题干被误报
       const dupIdentity = q.clock && q.clock.faces.length
-        ? 'clock:' + q.clock.faces.map(f => `${f.hour}:${f.minute}${f.minuteTicks ? 't' : ''}${f.caption ? '@' + f.caption : ''}`).join('|') + '|' + normPrompt
+        ? 'clock:' + q.clock.faces.map(f => `${f.hour}:${f.minute}${f.second !== undefined ? ':' + f.second : ''}${f.minuteTicks ? 't' : ''}${f.caption ? '@' + f.caption : ''}`).join('|') + '|' + normPrompt
         : q.visual
           ? 'visual:' + visualSpecFingerprint(q.visual) + '|' + normPrompt
           : normPrompt;

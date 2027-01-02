@@ -58,6 +58,7 @@ export function createClockFace(spec: ClockSpec): SVGSVGElement {
     'aria-label': clockAriaLabel(spec),
     'data-hour': spec.hour,
     'data-minute': spec.minute,
+    ...(spec.second !== undefined ? { 'data-second': spec.second } : {}),
     ...(spec.snapHour ? { 'data-snap-hour': '1' } : {}),
   }) as SVGSVGElement;
 
@@ -113,6 +114,25 @@ export function createClockFace(spec: ClockSpec): SVGSVGElement {
   svg.appendChild(svgEl('path', { class: 'clock-hand-shadow', d: minutePath, transform: 'translate(1.4 2.2)' }));
   svg.appendChild(svgEl('path', { class: 'clock-hand clock-hand-hour', d: hourPath, 'data-hand': 'hour' }));
   svg.appendChild(svgEl('path', { class: 'clock-hand clock-hand-minute', d: minutePath, 'data-hand': 'minute' }));
+  if (geo.secondAngle !== undefined && geo.secondLength !== undefined && geo.secondTip) {
+    const rad = (geo.secondAngle * Math.PI) / 180;
+    const backX = geo.cx - Math.sin(rad) * CLOCK_VIEW.secondTail;
+    const backY = geo.cy + Math.cos(rad) * CLOCK_VIEW.secondTail;
+    const secLine = line(
+      'clock-hand clock-hand-second',
+      backX, backY, geo.secondTip.x, geo.secondTip.y,
+      geo.secondWidth ?? CLOCK_VIEW.secondWidth,
+    );
+    secLine.setAttribute('data-hand', 'second');
+    svg.appendChild(secLine);
+    svg.appendChild(svgEl('circle', {
+      class: 'clock-hand-second-dot',
+      cx: round2(backX),
+      cy: round2(backY),
+      r: 3.1,
+    }));
+    svg.setAttribute('data-second-tip', `${geo.secondTip.x},${geo.secondTip.y}`);
+  }
   // 保留两针尖端坐标供视觉核对（与核心几何一致）。
   const hourTip = clockHandTip(geo.hourAngle, geo.hourLength);
   const minuteTip = clockHandTip(geo.minuteAngle, geo.minuteLength);
